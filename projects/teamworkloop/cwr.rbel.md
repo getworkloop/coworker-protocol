@@ -681,51 +681,13 @@ already in the queue has its own Stop command.
 (define-function create--schedule (ref name target due instruction (optional interval))
   (room-store/save--schedule draft-graph ref
     (record/create 'name name 'target target 'coworker 'assistant 'instruction instruction
-                   'revision 1 'interval (when interval (rbel/integer/from-text interval)) 'due due 'status "pending")))
+                   'revision 1 'interval interval 'due due 'status "pending")))
 
 (define-function cancellable? (data)
   (or (= "pending" (record/get data 'status))
       (and (record/get data 'interval)
            (contains? '("queued" "running") (record/get data 'status)))))
 
-(define-function cancel-chat (actor target key)
-  (with (ref (cwr/create--ref instance 'schedule (list actor key))
-         data (saved-data draft-graph ref))
-    (if (and data (= target (record/get data 'target)) (cancellable? data))
-        (do (room-store/save--schedule draft-graph ref (record/with data 'status "cancelled"))
-            (list (append "Cancelled future runs of " key ".") ref))
-        (list "No matching active schedule of yours in this conversation."))))
-```
-
-Save the chat confirmation and its schedule in one log batch. The original
-request identifies the caller and room. Its message number supplies the
-key, so a retry refers to the same schedule.
-
-```rbel code=schedule-from-chat
-(define-function chat-schedule (job target plan)
-  (with (actor (record/get job 'caller_ref)
-         name (symbol-to-text actor)
-         source (record/get job 'source_message_ref)
-         original (cwr/read--resource assistant-reader source)
-         posted (room-store/posted-time original)
-         key (append "chat:" (rbel/integer/to-text (third source)))
-         ref (cwr/create--ref instance 'schedule (list actor key))
-         due (second plan)
-         room (get (third target) (room-directory)))
-    ; Codex did not answer this turn. Keep both halves in public history,
-    ; but never inject the already handled request as unanswered context.
-    (room-store/handled draft-graph source)
-    (if (= "cancel" (first plan)) (cancel-chat actor target (third plan))
-        (not due) (list (first plan))
-        (or (not posted) (<= due posted))
-        (list "Nothing scheduled. That time has passed. Please specify a future time, for example 3 pm Eastern tomorrow.")
-        (or (not (can-schedule? name target)) (saved-data draft-graph ref))
-        (list "I couldn't save a schedule in this conversation.")
-        (do (create--schedule ref name target due (third plan) (first (drop plan 3)))
-            (list (append (if (drop plan 3) "Scheduled @assistant " "Scheduled @assistant for ") (first plan) " in " (second room)
-                          " (conversation " (rbel/integer/to-text (third target)) "). Schedule " key "."
-                          (if (drop plan 3) (append " To cancel, send @assistant cancel schedule " key ".") ""))
-                  ref)))))
 ```
 
 A direct host command supplies its own key. Reusing it to create a schedule
@@ -943,8 +905,6 @@ work and the writer publishes the reply inside the graph transaction.
             (symbol-to-text (record/get message 'author_ref))
             (third (record/get message 'conversation_ref)) (third source)
             (if (record/get message 'schedule_ref) t 'false)
-            (or (room-store/posted-time message) 0)
-            (if (record/get message 'files) t 'false)
             (symbol-to-text actor)))))
 ```
 
@@ -977,23 +937,20 @@ receipt so the caller can retry the stop even after the host restarts.
             '("stopped"))
         '("denied"))))
 
-(define-function reply (key text time updates failed (optional plan))
+(define-function reply (key text time updates failed)
   (let work (find pending-work (function (ref) (= key (to-text ref))))
     (unless work (error 'wrong-response))
     (with (actor (record/get (saved-data instance work) 'executor_ref)
            reader (responder-reader actor) writer (responder-writer actor))
       (let saved (edit (function ()
         (with (job (cwr/read--resource reader work)
-               target (record/get job 'conversation_ref)
-               decision (when plan (chat-schedule job target plan))
-               answer (if decision (first decision) text))
+               target (record/get job 'conversation_ref))
           (cwr/request--invocation writer target 'reply_to--message
-            (record/create 'request_id key 'fulfills_invocation_ref work 'reply (record/create 'text answer))
+            (record/create 'request_id key 'fulfills_invocation_ref work 'reply (record/create 'text text))
             (cwr/get--session-grants writer))
           (let outcome (cwr/read--resource writer (cwr/await--outcome writer work))
             (room-store/stamp draft-graph (record/get (record/get outcome 'result) 'reply_message_ref) time nil updates))
-          (or (mark--schedule work (if (= failed "failed") "failed" "completed") time)
-              (second decision)))))
+          (mark--schedule work (if (= failed "failed") "failed" "completed") time))))
         (when saved (index--schedule saved)))
       (set pending-work (filter pending-work (function (ref) (not (= ref work)))))
       (let outcome (cwr/read--resource reader (cwr/await--outcome reader work))
@@ -1389,6 +1346,65 @@ read it. Writes return a revision and, for an addition, the allocated ID.
                 (list 'saved saved)))))))
 ```
 
+### Schedule work for the member who requested this response
+
+Use the same owner, room, clock and storage as Desktop. One create per
+source message makes a retry safe even after the worker restarts. Neither
+scheduled deliveries nor coworker posts can delegate a member's authority.
+
+```rbel code=scheduler-actions
+(set schedule-actions
+  '(("@scheduler--create--schedule" "Schedule Assistant here only on explicit request. Supply future Unix milliseconds and optionally a whole-minute interval in milliseconds. One schedule per message. Confirm the returned ID and time."
+       (("due_ms" (("type" "integer") ("required" t)))
+        ("instruction" (("type" "string") ("required" t)))
+        ("interval_ms" (("type" "integer")))))
+    ("@scheduler--list--schedules" "List this requester's cancellable schedules here as [conversation,id,instruction,due_ms,interval_ms,status]." ())
+    ("@scheduler--get--schedule" "Inspect this requester's schedule here by ID."
+       (("id" (("type" "string") ("required" t)))))
+    ("@scheduler--cancel--schedule" "Cancel this requester's future runs here by ID. A queued or running turn may still finish."
+       (("id" (("type" "string") ("required" t)))))))
+(define-function schedule-offer ((address description fields))
+  (record/create "address" address "description" description "input" (or fields 'empty-list)
+    "output" (if (= address "@scheduler--list--schedules") '(("schedules" "array"))
+                 '(("id" "string") ("status" "string") ("due_ms" "integer")
+                   ("interval_ms" "integer") ("instruction" "string")))
+    "progress" 'null))
+
+(define-function schedule-action (caller target source address fields now)
+  (with (name (symbol-to-text caller)
+         create (= address "@scheduler--create--schedule")
+         cancel (= address "@scheduler--cancel--schedule"))
+    (if (= address "@scheduler--list--schedules")
+        (list 200 (record/create "schedules"
+          (or (filter (schedules name) (function (row) (= (third target) (first row)))) 'empty-list)))
+        (with (key (if create (append "chat:" (rbel/integer/to-text source)) (record/get fields "id"))
+               ref (cwr/create--ref instance 'schedule (list caller key))
+               old (saved-data draft-graph ref)
+               due (record/get fields "due_ms")
+               step (record/get fields "interval_ms")
+               instruction (record/get fields "instruction"))
+          (if (and old (not (= target (record/get old 'target)))) '(404 "not-found")
+              (and create old (not (and (= due (record/get old 'due))
+                                        (= instruction (record/get old 'instruction))
+                                        (= step (record/get old 'interval))))) '(409 "schedule-conflict")
+              (and create (not (and (string? instruction) instruction
+                                   (or (not step) (and (integer? step) (> step 0)
+                                       (= 0 (mod step (rbel/integer/from-text "60000"))))))))
+              '(400 "invalid-input")
+              (and create (not old) (not (and now (integer? due) (> due now))))
+              '(400 "expected-future-time")
+              (and (not create) (not old)) '(404 "not-found")
+              (let data (if (not old)
+                            (create--schedule ref name target due instruction step)
+                            (and cancel (cancellable? old))
+                            (room-store/save--schedule draft-graph ref (record/with old 'status "cancelled"))
+                            old)
+                (list 'schedule-result (when (or create cancel) ref)
+                  (record/create "id" key "status" (record/get data 'status)
+                    "due_ms" (record/get data 'due) "interval_ms" (or (record/get data 'interval) 0)
+                    "instruction" (record/get data 'instruction)))))))))
+```
+
 ### Bind each call to the active response
 
 Only Assistant has the optional observation and reaction routes. Every
@@ -1404,7 +1420,7 @@ responder can discover its own conversation actions.
              (identical? 'pending (record/get turn 'state))
              (= message (record/get turn 'source_message_ref))))))))
 
-(define-function worker-action (name target (source version address input call) personal)
+(define-function worker-action (name target (source version address input call) personal now)
   (with (actor (text-to-symbol name)
          parent (active-turn actor target source)
          personal? (and (identical? personal t) (identical? actor 'assistant))
@@ -1420,20 +1436,26 @@ responder can discover its own conversation actions.
                  (contains? (session-messages (responder-reader actor) target)
                             (cwr/create--ref instance 'message source)))
       (error 'permission-denied))
-    (if (identical? address 'offers)
-        (list 'offers prefix source version
-              (when observation (list offered observation))
-              (when reaction (list reaction-address reaction)))
-        spec (participant-action (responder-reader actor) target input (first spec))
-        (and reaction (= address reaction-address))
-        (if (record? input)
-            (worker-reaction actor source version input call key target parent)
-            '(400 "invalid-input"))
-        (and observation (= address offered))
-        (if (record? input)
-            (worker-observation source version input key target parent)
-            '(400 "invalid-input"))
-        '(403 "unavailable"))))
+    (with (caller (record/get (saved-data instance parent) 'caller_ref)
+           scheduler? (and (identical? actor 'assistant) (contains? room-members caller)
+                           (or (identical? address 'offers) (get address schedule-actions))
+                           (can-schedule? (symbol-to-text caller) target)))
+      (if (identical? address 'offers)
+          (list 'offers prefix source version
+                (when observation (list offered observation))
+                (when reaction (list reaction-address reaction)) scheduler?)
+          scheduler?
+          (schedule-action caller target source address input now)
+          spec (participant-action (responder-reader actor) target input (first spec))
+          (and reaction (= address reaction-address))
+          (if (record? input)
+              (worker-reaction actor source version input call key target parent)
+              '(400 "invalid-input"))
+          (and observation (= address offered))
+          (if (record? input)
+              (worker-observation source version input key target parent)
+              '(400 "invalid-input"))
+          '(403 "unavailable")))))
 ```
 
 ## Find the conversation that asked the question
@@ -1654,15 +1676,18 @@ one with no reason field.
 (define-function access-denied? (reason)
   (contains? '(hidden resource-unavailable unknown-resource permission-denied inaccessible-resource) reason))
 
-(define-function worker-command (name target (source version address input . calls) personal)
+(define-function worker-command (name target (source version address input . calls) personal now)
   (with (action (if (identical? address 'null) 'offers (string? address) address 'invalid)
          call (list source version action input (first calls)))
-    (edit (function ()
-      (try result (worker-action name target call personal)
+    (let response (edit (function ()
+      (try result (worker-action name target call personal now)
         (if (identical? result 'request-id-conflict) '(409 "request-id-conflict")
             (access-denied? result) '(403 "denied")
             (error result))
-        result)))))
+        result)))
+      (if (identical? (first response) 'schedule-result)
+          (do (when (second response) (index--schedule (second response))) (list 200 (third response)))
+          response))))
 
 (define-function reaction-command (name key target text)
   (edit (function ()
@@ -1769,7 +1794,7 @@ fields or a reply with no work updates. Decode it only in those slots.
           (edit (function ()
             (conversation-intent (safe (member-session name member-sessions)) target text (second extra)))))
         (and enabled (= op "worker-action"))
-        (worker-command name target text (second extra))
+        (worker-command name target text (second extra) (third extra))
         (= op "reactions")
         (reaction-command name key target text)
         (= op "observation-access")
@@ -1829,9 +1854,6 @@ fields or a reply with no work updates. Decode it only in those slots.
         (and enabled (= op "jobs"))
         (map pending-work (function (work)
           (if (= name "worker") (job-details work) (take (job-details work) 5))))
-        (and enabled (= op "chat-schedule"))
-        (if (can-reply?) (reply name nil text nil nil key)
-            (skip (find pending-work (function (ref) (= name (to-text ref))))))
         (and enabled (= op "reply"))
         (reply name key text (read--list-field (second extra)) (third extra))
         (error 'invalid-command)))))
@@ -1938,11 +1960,12 @@ write returns its revision or checkpoint. Only a read returns stored text.
 (define-function worker-action-reply (result)
   (let (kind data . extra) result
     (if (identical? kind 'offers)
-        (let (source version observation reaction) extra
+        (let (source version observation reaction scheduler?) extra
           (list 200 (append
             (when observation (list (offer-observation observation source version)))
             (when reaction (list (offer-reaction reaction source version)))
-            (map participant-actions (function (item) (offer-details data item))))))
+            (map participant-actions (function (item) (offer-details data item)))
+            (when scheduler? (map schedule-actions schedule-offer)))))
         (identical? kind 'intent)
         (list 200 (record/create "revision" data "bullets" (or (first extra) 'empty-list)))
         (identical? kind 'summary)

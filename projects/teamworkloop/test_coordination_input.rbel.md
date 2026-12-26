@@ -49,8 +49,9 @@ The model supplies content, never the sender, policy or a schedule.
 (fixture/assert-equal (ask "FYI @reviewer") '("send" 3 "ask" "FYI @reviewer" 0 "-"))
 (fixture/assert-equal (ask "check" '("sender" "randall")) nil)
 (fixture/assert-equal (ask "check" '("grants" ())) nil)
-(each text '("  " "@assistant every hour, repeat" "@assistant cancel chat:3")
-  (fixture/assert-equal (ask text) nil))
+(fixture/assert-equal (ask "  ") nil)
+(each text '("@assistant every hour, repeat" "@assistant cancel chat:3")
+  (fixture/assert-equal (ask text) (list "send" 3 "ask" text 0 "assistant")))
 (fixture/assert-equal (coordination/request "cwr_permissions" '(("conversation_id" 0))) nil)
 (fixture/assert-equal (coordination/request "cwr_send_message"
   '(("conversation_id" 3) ("request_id" "") ("text" "check"))) nil)

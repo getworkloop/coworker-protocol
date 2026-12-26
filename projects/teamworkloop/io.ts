@@ -1,7 +1,6 @@
 import { sections, validBullets } from "./intent.ts";
 import { managerRequest, setupOperator, usage } from "./customer_setup.ts";
 import { graphBase } from "./graph_base.ts";
-import { chatTime } from "./chat_time.ts";
 import { dialRoom } from "./room_host.ts";
 import {
   type MessageRequest,
@@ -595,8 +594,38 @@ function validDetails(action: string, input: Record<string, unknown>) {
     size === 3 + Number(validSection) + Number(validText);
 }
 
+function validSchedule(address: string, input: Record<string, unknown>) {
+  const { due_ms, interval_ms, instruction, id } = input;
+  const count = Object.keys(input).length;
+  switch (address) {
+    case "@scheduler--list--schedules":
+      return count === 0;
+    case "@scheduler--get--schedule":
+    case "@scheduler--cancel--schedule":
+      return count === 1 && typeof id === "string" && id.length > 0 &&
+        id.length <= 256;
+    case "@scheduler--create--schedule":
+      return count === (interval_ms === undefined ? 2 : 3) &&
+        typeof instruction === "string" && instruction.trim().length > 0 &&
+        instruction.length <= 4096 &&
+        typeof due_ms === "number" && Number.isSafeInteger(due_ms) &&
+        due_ms > 0 && due_ms <= 8.64e15 &&
+        (interval_ms === undefined || (typeof interval_ms === "number" &&
+          Number.isSafeInteger(interval_ms) && interval_ms > 0 &&
+          interval_ms % 60000 === 0 && due_ms + interval_ms <= 8.64e15));
+    default:
+      return false;
+  }
+}
+
 function actionRequest(room: number, row: unknown[], call: unknown) {
   const [, , address, input] = row;
+  if (
+    typeof address === "string" && address.startsWith("@scheduler--") &&
+    !validSchedule(address, input as Record<string, unknown>)
+  ) {
+    return Promise.resolve([400, "invalid-input"]);
+  }
   const details = typeof address === "string" &&
     /--(set--conversation_summary|read--conversation_intent|(?:add|edit|move|remove)--intent_bullet)$/
       .exec(address);
@@ -829,9 +858,6 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       if (timing) timing.pickupMs = timing.elapsed();
       return;
     }
-    case "latency-reply":
-      finishTiming(a, b, "reply");
-      return;
     case "latency-stop":
       finishTiming(a, b, "stopped");
       return;
@@ -1236,8 +1262,6 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
     }
     case "random":
       return crypto.getRandomValues(new Uint8Array(a)).toHex();
-    case "chat-time":
-      return chatTime(a, b, c);
     case "mention":
       return /^\s*@([a-z][a-z0-9_-]{0,63})(?:\s|$)/u.exec(a)?.[1] ?? "";
     case "subscribe":

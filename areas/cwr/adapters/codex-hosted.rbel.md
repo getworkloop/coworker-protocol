@@ -425,7 +425,7 @@ out of commentary itself.
 
 ## Answer a mention
 
-During a turn, Codex can read conversations and use any personal actions
+During a turn, Codex can read conversations and use any coworker actions
 or coordination tools the host enabled. Older text threads have no tools.
 
 After checking the thread and turn, the worker gives the host the tool
@@ -440,7 +440,11 @@ also keeps empty objects, empty lists, false and null distinct.
   (unless (identical? actions t) (error 'unsupported-operation))
   (emit "action" name call)
   (let (status result) (rbel/capability "read-value" (rbel/read-line rbel/stdin))
-    (record/create 'status_code status 'result result)))
+    ; Discovery returns many nested contracts. Use the private data writer
+    ; for the payload, preserving the usual outcome envelope for Codex.
+    (record/create 'status_code status 'result result
+      'output_text (append "((status_code " (to-text status) ") (result "
+                           (rbel/capability "write-value" result) "))"))))
 ```
 
 The worker sends the current post to Codex and routes each tool call

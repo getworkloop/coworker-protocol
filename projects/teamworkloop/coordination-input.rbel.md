@@ -49,8 +49,7 @@ field needs an escape sequence.
 
 ## Translate the three hosted tools
 
-Use the same mention and scheduling rules as chat. A request for work
-cannot create or cancel a schedule. Only a branch takes a source message.
+Use the same mention rules as chat. Only a branch takes a source message.
 Reject unknown fields, including any attempt to supply the sender or grants.
 Keep the existing title and message limits in UTF-16 code units.
 
@@ -74,9 +73,6 @@ Keep the existing title and message limits in UTF-16 code units.
                 (list "branch" id key text source "-"))
               (and (= name "cwr_send_message") (= count 3)
                    (identical? t (io "limit" text max-text "utf16")))
-              (let mention (io "mention" text)
-                (unless (and (= mention "assistant")
-                             (pair? (io "chat-time" text (io "now") 'false)))
-                  (list "send" id key text 0 (or mention "-")))))))))
+              (list "send" id key text 0 (or (io "mention" text) "-")))))))
 (export request)
 ```

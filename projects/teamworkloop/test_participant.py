@@ -13,7 +13,7 @@ from test_rbel_protocol import graph
 
 
 class Participant(unittest.TestCase):
-    def test_parent(self):
+    def run_room(self, check):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             folder = root / "room"
@@ -23,7 +23,41 @@ class Participant(unittest.TestCase):
             fake.chmod(0o700)
             with patch.dict(os.environ, PATH=tmp + os.pathsep + os.environ["PATH"]):
                 with running(folder) as port, graph(folder, port) as (send, receive):
-                    self.check_edits(root, send, receive)
+                    check(root, send, receive)
+
+    def test_parent(self):
+        self.run_room(self.check_edits)
+
+    def test_scheduling(self):
+        self.run_room(self.check_scheduling)
+
+    def check_scheduling(self, root, send, receive):
+        count = 0
+
+        def invoke(address="", **fields):
+            nonlocal count
+            count += 1
+            (root / "action").write_text(data([address, fields]))
+            send(f'(request "turn-{count}" (send-message (conversation 1) '
+                 '(text "@assistant test participant action")))')
+            self.assertIn('(author "dan")', receive())
+            response = receive()
+            self.assertIn('(author "assistant")', response)
+            return response
+
+        self.assertIn("@scheduler--list--schedules", invoke())
+        create = "@scheduler--create--schedule"
+        plan = dict(due_ms=4102444800000, instruction="check")
+        for extra in (dict(owner="randall"), dict(conversation=2), dict(interval_ms=1)):
+            self.assertIn("invalid-input", invoke(create, **plan, **extra))
+        self.assertIn("expected-future-time", invoke(create, due_ms=1, instruction="late"))
+        receipt = invoke(create, **plan, interval_ms=60000)
+        self.assertIn("pending", receipt)
+        key = re.search(r"chat:\d+", receipt)[0]
+        self.assertIn(key, invoke("@scheduler--list--schedules"))
+        self.assertIn("check", invoke("@scheduler--get--schedule", id=key))
+        self.assertIn("cancelled", invoke("@scheduler--cancel--schedule", id=key))
+        self.assertNotIn(key, invoke("@scheduler--list--schedules"))
 
     def check_edits(self, root, send, receive):
         count = 0
@@ -59,6 +93,7 @@ class Participant(unittest.TestCase):
             self.assertIn(address, offers)
         self.assertNotIn("set--conversation_intent", offers)
         self.assertNotIn('react--message', offers)
+        self.assertNotIn("@scheduler--", offers)
         self.assertIn('unavailable', invoke('@assistant--set--conversation_summary', conversation=1))
         for action in (summary, intent):
             self.assertIn("denied", invoke(action, conversation=1))
