@@ -8,6 +8,11 @@ pub(super) fn enabled() -> bool {
     *ENABLED.get_or_init(|| enabled_for(std::env::var_os("RBEL_BUILD_MODE").as_deref()))
 }
 
+// Walking a long list of records tail first defers every row.
+pub(super) fn visit_head_first(pending: usize) -> bool {
+    pending >= 512 && enabled()
+}
+
 fn enabled_for(mode: Option<&std::ffi::OsStr>) -> bool {
     mode.is_none_or(|value| matches!(value.to_str(), Some("" | "combined" | "planner")))
 }

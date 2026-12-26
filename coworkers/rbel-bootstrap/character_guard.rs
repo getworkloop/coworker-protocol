@@ -467,6 +467,11 @@ impl CharacterGuard {
                     // pair or closure can enqueue more work. Charge each leaf
                     // its original visit and check even atomic lookup aliases.
                     if matches!(head, Value::Pair(_) | Value::Closure(_)) {
+                        if super::planner::visit_head_first(pending.len()) {
+                            pending.push((tail.clone(), false, bound));
+                            pending.push((head.clone(), false, HashSet::new()));
+                            continue;
+                        }
                         pending.push((head.clone(), false, HashSet::new()));
                     } else {
                         if remaining == 0 || blocked(head) { return false; }
@@ -877,6 +882,27 @@ mod tests {
         cell.borrow_mut().1 = Value::pair(guard.table.clone(), tail.clone());
         assert!(!guard.region_avoids_lookup(&source, &tail, &globals));
         cell.borrow_mut().1 = Value::Nil;
+    }
+
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    #[test]
+    fn region_checks_both_sides_of_wide_record_lists() {
+        let (guard, _, _, _) = fixture();
+        let globals = super::super::GlobalBindings::default();
+        let shared = list([symbol("data")]);
+        for index in [0, 511, 512, 599] {
+            let row = list([shared.clone()]);
+            let rows = Value::list((0..600).map(|i| {
+                if i == index { row.clone() } else { shared.clone() }
+            }), Value::Nil);
+            let Value::Pair(cell) = &row else { unreachable!() };
+            assert!(guard.region_avoids_lookup(&Value::Nil, &rows, &globals));
+            cell.borrow_mut().0 = guard.table.clone();
+            assert!(!guard.region_avoids_lookup(&Value::Nil, &rows, &globals));
+            assert!(!cell.compact_seen.get());
+            cell.borrow_mut().0 = shared.clone();
+            assert!(guard.region_avoids_lookup(&Value::Nil, &rows, &globals));
+        }
     }
 
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]

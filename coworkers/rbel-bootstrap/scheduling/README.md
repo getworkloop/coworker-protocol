@@ -75,7 +75,9 @@ In builds with scheduling and startup images, synchronous evaluation also uses t
 
 Before specializing a single-list `map`, the VM may need to check the callback and its captured environment for compact numbers. In a scheduled, compiled library call it can pause this check after 256 pair visits. The suspended evaluation retains its position and private cycle detection state. A write to a watched cell on the same thread invalidates the check and sends the call to ordinary evaluation. This can include cells watched by earlier calls.
 
-The check happens before the first callback. Resuming it does not replay any callback effects. The input element checks, callback bodies and multi-list calls can still do work within one dispatch. Synchronous callers keep their existing scan.
+The check happens before the first callback. Resuming it does not replay any callback effects. The input element checks, callback bodies and multi-list calls can still do work within one dispatch.
+
+With startup images and the planner enabled, synchronous single-list `map` can skip scanning a literal closure’s captures for compact numbers. The VM still checks the input rows. It requires a pure compiled callback and checks operands when the callback uses them. If those checks fail, ordinary Bel evaluation handles the call.
 
 ## Taking a prefix
 
