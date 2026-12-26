@@ -9,18 +9,30 @@ pub(super) fn enabled() -> bool {
 }
 
 // A lookahead can duplicate an entire successful walk. Try it once
-// on the next substantial text walk after exhausting the visit limit.
+// on the next substantial list walk after exhausting the visit limit.
 // The observation never supplies a lookup result or retains a value.
 #[derive(Default)]
-pub(super) struct TextBudget(std::cell::Cell<bool>);
+pub(super) struct ListBudget {
+    ready: std::cell::Cell<bool>,
+    delay: std::cell::Cell<u8>,
+}
 
-impl TextBudget {
-    pub(super) fn exhausted(&self, characters: usize) {
-        if characters >= 512 { self.0.set(true); }
+impl ListBudget {
+    pub(super) fn exhausted(&self, eligible: usize) {
+        if eligible < 512 { return; }
+        let delay = self.delay.get().saturating_sub(1);
+        self.delay.set(delay);
+        self.ready.set(delay == 0);
     }
 
-    pub(super) fn should_probe(&self, characters: usize) -> bool {
-        characters == 512 && enabled() && self.0.replace(false)
+    // Rows can exhaust the walk through nested fields even if their
+    // spine is too short. Avoid repeatedly scanning that spine twice.
+    pub(super) fn missed_pair_probe(&self) {
+        self.delay.set(8);
+    }
+
+    pub(super) fn should_probe(&self, eligible: usize) -> bool {
+        eligible == 512 && enabled() && self.ready.replace(false)
     }
 }
 

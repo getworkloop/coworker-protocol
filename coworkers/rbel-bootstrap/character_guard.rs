@@ -7,19 +7,21 @@ use std::collections::{HashMap, HashSet};
 
 const LIMIT: usize = 65_536;
 
-// A fresh character cell costs two visits. A list suffix with a
+// A fresh cell with a character or pair head costs at least two
+// visits. Even a shared pair head is charged when popped, before
+// checking its identity. A list suffix with a
 // single incoming edge cannot loop back or join an already marked
 // cell. In either case another owner would keep that cell alive.
 // This proof can only decline a region, never authorize a lookup.
 #[cfg(any(rbel_startup_images, rbel_compile_builder))]
-fn exhausts_text_budget(tail: &Value, remaining: usize) -> bool {
+fn exhausts_list_budget(tail: &Value, remaining: usize) -> bool {
     let mut cursor = tail.clone();
     for _ in 0..remaining.div_ceil(2) {
         let Value::Pair(cell) = cursor else { return false };
         // Count the incoming edge and our temporary cursor.
         if Rc::strong_count(&cell) != 2 { return false; }
         let (head, rest) = &*cell.borrow();
-        if !matches!(head, Value::Character(_)) { return false; }
+        if !matches!(head, Value::Character(_) | Value::Pair(_)) { return false; }
         cursor = rest.clone();
     }
     true
@@ -99,7 +101,7 @@ pub(super) struct CharacterGuard {
     watched: HashMap<*const Pair, Rc<Pair>>,
     pending: HashMap<*const Pair, Pending>,
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
-    text_budget: super::planner::TextBudget,
+    list_budget: super::planner::ListBudget,
     scan_bindings: RefCell<Option<(u64, HashMap<Rc<str>, Value>)>>,
 }
 
@@ -177,7 +179,7 @@ impl CharacterGuard {
                     bindings_valid_revision: Cell::new(None), table, table_nodes,
                     rows: Vec::new(), materialized: HashSet::new(), watched, pending: HashMap::new(),
                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
-                    text_budget: Default::default(),
+                    list_budget: Default::default(),
                     scan_bindings: RefCell::new(None) })
     }
 
@@ -437,7 +439,7 @@ impl CharacterGuard {
         let mut data_seen = super::base::ScanMarks::default();
         let mut closure_seen = HashSet::new();
         let mut global_seen = HashSet::new();
-        let mut characters = 0;
+        let mut eligible = 0;
         let mut remaining = LIMIT;
         let mut unary_budget = super::base::UNARY_LIMIT;
         while remaining > 0 {
@@ -493,18 +495,21 @@ impl CharacterGuard {
                         pending.push((head.clone(), false, HashSet::new()));
                     } else {
                         if remaining == 0 {
-                            self.text_budget.exhausted(characters);
+                            self.list_budget.exhausted(eligible);
                             return false;
                         }
                         if blocked(head) { return false; }
                         remaining -= 1;
-                        if matches!(head, Value::Character(_)) {
-                            characters += 1;
-                            if self.text_budget.should_probe(characters)
-                                && exhausts_text_budget(tail, remaining)
-                            {
-                                self.text_budget.exhausted(characters);
+                    }
+                    if matches!(head, Value::Character(_) | Value::Pair(_)) {
+                        eligible += 1;
+                        if self.list_budget.should_probe(eligible) {
+                            if exhausts_list_budget(tail, remaining) {
+                                self.list_budget.exhausted(eligible);
                                 return false;
+                            }
+                            if matches!(head, Value::Pair(_)) {
+                                self.list_budget.missed_pair_probe();
                             }
                         }
                     }
@@ -537,7 +542,7 @@ impl CharacterGuard {
                 _ => {}
             }
         }
-        self.text_budget.exhausted(characters);
+        self.list_budget.exhausted(eligible);
         false
     }
 
@@ -921,18 +926,35 @@ mod tests {
     fn region_data_walk_charges_leaves_and_rechecks_atomic_aliases() {
         // A shared or cyclic suffix must go through the ordinary
         // identity-aware walk, even when it looks like long text.
+        let budget = super::super::planner::ListBudget::default();
+        budget.missed_pair_probe();
+        for _ in 0..7 {
+            budget.exhausted(512);
+            assert!(!budget.should_probe(512));
+        }
+        budget.exhausted(512);
+        assert_eq!(budget.should_probe(512), super::super::planner::enabled());
+
+        let row = list([symbol("key")]);
+        let rows = list([row.clone(), row]);
+        assert!(exhausts_list_budget(&rows, 4));
+        assert!(!exhausts_list_budget(&rows, 5));
+        let alias = rows.clone();
+        assert!(!exhausts_list_budget(&alias, 4));
+        assert!(!exhausts_list_budget(&list([symbol("lit")]), 2));
+
         let text = text_value("xy");
-        assert!(exhausts_text_budget(&text, 4));
-        assert!(!exhausts_text_budget(&text, 5));
+        assert!(exhausts_list_budget(&text, 4));
+        assert!(!exhausts_list_budget(&text, 5));
         let Value::Pair(first) = &text else { unreachable!() };
         let alias = first.borrow().1.clone();
-        assert!(!exhausts_text_budget(&text, 4));
+        assert!(!exhausts_list_budget(&text, 4));
         let Value::Pair(last) = &alias else { unreachable!() };
         last.borrow_mut().1 = text.clone();
-        assert!(!exhausts_text_budget(&text, 6));
+        assert!(!exhausts_list_budget(&text, 6));
         last.borrow_mut().1 = Value::Nil;
         drop(alias);
-        assert!(exhausts_text_budget(&text, 3));
+        assert!(exhausts_list_budget(&text, 3));
 
         let (guard, _, _, _) = fixture();
         let mut globals = super::super::GlobalBindings::default();
@@ -943,16 +965,16 @@ mod tests {
         let tail = Value::list((0..(LIMIT / 2 - 4)).map(|_| Value::Character('y')), suffix.clone());
         let shared = Value::pair(suffix, tail);
         let source = crate::Reader::new("(lit clo nil nil nil)").read_one().unwrap();
-        assert!(!guard.text_budget.should_probe(512));
+        assert!(!guard.list_budget.should_probe(512));
         assert!(guard.region_avoids_lookup(&source, &shared, &globals));
         assert!(!guard.region_avoids_lookup(&list([Value::Nil]), &shared, &globals));
         // A budget exit arms one probe. A shorter successful walk
         // spends the hint without granting permission to any future call.
-        assert_eq!(guard.text_budget.should_probe(512), super::super::planner::enabled());
-        assert!(!guard.text_budget.should_probe(512));
+        assert_eq!(guard.list_budget.should_probe(512), super::super::planner::enabled());
+        assert!(!guard.list_budget.should_probe(512));
         assert!(!guard.region_avoids_lookup(&list([Value::Nil]), &shared, &globals));
         assert!(guard.region_avoids_lookup(&source, &shared, &globals));
-        assert!(!guard.text_budget.should_probe(512));
+        assert!(!guard.list_budget.should_probe(512));
         let Value::Pair(root) = &shared else { unreachable!() };
         assert!(!root.compact_seen.get());
         globals.insert("gets".into(), Value::Character('x'));
