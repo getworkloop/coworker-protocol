@@ -216,11 +216,14 @@ fn bel_override(name: &Value) -> Option<Value> {
 const DEFAULT: &str = include_str!("../../areas/rbel/default-names.txt");
 // Reader syntax and the three migration aliases are separate from the
 // ordinary default operations. The evaluator also emits fn in expansions.
-fn kept_names() -> std::collections::HashSet<&'static str> {
-    DEFAULT.split_whitespace().chain([
+fn kept_names() -> &'static std::collections::HashSet<&'static str> {
+    // Public planning rewrites several bodies per call. Only these source
+    // constants are shared. Closure parameters still extend a private copy.
+    static NAMES: std::sync::OnceLock<std::collections::HashSet<&str>> = std::sync::OnceLock::new();
+    NAMES.get_or_init(|| DEFAULT.split_whitespace().chain([
         "def", "mac", "fn", "if", "quote", "bquote", "comma", "comma-at",
         "where", "dyn", "after", "ccc", "thread", "o",
-    ]).collect()
+    ]).collect())
 }
 
 fn rewrite_library_names(v: &Value, op: bool, names: &std::collections::HashSet<Rc<str>>,
@@ -287,7 +290,7 @@ fn rewrite_library_names(v: &Value, op: bool, names: &std::collections::HashSet<
 }
 
 pub(super) fn library_body(body: &Value, bindings: &std::collections::HashSet<Rc<str>>) -> Value {
-    rewrite_library_names(&qualify_bel_calls(body), true, bindings, &kept_names())
+    rewrite_library_names(&qualify_bel_calls(body), true, bindings, kept_names())
 }
 
 // Only trim the initial library. A program can still define its own globals.
@@ -318,7 +321,7 @@ pub(super) fn finish_vocabulary(evaluator: &mut Evaluator) -> Result<(), String>
                 if name.as_ref() == "bel/locfns" {
                     for entry in proper_list(value.clone())? {
                         for handler in proper_list(entry)? {
-                            qualify_library_calls(&handler, &available, &keep, &mut seen)?;
+                            qualify_library_calls(&handler, &available, keep, &mut seen)?;
                         }
                     }
                 }
@@ -326,12 +329,12 @@ pub(super) fn finish_vocabulary(evaluator: &mut Evaluator) -> Result<(), String>
                     for entry in proper_list(value.clone())? {
                         if let Value::Pair(pair) = entry {
                             let (key, handler) = pair.borrow().clone();
-                            qualify_library_calls(&key, &available, &keep, &mut seen)?;
-                            qualify_library_calls(&handler, &available, &keep, &mut seen)?;
+                            qualify_library_calls(&key, &available, keep, &mut seen)?;
+                            qualify_library_calls(&handler, &available, keep, &mut seen)?;
                         }
                     }
                 }
-                qualify_library_calls(&value, &available, &keep, &mut seen)?;
+                qualify_library_calls(&value, &available, keep, &mut seen)?;
             }
         }
         visible.push(row);
@@ -1038,6 +1041,18 @@ mod tests {
         named_example(&mut evaluator, source, "check_yes").unwrap();
         assert!(check_named_example(&mut evaluator, source, "check_yes").is_err());
         check_named_example(&mut evaluator, &source.replace("=> nil", "=> t"), "check_yes").unwrap();
+    }
+
+    #[test]
+    fn shared_vocabulary_does_not_freeze_library_bindings() {
+        let body = Reader::new("(if flag (helper x) x)").read_one().unwrap();
+        let mut bindings = std::collections::HashSet::new();
+        bindings.insert(Rc::from("bel/if"));
+        crate::assert_value(&library_body(&body, &bindings), "(if flag (helper x) x)");
+        bindings.insert(Rc::from("bel/helper"));
+        crate::assert_value(&library_body(&body, &bindings), "(if flag (bel/helper x) x)");
+        bindings.clear();
+        crate::assert_value(&library_body(&body, &bindings), "(if flag (helper x) x)");
     }
 
     #[test]
