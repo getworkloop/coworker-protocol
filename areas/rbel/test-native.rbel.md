@@ -5912,6 +5912,13 @@ A search reads its bound on the first matching key and checks it again on the ne
 => t
 ```
 
+Unchanged symbol write keeps only current writer and expires on change.
+
+```rbel example=native-unchanged-symbol-write-keeps-only-current-writer-and-expires-on-change
+(rust/test "eval::library::tests::unchanged_symbol_write_keeps_only_current_writer_and_expires_on_change")
+=> t
+```
+
 Whole division and remainder keep fraction and error fallbacks.
 
 ```rbel example=native-whole-division-and-remainder-keep-fraction-and-error-fallbacks
