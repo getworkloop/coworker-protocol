@@ -49,9 +49,20 @@ field needs an escape sequence.
 
 ## Translate the three hosted tools
 
-Use the same mention rules as chat. Only a branch takes a source message.
-Reject unknown fields, including any attempt to supply the sender or grants.
-Keep the existing title and message limits in UTF-16 code units.
+Each tool declares its required fields. Match the host’s text keys to
+these symbols in any order. Only a branch takes a source message.
+Reject extra fields, including a sender or grants.
+
+```rbel code
+(set tools
+  '(("cwr_permissions" permissions conversation_id)
+    ("cwr_send_message" send conversation_id request_id text)
+    ("cwr_create_branch" branch conversation_id request_id text message_id)))
+```
+
+Use the same mention rules as chat. Keep the title and message limits
+in UTF-16 code units. The store expects six values starting with the
+operation name.
 
 ```rbel code
 (define-function valid-key? (key)
@@ -59,20 +70,27 @@ Keep the existing title and message limits in UTF-16 code units.
        (all? key (function (c) (or (contains? characters c)
                                    (contains? "ABCDEFGHIJKLMNOPQRSTUVWXYZ" c))))))
 
-(define-function request (name fields)
-  (with (id (record/get fields "conversation_id") count (length fields)
-         key (record/get fields "request_id") text (record/get fields "text")
-         source (record/get fields "message_id"))
+(define-function store-request (operation fields)
+  (with (id (record/get fields 'conversation_id)
+         key (record/get fields 'request_id)
+         text (record/get fields 'text)
+         source (record/get fields 'message_id))
     (when (valid-id? id)
-      (if (= name "cwr_permissions")
-          (when (= count 1) (list "permissions" id "-" "-" 0 "-"))
+      (if (identical? operation 'permissions) (list "permissions" id "-" "-" 0 "-")
           (and (valid-key? key) (trim--printable-text text))
-          (if (= name "cwr_create_branch")
-              (when (and (= count 4) (valid-id? source) (identical? t (io "limit" text 80 "utf16"))
+          (if (identical? operation 'branch)
+              (when (and (valid-id? source) (identical? t (io "limit" text 80 "utf16"))
                          (not (any? text (function (c) (contains? '(\cr \lf \tab) c)))))
                 (list "branch" id key text source "-"))
-              (and (= name "cwr_send_message") (= count 3)
-                   (identical? t (io "limit" text max-text "utf16")))
+              (and (identical? operation 'send) (identical? t (io "limit" text max-text "utf16")))
               (list "send" id key text 0 (or (io "mention" text) "-")))))))
+
+(define-function request (name input)
+  (let tool (get name tools)
+    (when (and tool (record? input))
+      (let (_ operation . keys) tool
+        (when (= (length keys) (length input))
+          (store-request operation (map keys (function (key)
+            (list key (record/get input (symbol-to-text key)))))))))))
 (export request)
 ```
