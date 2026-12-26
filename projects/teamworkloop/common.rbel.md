@@ -125,9 +125,11 @@ can count jobs without handling the transport format.
 ## What a member asked for
 
 Desktop v2 and RBel clients share the same validation in [io.ts](io.ts).
-The adapter returns one record per request. For example, a read update
-has `operation`, `receipt`, `conversation` and `message` fields. The host
-gets the member from the connection.
+The adapter chooses the field names and validates the operation. Chat
+uses symbols for both. A read update carries `(operation read-through)`
+alongside the receipt, conversation and message. The host gets the member
+from the connection. Values such as message text and coworker settings
+pass through unchanged.
 
 Desktop v1 sends a receipt and text. The adapter always treats that
 text as a message, even when it names a v2 command. Terminal readers
@@ -135,17 +137,20 @@ send only text, so the host supplies a receipt. Both post to
 conversation 1 without attachments.
 
 ```rbel code
+(define-function client/request-field ((name value))
+  (let key (text-to-symbol name)
+    (list key (if (identical? key 'operation) (text-to-symbol value)
+                  (identical? key 'files) (list-values value)
+                  value))))
+
 (define-function client/request (line desktop admission)
   (if desktop
       (let request (if (identical? desktop 'v2)
                        (io "request" line admission)
                        (io "desktop-v1-request" line))
-        (when (pair? request)
-          (if (= (record/get request "operation") "send")
-              (record/with request "files" (list-values (record/get request "files")))
-              request)))
-      (record/create "operation" "send" "receipt" (io "random" 16)
-                     "text" (io "terminalText" line) "conversation" 1 "files" nil)))
+        (when (pair? request) (map request client/request-field)))
+      (record/create 'operation 'send 'receipt (io "random" 16)
+                     'text (io "terminalText" line) 'conversation 1 'files nil)))
 ```
 
 A post without attachments has an empty list in chat. The store needs
@@ -157,7 +162,7 @@ an explicit empty collection so it can distinguish that list from text.
 
 ```rbel example=empty-attachments
 (let post (client/request "[\"r1\",\"hello\"]" t "running")
-  (rbel/capability "write-call" (list "files" (store/files (record/get post "files")))))
+  (rbel/capability "write-call" (list "files" (store/files (record/get post 'files)))))
 => "(files ())"
 ```
 

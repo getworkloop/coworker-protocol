@@ -143,20 +143,35 @@ select a different conversation.
 
 ```rbel code
 (let post (client/request "[\"café\",\"get-schedule\"]" t "running")
-  (fixture/assert-equal (record/get post "operation") "send")
-  (fixture/assert-equal (record/get post "receipt") "café")
-  (fixture/assert-equal (record/get post "text") "get-schedule")
-  (fixture/assert-equal (record/get post "conversation") 1)
-  (fixture/assert-equal (record/get post "files") nil)
-  (fixture/assert-equal (rbel/capability "write-call" (list "files" (store/files (record/get post "files"))))
+  (fixture/assert-equal (record/get post 'operation) 'send)
+  (fixture/assert-equal (record/get post 'receipt) "café")
+  (fixture/assert-equal (record/get post 'text) "get-schedule")
+  (fixture/assert-equal (record/get post 'conversation) 1)
+  (fixture/assert-equal (record/get post 'files) nil)
+  (fixture/assert-equal (rbel/capability "write-call" (list "files" (store/files (record/get post 'files))))
                         "(files ())"))
 (let invalid (client/request "[\"r\",\"invite-coworker\",\"builder\",0]" 'v2 "running")
-  (fixture/assert-equal (record/get invalid "receipt") "r")
-  (fixture/assert-equal (record/get invalid "payload") nil))
+  (fixture/assert-equal (record/get invalid 'receipt) "r")
+  (fixture/assert-equal (record/get invalid 'payload) nil))
 (fixture/assert-equal (client/request "[\"r\",\"hello\",2]" t "running") nil)
 (fixture/assert-equal (client/request "[\"r\",false]" t "running") nil)
 (fixture/assert-equal (client/request "{\"operation\":\"send\"}" t "running") nil)
 (fixture/assert-equal (client/request "[" t "running") nil)
+```
+
+## Route a read update
+
+A v2 client can advance its read position. An observer cannot. A terminal
+client sending the same operation name posts it as ordinary text.
+
+```rbel code
+(let line "[\"r\",\"read-through\",3,\"read-through\",7]"
+  (fixture/assert-equal (client/request line 'v2 "running")
+    '((receipt "r") (operation read-through) (conversation 3) (message 7)))
+  (fixture/assert-equal (client/request line 'v2 "observer") nil))
+(let post (client/request "read-through" nil "running")
+  (fixture/assert-equal (record/get post 'operation) 'send)
+  (fixture/assert-equal (record/get post 'text) "read-through"))
 ```
 
 ## Retry a send after restart

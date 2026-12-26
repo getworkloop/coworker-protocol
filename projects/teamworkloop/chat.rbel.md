@@ -216,8 +216,8 @@ that requested the change gets its receipt or learns of a conflict.
         (send-event socket "conversation" visible (if (= socket peer) receipt 'null)))))))
 
 (define-function change-room (peer name receipt n op request)
-  (let row (store/query store op name receipt (record/get request "title") n
-                        (record/get request "source"))
+  (let row (store/query store (symbol-to-text op) name receipt (record/get request 'title) n
+                        (record/get request 'source))
       (if row
         (share-room peer receipt row)
         (send-event peer "conflict" receipt))))
@@ -393,29 +393,29 @@ payload. Remaining room changes wait until maintenance ends.
 
 ```rbel code
 (define-function handle--schedule (peer name receipt n op request)
-  (let text (record/get request "text")
+  (let text (record/get request 'text)
     (if (and enabled (= admission "running")
-             (or (not (= op "schedule")) (trim--printable-text text)))
-        (do (send-line peer (store/frame store op name receipt text n
-                               (record/get request "due") (io "now")))
-            (unless (= op "get-schedule") (schedules-changed)))
+             (or (not (identical? op 'schedule)) (trim--printable-text text)))
+        (do (send-line peer (store/frame store (symbol-to-text op) name receipt text n
+                               (record/get request 'due) (io "now")))
+            (unless (identical? op 'get-schedule) (schedules-changed)))
         (send-event peer "conflict" receipt))))
 
 (define-function change--coworker (peer name receipt op request)
-  (let payload (record/get request "payload")
+  (let payload (record/get request 'payload)
     (if (not (= admission "running")) (send-event peer "conflict" receipt "maintenance")
         (not payload) (send-event peer "conflict" receipt "invalid-coworker")
-        (send-line peer (store/frame store op name receipt (record/get request "coworker") payload)))))
+        (send-line peer (store/frame store (symbol-to-text op) name receipt (record/get request 'coworker) payload)))))
 
 (define-function handle--management-request (peer name receipt n op request)
-  (if (= op "customers-v1")
+  (if (identical? op 'customers-v1)
       (if (and enabled (= admission "running") (identical? t (io "customer-operator" peer name)))
           (io "customer-operation" peer name receipt
-              (record/get request "action") (record/get request "value"))
+              (record/get request 'action) (record/get request 'value))
           (send-event peer "customers-v1" receipt 'null))
-      (contains? '("schedule" "get-schedule" "cancel-schedule") op)
+      (contains? '(schedule get-schedule cancel-schedule) op)
       (handle--schedule peer name receipt n op request)
-      (contains? '("duplicate-coworker" "edit-coworker" "invite-coworker") op)
+      (contains? '(duplicate-coworker edit-coworker invite-coworker) op)
       (change--coworker peer name receipt op request)
       (= admission "running") (change-room peer name receipt n op request)
       (send-event peer "conflict" receipt "maintenance")))
@@ -427,10 +427,10 @@ During maintenance, reply with the error for the requested operation.
 ```rbel code
 (define-function handle--conversation-details (peer name receipt n op request)
   (if (= admission "running")
-      (let field (if (= op "conversation-intent") "intent" "summary")
-        (send-line peer (store/frame store op name receipt (record/get request field) n
-                                     (record/get request "revision"))))
-      (send-event peer (append op "-error") receipt "maintenance")))
+      (let field (if (identical? op 'conversation-intent) 'intent 'summary)
+        (send-line peer (store/frame store (symbol-to-text op) name receipt (record/get request field) n
+                                     (record/get request 'revision))))
+      (send-event peer (append (symbol-to-text op) "-error") receipt "maintenance")))
 ```
 
 Send the new reaction state before the receipt. A subscribed writer can
@@ -465,6 +465,9 @@ request returns the saved position without advancing it.
 
 ## Route a client request
 
+The router matches the operation symbol. Handlers turn it back into text
+when sending a store command or naming an error event.
+
 Only observations may pass the observer check. Keep that exception and
 the check together before routing member requests.
 
@@ -472,26 +475,26 @@ the check together before routing member requests.
 (define-function post ((peer name desktop) line)
   (with (observer? (contains? observers peer)
          request (client/request line desktop (if observer? "observer" admission))
-         op (record/get request "operation")
-         receipt (record/get request "receipt")
-         n (record/get request "conversation"))
-    (if (= op "observations")
+         op (record/get request 'operation)
+         receipt (record/get request 'receipt)
+         n (record/get request 'conversation))
+    (if (identical? op 'observations)
         (if (= admission "running")
-            (handle-observation peer name receipt (record/get request "observation") n)
+            (handle-observation peer name receipt (record/get request 'observation) n)
             (send-event peer "observation-error" receipt "maintenance"))
         (or (not op) observer?) (io "stop" peer)
-        (contains? '("conversation-intent" "conversation-metadata") op)
+        (contains? '(conversation-intent conversation-metadata) op)
         (handle--conversation-details peer name receipt n op request)
-        (= op "reactions") (handle--reactions peer name receipt n (record/get request "reaction"))
-        (= op "file")
-        (io "file-response" peer receipt (record/get request "index")
-          (store/frame store "files" name (record/get request "message") "" n))
-        (= op "typing") (relay-typing peer name n (record/get request "state"))
-        (= op "stop") (handle--stop peer name receipt n (record/get request "message"))
-        (= op "read-through") (handle--read-through peer name receipt n (record/get request "message"))
-        (= op "send")
+        (identical? op 'reactions) (handle--reactions peer name receipt n (record/get request 'reaction))
+        (identical? op 'file)
+        (io "file-response" peer receipt (record/get request 'index)
+          (store/frame store "files" name (record/get request 'message) "" n))
+        (identical? op 'typing) (relay-typing peer name n (record/get request 'state))
+        (identical? op 'stop) (handle--stop peer name receipt n (record/get request 'message))
+        (identical? op 'read-through) (handle--read-through peer name receipt n (record/get request 'message))
+        (identical? op 'send)
         (post-message peer name desktop receipt n
-                      (record/get request "text") (record/get request "files"))
+                      (record/get request 'text) (record/get request 'files))
         (handle--management-request peer name receipt n op request))))
 ```
 
