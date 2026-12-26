@@ -72,11 +72,6 @@ fn operation(
         if let Some([input]) = fixed_fields(operands) {
             e.scheduled_count_text(target, stack, globe)?;
             let digits = signed_whole_digits(&input, "+")?;
-            // Declining after suspension goes through builtin-applylit. Let
-            // short counts keep their original compiled dispatch instead.
-            if unary_length(digits.clone(), crate::eval::planner::TREE_INTEGER_LIMIT).is_some() {
-                return None;
-            }
             return Some((digits.clone(), Operation::CountText(digits)));
         }
         let [count, items] = fixed_fields(operands)?;
@@ -520,9 +515,6 @@ impl Walk {
                 return self.release_count(e);
             }
             Operation::CountText(ref digits) => {
-                if self.count <= crate::eval::planner::TREE_INTEGER_LIMIT {
-                    return self.decline(e);
-                }
                 // Only now is fallback impossible. Keep the numerator alive
                 // while dropping the original operands and their wrappers.
                 self.cursor = digits.clone();
@@ -784,6 +776,38 @@ mod tests {
             }
         }
         assert_eq!(whole_length(&b, usize::MAX), Some(DIGIT_BATCH + 1));
+    }
+
+    #[test]
+    fn scheduled_count_text_checks_short_digits_on_every_call() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let Value::Pair(cell) = e.public_cell(&symbol("rbel/integer/to-text"), &globe).unwrap() else {
+            unreachable!()
+        };
+        let mut call = std::array::from_fn::<_, 6, _>(|_| Value::Nil);
+        call[0] = cell.borrow().1.clone();
+        for n in [0, 1, 512, 513] {
+            let digits = list(std::iter::repeat_n(symbol("t"), n));
+            call[1] = list([integer_from_digits("+", digits.clone(), list([symbol("t")]))]);
+            let step = start(&mut e, &call, &globe);
+            if !crate::eval::planner::enabled() {
+                assert!(step.is_none());
+                continue;
+            }
+            let Some(Step::Call(target, args)) = step else { panic!("expected immediate result") };
+            assert!(identical(&target, &e.globals["mev"]));
+            crate::assert_value(&pair_field(&args[1], true).unwrap(), &format!(r#""{n}""#));
+            if let Value::Pair(first) = digits {
+                first.borrow_mut().0 = symbol("bad");
+                let Some(Step::Call(target, args)) = start(&mut e, &call, &globe) else {
+                    panic!("expected fallback after editing a digit")
+                };
+                assert!(identical(&target, &e.globals["rbel/builtin-applylit"]));
+                assert!(identical(&args[1], &call[1]));
+            }
+        }
     }
 
     #[test]
