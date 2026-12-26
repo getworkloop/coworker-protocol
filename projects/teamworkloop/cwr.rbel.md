@@ -1254,22 +1254,36 @@ it cannot react. Only offer actions the responder can call.
     (cwr/get--action-contract instance (first (cwr/resolve--session assistant-reader)) action)))
 ```
 
-The host checks that Codex supplied an input object and passes its
-fields as an RBel record. Each call belongs to a pending mention.
-Each reaction has a call ID so a worker can add and remove an emoji
-during the same turn.
+The host sends field names as text. Match each name to a symbol the
+action accepts. Reject unknown names so a misspelled optional field
+cannot disappear from a request.
+
+```rbel code=action-fields
+(define-function action-fields (keys input)
+  (unless (record? input) (error 'invalid-input))
+  (map input (function ((name value))
+    (let key (find keys (function (field) (= name (symbol-to-text field))))
+      (unless key (error 'invalid-input))
+      (list key value)))))
+```
+
+Each call belongs to a pending mention. A reaction also has a call ID
+so a worker can add and remove an emoji during the same turn. Check
+the message version before interpreting the requested change.
 
 ```rbel code=worker-action
-(define-function worker-reaction (actor source version fields call key target parent)
-  (with (op (record/get fields "operation") emoji (record/get fields "emoji"))
-    (if (not (= version (second (cwr/read--record instance actor
-                      (cwr/create--ref instance 'message source)
-                      (first (cwr/get--graph-state instance))))))
-        '(409 "stale")
-        (not (and call (string? call)
-                  (= 2 (length fields)) (contains? '("add" "remove") op)
-                  emoji (string? emoji) (<= (length emoji) 64)))
-        '(400 "invalid-input")
+(define-function worker-reaction (actor source version input call key target parent)
+  (if (not (record? input)) '(400 "invalid-input")
+      (not (= version (second (cwr/read--record instance actor
+                    (cwr/create--ref instance 'message source)
+                    (first (cwr/get--graph-state instance))))))
+      '(409 "stale")
+      (with (fields (action-fields '(operation emoji) input)
+             op (record/get fields 'operation)
+             emoji (record/get fields 'emoji))
+        (unless (and call (string? call) (contains? '("add" "remove") op)
+                     emoji (string? emoji) (<= (length emoji) 64))
+          (error 'invalid-input))
         (let result (reactions "assistant" (append key "-" call) target
                       (list source op emoji) parent)
           (list 'reacted (third result))))))
@@ -1277,11 +1291,11 @@ during the same turn.
 (define-function read--reason (value)
   (unless (identical? value 'null) value))
 
-(define-function worker-observation (source version fields key target parent)
-  (with (score (record/get fields "score")
-         reason (read--reason (record/get fields "reason")))
-    (if (not (and (= (length fields) (if (get "reason" fields) 2 1))
-                 (contains? '(-3 -2 -1 0 1 2 3) score)
+(define-function worker-observation (source version input key target parent)
+  (with (fields (action-fields '(score reason) input)
+         score (record/get fields 'score)
+         reason (read--reason (record/get fields 'reason)))
+    (if (not (and (contains? '(-3 -2 -1 0 1 2 3) score)
                  (or (not reason) (and (string? reason) (<= (length reason) 2000)))))
         '(400 "invalid-input")
         (let response (observe "assistant" key target
@@ -1318,14 +1332,6 @@ an empty summary that clears the previous text.
 
 (define-function participant-keys ((action description output required optional))
   (prepend (append required optional) 'conversation))
-
-(define-function participant-fields (spec input)
-  (unless (record? input) (error 'invalid-input))
-  (let keys (participant-keys spec)
-    (map input (function ((name value))
-      (let key (find keys (function (field) (= name (symbol-to-text field))))
-        (unless key (error 'invalid-input))
-        (list key value))))))
 ```
 
 Check participation even if the target is the parent of the active
@@ -1458,15 +1464,12 @@ responder can discover its own conversation actions.
                 (when reaction (list reaction-address reaction)) scheduler?)
           scheduler?
           (schedule-action caller target source address input now)
-          spec (participant-action (responder-reader actor) target (participant-fields spec input) (first spec))
+          spec (participant-action (responder-reader actor) target
+                 (action-fields (participant-keys spec) input) (first spec))
           (and reaction (= address reaction-address))
-          (if (record? input)
-              (worker-reaction actor source version input call key target parent)
-              '(400 "invalid-input"))
+          (worker-reaction actor source version input call key target parent)
           (and observation (= address offered))
-          (if (record? input)
-              (worker-observation source version input key target parent)
-              '(400 "invalid-input"))
+          (worker-observation source version input key target parent)
           '(403 "unavailable")))))
 ```
 
