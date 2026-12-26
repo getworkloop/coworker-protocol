@@ -125,6 +125,26 @@ text without calling the callback leaves the invocation unfinished.
                       (list 'input (record/get contract 'input))
                       (list 'output (record/get contract 'output))
                       (list 'progress (record/get contract 'progress))))))))
+```
+
+Use the action's declared symbols for model input. Keep unrecognized fields
+so the action can reject them. A successful record result goes back to the
+model with text keys. The graph keeps the original outcome.
+
+```rbel code=addressed-action
+(define-function action-input (fields input)
+  (if (not (record? input)) input
+      (map input (function ((name value))
+        (let field (find fields (function (entry) (= name (symbol-to-text (first entry)))))
+          (list (if field (first field) name) value))))))
+
+(define-function model-outcome (outcome)
+  (let result (record/get outcome 'result)
+    (if (and result (= 200 (record/get outcome 'status_code)) (record? result))
+        (record/with outcome 'result
+          (map result (function ((key value))
+            (list (if (symbol? key) (symbol-to-text key) key) value))))
+        outcome)))
 
 (define-function invoke--address (session parent call args)
   (with (tool (first (addressed-tool session))
@@ -135,11 +155,12 @@ text without calling the callback leaves the invocation unfinished.
     (if (not (and (= (length args) 2) (= (record/get args "address") (append "@" name))
                  (get "input" args))) (error 'invalid-action-request))
     (with (child (cwr/request--tool session parent (append "cwp." name) call
-                    (record/get args "input") (cwr/get--session-grants session))
+                    (action-input (record/get tool 'input) (record/get args "input"))
+                    (cwr/get--session-grants session))
             outcome (or (safe (cwr/await--outcome session child))
                         (cwr/run--invocation (cwr/open--session graph target binding) child
                           (record/get (record/get (first graph) 'execution_grants) (list target binding)))))
-      (cwr/read--resource session outcome))))
+      (model-outcome (cwr/read--resource session outcome)))))
 (export list--actions)
 (export invoke--address)
 

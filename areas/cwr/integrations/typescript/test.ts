@@ -273,8 +273,13 @@ test("direct calls validate address and input before reaching the clock", async 
                                (list "input" (list (list "timezone" zone))))))
               unknown (safe (invoke "unknown" "@other--get--time" "Asia/Tokyo"))
               invalid (invoke "bad" "@clock--get--time" 42)
+              extra (perform "extra" "cwr_invoke_action"
+                      '(("address" "@clock--get--time")
+                        ("input" (("timezone" "Asia/Tokyo") ("extra" 1)))))
               valid (invoke "ok" "@clock--get--time" "Asia/Tokyo"))
-        (if (or unknown (not (= 400 (record/get invalid 'status_code)))) (err 'invalid-call-accepted))
+        (if (or unknown (not (= 400 (record/get invalid 'status_code)))
+                        (not (= 400 (record/get extra 'status_code))))
+            (err 'invalid-call-accepted))
         (perform "reply" "cwr_reply"
           (list (list "text" (record/get (record/get valid 'result) "time")))))))`,
     {

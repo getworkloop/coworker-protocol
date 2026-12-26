@@ -64,20 +64,25 @@ reference and returns a reply message reference.
 
 The action reads the host clock once and asks the formatter to display that
 instant in an IANA time zone. Both capabilities must be present before the
-assistant can discover the action. Invalid zones return an empty string.
+assistant can discover the action.
+
+The model supplies a text field named `"timezone"`. The adapter passes
+`((timezone "Asia/Tokyo"))` to the action and returns the formatted time
+under the text key `"time"`. If the formatter returns empty text for an
+invalid zone, the action fails.
 
 ```rbel code=clock
 (define-function hello/time-input (input)
-  (and (= 1 (length input)) (record/get input "timezone")
-       (string? (record/get input "timezone"))))
+  (and (record? input) (= 1 (length input))
+       (let value (record/get input 'timezone) (and value (string? value)))))
 (define-function hello/time-output (input result)
-  (and (= 1 (length result)) (record/get result "time")
-       (string? (record/get result "time"))))
+  (and (record? result) (= 1 (length result))
+       (let value (record/get result 'time) (and value (string? value)))))
 (define-function hello/get-time (session invocation input)
   (let value (rbel/capability "format-time"
-               (list (rbel/integer/to-text (rbel/now)) (record/get input "timezone")))
+               (list (rbel/integer/to-text (rbel/now)) (record/get input 'timezone)))
     (if (not value) (error 'invalid-timezone))
-    (list (list "time" value))))
+    (record/create 'time value)))
 (set hello/time-contract
   (list '(capability get--time)
         '(description "Current local date and time for an IANA timezone such as Asia/Tokyo.")

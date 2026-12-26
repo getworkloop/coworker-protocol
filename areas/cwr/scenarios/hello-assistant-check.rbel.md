@@ -6,6 +6,13 @@ support a conversation while CWR still requires the appropriate grants.
 ```rbel code=check
 (namespace nil)
 (require "hello-assistant.rbel.md")
+(unless (and (hello/time-input '((timezone "Asia/Tokyo")))
+             (hello/time-output nil '((time "09:15 JST")))
+             (not (hello/time-input '((timezone nil))))
+             (not (hello/time-output nil '((time nil))))
+             (not (hello/time-input '(("timezone" "Asia/Tokyo"))))
+             (not (hello/time-output nil '(("time" "09:15 JST")))))
+  (error 'unexpected-clock-fields))
 (set hello/model-turn (function (k p i perform) (perform "test" "cwr_reply" (list (list "text" "hello back")))))
 (if (not (= (list (hello/say "first") (hello/say "second"))
            '("hello back" "hello back")))
