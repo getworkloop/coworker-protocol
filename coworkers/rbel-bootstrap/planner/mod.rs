@@ -120,6 +120,7 @@ pub(super) enum Addend {
 pub(super) enum BinaryWalk<'a> {
     AddOffset(&'a super::Value, Addend),
     AddBoth,
+    CompareLimit { input: &'a super::Value, limit: usize, limit_first: bool },
     LessEqual,
 }
 
@@ -133,8 +134,22 @@ pub(super) fn binary_walk<'a>(
     if !enabled() || !matches!(op, "+" | "<=") { return None; }
     let first = whole_length(left, TREE_INTEGER_LIMIT);
     if op == "<=" {
-        return (first.is_none() && whole_length(right, TREE_INTEGER_LIMIT).is_none())
-            .then_some(BinaryWalk::LessEqual);
+        if first.is_some() || whole_length(right, TREE_INTEGER_LIMIT).is_some() {
+            return None;
+        }
+        // A compact threshold fits in at most one machine word. Leave
+        // oversized or noncanonical descriptors to the ordinary path.
+        let threshold = |value| {
+            super::base::bounded_compact_integer_text(value, usize::MAX.ilog10() as usize + 1)?
+                .parse::<usize>().ok()
+        };
+        if let Some(limit) = threshold(right) {
+            return Some(BinaryWalk::CompareLimit { input: left, limit, limit_first: false });
+        }
+        if let Some(limit) = threshold(left) {
+            return Some(BinaryWalk::CompareLimit { input: right, limit, limit_first: true });
+        }
+        return Some(BinaryWalk::LessEqual);
     }
     // Both arguments are already evaluated. Only reuse validation for
     // the very same object, and only within this scheduled addition.
