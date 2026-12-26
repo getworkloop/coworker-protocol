@@ -1,35 +1,35 @@
-{"expression": "(list ((fn ((t x symbol) y) (list x y)) 'a 'b))", "output": "((a b))"}
-{"expression": "(eif e ((fn ((t x symbol)) x) '(not-a-symbol)) (list e) nil)", "output": "(mistype)"}
-{"expression": "(eif e ((fn ((t x symbol) y) y) 'a) (list e) nil)", "output": "(underargs)"}
-{"expression": "(eif e ((fn ((t x symbol)) x) 'a 'b) (list e) nil)", "output": "(overargs)"}
-{"expression": "(let seen (list nil) (let p (fn (x) (xdr seen (join x (cdr seen)))) (list ((fn ((t v p)) v) 'a) seen)))", "output": "(a (nil a))"}
-{"expression": "(list (dyn whole (fn (arg) nil) (onerr 'caught (first 1 '(a b)))))", "output": "(caught)"}
-{"expression": "(let xs (list (list 'a)) (list (id (car (first 1 xs)) (car xs)) (id (first 1 xs) xs)))", "output": "(t nil)"}
-{"expression": "(let f (fn ((t x symbol)) x) (let slot (cddr (car (cadr (cddr f)))) (list (f 'one) (do (xar slot 'pair) (onerr 'caught (f 'two))) (f '(ok)))))", "output": "(one caught (ok))"}
-{"expression": "(let slot (cddr (cddr first)) (xar slot '(list (list \\a))) (list (onerr 'caught (std/json/decode \"\\\"a\\\"\"))))", "output": "(caught)"}
+{"expression": "(list ((fn ((t x bel/symbol) y) (list x y)) 'a 'b))", "output": "((a b))"}
+{"expression": "(bel/eif e ((fn ((t x bel/symbol)) x) '(not-a-symbol)) (list e) nil)", "output": "(mistype)"}
+{"expression": "(bel/eif e ((fn ((t x bel/symbol) y) y) 'a) (list e) nil)", "output": "(underargs)"}
+{"expression": "(bel/eif e ((fn ((t x bel/symbol)) x) 'a 'b) (list e) nil)", "output": "(overargs)"}
+{"expression": "(let seen (list nil) (let p (fn (x) (bel/xdr seen (bel/join x (bel/cdr seen)))) (list ((fn ((t v p)) v) 'a) seen)))", "output": "(a (nil a))"}
+{"expression": "(list (dyn bel/whole (fn (arg) nil) (bel/onerr 'caught (bel/first 1 '(a b)))))", "output": "(caught)"}
+{"expression": "(let xs (list (list 'a)) (list (bel/id (bel/car (bel/first 1 xs)) (bel/car xs)) (bel/id (bel/first 1 xs) xs)))", "output": "(t nil)"}
+{"expression": "(let f (fn ((t x bel/symbol)) x) (let slot (bel/cddr (bel/car (bel/cadr (bel/cddr f)))) (list (f 'one) (do (bel/xar slot 'bel/pair) (bel/onerr 'caught (f 'two))) (f '(ok)))))", "output": "(one caught (ok))"}
+{"expression": "(let slot (bel/cddr (bel/cddr bel/first)) (bel/xar slot '(list (list \\a))) (list (bel/onerr 'caught (std/json/decode \"\\\"a\\\"\"))))", "output": "(caught)"}
 {"expression": "((fn (x (o y) (o z)) (list x y z)) 'one)", "output": "(one nil nil)"}
 {"expression": "((fn (x (o y) (o z)) (list x y z)) 'one 'two)", "output": "(one two nil)"}
 {"expression": "((fn (x (o y) (o z)) (list x y z)) 'one nil 'three)", "output": "(one nil three)"}
 {"expression": "((fn (x (o x) (o x)) x) 'one 'two)", "output": "nil"}
-{"expression": "(let shared (list 'v) (id shared ((fn ((o x) (o y)) y) nil shared)))", "output": "t"}
+{"expression": "(let shared (list 'v) (bel/id shared ((fn ((o x) (o y)) y) nil shared)))", "output": "t"}
 {"expression": "(dyn z 'live ((fn (x (o y) (o z)) z) 'a))", "output": "live"}
-{"expression": "(let tail (list 'rest) (id tail (apply (fn ((o x) (o y) . r) r) 'a 'b tail)))", "output": "t"}
-{"expression": "(eif e ((fn (x (o y) (o z)) x)) e nil)", "output": "underargs"}
-{"expression": "(eif e ((fn (x (o y) (o z)) x) 'a 'b 'c 'd) e nil)", "output": "overargs"}
-{"expression": "(let seen (list nil) (let p (fn (x) (xdr seen (join x (cdr seen)))) (list ((fn ((t v p) (o y) (o z)) (list v y z)) 'a 'b) seen)))", "output": "((a b nil) (nil a))"}
-{"expression": "(let final (list 'o 'z) (let f (list 'lit 'clo nil (list 'x (list 'o 'y) final) 'z) (list (f 'a) (do (xdr (cdr final) (list (list 'quote 'changed))) (f 'a)) (f 'a 'b 'supplied))))", "output": "(nil changed supplied)"}
-{"expression": "(let events (list nil) (let f (fn ((o a) (o b (xar events 'ran))) b) (list (f nil nil) (car events) (do (f) (car events)))))", "output": "(nil nil ran)"}
-{"expression": "(let rows '((a v) (b w)) (id (mem 'b rows caris) (cdr rows)))", "output": "t"}
-{"expression": "(let row (list 'a) (let f caris (let test (fn (v) (f v 'a)) (list (test row) (do (xar row 'b) (test row))))))", "output": "(t nil)"}
-{"expression": "(dyn caris (fn args nil) (mem 'a '((a v)) caris))", "output": "nil"}
-{"expression": "(let row (list 'a) (let f join (let result (f row nil) (id row (car result)))))", "output": "t"}
-{"expression": "(let f nth (let xs (list (list 'a) (list 'b)) (id (f 2 xs) (cadr xs))))", "output": "t"}
-{"expression": "(let f drop (let xs (list 'a 'b) (id (f 1 xs) (cdr xs))))", "output": "t"}
-{"expression": "(let f whole (list (f -1) (f 0) (f 1/2) (f 2)))", "output": "(nil t nil t)"}
-{"expression": "(let f caris (list (f '(a) 'a) (f '(a) 'a (fn args nil))))", "output": "(t nil)"}
-{"expression": "(let f (fn (x y) (id x y)) (onerr 'caught (f 'x)))", "output": "caught"}
-{"expression": "(let f get (let xs '((a 1) (b 2)) (id (f 'b xs) (cadr xs))))", "output": "t"}
-{"expression": "(let f (fn (x . rest) rest) (let xs (list 'head 'tail) (id (apply f xs) (cdr xs))))", "output": "t"}
-{"expression": "(let n (rbel/integer/from-text \"9007199254740993\") (let rows (list (list n 'v)) (id (mem n rows caris) rows)))", "output": "t"}
+{"expression": "(let tail (list 'rest) (bel/id tail (apply (fn ((o x) (o y) . r) r) 'a 'b tail)))", "output": "t"}
+{"expression": "(bel/eif e ((fn (x (o y) (o z)) x)) e nil)", "output": "underargs"}
+{"expression": "(bel/eif e ((fn (x (o y) (o z)) x) 'a 'b 'c 'd) e nil)", "output": "overargs"}
+{"expression": "(let seen (list nil) (let p (fn (x) (bel/xdr seen (bel/join x (bel/cdr seen)))) (list ((fn ((t v p) (o y) (o z)) (list v y z)) 'a 'b) seen)))", "output": "((a b nil) (nil a))"}
+{"expression": "(let final (list 'o 'z) (let f (list 'lit 'clo nil (list 'x (list 'o 'y) final) 'z) (list (f 'a) (do (bel/xdr (bel/cdr final) (list (list 'quote 'changed))) (f 'a)) (f 'a 'b 'supplied))))", "output": "(nil changed supplied)"}
+{"expression": "(let events (list nil) (let f (fn ((o a) (o b (bel/xar events 'ran))) b) (list (f nil nil) (bel/car events) (do (f) (bel/car events)))))", "output": "(nil nil ran)"}
+{"expression": "(let rows '((a v) (b w)) (bel/id (bel/mem 'b rows bel/caris) (bel/cdr rows)))", "output": "t"}
+{"expression": "(let row (list 'a) (let f bel/caris (let test (fn (v) (f v 'a)) (list (test row) (do (bel/xar row 'b) (test row))))))", "output": "(t nil)"}
+{"expression": "(dyn bel/caris (fn args nil) (bel/mem 'a '((a v)) bel/caris))", "output": "nil"}
+{"expression": "(let row (list 'a) (let f bel/join (let result (f row nil) (bel/id row (bel/car result)))))", "output": "t"}
+{"expression": "(let f bel/nth (let xs (list (list 'a) (list 'b)) (bel/id (f 2 xs) (bel/cadr xs))))", "output": "t"}
+{"expression": "(let f bel/drop (let xs (list 'a 'b) (bel/id (f 1 xs) (bel/cdr xs))))", "output": "t"}
+{"expression": "(let f bel/whole (list (f -1) (f 0) (f 1/2) (f 2)))", "output": "(nil t nil t)"}
+{"expression": "(let f bel/caris (list (f '(a) 'a) (f '(a) 'a (fn args nil))))", "output": "(t nil)"}
+{"expression": "(let f (fn (x y) (bel/id x y)) (bel/onerr 'caught (f 'x)))", "output": "caught"}
+{"expression": "(let f bel/get (let xs '((a 1) (b 2)) (bel/id (f 'b xs) (bel/cadr xs))))", "output": "t"}
+{"expression": "(let f (fn (x . rest) rest) (let xs (list 'head 'tail) (bel/id (apply f xs) (bel/cdr xs))))", "output": "t"}
+{"expression": "(let n (rbel/integer/from-text \"9007199254740993\") (let rows (list (list n 'v)) (bel/id (bel/mem n rows bel/caris) rows)))", "output": "t"}
 {"expression": "(let f (fn (x y) (list x y)) (list (apply f '(a b)) (apply f 'a '(b))))", "output": "((a b) (a b))"}
-{"expression": "(prs '(one (2 3) (two . three)))", "output": "\"(one (2 3) (two . three))\""}
+{"expression": "(bel/prs '(one (2 3) (two . three)))", "output": "\"(one (2 3) (two . three))\""}

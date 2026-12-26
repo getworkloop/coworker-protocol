@@ -4,10 +4,10 @@ import json
 import subprocess
 import sys
 
-expression = """(let slot (cddr (cddr +))
-         (let saved (car slot)
-           (xar slot '(quote replaced))
-           (let answer (+ 1) (xar slot saved) answer)))"""
+expression = """(let slot (bel/cddr (bel/cddr +))
+         (let saved (bel/car slot)
+           (bel/xar slot '(quote replaced))
+           (let answer (+ 1) (bel/xar slot saved) answer)))"""
 
 
 def observe(program):
