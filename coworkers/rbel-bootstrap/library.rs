@@ -98,7 +98,7 @@ pub(super) struct Library {
     #[cfg(rbel_startup_images)]
     pub(super) expansion_history: Option<base::ExpansionHistory>,
     pub(super) scan: Option<Scan>,
-    map_compact: base::MapCompact,
+    pub(super) map_compact: base::MapCompact,
     #[cfg(rbel_startup_images)]
     row_index: row_index::Index,
     #[cfg(rbel_startup_images)]
