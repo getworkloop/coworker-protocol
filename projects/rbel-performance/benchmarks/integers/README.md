@@ -37,3 +37,24 @@ Pass a WASI CLI file ending in `.wasm` to run the same checks with Wasmtime. Eac
 - heap series count Rust global allocator calls, cumulative requested bytes and live byte differences. The private meter is compiled into a disposable copy only. For replay, it wraps input decoding and delivery separately. For scalar operations it excludes output formatting. For retention, it includes the full request and output. After two warmup batches it measures 15 more, then checks the retained list length and clears it. The control deliberately retains one value per batch at 65,535 and 65,536 or eight at smaller sizes.
 
 Each set runs three passes, reversing case order on the second where order is independent. The runner stops on mismatched results, missing inputs or added timeouts and flags fivefold increases reaching 50 ms or 1 MiB for byte metrics. It also checks whether at least 1 MiB of measured growth remains after clearing, using the same fivefold threshold against the baseline. It reports historical timeouts separately. The baseline contains 42 one-second expirations across 14 cases, counting ordinary and diagnostic modes separately. An unchanged timeout is still unresolved. Inspect the raw data and use the performance experiment protocol before accepting a change. The broader Wasm and large replay surveys remain separate from this native screen.
+
+## Count scheduler turns
+
+Run the checked integer operations with one dispatch per turn from the repository root.
+
+~~~sh
+RBEL_BUILD_MODE=planner cargo run --release --locked --manifest-path coworkers/rbel-host/Cargo.toml --example count-turns
+~~~
+
+The probe creates a host per input length. It prepares the text, count, step and
+limit before starting each group. Each output row reports how many calls to
+`resume` completed one expression. A wrong answer or an expression exceeding
+500,000 turns stops the run.
+
+Compare `add` (one plus the count) with `right` (count plus one) to check
+operand order. Compare `limit` with `count-limit` to include finding the length.
+Use `count-print` and `count-next` for the complete expressions with decimal
+output. These correspond to the [large integer benchmarks](../../../../areas/rbel/benchmark-large-integers.rbel.md)
+but use repeated text as the input. A fixed dispatch count can hide a growing
+scan or allocation inside one turn. Measure the longest turn separately before
+drawing conclusions about latency.
