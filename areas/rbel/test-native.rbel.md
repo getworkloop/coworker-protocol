@@ -5905,6 +5905,13 @@ A search reads its bound on the first matching key and checks it again on the ne
 => t
 ```
 
+Unchanged symbol write keeps only current writer and expires on change.
+
+```rbel example=native-unchanged-symbol-write-keeps-only-current-writer-and-expires-on-change
+(rust/test "eval::library::tests::unchanged_symbol_write_keeps_only_current_writer_and_expires_on_change")
+=> t
+```
+
 Whole division and remainder keep fraction and error fallbacks.
 
 ```rbel example=native-whole-division-and-remainder-keep-fraction-and-error-fallbacks
@@ -5979,6 +5986,13 @@ Existing entries round trip byte for byte.
 
 ```rbel example=native-existing-entries-round-trip-byte-for-byte
 (rust/test "log_entry::tests::existing_entries_round_trip_byte_for_byte")
+=> t
+```
+
+Desktop frames keep distinct empty values and exact ids.
+
+```rbel example=native-desktop-frames-keep-distinct-empty-values-and-exact-ids
+(rust/test "wire::tests::desktop_frames_keep_distinct_empty_values_and_exact_ids")
 => t
 ```
 
