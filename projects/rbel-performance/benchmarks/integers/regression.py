@@ -61,9 +61,7 @@ def summaries(folder, names):
             timeouts = 0
             for rows in passes.values():
                 tail = rows[-1]
-                if tail.get("status") == "timeout":
-                    timeouts += 1
-                    continue
+                timed_out = tail.get("status") == "timeout"
                 expected = {
                     "controls": 32,
                     "heap-controls": 32,
@@ -75,16 +73,21 @@ def summaries(folder, names):
                     "grid": 2,
                     "heap-grid": 2,
                 }.get(name, 1)
-                if len(rows) != expected or any(
-                    r.get("status", "ok") != "ok" for r in rows
-                ):
+                completed = rows[:-1] if timed_out else rows
+                if len(rows) > expected or (not timed_out and len(rows) != expected):
+                    raise ValueError("Bad observation count " + key)
+                if any(r.get("status", "ok") != "ok" for r in completed):
                     raise ValueError("Bad observations " + key)
                 if "batch" in tail:
-                    labels = [str(j) for j in range(1, expected + 1)]
-                    if name == "heap-retention":
+                    labels = [str(j) for j in range(1, len(rows) + 1)]
+                    # A timeout records the numeric attempt, even for clear.
+                    if name == "heap-retention" and not timed_out:
                         labels[-1] = "clear"
                     if [r["batch"] for r in rows] != labels:
                         raise ValueError("Bad batch sequence " + key)
+                if timed_out:
+                    timeouts += 1
+                    continue
                 if name == "heap-retention":
                     values["growth_bytes"].append(
                         sum(int(r["live"]) for r in rows[2:-1])
