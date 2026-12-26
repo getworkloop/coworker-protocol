@@ -25,6 +25,7 @@ import { serveStatus } from "./status.ts";
 import { checkpoint, commit, deliveryPlan } from "./codex_checkpoint.ts";
 import {
   checkpointKey,
+  coordinationPage,
   type Delivery,
   type DiscoveryPage,
   printable,
@@ -864,10 +865,11 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
     case "latency-stop":
       finishTiming(a, b, "stopped");
       return;
+    case "coordinated":
     case "discovered": {
       const reply = discoveries.get(a);
       discoveries.delete(a);
-      reply?.(b);
+      reply?.(op === "coordinated" ? coordinationPage(b) : b);
       return;
     }
     case "action-result":

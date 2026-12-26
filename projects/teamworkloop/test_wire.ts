@@ -1,4 +1,5 @@
 import { strict as assert } from "node:assert";
+import { coordinationPage } from "./worker_transport.ts";
 import {
   printData,
   printValue,
@@ -198,6 +199,29 @@ Deno.test("Named requests carry one operation and preserve IDs", () => {
   ) {
     assert.throws(() => readRequest(line));
   }
+});
+
+Deno.test("Coordination preserves the Codex page fields and empty grants", () => {
+  assert.equal(
+    printValue(coordinationPage(["permissions", []])),
+    '(("results" ()) ("next" null))',
+  );
+  assert.equal(
+    printValue(coordinationPage(["permissions", ["send", "branch"]])),
+    '(("results" ((("operation" "send")) (("operation" "branch")))) ("next" null))',
+  );
+  assert.equal(
+    printValue(coordinationPage(["branch", 8])),
+    '(("results" ((("conversation_id" 8)))) ("next" null))',
+  );
+  assert.equal(
+    printValue(coordinationPage(["sent", 8, 10])),
+    '(("results" ((("conversation_id" 8) ("message_id" 10) ("status" "Posted without requesting work. Only a leading @coworker followed by a space starts work.")))) ("next" null))',
+  );
+  assert.equal(
+    printValue(coordinationPage(["answered", 8, 10, 14, "reviewer", "Done"])),
+    '(("results" ((("conversation_id" 8) ("message_id" 10) ("reply_message_id" 14) ("author" "reviewer") ("text" "Done")))) ("next" null))',
+  );
 });
 
 Deno.test("Both connections read the same roster", () => {
