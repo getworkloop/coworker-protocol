@@ -6,9 +6,10 @@ import subprocess
 
 
 def check(cli, flag, source, expected):
+    command = ["wasmtime", cli] if cli.suffix == ".wasm" else [cli]
     try:
         result = subprocess.run(
-            [cli, flag, source], capture_output=True, text=True, timeout=12
+            [*command, flag, source], capture_output=True, text=True, timeout=12
         )
     except subprocess.TimeoutExpired:
         raise SystemExit(f"{flag} {source} timed out after 12 seconds") from None
@@ -21,7 +22,7 @@ def check(cli, flag, source, expected):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("cli", type=Path, help="path to the built rbel executable")
+    parser.add_argument("cli", type=Path, help="path to the native CLI or its WASI .wasm file")
     cli = parser.parse_args().cli.resolve(strict=True)
 
     # Return a small value first to isolate the reader from large output.
@@ -32,6 +33,18 @@ def main():
     check(cli, "--read", "-0006/0004", "-3/2")
     check(cli, "--read", "4095/2", "4095/2")
     check(cli, "--read", "-1/4096", "-1/4096")
+
+    # Use a fresh process per edit. Only the last digit of a length is
+    # shared with bel/i1. Read through the number again after each write.
+    for length, digit, shared in [(1026, "other", "nil"), (1025, "t", "t")]:
+        source = (
+            f"(let size (length (second (bel/numr {length}))) "
+            "(let cell (drop (second (bel/numr size)) 1024) "
+            f"(do (bel/xar cell '{digit}) "
+            "(list (identical? cell bel/i1) "
+            "(first (drop (second (bel/numr size)) 1024))))))"
+        )
+        check(cli, "--eval", source, f"({shared} {digit})")
 
 
 if __name__ == "__main__":

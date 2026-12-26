@@ -24,7 +24,11 @@ For a matched comparison, measure the reference revision first and pass its resu
 
 ## What gets checked
 
-The [literal check](literals.py) uses the standalone RBel CLI. It reads a history checkpoint and fractions directly from source. A comparison with a small result runs before the matching large output so a stall in printing is easier to distinguish from a stall in reading. Each invocation must return the expected line within 12 seconds including startup. This check runs separately from the timed rbel-log series.
+The [literal check](literals.py) uses the standalone RBel CLI. It reads a history checkpoint and fractions directly from source. A comparison with a small result runs before the matching large output so a stall in printing is easier to distinguish from a stall in reading.
+
+Two more cases edit digit 1,025 in separate processes. One changes a fresh cell in a length of 1,026. The other writes the existing symbol to the shared final cell in a length of 1,025. Both check cell identity and read the digit again through the number.
+
+Pass a WASI CLI file ending in `.wasm` to run the same checks with Wasmtime. Each invocation must return the expected line within 12 seconds including startup. This check runs separately from the timed rbel-log series.
 
 - Before timing, inputs runs [a private integer check](wire.rbel.md) in a separate process. It reads the same digits twice, edits one numerator and checks both values.
 - inputs compares the private wire reader, saved datum reader and JSON. grid adds conversion, typed JSON, the existing log codec, SQLite append/read and length. The second request in each process supplies the summary. The raw rows retain the first request.
