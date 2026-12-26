@@ -225,14 +225,14 @@ sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel\" --no-pgo"))
 python3 -B coworkers/test-selection/active.py \"$RUNNER_TEMP/rbel\"")))))
 ```
 
-The default build compares the change with its base. Fetch two commits
-so the script can skip the build when its inputs are unchanged.
+Compare the whole queued group with its base on main. A shallow checkout
+may lack that commit. In that case the launcher builds unconditionally.
 
 ```rbel code=default-build
 (set ci/default-build
   (list (ci/checkout 2) ci/zsh
     '(("name" "Smoke-test the default launcher when build inputs change")
-       ("env" (("BASE_SHA" "${{ github.event.pull_request.base.sha || github.event.before }}")))
+       ("env" (("BASE_SHA" "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}")))
        ("run" "sh config/check-default-build.sh \"$BASE_SHA\""))))
 ```
 
@@ -354,6 +354,11 @@ without a name. Report both in the same run.
 Each job inherits the runner and gets its name from the shared list.
 Preserve job-specific options such as permissions and dependencies.
 
+Each new run for a PR cancels the previous run for that PR. Queue groups
+and pushes get distinct run IDs so their checks can finish independently.
+The queue runs the same jobs against the combined revision. Only a push
+to main can publish.
+
 ```rbel code=assemble-workflow
 (define-function ci/create--job ((key minutes steps . options))
   (list key
@@ -366,7 +371,11 @@ Preserve job-specific options such as permissions and dependencies.
 (define-function ci/workflow ()
   (list
     (list "name" ci/title)
-    '("on" (("pull_request" null) ("push" (("branches" ("main"))))))
+    '("on" (("pull_request" null) ("merge_group" (("types" ("checks_requested"))))
+            ("push" (("branches" ("main"))))))
+    '("concurrency"
+      (("group" "${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}")
+       ("cancel-in-progress" "${{ github.event_name == 'pull_request' }}")))
     '("permissions" (("contents" "read") ("actions" "read")))
     (list "jobs" (map ci/specs ci/create--job))))
 ```

@@ -31,7 +31,7 @@ class Selection(unittest.TestCase):
     def test_fallback(self):
         with patch("active.lookup", side_effect=TimeoutError) as lookup:
             for overrides in [dict(JEV_ACTIVE="false"), dict(GITHUB_EVENT_NAME="push"),
-                              dict(GITHUB_RUN_ATTEMPT="2")]:
+                              dict(GITHUB_EVENT_NAME="merge_group"), dict(GITHUB_RUN_ATTEMPT="2")]:
                 with patch.dict(os.environ, self.env | overrides):
                     self.assertEqual(active.pick(self.refs, "runner", self.cases), (self.refs, {}))
             lookup.assert_not_called()
