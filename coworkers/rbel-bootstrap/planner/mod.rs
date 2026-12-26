@@ -117,29 +117,34 @@ pub(super) enum Addend {
 }
 
 #[cfg(all(feature = "scheduling", rbel_startup_images))]
-pub(super) enum SumPlan<'a> {
-    One(&'a super::Value, Addend),
-    Both,
+pub(super) enum BinaryWalk<'a> {
+    AddOffset(&'a super::Value, Addend),
+    AddBoth,
+    LessEqual,
 }
 
 /// A failed short scan can also mean malformed digits. The VM must
-/// validate every unmeasured operand before committing the sum.
+/// validate every unmeasured operand before committing the result.
 #[cfg(all(feature = "scheduling", rbel_startup_images))]
-pub(super) fn sum_plan<'a>(
-    left: &'a super::Value, right: &'a super::Value,
-) -> Option<SumPlan<'a>> {
+pub(super) fn binary_walk<'a>(
+    op: &str, left: &'a super::Value, right: &'a super::Value,
+) -> Option<BinaryWalk<'a>> {
     use super::base::aot::whole_length;
-    if !enabled() { return None; }
+    if !enabled() || !matches!(op, "+" | "<=") { return None; }
     let first = whole_length(left, TREE_INTEGER_LIMIT);
+    if op == "<=" {
+        return (first.is_none() && whole_length(right, TREE_INTEGER_LIMIT).is_none())
+            .then_some(BinaryWalk::LessEqual);
+    }
     // Both arguments are already evaluated. Only reuse validation for
     // the very same object, and only within this scheduled addition.
     if matches!(left, super::Value::Pair(_)) && super::identical(left, right) {
-        return first.is_none().then_some(SumPlan::One(left, Addend::Same));
+        return first.is_none().then_some(BinaryWalk::AddOffset(left, Addend::Same));
     }
     match (first, whole_length(right, TREE_INTEGER_LIMIT)) {
-        (Some(n @ 1..), None) => Some(SumPlan::One(right, Addend::Known(n))),
-        (None, Some(n @ 1..)) => Some(SumPlan::One(left, Addend::Known(n))),
-        (None, None) => Some(SumPlan::Both),
+        (Some(n @ 1..), None) => Some(BinaryWalk::AddOffset(right, Addend::Known(n))),
+        (None, Some(n @ 1..)) => Some(BinaryWalk::AddOffset(left, Addend::Known(n))),
+        (None, None) => Some(BinaryWalk::AddBoth),
         _ => None,
     }
 }
