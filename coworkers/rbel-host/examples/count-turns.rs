@@ -10,12 +10,17 @@ struct Stats {
     total: Duration,
 }
 
-fn evaluate(host: RbelHost, expression: &str, timings: bool) -> (RbelHost, RbelValue, Stats) {
+fn evaluate(
+    host: RbelHost,
+    expression: &str,
+    timings: bool,
+    budget: NonZeroUsize,
+) -> (RbelHost, RbelValue, Stats) {
     let mut job = host.start_evaluation(expression).unwrap();
     let mut stats = Stats::default();
     for _ in 0..500_000 {
         let start = timings.then(Instant::now);
-        let turn = job.resume(NonZeroUsize::MIN).unwrap();
+        let turn = job.resume(budget).unwrap();
         if let Some(start) = start {
             let elapsed = start.elapsed();
             stats.peak = stats.peak.max(elapsed);
@@ -27,18 +32,27 @@ fn evaluate(host: RbelHost, expression: &str, timings: bool) -> (RbelHost, RbelV
             Turn::Complete(host, value) => return (*host, value, stats),
         }
     }
-    panic!("exceeded 500,000 dispatches for {expression}")
+    panic!("exceeded 500,000 resumes for {expression}")
 }
 
 fn main() {
-    let mut args = std::env::args().skip(1);
-    let timings = match args.next().as_deref() {
-        None => false,
-        Some("--timings") if args.next().is_none() => true,
-        _ => panic!("usage: count-turns [--timings]"),
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    let (timings, budget) = match args.as_slice() {
+        [] => (false, NonZeroUsize::MIN),
+        [flag] if flag == "--timings" => (true, NonZeroUsize::MIN),
+        [flag, option, value] if flag == "--timings" && option == "--budget" => (
+            true,
+            value.parse().expect("budget must be a positive integer"),
+        ),
+        _ => panic!("usage: count-turns [--timings [--budget N]]"),
     };
     if timings {
-        println!("length\toperation\tdispatches\tpass\tpeak_ns\ttotal_ns");
+        let unit = if budget.get() == 1 {
+            "dispatches"
+        } else {
+            "resumes"
+        };
+        println!("length\toperation\t{unit}\tpass\tpeak_ns\ttotal_ns");
     } else {
         println!("length\toperation\tdispatches");
     }
@@ -55,7 +69,7 @@ fn main() {
 
         let run = |mut host: RbelHost, name: &str, expression: &str, check: &dyn Fn(&RbelValue)| {
             for pass in 0..if timings { 7 } else { 1 } {
-                let (next, value, stats) = evaluate(host, expression, timings);
+                let (next, value, stats) = evaluate(host, expression, timings, budget);
                 host = next;
                 check(&value);
                 let turns = stats.turns;

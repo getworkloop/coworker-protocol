@@ -72,8 +72,16 @@ RBEL_BUILD_MODE=planner cargo run --release --locked --manifest-path coworkers/r
 The tab-separated rows keep the first three columns and add `pass`, `peak_ns`
 and `total_ns`. Treat passes 0 and 1 as warmups. Compare the median of passes
 2 through 6 for each length and operation. Every pass checks the result.
-The timer covers one dispatch per call, excluding setup, parsing, result checks
-and printing. Reading the clock adds overhead, especially for small operations.
+By default each call to `resume` gets one dispatch. The timer excludes setup,
+parsing, result checks and printing. Reading the clock adds overhead, especially
+for small operations.
+
+Use `--timings --budget 4` to give the same executable up to four dispatches
+per resume. The budget must be a positive integer. Above one, the third column
+is labeled `resumes` because the final call can finish early. Keep the budget
+with each result file. Compare builds at the same budget and check both peak
+and total time. A yield that shortens one dispatch can fall inside a longer
+resume when the scheduler allows more work per call.
 
 Timing mode also compares two independently computed equal counts (`distinct`)
 with two names for one count (`shared`). Both use `>=`. The `strict-equal` case
