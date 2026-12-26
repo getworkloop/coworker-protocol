@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -40,6 +42,26 @@ class Qualification(unittest.TestCase):
         self.assertEqual(report["standard"]["patches"], {})
         self.assertEqual(report["graph9"]["patches"], {"graph9.patch": q.digest(q.PATCH)})
         self.assertEqual(report["graph9"], json.loads((graph / "graph-release.json").read_text()))
+
+    def test_timeout_runs_disposable_service_cleanup(self):
+        script = """from pathlib import Path
+import time
+try:
+    Path('started').touch()
+    time.sleep(60)
+finally:
+    Path('cleaned').touch()
+"""
+        with tempfile.TemporaryFile() as log, self.assertRaises(subprocess.TimeoutExpired):
+            q.exercise([sys.executable, "-c", script], self.root, log, 1)
+        self.assertTrue((self.root / "started").exists())
+        self.assertTrue((self.root / "cleaned").exists())
+
+    @patch.dict("os.environ", {"RBEL_GRAPH_CACHE": "live", "TEAMWORKLOOP_CODEX_HOME": "live"})
+    def test_disposable_process_ignores_host_settings(self):
+        script = "import os; assert not {'RBEL_GRAPH_CACHE', 'TEAMWORKLOOP_CODEX_HOME'} & os.environ.keys()"
+        with tempfile.TemporaryFile() as log:
+            q.exercise([sys.executable, "-c", script], self.root, log, 10)
 
     def test_patch_conflict_stops_before_testing(self):
         with self.assertRaises(q.subprocess.CalledProcessError):

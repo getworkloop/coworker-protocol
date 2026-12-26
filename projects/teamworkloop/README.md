@@ -194,7 +194,8 @@ the executable and carries [the worker key fix](graph9.patch). A patch
 conflict stops qualification. Remove that exception only after an upstream
 fix passes the large-ID key and scheduled worker checks.
 
-Review both readers' replay times against baseline in `report.json`.
+Compare the slower of the two replay times with the slower baseline in
+`report.json`. The readers report in completion order.
 Missing results, a failed check or a material slowdown hold the release.
 The disposable switch test exercises rollback within each candidate.
 Before approving a live switch, rehearse the actual version transition on

@@ -32,9 +32,14 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def disposable_env():
+    return {k: v for k, v in os.environ.items()
+            if not k.startswith(("RBEL_", "TEAMWORKLOOP_"))}
+
+
 def exercise(args, root, log, timeout):
     # Disposable Deno rooms spawn their own store and clients.
-    with subprocess.Popen(args, cwd=root, stdout=log, stderr=subprocess.STDOUT,
+    with subprocess.Popen(args, cwd=root, env=disposable_env(), stdout=log, stderr=subprocess.STDOUT,
                           start_new_session=True) as child:
         try:
             code = child.wait(timeout=timeout)
@@ -42,7 +47,12 @@ def exercise(args, root, log, timeout):
                 raise subprocess.CalledProcessError(code, args)
         except BaseException:
             try:
-                os.killpg(child.pid, signal.SIGTERM)
+                # Give test_switch.py time to unload its transient launch agent.
+                os.killpg(child.pid, signal.SIGINT)
+                try:
+                    child.wait(timeout=15)
+                except subprocess.TimeoutExpired:
+                    os.killpg(child.pid, signal.SIGKILL)
             except ProcessLookupError:
                 pass
             raise
@@ -122,7 +132,7 @@ def check_key(root):
 ```
 """)
         data = subprocess.check_output([root / HOST, Path(temp) / "log.db", doc],
-                                       cwd=root, text=True, timeout=10)
+                                       cwd=root, env=disposable_env(), text=True, timeout=10)
         if data != "source-12345-67890":
             raise RuntimeError("Worker key format changed")
 
