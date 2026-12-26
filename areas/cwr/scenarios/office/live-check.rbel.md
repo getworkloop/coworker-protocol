@@ -13,6 +13,36 @@ The check uses the
 place of the model. The office still ranks the rooms and checks the
 choice. No meeting is booked.
 
+## Read Chief’s reply
+
+Chief can suggest an index and explain it. A room name added to the
+JSON cannot replace the room at that index.
+
+```rbel code=read-chief
+(require "live.rbel.md")
+(scenarios/office/check--result 'declared-reply-fields
+  (scenarios/office/read--model-reply
+    "{\"reason\":\"Whiteboard\",\"room\":\"Maple\",\"index\":2}")
+  '((index 2) (reason "Whiteboard")))
+```
+
+An attendee gives one preference. The reviewer judges whether the
+decision respected everyone’s preferences. A score of zero means the
+reviewer could not grade the decision.
+
+```rbel code=read-preferences
+(scenarios/office/check--result 'attendee-preference
+  (scenarios/office/read--model-reply "{\"preference\":\"Whiteboard\"}")
+  '((preference "Whiteboard")))
+(scenarios/office/check--result 'ungradable-review
+  (scenarios/office/evaluate
+    (function (role evidence instructions model)
+      (scenarios/office/read--model-reply
+        "{\"score\":0,\"reason\":\"Missing replies\",\"preferences\":\"unknown\"}"))
+    nil)
+  '((score 0) (reason "Missing replies") (preferences "unknown")))
+```
+
 ## Choose the second room
 
 Each role gives a fixed reply. Dan wants a whiteboard and Alice would
@@ -24,18 +54,17 @@ The reviewer gives the decision a 2. Randall gives it a 0 and asks for
 more context. Both judgments should remain visible on the same decision.
 
 ```rbel code=check-live
-(require "live.rbel.md")
 (set calls nil)
 (define-function pretend (role evidence instructions model)
   (set calls (prepend calls role))
-  (if (identical? role 'scheduler) '(("reason" "Maple minimizes walking."))
-      (identical? role 'dan-person) '(("preference" "Whiteboard"))
-      (identical? role 'alice-person) '(("preference" "Virtual if possible"))
-      (identical? role 'chief) '(("index" 2) ("reason" "Cedar has the whiteboard despite the walk."))
+  (if (identical? role 'scheduler) '((reason "Maple minimizes walking."))
+      (identical? role 'dan-person) '((preference "Whiteboard"))
+      (identical? role 'alice-person) '((preference "Virtual if possible"))
+      (identical? role 'chief) '((index 2) (reason "Cedar has the whiteboard despite the walk."))
       (identical? role 'reviewer)
         (do (if (or (record/get evidence 'model) (record/get evidence 'policy)
                     (record/get evidence 'plan)) (error 'unexpected-evidence))
-            '(("score" 2) ("reason" "Valid tradeoff.") ("preferences" "yes") ("explanation" "yes")))
+            '((score 2) (reason "Valid tradeoff.") (preferences "yes")))
       (error 'unknown-role)))
 (set run (scenarios/office/open--round "Either" "test" 'baseline pretend))
 (set review (scenarios/office/review--round run pretend))
@@ -80,7 +109,7 @@ original list and must fail.
         (record/get (record/get changed 'feedback) 'randall)) '(oak "Screen"))
 (scenarios/office/check--result 'invalid-index-stops-the-round
   (safe (scenarios/office/replay--round run "test" 'baseline
-          (function (role evidence instructions model) '(("index" 9) ("reason" "Unlisted"))))) nil)
+          (function (role evidence instructions model) '((index 9) (reason "Unlisted"))))) nil)
 ```
 
 ## Read the score counts
