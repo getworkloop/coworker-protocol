@@ -138,10 +138,14 @@ class Coordination(unittest.TestCase):
     def test_discovery_with_no_fields(self):
         with tempfile.TemporaryDirectory() as tmp:
             with store_session(Path(tmp) / "test.sqlite", "coordinate-assistant") as call:
-                call("ask", "dan", "origin", "@assistant list conversations", 1, 1)
+                call("send", "dan", "seed", "evidence", 1, 1)
+                call("ask", "dan", "origin", "@assistant list conversations", 1, 2)
                 key = call("jobs", "worker")[1][0]
                 listing = call("discover", key, "cwr_list_conversations", [], 1)
                 self.assertEqual(dict(dict(listing[1])["results"][0])["conversation_id"], 1)
+                browse = call("discover", key, "cwr_browse_conversation", [["conversation_id", 1]], 1)
+                post = dict(dict(browse[1])["results"][0])
+                self.assertEqual((post["author"], post["text"]), ("dan", "evidence"))
                 page = call("discover", key, "cwr_search_conversations", [["query", "missing"]], 1)
                 self.assertEqual(dict(page[1]), {"results": [], "next": None})
                 call("reply", key, "Done", 2)

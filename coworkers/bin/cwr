@@ -19,7 +19,7 @@ sources=(
   "$bootstrap"/**/*.rs
   "$repo"/areas/rbel/**/*.(bel|rbel.md)
   "$repo"/areas/cwp/{cwp,declarations,grants,pack-composition}.rbel.md
-  "$repo"/areas/cwr/{builtin,runtime,adapters/software,adapters/terminal}.rbel.md
+  "$repo"/areas/cwr/{builtin,discovery,runtime,adapters/software,adapters/terminal}.rbel.md
   "$repo"/projects/cwp-launch/examples/document-edit/trace.rbel.md
 )
 for source in "${sources[@]}"; do
