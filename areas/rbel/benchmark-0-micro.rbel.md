@@ -665,3 +665,18 @@ result without `push`. Both run through the public Bel evaluator.
       (reverse acc)))
 => (a b c d e f g h)
 ```
+
+## Map with unrelated captured state
+
+Prepare a list outside the timed call. Each callback shares its scope with
+that list and reads only the supplied item, as in a small history page.
+
+```rbel code
+(set bench-map-state (bel/nof 2048 'record))
+```
+
+```rbel id=map-one-with-private-state example calls=10
+(let state bench-map-state
+  (map '(row) (fn (item) item)))
+=> (row)
+```

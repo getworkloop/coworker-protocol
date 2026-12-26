@@ -250,6 +250,29 @@ fn map_scan_single_input_keeps_spine_and_elements_distinct() {
 #[test]
 fn map_scan_single_input_rechecks_reachable_aliases_and_empty_lists() {
     let mut check = super::MapCompact::default();
+    // A one-row map need not walk an unrelated private binding. Holding
+    // the far cell borrowed makes any traversal beyond the budget fail.
+    let far = list([symbol("unused")]);
+    let Value::Pair(end) = &far else { unreachable!() };
+    let mut capture = far.clone();
+    for _ in 0..=super::MAP_CALLBACK_LIMIT {
+        capture = Value::pair(symbol("row"), capture);
+    }
+    let binding = Value::pair(symbol("private"), capture);
+    let callback = list([symbol("lit"), symbol("clo"), list([binding.clone()]),
+                         list([symbol("x")]), symbol("x")]);
+    let input = list([symbol("item")]);
+    let args = list([callback.clone(), input.clone()]);
+    {
+        let _guard = end.borrow_mut();
+        assert!(check.check(&args));
+        assert!(check.check(&list([callback.clone(), input.clone(), input])));
+        assert!(!check.check(&list([callback, Value::Nil])));
+    }
+    let Value::Pair(cell) = binding else { unreachable!() };
+    cell.borrow_mut().1 = Value::Nil;
+    assert!(!check.check(&args));
+
     let tag = list([symbol("foreign")]);
     let callback = list([symbol("lit"), symbol("num"), symbol("foreign")]);
     let payload = list([Value::pair(symbol("lit"), Value::pair(symbol("num"), tag.clone()))]);

@@ -929,7 +929,13 @@ pub(super) fn contains_compact_candidate_for_full_traversal(value: &Value) -> bo
     scan_compact_candidate(value, None)
 }
 
-// A positive result is an exact tag reachable from a particular callback.
+// Map visits the input elements, but its callback can capture an entire
+// document without reading it. Bound just that walk, allowing more room
+// than the ordinary argument guard for closure code and its environment.
+// Both a tag and budget exhaustion require the same public fallback.
+const MAP_CALLBACK_LIMIT: usize = 1024;
+
+// Cache only the decision to decline this callback.
 // No callback or list is retained. Pair edits through any live alias or
 // evaluator on the thread invalidate the observation.
 #[derive(Default)]
@@ -969,7 +975,7 @@ impl MapCompact {
             { return true; }
         }
         let mut values = ScanMarks::default();
-        if scan_compact_candidate_with_seen(&callback, None, &mut values) {
+        if scan_compact_candidate_with_seen(&callback, Some(MAP_CALLBACK_LIMIT), &mut values) {
             #[cfg(rbel_startup_images)]
             if let Value::Pair(root) = callback {
                 self.tag = Some((Rc::downgrade(&root), crate::SYNTAX_WRITES.get()));
@@ -1026,7 +1032,7 @@ pub(super) fn map_inputs_may_contain_compact(arguments: &Value) -> bool {
         }
         if !seen.insert(ids) { return true; }
         if !checked_callback {
-            if scan_compact_candidate_with_seen(&callback, None, &mut value_seen) { return true; }
+            if scan_compact_candidate_with_seen(&callback, Some(MAP_CALLBACK_LIMIT), &mut value_seen) { return true; }
             checked_callback = true;
         }
         if elements.iter().any(|element| scan_compact_candidate_with_seen(element, None, &mut value_seen)) { return true; }
