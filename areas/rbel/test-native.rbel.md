@@ -3460,6 +3460,13 @@ Region rechecks lookup aliases in data and cyclic literal tails.
 => t
 ```
 
+Region retries after large walks and keeps live alias checks.
+
+```rbel example=native-region-retries-after-large-walks-and-keeps-live-alias-checks
+(rust/test "eval::character_guard::tests::region_retries_after_large_walks_and_keeps_live_alias_checks")
+=> t
+```
+
 Rejects dynamic bindings and cyclic stacks.
 
 ```rbel example=native-rejects-dynamic-bindings-and-cyclic-stacks
