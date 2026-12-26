@@ -110,8 +110,15 @@ pub(super) fn long_count_text(input: &super::Value) -> Option<usize> {
 }
 
 #[cfg(all(feature = "scheduling", rbel_startup_images))]
+#[derive(Clone, Copy)]
+pub(super) enum Addend {
+    Known(usize),
+    Same,
+}
+
+#[cfg(all(feature = "scheduling", rbel_startup_images))]
 pub(super) enum SumPlan<'a> {
-    Offset(&'a super::Value, usize),
+    One(&'a super::Value, Addend),
     Both,
 }
 
@@ -123,9 +130,15 @@ pub(super) fn sum_plan<'a>(
 ) -> Option<SumPlan<'a>> {
     use super::base::aot::whole_length;
     if !enabled() { return None; }
-    match (whole_length(left, TREE_INTEGER_LIMIT), whole_length(right, TREE_INTEGER_LIMIT)) {
-        (Some(n @ 1..), None) => Some(SumPlan::Offset(right, n)),
-        (None, Some(n @ 1..)) => Some(SumPlan::Offset(left, n)),
+    let first = whole_length(left, TREE_INTEGER_LIMIT);
+    // Both arguments are already evaluated. Only reuse validation for
+    // the very same object, and only within this scheduled addition.
+    if matches!(left, super::Value::Pair(_)) && super::identical(left, right) {
+        return first.is_none().then_some(SumPlan::One(left, Addend::Same));
+    }
+    match (first, whole_length(right, TREE_INTEGER_LIMIT)) {
+        (Some(n @ 1..), None) => Some(SumPlan::One(right, Addend::Known(n))),
+        (None, Some(n @ 1..)) => Some(SumPlan::One(left, Addend::Known(n))),
         (None, None) => Some(SumPlan::Both),
         _ => None,
     }

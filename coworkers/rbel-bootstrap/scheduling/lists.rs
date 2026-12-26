@@ -1,6 +1,7 @@
 //! Resumable public library calls. The owning evaluation keeps the input
 //! and the Bel return continuation alive. No pair borrow crosses a turn.
 use super::*;
+use crate::eval::planner::Addend;
 use crate::eval::Closure;
 
 const CHUNK: usize = 256;
@@ -25,7 +26,7 @@ enum Operation {
     CountText(Value),
     ReleaseCount,
     FirstAddend { first: Value, second: Value, unit: Value },
-    LastAddend { digits: Value, unit: Value, addend: usize, previous: Option<Value> },
+    LastAddend { digits: Value, unit: Value, addend: Addend, previous: Option<Value> },
     BuildSum { unit: Value, previous: Option<Value> },
 }
 
@@ -77,7 +78,7 @@ fn operation(
             use crate::eval::planner::SumPlan;
             let unit = whole_add_unit(e)?;
             return Some(match plan {
-                SumPlan::Offset(input, addend) => {
+                SumPlan::One(input, addend) => {
                     let digits = signed_whole_digits(input, "+")?;
                     (digits.clone(), Operation::LastAddend { digits, unit, addend, previous: None })
                 }
@@ -469,12 +470,16 @@ impl Walk {
                 self.checkpoint = Default::default();
                 self.cursor = second.clone();
                 self.operation = Operation::LastAddend {
-                    digits: second, unit, addend: self.count, previous: Some(first),
+                    digits: second, unit, addend: Addend::Known(self.count), previous: Some(first),
                 };
                 self.count = 0;
                 return Step::ListWalk(self);
             }
             Operation::LastAddend { ref digits, ref unit, addend, ref previous } => {
+                let addend = match addend {
+                    Addend::Known(n) => n,
+                    Addend::Same => self.count,
+                };
                 // The shared final unit contributes one digit to the sum.
                 let Some(fresh) = self.count.checked_add(addend) else { return self.decline(e) };
                 self.count = fresh - 1;
@@ -521,7 +526,8 @@ impl Walk {
         if let Operation::BuildSum { unit, .. } = &self.operation {
             // All cells before the final unit must be fresh, even for shared inputs.
             let batch = self.count.min(DIGIT_BATCH);
-            self.output = Value::list(std::iter::repeat_n(symbol("t"), batch), self.output);
+            let digits = std::iter::repeat_n(Rc::<str>::from("t"), batch).map(Value::Symbol);
+            self.output = Value::list(digits, self.output);
             self.count -= batch;
             if self.count != 0 { return Step::ListWalk(self); }
             return complete(e, self.call, integer_from_digits("+", self.output, unit.clone()));
@@ -645,7 +651,7 @@ mod tests {
     }
 
     #[test]
-    fn scheduled_sum_resets_cycle_tracking_and_keeps_both_operands_for_decline() {
+    fn scheduled_sum_scans_aliases_once_and_keeps_both_operands_for_decline() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
         let globe = e.globals["globe"].clone();
@@ -659,9 +665,16 @@ mod tests {
             integer_from_digits("+", digits, list([symbol("t")]))
         };
         let input = number(symbol("t"));
-        for valid in [true, false] {
-            let right = if valid { input.clone() } else { number(symbol("bad")) };
-            call[1] = list([input.clone(), right]);
+        let bad = number(symbol("bad"));
+        // One validation yield per operand, a yield between distinct
+        // operands, and two build yields only after successful validation.
+        for (left, right, valid, expected_yields) in [
+            (input.clone(), input.clone(), true, 3),
+            (input.clone(), number(symbol("t")), true, 5),
+            (input.clone(), bad.clone(), false, 3),
+            (bad.clone(), bad, false, 1),
+        ] {
+            call[1] = list([left, right]);
             let step = start(&mut e, &call, &globe);
             if !crate::eval::planner::enabled() {
                 assert!(step.is_none());
@@ -675,14 +688,13 @@ mod tests {
                 step = walk.advance(&e);
             }
             let Step::Call(target, args) = step else { panic!("expected continuation") };
+            assert_eq!(yields, expected_yields);
             if valid {
-                assert_eq!(yields, 5);
                 assert!(identical(&target, &e.globals["mev"]));
                 let sum = pair_field(&args[1], true).unwrap();
                 assert_eq!(whole_length(&sum, usize::MAX), Some(2 * (DIGIT_BATCH + 1)));
                 assert_eq!(whole_length(&input, usize::MAX), Some(DIGIT_BATCH + 1));
             } else {
-                assert_eq!(yields, 3);
                 assert!(identical(&target, &e.globals["rbel/builtin-applylit"]));
                 assert!(identical(&args[1], &call[1]));
             }
