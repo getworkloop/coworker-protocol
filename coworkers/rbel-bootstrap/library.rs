@@ -372,8 +372,15 @@ fn comparison_registry(value: &Value) -> Option<Vec<(Value, Value, Value, Value)
 impl Library {
     // Remember one protected field before xar/xdr overwrites it. Pair identity
     // matters even for structurally equal syntax. Never rewind the shared epoch.
-    pub(super) fn before_syntax_write(&mut self, pair: &Rc<crate::Pair>, head: bool, value: &Value) {
+    // Return true only when the writer can keep its local syntax assumptions.
+    pub(super) fn before_syntax_write(&mut self, pair: &Rc<crate::Pair>, head: bool, value: &Value) -> bool {
         let writes = COMPILED_WRITES.get().wrapping_sub(self.compiled_writes);
+        if writes == 0 && head && !pair.public_syntax.get() && !pair.private_source.get()
+            && matches!(value, Value::Symbol(_)) && identical(value, &pair.borrow().0)
+        {
+            self.local_edit = None;
+            return true;
+        }
         self.local_edit = match (writes, self.local_edit.take()) {
             (0, _) => {
                 let fields = pair.borrow();
@@ -385,6 +392,13 @@ impl Library {
                 Some(LocalEdit::Restored),
             _ => None,
         };
+        false
+    }
+
+    // The actual write still advances every shared watch. Account for just
+    // this write locally without accepting any intervening or foreign edit.
+    pub(super) fn accept_unchanged_write(&mut self) {
+        self.compiled_writes = self.compiled_writes.wrapping_add(1);
     }
 
     #[cfg(rbel_startup_images)]
@@ -2175,6 +2189,29 @@ mod tests {
             assert!(!ordinary_stack(list([bad.clone()]), &marker));
             assert!(region_stack(list([bad]), &marker, &source).is_none());
         }
+    }
+
+    #[test]
+    fn unchanged_symbol_write_keeps_only_current_writer_and_expires_on_change() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut writer = Evaluator::for_stdin_document().unwrap();
+        let mut observer = Evaluator::for_stdin_document().unwrap();
+        let unit = Value::pair(symbol("t"), Value::Nil);
+        let Value::Pair(pair) = &unit else { unreachable!() };
+        pair.compiled_syntax.set(true);
+        let revision = writer.syntax_revision;
+        assert!(writer.library_definitions_current() && observer.library_definitions_current());
+        writer.runtime_call("xar", vec![unit.clone(), symbol("t")]).unwrap();
+        assert_eq!(writer.syntax_revision, revision);
+        assert!(writer.library_definitions_current());
+        assert!(!observer.library_definitions_current());
+        writer.runtime_call("xar", vec![unit.clone(), symbol("changed")]).unwrap();
+        assert_ne!(writer.syntax_revision, revision);
+        assert!(!writer.library_definitions_current());
+        observer.runtime_call("xar", vec![unit.clone(), symbol("changed")]).unwrap();
+        assert!(!observer.library_definitions_current());
+        writer.runtime_call("xar", vec![unit, symbol("changed")]).unwrap();
+        assert!(!writer.library_definitions_current());
     }
 
     #[test]

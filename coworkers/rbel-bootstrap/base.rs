@@ -1917,14 +1917,18 @@ impl Evaluator {
     fn write_field(&mut self, pair: &Rc<Pair>, car: bool, value: &Value) {
         super::character_guard::CharacterGuard::note_write(pair, car);
         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
-        if pair.compiled_syntax.get() {
-            self.library.before_syntax_write(pair, car, value);
-        }
+        let unchanged = pair.compiled_syntax.get()
+            && self.library.before_syntax_write(pair, car, value);
+        #[cfg(not(any(rbel_startup_images, rbel_compile_builder)))]
+        let unchanged = false;
         if car { pair.borrow_mut().0 = value.clone(); }
         else { pair.borrow_mut().1 = value.clone(); }
         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
-        super::library::notify_binding_write(pair, car);
-        if pair.compiled_syntax.get() {
+        {
+            super::library::notify_binding_write(pair, car);
+            if unchanged { self.library.accept_unchanged_write(); }
+        }
+        if pair.compiled_syntax.get() && !unchanged {
             self.syntax_revision += 1;
         }
         if pair.public_syntax.get() {
