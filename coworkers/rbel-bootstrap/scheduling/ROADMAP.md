@@ -2,7 +2,7 @@
 
 **Goal.** A short request should be able to finish while a larger request is still running. The long request must then resume with the same result and without repeating effects.
 
-**Next candidate — reader and parser.** Try the guarded plain reader for apostrophe shorthand. Compare against explicit quote and verify that list walks still yield on fresh and reused hosts.
+**Next candidate — filtering visible messages.** [Workloop checks when a member joined](https://github.com/getworkloop/coworker-protocol/blob/4132aaa0a/projects/teamworkloop/cwr.rbel.md#L66-L72) before [taking a page of 32](https://github.com/getworkloop/coworker-protocol/blob/4132aaa0a/projects/teamworkloop/cwr.rbel.md#L328-L340). A short read can wait for that entire scan even with a one-dispatch budget.
 
 ## How to use this backlog
 
@@ -10,7 +10,18 @@ Pick one unchecked item and one caller. A single operation is enough for a PR. L
 
 | Proposed order | First independently useful change | What to check before expanding |
 |---|---|---|
-| 1 | Reader and parser | Check the 16,384-byte boundary, nested arguments, reader rebinding, error locations and fresh pairs. |
+| 1 | Filter with a join cutoff | Preserve the visible page and order. Serve a peer during the scan. Check cancellation and callback errors. |
+
+### Reproduce the visibility scan
+
+On [4132aaa0a](https://github.com/getworkloop/coworker-protocol/commit/4132aaa0acb9a262faf8c9897e1b65875f56bcd9), prebind `refs` to synthetic triples `(graph message id)` with consecutive integer IDs from 1 through N and `since` to 16. Compare these two expressions on separate hosts.
+
+```lisp
+(take refs 32)
+(take (filter refs (function (ref) (> (third ref) since))) 32)
+```
+
+Resume one dispatch at a time. After each turn evaluate `(first '(bob next))` on a second host. Expect IDs 1–32 for the control and 17–48 for the filtered page. For 64, 256, 512 and 1,024 references the filtered read took 48 dispatches every time. Dispatch 36 took about 5, 17, 37 and 99 ms respectively in one exploratory M2 Max run. The control took 30 dispatches. This isolates the filter and first page. It excludes graph access, rendering and transport. Use increasing opportunities to yield inside the scan as the regression check. Dispatch numbers and elapsed times may change.
 
 ## What has shipped
 
@@ -50,7 +61,8 @@ Pick one unchecked item and one caller. A single operation is enough for a PR. L
 
 - [x] [#669](https://github.com/getworkloop/coworker-protocol/pull/669) restores a dispatch per 256 cells for `(length (quote (...)))` on a fresh host. The plain reader can leave the fold helpers cold.
 - [x] Measured preparation on a local host. With a 4,096-symbol apostrophe-quoted list, a waiting read took about 71 ms when preparation ran first. Host creation separately took about 17 ms. The first turn including entry selection took 0.14 ms. The queue cannot run on the same thread during `start_evaluation`.
-- [ ] Reduce preparation time for quoted data. Larger inputs, startup image restoration and symbol input preparation remain open. The decimal literal `4096` failed before the first turn in that survey. The default planner now reads it by copying each repeated prefix separately.
+- [x] [#670](https://github.com/getworkloop/coworker-protocol/pull/670) lets the guarded plain reader handle apostrophe shorthand. Native and WASI checks covered depth 30–33 and 16,383–16,385 UTF-8 bytes.
+- [ ] Reduce preparation time for quoted data outside the guarded reader. Larger inputs, startup image restoration and symbol input preparation remain open. The decimal literal `4096` failed before the first turn in that survey. The default planner now reads it by copying each repeated prefix separately.
 - [ ] During planning, inspect macro expansion, form validation, dependency checks, binding lookups and cache rebuilds. Compare cold, warm and invalidated cases.
 - [ ] During execution, inspect argument-list collection, pattern binding, nested machines, generated loops, compiled map/search shortcuts, row indexes and fallback after partial work. Start with a measured hot loop.
 - [ ] At completion, inspect the REPL printer, error formatting, result serialization, trace output and profile refresh or flush. Time evaluation and delivery separately.
