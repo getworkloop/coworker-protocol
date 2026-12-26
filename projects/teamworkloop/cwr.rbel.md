@@ -1404,8 +1404,7 @@ supplies the owner and conversation, so callers cannot specify either.
          create (identical? action 'create--schedule)
          cancel (identical? action 'cancel--schedule))
     (if (identical? action 'list--schedules)
-        (list 200 (record/create "schedules"
-          (or (filter (schedules name) (function (row) (= (third target) (first row)))) 'empty-list)))
+        (list 'schedules (filter (schedules name) (function (row) (= (third target) (first row)))))
         (with (key (if create (append "chat:" (rbel/integer/to-text source)) (record/get fields 'id))
                ref (cwr/create--ref instance 'schedule (list caller key))
                old (saved-data draft-graph ref)
@@ -1423,15 +1422,13 @@ supplies the owner and conversation, so callers cannot specify either.
               (and create (not old) (not (and now (integer? due) (> due now))))
               '(400 "expected-future-time")
               (and (not create) (not old)) '(404 "not-found")
-              (let data (if (not old)
-                            (create--schedule ref name target due instruction step)
-                            (and cancel (cancellable? old))
-                            (room-store/save--schedule draft-graph ref (record/with old 'status "cancelled"))
-                            old)
-                (list 'schedule-result (when (or create cancel) ref)
-                  (record/create "id" key "status" (record/get data 'status)
-                    "due_ms" (record/get data 'due) "interval_ms" (or (record/get data 'interval) 0)
-                    "instruction" (record/get data 'instruction)))))))))
+              (with (data (if (not old)
+                              (create--schedule ref name target due instruction step)
+                              (and cancel (cancellable? old))
+                              (room-store/save--schedule draft-graph ref (record/with old 'status "cancelled"))
+                              old)
+                     reply (list 'schedule data key))
+                (if (or create cancel) (list 'schedule-change ref reply) reply)))))))
 ```
 
 ### Bind each call to the active response
@@ -1697,7 +1694,8 @@ they can match the error to the action.
 
 A null address asks for the available tools. Only a text address can
 invoke one. An observation with a null reason has the same meaning as
-one with no reason field.
+one with no reason field. Update the timer index after a schedule
+change commits. Looking up a schedule leaves the timer alone.
 
 ```rbel code=action-commands
 (define-function access-denied? (reason)
@@ -1713,8 +1711,8 @@ one with no reason field.
             (access-denied? result) '(403 "denied")
             (error result))
         result)))
-      (if (identical? (first response) 'schedule-result)
-          (do (when (second response) (index--schedule (second response))) (list 200 (third response)))
+      (if (identical? (first response) 'schedule-change)
+          (do (index--schedule (second response)) (third response))
           response))))
 
 (define-function reaction-command (name key target text)
@@ -1987,8 +1985,10 @@ use the host's schema names. None of these actions reports progress.
 
 ```
 
-Action replies include only the fields promised by the tool. A successful
-write returns its revision or checkpoint. Only a read returns stored text.
+Action replies include only the fields promised by the tool. A schedule
+receipt includes the instruction and timing. A one-time schedule has
+an interval of zero. The owner and internal resource references stay
+in the store.
 
 ```rbel code=worker-action-reply
 (define-function worker-action-reply (result)
@@ -2000,6 +2000,12 @@ write returns its revision or checkpoint. Only a read returns stored text.
             (when reaction (list (offer-reaction reaction source version)))
             (map participant-actions (function (item) (offer-details data item)))
             (when scheduler? (map schedule-actions schedule-offer)))))
+        (identical? kind 'schedules)
+        (list 200 (record/create "schedules" (or data 'empty-list)))
+        (identical? kind 'schedule)
+        (list 200 (record/create "id" (first extra) "status" (record/get data 'status)
+                    "due_ms" (record/get data 'due) "interval_ms" (or (record/get data 'interval) 0)
+                    "instruction" (record/get data 'instruction)))
         (identical? kind 'intent)
         (list 200 (record/create "revision" data "bullets" (or (first extra) 'empty-list)))
         (identical? kind 'summary)

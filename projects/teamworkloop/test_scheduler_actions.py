@@ -34,7 +34,10 @@ class SchedulerActions(unittest.TestCase):
             self.assertEqual(dict(action(job, "list--schedules")[1])["schedules"], [])
             status, receipt = action(job, "create--schedule", **create)
             self.assertEqual(status, 200)
-            key = dict(receipt)["id"]
+            key = "chat:" + str(job[-1])
+            self.assertEqual(receipt, [["id", key], ["status", "pending"], ["due_ms", 20],
+                                       ["interval_ms", 0], ["instruction", "check"]])
+            self.assertEqual(store("next-time")[1:], [20])
             self.assertEqual(action(job, "create--schedule", **create), [200, receipt])
             self.assertEqual(action(job, "create--schedule", due_ms=21, instruction="check")[0], 409)
             self.assertEqual(action(job, "get--schedule", id=key), [200, receipt])
