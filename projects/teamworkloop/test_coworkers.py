@@ -138,6 +138,23 @@ def run_file(source, welcome, request):
 
 
 class Discovery(unittest.TestCase):
+    def test_edit_replay_after_restart(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "room.sqlite"
+            edit = ("edit-coworker", "dan", "edit", "assistant")
+            fields = {"instructions": "Review", "model": "example", "default": "assistant"}
+            with store_session(db) as store:
+                self.assertEqual(store(*edit, {**fields, "modle": "typo"}),
+                                 ["edit-coworker", "conflict", "edit", "invalid-edit"])
+                self.assertEqual(store(*edit, {"default": 1}),
+                                 ["edit-coworker", "conflict", "edit", "invalid-edit"])
+                receipt = store(*edit, fields)
+                self.assertEqual(receipt, ["edit-coworker", "coworker-edited", "edit", "assistant"])
+            with store_session(db) as store:
+                self.assertEqual(store(*edit, dict(reversed(fields.items()))), receipt)
+                self.assertEqual(store(*edit, {"model": "changed"}),
+                                 ["edit-coworker", "conflict", "edit", "request-id-conflict"])
+
     def test_concurrent_branch_changes(self):
         with tempfile.TemporaryDirectory() as tmp:
             db = Path(tmp) / "shared.sqlite"
