@@ -4041,6 +4041,13 @@ Len queued thread mutation precedes parameter binding.
 => t
 ```
 
+Forms proof requires the current root and qualified binding.
+
+```rbel example=native-forms-proof-requires-the-current-root-and-qualified-binding
+(rust/test "eval::library::library_binding_revision_tests::forms_proof_requires_the_current_root_and_qualified_binding")
+=> t
+```
+
 Library dependency proofs follow spines renames and expected values.
 
 ```rbel example=native-library-dependency-proofs-follow-spines-renames-and-expected-values

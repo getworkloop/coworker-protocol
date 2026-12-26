@@ -575,7 +575,16 @@ impl Library {
         pending.extend(library.tree_dependencies.expected.into_values());
     }
 
+    // A successful guard checked the full spine and the first binding of
+    // every watched name. A plain forms binding cannot rule out bel/forms.
+    fn verified_forms(&self, globe: &Value) -> bool {
+        self.all.checked_match(globe) == Some(true)
+            && self.all.expected.get("forms").is_some_and(|expected|
+                self.all.public_bindings().get("bel/forms").is_some_and(|live| identical(live, expected)))
+    }
+
     pub(super) fn initial_forms(&self, globe: &Value) -> bool {
+        if self.verified_forms(globe) { return true; }
         self.all.expected.get("forms").is_none_or(|expected|
             symbol_bindings(globe.clone()).is_some_and(|bindings|
                 bindings.get("bel/forms").or_else(|| bindings.get("forms")).is_some_and(|actual| identical(actual, expected))))
@@ -647,13 +656,14 @@ impl LibraryGuard {
         self.public.as_ref().unwrap_or(&self.expected)
     }
 
+    fn checked_match(&self, globe: &Value) -> Option<bool> {
+        let (revision, root, valid) = self.checked.as_ref()?;
+        (*revision == BINDING_REVISION.get() && identical(root, globe)).then_some(*valid)
+    }
+
     fn matches(&mut self, globe: &Value) -> bool {
+        if let Some(valid) = self.checked_match(globe) { return valid; }
         let revision = BINDING_REVISION.get();
-        if let Some((checked, root, valid)) = &self.checked {
-            if *checked == revision && identical(root, globe) {
-                return *valid;
-            }
-        }
         let dependencies = self.public_bindings();
         let valid = !dependencies.is_empty()
             && collect_symbol_bindings(globe.clone(), Some(dependencies)).is_some_and(|bindings|
@@ -3836,6 +3846,35 @@ mod withs_expansion_tests {
 #[cfg(test)]
 mod library_binding_revision_tests {
     use super::*;
+
+    #[test]
+    fn forms_proof_requires_the_current_root_and_qualified_binding() {
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let mut library = Library::default();
+        let expected = list([symbol("original")]);
+        let binding = Value::pair(symbol("bel/forms"), expected.clone());
+        let globe = list([binding.clone()]);
+        library.all.expected.insert(Rc::from("forms"), expected.clone());
+        library.all.public = Some(HashMap::from([(Rc::from("bel/forms"), expected.clone())]));
+        assert!(!library.verified_forms(&globe));
+        assert!(library.matches(&globe));
+        assert!(library.verified_forms(&globe));
+        let shadow = Value::pair(Value::pair(symbol("bel/forms"), Value::Nil), globe.clone());
+        assert!(!library.initial_forms(&shadow));
+
+        peer.runtime_call("xdr", vec![binding.clone(), Value::Nil]).unwrap();
+        assert!(!library.initial_forms(&globe));
+        peer.runtime_call("xdr", vec![binding, expected.clone()]).unwrap();
+        assert!(library.matches(&globe));
+        peer.runtime_call("xdr", vec![globe.clone(), symbol("improper")]).unwrap();
+        assert!(!library.initial_forms(&globe));
+
+        let plain = list([Value::pair(symbol("forms"), expected),
+                          Value::pair(symbol("bel/forms"), Value::Nil)]);
+        library.all.public = None;
+        assert!(library.matches(&plain));
+        assert!(!library.initial_forms(&plain));
+    }
 
     #[test]
     fn library_dependency_proofs_follow_spines_renames_and_expected_values() {
