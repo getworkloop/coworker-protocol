@@ -374,9 +374,8 @@ Times are cumulative milliseconds since the host accepted the new mention.
 | elapsedMs | The host recorded this line |
 
 Subtract adjacent times to separate queueing, preparation, acknowledgment
-and the wait for text. Local scheduling and customer setup replies skip
-Codex, so they have no `sentMs` or `ackMs`. A `waiting`
-line fires after ten seconds without text. The terminal line reports first
+and the wait for text. A `waiting` line fires after ten seconds without text.
+The terminal line reports first
 `commentary`, a final `reply` without commentary, `stopped` or `failed`.
 Tool activity does not count as text. These timings end at the host's worker
 callback. They exclude Desktop rendering and any delay before acceptance.

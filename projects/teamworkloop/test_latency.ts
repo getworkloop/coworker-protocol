@@ -50,17 +50,13 @@ try {
   await checkAttachmentFailure(root);
   Deno.env.delete("TEAMWORKLOOP_MENTION_TIMING");
   Deno.env.set("TEAMWORKLOOP_SETUP_SOCKET", root + "/unused.sock");
-  Deno.env.delete("TEAMWORKLOOP_SETUP_OPERATORS");
+  Deno.env.set("TEAMWORKLOOP_SETUP_OPERATORS", "randall,dan");
   const pair = await startTestRoom(root, false, (line) => log.push(line));
   try {
     const chat = pair.a.conversations[0];
     const setup = await chat.sendMessage("@assistant set up customer Example");
-    if (
-      !(await setup.completion).text.startsWith(
-        "Only configured delivery operators",
-      )
-    ) {
-      throw Error("Expected local replies");
+    if ((await setup.completion).text !== "Reviewed the launch.") {
+      throw Error("Expected the former setup command to reach the provider");
     }
     const held = await chat.sendMessage("@assistant\nprivate");
     const queued = await chat.sendMessage("@assistant delay");
@@ -91,8 +87,7 @@ try {
   const completed = rows.filter((row) => row.outcome !== "waiting");
   const first = completed.find((row) => row.outcome === "commentary");
   const replies = completed.filter((row) => row.outcome === "reply");
-  const second = replies.find((row) => row.sentMs !== undefined);
-  const local = replies.filter((row) => row.sentMs === undefined);
+  const second = replies.find((row) => row.busy);
   const stopped = completed.find((row) => row.outcome === "stopped");
   const failed = completed.find((row) => row.outcome === "failed");
   const waiting = rows.filter((row) =>
@@ -101,7 +96,8 @@ try {
   if (
     waiting.length !== 1 || waiting[0].pickupMs !== undefined ||
     !stopped || stopped.pickupMs !== undefined || !failed ||
-    local.length !== 1 || completed.length !== 5 || !first || !second ||
+    replies.length !== 2 || replies.some((row) => row.sentMs === undefined) ||
+    completed.length !== 5 || !first || !second ||
     first.busy ||
     new Set(completed.map((row) => row.source)).size !== 5 ||
     rows.some((row, i) =>

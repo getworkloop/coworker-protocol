@@ -1,5 +1,5 @@
 import { sections, validBullets } from "./intent.ts";
-import { managerRequest, setupOperator, usage } from "./customer_setup.ts";
+import { managerRequest, setupOperator } from "./customer_setup.ts";
 import { graphBase } from "./graph_base.ts";
 import { dialRoom } from "./room_host.ts";
 import {
@@ -661,27 +661,6 @@ async function respond(delivery: Delivery) {
   const timing = timings?.get(delivery[1] + ":" + source);
   const thread = delivery[1];
   const actor = delivery[12] ?? "assistant";
-  const socket = Deno.env.get("TEAMWORKLOOP_SETUP_SOCKET");
-  if (
-    socket && source > 0 && actor === "assistant" &&
-    /^@assistant set up customer\b/i.test(delivery[4].trim())
-  ) {
-    const current = delivery[7];
-    let answer = "Only configured delivery operators can set up customers.";
-    if (
-      setupOperator(delivery[3]) && current?.[0] === delivery[3] &&
-      current[1] === delivery[4]
-    ) {
-      answer = current[6]?.length
-        ? usage
-        : await managerRequest(socket, ["message", delivery[4]]).catch(() =>
-          "Setup manager unavailable. Retry the same request to check progress."
-        );
-    }
-    if (timing) finishTiming(thread, source, "reply");
-    emit("result", thread, answer);
-    return;
-  }
   const filesURL = Deno.env.get("TEAMWORKLOOP_SHARED_FILES_URL");
   if (filesURL) {
     delivery[5] +=

@@ -2,17 +2,13 @@
 
 A configured TeamWorkloop operator can start three graphs with just a business name. Use synthetic data on a trusted network. Anyone who can reach a file viewer can read its shared files.
 
-Send this message in the enabled delivery graph if everyone there may see the business and graph links.
-
-```text
-@assistant set up customer Fieldstone Trial
-```
+Use the private Desktop operation below. A chat mention goes to the assistant and cannot trigger provisioning directly.
 
 The reply lists Operations (C), Product (B) and Delivery (A). Open the role link for the purpose and connection details or **Files** for the shared folder. Graph IDs identify graphs. They do not grant access or enroll a device. A teammate joins in Desktop with their own private invitation. Once the team has added a product brief in B, try “@assistant What did we agree to deliver? Please draft it and link the result for review.”
 
 The delivery host and manager use RBel calls over the private Unix socket.
-Update both together. The socket accepts `(list)`, `(setup "Fieldstone Trial")`,
-`(retry "customer-id")` and `(message "@assistant set up customer Fieldstone Trial")`.
+Update both together. The socket accepts `(list)`, `(setup "Fieldstone Trial")` and
+`(retry "customer-id")`.
 Desktop requests and existing customer files keep their JSON format.
 
 ## Set up privately over the delivery connection
@@ -28,11 +24,11 @@ The response is `["customers-v1", receipt, result]`. Setup returns an ID and mes
 
 If B’s viewer port is busy, free the port and send `["3","customers-v1",["retry","<customer ID>"]]` using the returned customer ID. Retry preserves existing graphs. A denied request returns a null result. If the manager is unavailable, the result contains `error: "unavailable"`. Check the manager and refresh the list before retrying.
 
-## How the chat request works
+## How provisioning works
 
-The delivery host processes a direct command on the ordinary durable mention queue. It compares the current message and author with the queued request and checks the configured operator list. The [setup client](customer_setup.ts) contacts a local [manager](graph_manager.ts) over a private Unix socket. No model call interprets the setup command. The graph stores the request and reply. Only include information appropriate for the delivery audience.
+The delivery host checks the operator before the [setup client](customer_setup.ts) contacts the local [manager](graph_manager.ts) over a private Unix socket. Only the requesting connection receives the result.
 
-The manager serializes setup and saves the business name, unique ID and six ports before launch. A retry with the same name reconciles missing hosts and keeps existing files. Edit ongoing work in the graph. Stopping a reply does not undo provisioning. If a graph fails, correct the reported host problem and repeat the request.
+The manager serializes setup and saves the business name, unique ID and six ports before launch. A retry with the same name reconciles missing hosts and keeps existing files. Edit ongoing work in the graph. If a graph fails, correct the reported host problem and repeat the request.
 
 One host and one read-only HTTP viewer run per graph. The manager gives the host its own workspace and stable graph identity. Its assistant receives instructions to read the local intent and any available brief and publish browser links. Setup creates each graph’s role overview. Product work can begin later in B. Each graph keeps private runtime state and invitations outside its shared directory. At launch the stock two-person roster still applies. Only use test data. Whoever can reach a viewer can browse that graph’s shared folder.
 

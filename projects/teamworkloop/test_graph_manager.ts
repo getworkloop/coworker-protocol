@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
 import { connectRoom } from "./remote.ts";
-import { parseSetup } from "./customer_setup.ts";
 const [viewer = import.meta.dirname + "/test_graph_viewer.ts", home] =
   Deno.args;
 if (!viewer?.startsWith("/")) {
@@ -22,7 +21,6 @@ const env = {
 };
 const children = new Set<Deno.ChildProcess>();
 const clients: Awaited<ReturnType<typeof connectRoom>>[] = [];
-const command = "@assistant set up customer Fieldstone Trial";
 const ports = () => {
   for (let i = 0; i < 64; i++) {
     const port = 20000 + Math.floor(Math.random() * 30000);
@@ -96,10 +94,9 @@ try {
       mode: 0o700,
     });
   }
-  assert.equal(parseSetup("@assistant set up customer ../oops | hi"), null);
   const manager = await startManager();
   assert.equal(manager.line, "Ready " + dir + "/setup.sock");
-  async function privateCall(request: string) {
+  const privateCall = async (request: string) => {
     using connection = await Deno.connect({
       transport: "unix",
       path: dir + "/setup.sock",
@@ -110,9 +107,15 @@ try {
     const lines = connection.readable.pipeThrough(new TextDecoderStream())
       .pipeThrough(new TextLineStream());
     return (await lines.getReader().read()).value;
-  }
+  };
   assert.equal(
     await privateCall('(setup "Unexpected" "extra")'),
+    '(("error" "invalid"))',
+  );
+  assert.equal(
+    await privateCall(
+      '(message "@assistant set up customer Fieldstone Trial")',
+    ),
     '(("error" "invalid"))',
   );
   assert.equal(await privateCall("(list)"), '(("customers" ()))');
@@ -131,20 +134,13 @@ try {
     PATH: root + ":" + Deno.env.get("PATH"),
   });
   const address = Number(host.line.split(" ").at(-1));
-  const operator = await joinRoom(delivery, address, "randall");
   const reviewer = await joinRoom(delivery, address);
-  const ask = async (chat: typeof operator, text: string) => {
+  const ask = async (chat: typeof reviewer, text: string) => {
     const q = await chat.sendMessage(text);
     const reply = await q.completion;
     assert.equal(reply.replyToMessageRef?.[2], q.messageRef[2]);
     return reply.text;
   };
-  assert.match(await ask(reviewer, command), /Only configured/);
-  assert.match(
-    await ask(operator, "@assistant set up customer ../invalid"),
-    /Use @assistant/,
-  );
-  // Exercise the JSON client boundary separately from the chat command.
   const customers = async (name: string, ...action: string[]) => {
     const { cert, token } = JSON.parse(
       Deno.readTextFileSync(join(delivery, name + ".invite")),
@@ -242,8 +238,10 @@ try {
   );
   console.log(result);
   assert.match(result, /three graphs running/);
-  assert.equal(await ask(operator, command), result);
-  assert.equal(await ask(operator, command.toLowerCase()), result);
+  const setup = async (business: string) =>
+    (await customers("randall", "setup", business)).message;
+  assert.equal(await setup("Fieldstone Trial"), result);
+  assert.equal(await setup("fieldstone trial"), result);
   assert.equal("job" in saved()[0], false);
   for (const key of ["a", "b", "c"]) {
     const files = graph(key) + "/files/";
@@ -260,11 +258,11 @@ try {
     graph("b") + "/files/brief.md",
     "Draft a library pickup reminder in draft.md. Books are held for six days. Do not send.",
   );
-  assert.equal(await ask(operator, command), result);
+  assert.equal(await setup("Fieldstone Trial"), result);
   assert.equal(saved().length, 1);
   assert.equal((await inventory())[0].graphs[1].hasBrief, true);
   assert.equal(Deno.readTextFileSync(note), "Keep this work");
-  assert((await reviewer.readMessages()).some((m) => m.text === result));
+  assert.deepEqual(await reviewer.readMessages(), messages);
   const urls = Array.from(result.matchAll(/\]\((http:[^)]+)\)/g), (m) => m[1]);
   assert.equal(urls.length, 6);
   for (const [i, key] of ["c", "b", "a"].entries()) {
@@ -305,7 +303,7 @@ try {
   }
   await page(urls[3] + "brief.md", "six days");
   console.log(
-    "PASS delivery command, operator check, partial retry, duplicate, later brief, links, joins",
+    "PASS Desktop setup, operator check, partial retry, duplicate, later brief, links, joins",
   );
   const before = Deno.readTextFileSync(graph("b") + "/room/randall.invite");
   const beforeRestart = await inventory();
@@ -315,7 +313,7 @@ try {
   });
   await startManager();
   assert.deepEqual(await inventory(), beforeRestart);
-  assert.equal(await ask(operator, command), result);
+  assert.equal(await setup("Fieldstone Trial"), result);
   await page(urls[1] + "note.md", "Keep this work");
   await page(urls[3] + "brief.md", "six days");
   if (before !== Deno.readTextFileSync(graph("b") + "/room/randall.invite")) {

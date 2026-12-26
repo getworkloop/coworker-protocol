@@ -3,12 +3,7 @@ import { printValue, readCall } from "./wire.ts";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
-import {
-  parseBusiness,
-  parseSetup,
-  type Setup,
-  usage,
-} from "./customer_setup.ts";
+import { parseBusiness, type Setup } from "./customer_setup.ts";
 
 const roles = [
   [
@@ -248,7 +243,9 @@ export class Manager {
   }
   setup(input: Setup | { id: string } | null) {
     const task = this.pending.then(async () => {
-      if (!input) return { error: "invalid", message: usage };
+      if (!input) {
+        return { error: "invalid", message: "Invalid business name." };
+      }
       let record: Customer | undefined;
       if ("id" in input) {
         record = this.saved.find((c) => c.id === input.id);
@@ -293,8 +290,6 @@ async function handle(conn: Deno.UnixConn, manager: Manager) {
       result = { customers: manager.list() };
     } else if (args.length !== 1 || typeof value !== "string") {
       result = { error: "invalid" };
-    } else if (op === "message") {
-      result = (await manager.setup(parseSetup(value))).message;
     } else if (op === "setup") {
       result = await manager.setup(parseBusiness(value));
     } else if (op === "retry" && value) {
