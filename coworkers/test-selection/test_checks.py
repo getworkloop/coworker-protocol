@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import active
 import checks
+import feedback
 
 from checks import evaluate
 
@@ -97,7 +98,7 @@ class Execution(unittest.TestCase):
 
     def test_workflow_coverage(self):
         text = (Path(__file__).resolve().parents[2] / ".github/workflows/rbel-tests.yml").read_text()
-        self.assertEqual(text.count('"id": "plan"'), 3)
+        self.assertEqual(text.count('"id": "plan"'), len(feedback.CONSUMERS))
         for key, _, policy, *steps in self.rows:
             count = 0 if policy == "always" else len(steps) - int("Run native tests" in steps)
             self.assertEqual(text.count("steps.plan.outputs." + key + " != 'skip'"), count)

@@ -10,7 +10,7 @@ from active import digest, summary, record
 from prepare import api, REPO
 
 NAMES = json.loads((Path(__file__).resolve().parents[2] / "infra/github/ci.json").read_text())["jobs"]
-CONSUMERS = ("terraform", "native-suite", "reference-behavior")
+CONSUMERS = ("terraform", "native-suite", "documents", "actions", "reference-behavior")
 
 
 def seconds(start, end):

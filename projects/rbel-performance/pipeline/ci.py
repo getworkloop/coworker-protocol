@@ -16,9 +16,10 @@ NAMES_PATH = Path(__file__).resolve().parents[3] / "infra/github/ci.json"
 
 def required_checks(jobs):
     # Additional workflow jobs do not automatically become certification requirements.
-    names = {jobs[key] for key in ("terraform", "native-tests", "reference-behavior")}
-    if len(names) != 3:
-        raise ValueError("Certification requires three distinct job names")
+    keys = ("terraform", "native-tests", "documents", "actions", "reference-behavior")
+    names = {jobs[key] for key in keys}
+    if len(names) != len(keys):
+        raise ValueError("Certification requires distinct job names")
     return names
 
 
