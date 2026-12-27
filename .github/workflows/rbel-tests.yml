@@ -31,7 +31,7 @@
         "continue-on-error": true
         "timeout-minutes": 1
         "env":
-          "CHECK_CATALOG": "[[\"integrity\",\"PGO checksums, launcher modes, compiler fingerprint, performance runner and Bel source\",\"always\",\"Verify PGO training checksums\",\"Test launcher and build modes\",\"Check compiler fingerprint\",\"Check performance experiment runner\",\"Check published Bel source\"],[\"default\",\"Default launcher build input smoke test\",\"always\",\"Build and smoke-test the combined RBel CLI\"],[\"config\",\"Build CWR and RBel and verify generated repository configuration\",\"always\",\"Build CWR with the shared RBel CLI\",\"Check generated repository configuration\"],[\"native-build\",\"Compile Rust RBel runner, embedded sources and native harness\",\"optional\",\"Build test runner and native checks\"],[\"suite\",\"RBel language examples and native Rust runtime behavior\",\"native-build\",\"Run RBel tests\",\"Run native tests\"],[\"documents\",\"RBel configuration generator arguments and read-only mode\",\"config\",\"Test document arguments and read-only checks\"],[\"actions\",\"Local CWR actions and coworker protocol integration\",\"config\",\"Test local CWR actions\"],[\"reference\",\"Bel public bindings, library semantics and streams\",\"config\",\"Check reference library and streams\"],[\"website\",\"Build site with WebAssembly RBel runtime\",\"optional\",\"Run npm --prefix site ci --ignore-scripts\",\"Run rustup target add wasm32-wasip1\",\"Run npm --prefix site run build\"],[\"loader\",\"Browser loader and WebAssembly runtime\",\"website\",\"Run node site/test-loader.mjs\"],[\"github\",\"GitHub Terraform repository rules and rendered CI\",\"optional\",\"Run terraform -chdir=infra/github fmt -check\",\"Run terraform -chdir=infra/github init -backend=false -input=false -lockfile=readonly\",\"Run terraform -chdir=infra/github validate\"],[\"cloudflare\",\"Cloudflare Terraform deploys built website\",\"website\",\"Run terraform -chdir=infra/cloudflare fmt -check\",\"Run terraform -chdir=infra/cloudflare init -backend=false -input=false -lockfile=readonly\",\"Run terraform -chdir=infra/cloudflare validate\",\"Run terraform -chdir=infra/cloudflare test\"]]"
+          "CHECK_CATALOG": "[[\"integrity\",\"PGO checksums, launcher modes, compiler fingerprint, performance runner and Bel source\",\"always\",\"Verify PGO training checksums\",\"Test launcher and build modes\",\"Check compiler fingerprint\",\"Check performance experiment runner\",\"Check published Bel source\"],[\"default\",\"Default launcher build input smoke test\",\"always\",\"Build and smoke-test the combined RBel CLI\"],[\"config\",\"Build CWR and RBel and verify generated repository configuration\",\"always\",\"Build CWR host without the CLI\",\"Check generated repository configuration\"],[\"native-build\",\"Compile Rust RBel runner, embedded sources and native harness\",\"optional\",\"Build test runner and native checks\"],[\"suite\",\"RBel language examples and native Rust runtime behavior\",\"native-build\",\"Run RBel tests\",\"Run native tests\"],[\"documents\",\"RBel configuration generator arguments and read-only mode\",\"config\",\"Test document arguments and read-only checks\"],[\"actions\",\"Local CWR actions and coworker protocol integration\",\"config\",\"Test local CWR actions\"],[\"reference\",\"Bel public bindings, library semantics and streams\",\"config\",\"Check reference library and streams\"],[\"website\",\"Build site with WebAssembly RBel runtime\",\"optional\",\"Run npm --prefix site ci --ignore-scripts\",\"Run rustup target add wasm32-wasip1\",\"Run npm --prefix site run build\"],[\"loader\",\"Browser loader and WebAssembly runtime\",\"website\",\"Run node site/test-loader.mjs\"],[\"github\",\"GitHub Terraform repository rules and rendered CI\",\"optional\",\"Run terraform -chdir=infra/github fmt -check\",\"Run terraform -chdir=infra/github init -backend=false -input=false -lockfile=readonly\",\"Run terraform -chdir=infra/github validate\"],[\"cloudflare\",\"Cloudflare Terraform deploys built website\",\"website\",\"Run terraform -chdir=infra/cloudflare fmt -check\",\"Run terraform -chdir=infra/cloudflare init -backend=false -input=false -lockfile=readonly\",\"Run terraform -chdir=infra/cloudflare validate\",\"Run terraform -chdir=infra/cloudflare test\"]]"
           "GH_TOKEN": "${{ github.token }}"
         "run": "python3 -B coworkers/test-selection/checks.py --apply"
       -
@@ -72,11 +72,32 @@
       -
         "run": "terraform -chdir=infra/cloudflare test"
         "if": "steps.plan.outcome != 'success' || steps.plan.outputs.cloudflare != 'skip'"
-  "native-suite":
-    "name": "Run native suite and compiler checks"
+  "cwr-host":
+    "name": "Build CWR host"
     "runs-on": "ubuntu-latest"
-    "needs":
-      - "default-build"
+    "timeout-minutes": 20
+    "steps":
+      -
+        "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+        "with":
+          "persist-credentials": false
+          "fetch-depth": 1
+      -
+        "name": "Build CWR host without the CLI"
+        "run": "sh coworkers/cwr/build.sh --host-only"
+      -
+        "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
+        "with":
+          "name": "cwr-host"
+          "path": "tmp/cwr"
+          "if-no-files-found": "error"
+          "overwrite": true
+          "retention-days": 1
+  "native-harness":
+    "name": "Build native RBel test harness"
+    "runs-on": "ubuntu-latest"
+    "outputs":
+      "skipped": "${{ steps.plan.outcome == 'success' && steps.plan.outputs.native-build == 'skip' }}"
     "permissions":
       "contents": "read"
       "actions": "read"
@@ -117,7 +138,52 @@
         "continue-on-error": true
         "timeout-minutes": 1
         "env":
-          "CHECK_CATALOG": "[[\"integrity\",\"PGO checksums, launcher modes, compiler fingerprint, performance runner and Bel source\",\"always\",\"Verify PGO training checksums\",\"Test launcher and build modes\",\"Check compiler fingerprint\",\"Check performance experiment runner\",\"Check published Bel source\"],[\"default\",\"Default launcher build input smoke test\",\"always\",\"Build and smoke-test the combined RBel CLI\"],[\"config\",\"Build CWR and RBel and verify generated repository configuration\",\"always\",\"Build CWR with the shared RBel CLI\",\"Check generated repository configuration\"],[\"native-build\",\"Compile Rust RBel runner, embedded sources and native harness\",\"optional\",\"Build test runner and native checks\"],[\"suite\",\"RBel language examples and native Rust runtime behavior\",\"native-build\",\"Run RBel tests\",\"Run native tests\"],[\"documents\",\"RBel configuration generator arguments and read-only mode\",\"config\",\"Test document arguments and read-only checks\"],[\"actions\",\"Local CWR actions and coworker protocol integration\",\"config\",\"Test local CWR actions\"],[\"reference\",\"Bel public bindings, library semantics and streams\",\"config\",\"Check reference library and streams\"],[\"website\",\"Build site with WebAssembly RBel runtime\",\"optional\",\"Run npm --prefix site ci --ignore-scripts\",\"Run rustup target add wasm32-wasip1\",\"Run npm --prefix site run build\"],[\"loader\",\"Browser loader and WebAssembly runtime\",\"website\",\"Run node site/test-loader.mjs\"],[\"github\",\"GitHub Terraform repository rules and rendered CI\",\"optional\",\"Run terraform -chdir=infra/github fmt -check\",\"Run terraform -chdir=infra/github init -backend=false -input=false -lockfile=readonly\",\"Run terraform -chdir=infra/github validate\"],[\"cloudflare\",\"Cloudflare Terraform deploys built website\",\"website\",\"Run terraform -chdir=infra/cloudflare fmt -check\",\"Run terraform -chdir=infra/cloudflare init -backend=false -input=false -lockfile=readonly\",\"Run terraform -chdir=infra/cloudflare validate\",\"Run terraform -chdir=infra/cloudflare test\"]]"
+          "CHECK_CATALOG": "[[\"integrity\",\"PGO checksums, launcher modes, compiler fingerprint, performance runner and Bel source\",\"always\",\"Verify PGO training checksums\",\"Test launcher and build modes\",\"Check compiler fingerprint\",\"Check performance experiment runner\",\"Check published Bel source\"],[\"default\",\"Default launcher build input smoke test\",\"always\",\"Build and smoke-test the combined RBel CLI\"],[\"config\",\"Build CWR and RBel and verify generated repository configuration\",\"always\",\"Build CWR host without the CLI\",\"Check generated repository configuration\"],[\"native-build\",\"Compile Rust RBel runner, embedded sources and native harness\",\"optional\",\"Build test runner and native checks\"],[\"suite\",\"RBel language examples and native Rust runtime behavior\",\"native-build\",\"Run RBel tests\",\"Run native tests\"],[\"documents\",\"RBel configuration generator arguments and read-only mode\",\"config\",\"Test document arguments and read-only checks\"],[\"actions\",\"Local CWR actions and coworker protocol integration\",\"config\",\"Test local CWR actions\"],[\"reference\",\"Bel public bindings, library semantics and streams\",\"config\",\"Check reference library and streams\"],[\"website\",\"Build site with WebAssembly RBel runtime\",\"optional\",\"Run npm --prefix site ci --ignore-scripts\",\"Run rustup target add wasm32-wasip1\",\"Run npm --prefix site run build\"],[\"loader\",\"Browser loader and WebAssembly runtime\",\"website\",\"Run node site/test-loader.mjs\"],[\"github\",\"GitHub Terraform repository rules and rendered CI\",\"optional\",\"Run terraform -chdir=infra/github fmt -check\",\"Run terraform -chdir=infra/github init -backend=false -input=false -lockfile=readonly\",\"Run terraform -chdir=infra/github validate\"],[\"cloudflare\",\"Cloudflare Terraform deploys built website\",\"website\",\"Run terraform -chdir=infra/cloudflare fmt -check\",\"Run terraform -chdir=infra/cloudflare init -backend=false -input=false -lockfile=readonly\",\"Run terraform -chdir=infra/cloudflare validate\",\"Run terraform -chdir=infra/cloudflare test\"]]"
+          "GH_TOKEN": "${{ github.token }}"
+        "run": "python3 -B coworkers/test-selection/checks.py --apply"
+      -
+        "name": "Build test runner and native checks"
+        "run": |2-
+          mkdir -p tmp
+          sh coworkers/rbel-bootstrap/build.sh tmp/rbel-tests --test
+        "if": "steps.plan.outcome != 'success' || steps.plan.outputs.native-build != 'skip'"
+      -
+        "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
+        "with":
+          "name": "native-harness"
+          "path": "tmp/rbel-tests"
+          "if-no-files-found": "error"
+          "overwrite": true
+          "retention-days": 1
+        "if": "steps.plan.outcome != 'success' || steps.plan.outputs.native-build != 'skip'"
+  "native-suite":
+    "name": "Run native suite and compiler checks"
+    "runs-on": "ubuntu-latest"
+    "needs":
+      - "default-build"
+      - "native-harness"
+    "permissions":
+      "contents": "read"
+      "actions": "read"
+      "pull-requests": "read"
+    "timeout-minutes": 45
+    "steps":
+      -
+        "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+        "with":
+          "persist-credentials": false
+          "fetch-depth": 2
+      -
+        "name": "Ensure zsh is available"
+        "run": "if [ ! -x /bin/zsh ]; then sudo apt-get update && sudo apt-get install -y zsh; fi"
+      -
+        "name": "Select PR checks"
+        "id": "plan"
+        "if": "github.event_name == 'pull_request' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository && vars.JEV_ACTIVE == 'true' && vars.JEV_CHECKS != 'false'"
+        "continue-on-error": true
+        "timeout-minutes": 1
+        "env":
+          "CHECK_CATALOG": "[[\"integrity\",\"PGO checksums, launcher modes, compiler fingerprint, performance runner and Bel source\",\"always\",\"Verify PGO training checksums\",\"Test launcher and build modes\",\"Check compiler fingerprint\",\"Check performance experiment runner\",\"Check published Bel source\"],[\"default\",\"Default launcher build input smoke test\",\"always\",\"Build and smoke-test the combined RBel CLI\"],[\"config\",\"Build CWR and RBel and verify generated repository configuration\",\"always\",\"Build CWR host without the CLI\",\"Check generated repository configuration\"],[\"native-build\",\"Compile Rust RBel runner, embedded sources and native harness\",\"optional\",\"Build test runner and native checks\"],[\"suite\",\"RBel language examples and native Rust runtime behavior\",\"native-build\",\"Run RBel tests\",\"Run native tests\"],[\"documents\",\"RBel configuration generator arguments and read-only mode\",\"config\",\"Test document arguments and read-only checks\"],[\"actions\",\"Local CWR actions and coworker protocol integration\",\"config\",\"Test local CWR actions\"],[\"reference\",\"Bel public bindings, library semantics and streams\",\"config\",\"Check reference library and streams\"],[\"website\",\"Build site with WebAssembly RBel runtime\",\"optional\",\"Run npm --prefix site ci --ignore-scripts\",\"Run rustup target add wasm32-wasip1\",\"Run npm --prefix site run build\"],[\"loader\",\"Browser loader and WebAssembly runtime\",\"website\",\"Run node site/test-loader.mjs\"],[\"github\",\"GitHub Terraform repository rules and rendered CI\",\"optional\",\"Run terraform -chdir=infra/github fmt -check\",\"Run terraform -chdir=infra/github init -backend=false -input=false -lockfile=readonly\",\"Run terraform -chdir=infra/github validate\"],[\"cloudflare\",\"Cloudflare Terraform deploys built website\",\"website\",\"Run terraform -chdir=infra/cloudflare fmt -check\",\"Run terraform -chdir=infra/cloudflare init -backend=false -input=false -lockfile=readonly\",\"Run terraform -chdir=infra/cloudflare validate\",\"Run terraform -chdir=infra/cloudflare test\"]]"
           "GH_TOKEN": "${{ github.token }}"
         "run": "python3 -B coworkers/test-selection/checks.py --apply"
       -
@@ -126,18 +192,25 @@
           "name": "combined-cli"
           "path": "tmp"
       -
-        "name": "Build test runner and native checks"
+        "uses": "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093"
+        "with":
+          "name": "native-harness"
+          "path": "tmp"
+        "if": "needs.native-harness.outputs.skipped != 'true'"
+      -
+        "name": "Build harness if selection changed on retry"
         "run": |2-
-          chmod +x tmp/rbel-combined
-          sh coworkers/rbel-bootstrap/build.sh "$RUNNER_TEMP/rbel-tests" --test
-        "if": "steps.plan.outcome != 'success' || steps.plan.outputs.native-build != 'skip'"
+          mkdir -p tmp
+          sh coworkers/rbel-bootstrap/build.sh tmp/rbel-tests --test
+        "if": "needs.native-harness.outputs.skipped == 'true' && (steps.plan.outcome != 'success' || steps.plan.outputs.suite != 'skip')"
       -
         "name": "Run RBel tests"
         "env":
           "GH_TOKEN": "${{ github.token }}"
           "JEV_ACTIVE": "${{ vars.JEV_ACTIVE == 'true' && github.event.pull_request.head.repo.full_name == github.repository }}"
         "run": |2-
-          export RBEL_NATIVE_TESTS=$RUNNER_TEMP/rbel-tests
+          chmod +x tmp/rbel-combined tmp/rbel-tests
+          export RBEL_NATIVE_TESTS=$PWD/tmp/rbel-tests
           python3 -B coworkers/test-selection/active.py "$PWD/tmp/rbel-combined"
         "if": "steps.plan.outcome != 'success' || steps.plan.outputs.suite != 'skip'"
   "default-build":
@@ -182,6 +255,7 @@
     "runs-on": "ubuntu-latest"
     "needs":
       - "default-build"
+      - "cwr-host"
     "timeout-minutes": 20
     "steps":
       -
@@ -198,23 +272,20 @@
           "name": "combined-cli"
           "path": "tmp"
       -
-        "name": "Build CWR with the shared RBel CLI"
+        "uses": "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093"
+        "with":
+          "name": "cwr-host"
+          "path": "tmp"
+      -
+        "name": "Prepare CWR and the shared CLI"
         "run": |2-
-          install -m 755 tmp/rbel-combined tmp/cwr-rbel
-          sh coworkers/cwr/build.sh --host-only
+          mv tmp/rbel-combined tmp/cwr-rbel
+          chmod +x tmp/cwr tmp/cwr-rbel
+          touch tmp/cwr tmp/cwr-rbel
       -
         "id": "config"
         "name": "Check generated repository configuration"
         "run": "coworkers/bin/cwr config check"
-      -
-        "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
-        "with":
-          "name": "reference-tools"
-          "path": |2-
-            tmp/cwr
-            tmp/cwr-rbel
-          "overwrite": true
-          "retention-days": 1
   "reference-behavior":
     "name": "Bel reference behavior"
     "runs-on": "ubuntu-latest"
@@ -237,17 +308,23 @@
         "continue-on-error": true
         "timeout-minutes": 1
         "env":
-          "CHECK_CATALOG": "[[\"integrity\",\"PGO checksums, launcher modes, compiler fingerprint, performance runner and Bel source\",\"always\",\"Verify PGO training checksums\",\"Test launcher and build modes\",\"Check compiler fingerprint\",\"Check performance experiment runner\",\"Check published Bel source\"],[\"default\",\"Default launcher build input smoke test\",\"always\",\"Build and smoke-test the combined RBel CLI\"],[\"config\",\"Build CWR and RBel and verify generated repository configuration\",\"always\",\"Build CWR with the shared RBel CLI\",\"Check generated repository configuration\"],[\"native-build\",\"Compile Rust RBel runner, embedded sources and native harness\",\"optional\",\"Build test runner and native checks\"],[\"suite\",\"RBel language examples and native Rust runtime behavior\",\"native-build\",\"Run RBel tests\",\"Run native tests\"],[\"documents\",\"RBel configuration generator arguments and read-only mode\",\"config\",\"Test document arguments and read-only checks\"],[\"actions\",\"Local CWR actions and coworker protocol integration\",\"config\",\"Test local CWR actions\"],[\"reference\",\"Bel public bindings, library semantics and streams\",\"config\",\"Check reference library and streams\"],[\"website\",\"Build site with WebAssembly RBel runtime\",\"optional\",\"Run npm --prefix site ci --ignore-scripts\",\"Run rustup target add wasm32-wasip1\",\"Run npm --prefix site run build\"],[\"loader\",\"Browser loader and WebAssembly runtime\",\"website\",\"Run node site/test-loader.mjs\"],[\"github\",\"GitHub Terraform repository rules and rendered CI\",\"optional\",\"Run terraform -chdir=infra/github fmt -check\",\"Run terraform -chdir=infra/github init -backend=false -input=false -lockfile=readonly\",\"Run terraform -chdir=infra/github validate\"],[\"cloudflare\",\"Cloudflare Terraform deploys built website\",\"website\",\"Run terraform -chdir=infra/cloudflare fmt -check\",\"Run terraform -chdir=infra/cloudflare init -backend=false -input=false -lockfile=readonly\",\"Run terraform -chdir=infra/cloudflare validate\",\"Run terraform -chdir=infra/cloudflare test\"]]"
+          "CHECK_CATALOG": "[[\"integrity\",\"PGO checksums, launcher modes, compiler fingerprint, performance runner and Bel source\",\"always\",\"Verify PGO training checksums\",\"Test launcher and build modes\",\"Check compiler fingerprint\",\"Check performance experiment runner\",\"Check published Bel source\"],[\"default\",\"Default launcher build input smoke test\",\"always\",\"Build and smoke-test the combined RBel CLI\"],[\"config\",\"Build CWR and RBel and verify generated repository configuration\",\"always\",\"Build CWR host without the CLI\",\"Check generated repository configuration\"],[\"native-build\",\"Compile Rust RBel runner, embedded sources and native harness\",\"optional\",\"Build test runner and native checks\"],[\"suite\",\"RBel language examples and native Rust runtime behavior\",\"native-build\",\"Run RBel tests\",\"Run native tests\"],[\"documents\",\"RBel configuration generator arguments and read-only mode\",\"config\",\"Test document arguments and read-only checks\"],[\"actions\",\"Local CWR actions and coworker protocol integration\",\"config\",\"Test local CWR actions\"],[\"reference\",\"Bel public bindings, library semantics and streams\",\"config\",\"Check reference library and streams\"],[\"website\",\"Build site with WebAssembly RBel runtime\",\"optional\",\"Run npm --prefix site ci --ignore-scripts\",\"Run rustup target add wasm32-wasip1\",\"Run npm --prefix site run build\"],[\"loader\",\"Browser loader and WebAssembly runtime\",\"website\",\"Run node site/test-loader.mjs\"],[\"github\",\"GitHub Terraform repository rules and rendered CI\",\"optional\",\"Run terraform -chdir=infra/github fmt -check\",\"Run terraform -chdir=infra/github init -backend=false -input=false -lockfile=readonly\",\"Run terraform -chdir=infra/github validate\"],[\"cloudflare\",\"Cloudflare Terraform deploys built website\",\"website\",\"Run terraform -chdir=infra/cloudflare fmt -check\",\"Run terraform -chdir=infra/cloudflare init -backend=false -input=false -lockfile=readonly\",\"Run terraform -chdir=infra/cloudflare validate\",\"Run terraform -chdir=infra/cloudflare test\"]]"
           "GH_TOKEN": "${{ github.token }}"
         "run": "python3 -B coworkers/test-selection/checks.py --apply"
       -
         "uses": "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093"
         "with":
-          "name": "reference-tools"
+          "name": "combined-cli"
           "path": "tmp"
       -
-        "name": "Prepare reference tools"
+        "uses": "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093"
+        "with":
+          "name": "cwr-host"
+          "path": "tmp"
+      -
+        "name": "Prepare CWR and the shared CLI"
         "run": |2-
+          mv tmp/rbel-combined tmp/cwr-rbel
           chmod +x tmp/cwr tmp/cwr-rbel
           touch tmp/cwr tmp/cwr-rbel
       -

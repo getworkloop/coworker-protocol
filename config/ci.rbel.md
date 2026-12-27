@@ -28,6 +28,8 @@ Keep those policies separate when editing the names below.
   '(("workflow" "RBel tests")
     ("jobs" (("terraform" "GitHub Terraform configuration")
              ("native-tests" "Native tests and compiler fingerprint")
+             ("native-harness" "Build native RBel test harness")
+             ("cwr-host" "Build CWR host")
              ("native-suite" "Run native suite and compiler checks")
              ("default-build" "Check default RBel build")
              ("configuration" "Generated repository configuration")
@@ -137,7 +139,7 @@ compiler and source checks ahead of the longer native suite.
       "Check performance experiment runner" "Check published Bel source")
     ("default" "Default launcher build input smoke test" "always" "Build and smoke-test the combined RBel CLI")
     ("config" "Build CWR and RBel and verify generated repository configuration" "always"
-      "Build CWR with the shared RBel CLI" "Check generated repository configuration")
+      "Build CWR host without the CLI" "Check generated repository configuration")
     ("native-build" "Compile Rust RBel runner, embedded sources and native harness" "optional" "Build test runner and native checks")
     ("suite" "RBel language examples and native Rust runtime behavior" "native-build" "Run RBel tests" "Run native tests")
     ("documents" "RBel configuration generator arguments and read-only mode" "config" "Test document arguments and read-only checks")
@@ -197,11 +199,19 @@ pull requests. On `main` the runner executes the full suite.
   (ci/step "Ensure zsh is available"
     "if [ ! -x /bin/zsh ]; then sudo apt-get update && sudo apt-get install -y zsh; fi"))
 
-(set ci/download-cli
-  '(("uses" "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093")
-    ("with" (("name" "combined-cli") ("path" "tmp")))))
+(define-function ci/upload-tool (name path)
+  (list '("uses" "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02")
+    (list "with" (list (list "name" name) (list "path" path)
+      '("if-no-files-found" "error") '("overwrite" t) '("retention-days" 1)))))
 
-(set ci/native
+(define-function ci/download-tool (name)
+  (list '("uses" "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093")
+    (list "with" (list (list "name" name) '("path" "tmp")))))
+
+(set ci/build-harness "mkdir -p tmp
+sh coworkers/rbel-bootstrap/build.sh tmp/rbel-tests --test")
+
+(set ci/harness
   (list (ci/checkout 2)
     (ci/step "Verify PGO training checksums"
       "cd coworkers/rbel-bootstrap/pgo && sha256sum -c SHA256SUMS")
@@ -218,14 +228,21 @@ python3 -B -m unittest test_launcher_modes test_cache_images")
 python3 -m unittest discover -s projects/bel-source-completion -p 'test_compare*.py'
 ")
     ci/plan
-    ci/download-cli
-    (ci/optional "native-build" (ci/step "Build test runner and native checks"
-      "chmod +x tmp/rbel-combined
-sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel-tests\" --test"))
+    (ci/optional "native-build" (ci/step "Build test runner and native checks" ci/build-harness))
+    (ci/optional "native-build" (ci/upload-tool "native-harness" "tmp/rbel-tests"))))
+
+(set ci/native
+  (list (ci/checkout 2) ci/zsh ci/plan
+    (ci/download-tool "combined-cli")
+    (append (ci/download-tool "native-harness")
+      '(("if" "needs.native-harness.outputs.skipped != 'true'")))
+    (append (ci/step "Build harness if selection changed on retry" ci/build-harness)
+      '(("if" "needs.native-harness.outputs.skipped == 'true' && (steps.plan.outcome != 'success' || steps.plan.outputs.suite != 'skip')")))
     (ci/optional "suite" '(("name" "Run RBel tests")
        ("env" (("GH_TOKEN" "${{ github.token }}")
          ("JEV_ACTIVE" "${{ vars.JEV_ACTIVE == 'true' && github.event.pull_request.head.repo.full_name == github.repository }}")))
-       ("run" "export RBEL_NATIVE_TESTS=$RUNNER_TEMP/rbel-tests
+       ("run" "chmod +x tmp/rbel-combined tmp/rbel-tests
+export RBEL_NATIVE_TESTS=$PWD/tmp/rbel-tests
 python3 -B coworkers/test-selection/active.py \"$PWD/tmp/rbel-combined\"")))))
 ```
 
@@ -237,32 +254,34 @@ instead of silently switching to a different compiler mode.
 (set ci/default-build
   (list (ci/checkout 1) ci/zsh
     (ci/step "Build and smoke-test the combined RBel CLI" "sh config/check-default-build.sh")
-    '(("uses" "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02")
-       ("with" (("name" "combined-cli") ("path" "tmp/rbel-combined")
-                ("if-no-files-found" "error") ("overwrite" t) ("retention-days" 1))))))
+    (ci/upload-tool "combined-cli" "tmp/rbel-combined")))
 ```
 
-Pass CWR and the same CLI on to the reference checks.
+Compile the host and native harness independently of the CLI. Only execution
+needs both tools. Restore executable permissions and refresh the host timestamp
+after checkout so the CWR launcher uses the supplied binaries.
 
 ```rbel code=reference
+(set ci/host
+  (list (ci/checkout 1)
+    (ci/step "Build CWR host without the CLI" "sh coworkers/cwr/build.sh --host-only")
+    (ci/upload-tool "cwr-host" "tmp/cwr")))
+
+(set ci/tools
+  (list (ci/download-tool "combined-cli") (ci/download-tool "cwr-host")
+    (ci/step "Prepare CWR and the shared CLI"
+      "mv tmp/rbel-combined tmp/cwr-rbel
+chmod +x tmp/cwr tmp/cwr-rbel
+touch tmp/cwr tmp/cwr-rbel")))
+
 (set ci/configuration
-  (list (ci/checkout 1) ci/zsh ci/download-cli
-    (ci/step "Build CWR with the shared RBel CLI"
-      "install -m 755 tmp/rbel-combined tmp/cwr-rbel
-sh coworkers/cwr/build.sh --host-only")
-    '(("id" "config") ("name" "Check generated repository configuration")
-       ("run" "coworkers/bin/cwr config check"))
-    '(("uses" "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02")
-       ("with" (("name" "reference-tools") ("path" "tmp/cwr
-tmp/cwr-rbel") ("overwrite" t) ("retention-days" 1))))))
+  (append (list (ci/checkout 1) ci/zsh) ci/tools
+    '((("id" "config") ("name" "Check generated repository configuration")
+       ("run" "coworkers/bin/cwr config check")))))
 
 (set ci/reference
-  (list (ci/checkout 2) ci/zsh ci/plan
-    '(("uses" "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093")
-       ("with" (("name" "reference-tools") ("path" "tmp"))))
-    (ci/step "Prepare reference tools"
-      "chmod +x tmp/cwr tmp/cwr-rbel
-touch tmp/cwr tmp/cwr-rbel")
+  (append (list (ci/checkout 2) ci/zsh ci/plan) ci/tools
+    (list
     (ci/optional "documents" (ci/step "Test document arguments and read-only checks"
       "RBEL_TEST_BINARY=\"$PWD/tmp/cwr-rbel\" python3 config/test_ci.py"))
     (ci/optional "actions" (ci/step "Test local CWR actions"
@@ -271,7 +290,7 @@ touch tmp/cwr tmp/cwr-rbel")
       "python3 projects/bel-source-completion/check-public-bindings.py \"$PWD/tmp/cwr-rbel\"
 python3 projects/bel-source-completion/check-library.py \"$PWD/tmp/cwr-rbel\"
 python3 projects/bel-source-completion/check-streams.py \"$PWD/tmp/cwr-rbel\"
-"))))
+")))))
 ```
 
 ### Decide whether the PR passes
@@ -315,14 +334,18 @@ options. A missing timeout leaves the GitHub default in place.
 (set ci/specs
   (list
     (list "terraform" nil ci/terraform)
+    (list "cwr-host" 20 ci/host)
+    (list "native-harness" 45 ci/harness
+      '("outputs" (("skipped" "${{ steps.plan.outcome == 'success' && steps.plan.outputs.native-build == 'skip' }}")))
+      '("permissions" (("contents" "read") ("actions" "read") ("pull-requests" "read"))))
     (list "native-suite" 45 ci/native
-      '("needs" ("default-build"))
+      '("needs" ("default-build" "native-harness"))
       '("permissions" (("contents" "read") ("actions" "read") ("pull-requests" "read"))))
     (list "default-build" 20 ci/default-build)
     (list "native-tests" 5 ci/merge-check
       '("needs" ("native-suite" "default-build" "configuration"))
       '("if" "always()"))
-    (list "configuration" 20 ci/configuration '("needs" ("default-build")))
+    (list "configuration" 20 ci/configuration '("needs" ("default-build" "cwr-host")))
     (list "reference-behavior" 20 ci/reference
       '("needs" ("configuration")))
     (list "release" 5 ci/release
