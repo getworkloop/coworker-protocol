@@ -49,8 +49,8 @@ class ScheduledHistory(unittest.TestCase):
             child = call("create", "dan", "branch", "Review", 1, 0)[1]
             rules = [["allow", "assistant", "tree", op] for op in ("send", "invoke", "branch")]
 
-            def coordinate(job, fields):
-                return call("coordinate", job[0], fields, rules, job[3], 12, 1)[1:]
+            def coordinate(job, fields, now):
+                return call("coordinate", job[0], fields, rules, job[3], now, 1)[1:]
 
             def ask(key, now):
                 call("ask", "dan", key, "@assistant coordinate", 1, now)
@@ -60,25 +60,25 @@ class ScheduledHistory(unittest.TestCase):
             delegate = ["send", child, "review", "@assistant review", 0, "assistant"]
             before = ask("before", 1)
             expected = ["permissions", ["send", "invoke", "branch"]]
-            self.assertEqual(coordinate(before, check), expected)
+            self.assertEqual(coordinate(before, check, 1), expected)
             call("reply", before[0], "Ready", 2)
 
             call("schedule", "dan", "timer", "read review", 1, 10, 3)
             call("wake", 10)
             scheduled = call("jobs", "worker")[-1]
             self.assertTrue(call("start-scheduled", scheduled[0])[1])
-            self.assertEqual(coordinate(scheduled, delegate), ["denied"])
+            self.assertEqual(coordinate(scheduled, delegate, 10), ["denied"])
             call("reply", scheduled[0], "Done", 10)
 
             after = ask("after", 11)
-            self.assertEqual(coordinate(after, check), expected)
+            self.assertEqual(coordinate(after, check, 11), expected)
             # A pre-delivery source remains visible to every reader.
             branch = ["branch", 1, "next", "Next", before[4], "-"]
-            self.assertEqual(coordinate(after, branch)[0], "branch")
-            self.assertEqual(coordinate(after, delegate)[0], "pending")
+            self.assertEqual(coordinate(after, branch, 12)[0], "branch")
+            self.assertEqual(coordinate(after, delegate, 12)[0], "pending")
             work = call("jobs", "worker")[-1]
             call("reply", work[0], "Reviewed", 13)
-            self.assertEqual(coordinate(after, delegate)[-1], "Reviewed")
+            self.assertEqual(coordinate(after, delegate, 13)[-1], "Reviewed")
 
             # Delivery in the child must not hide a previously committed answer.
             call("schedule", "dan", "child-timer", "read review", child, 20, 14)
@@ -87,11 +87,11 @@ class ScheduledHistory(unittest.TestCase):
             self.assertEqual(timer[2:4], ["scheduler", child])
             self.assertTrue(call("start-scheduled", timer[0])[1])
             call("reply", timer[0], "Done", 21)
-            self.assertEqual(coordinate(after, delegate)[-1], "Reviewed")
+            self.assertEqual(coordinate(after, delegate, 21)[-1], "Reviewed")
 
             self.assertEqual(call("duplicate-coworker", "dan", "copy", "reviewer",
                                   "assistant")[1], "coworker-created")
             self.assertEqual(call("invite-coworker", "dan", "invite", "reviewer",
                                   1)[1], "coworker-invited")
-            self.assertEqual(coordinate(after, check), ["denied"])
-            self.assertEqual(coordinate(after, delegate), ["denied"])
+            self.assertEqual(coordinate(after, check, 22), ["denied"])
+            self.assertEqual(coordinate(after, delegate, 22), ["denied"])
