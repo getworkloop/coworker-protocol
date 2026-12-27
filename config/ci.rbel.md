@@ -135,9 +135,9 @@ compiler and source checks ahead of the longer native suite.
   '(("integrity" "PGO checksums, launcher modes, compiler fingerprint, performance runner and Bel source" "always"
       "Verify PGO training checksums" "Test launcher and build modes" "Check compiler fingerprint"
       "Check performance experiment runner" "Check published Bel source")
-    ("default" "Default launcher build input smoke test" "always" "Smoke-test the default launcher when build inputs change")
+    ("default" "Default launcher build input smoke test" "always" "Build and smoke-test the combined RBel CLI")
     ("config" "Build CWR and RBel and verify generated repository configuration" "always"
-      "Build CWR and the RBel CLI without PGO" "Check generated repository configuration")
+      "Build CWR with the shared RBel CLI" "Check generated repository configuration")
     ("native-build" "Compile Rust RBel runner, embedded sources and native harness" "optional" "Build test runner and native checks")
     ("suite" "RBel language examples and native Rust runtime behavior" "native-build" "Run RBel tests" "Run native tests")
     ("documents" "RBel configuration generator arguments and read-only mode" "config" "Test document arguments and read-only checks")
@@ -197,6 +197,10 @@ pull requests. On `main` the runner executes the full suite.
   (ci/step "Ensure zsh is available"
     "if [ ! -x /bin/zsh ]; then sudo apt-get update && sudo apt-get install -y zsh; fi"))
 
+(set ci/download-cli
+  '(("uses" "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093")
+    ("with" (("name" "combined-cli") ("path" "tmp")))))
+
 (set ci/native
   (list (ci/checkout 2)
     (ci/step "Verify PGO training checksums"
@@ -214,55 +218,51 @@ python3 -B -m unittest test_launcher_modes test_cache_images")
 python3 -m unittest discover -s projects/bel-source-completion -p 'test_compare*.py'
 ")
     ci/plan
+    ci/download-cli
     (ci/optional "native-build" (ci/step "Build test runner and native checks"
-      "export RBEL_IMAGE_CACHE=$RUNNER_TEMP/images
-sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel-tests\" --test
-sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel\" --no-pgo"))
+      "chmod +x tmp/rbel-combined
+sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel-tests\" --test"))
     (ci/optional "suite" '(("name" "Run RBel tests")
        ("env" (("GH_TOKEN" "${{ github.token }}")
          ("JEV_ACTIVE" "${{ vars.JEV_ACTIVE == 'true' && github.event.pull_request.head.repo.full_name == github.repository }}")))
        ("run" "export RBEL_NATIVE_TESTS=$RUNNER_TEMP/rbel-tests
-python3 -B coworkers/test-selection/active.py \"$RUNNER_TEMP/rbel\"")))))
+python3 -B coworkers/test-selection/active.py \"$PWD/tmp/rbel-combined\"")))))
 ```
 
-Compare the whole queued group with its base on main. A shallow checkout
-may lack that commit. In that case the launcher builds unconditionally.
+Build the default CLI once in an empty launcher cache. Native and configuration
+jobs consume the same executable. A missing artifact must fail the experiment
+instead of silently switching to a different compiler mode.
 
 ```rbel code=default-build
 (set ci/default-build
-  (list (ci/checkout 2) ci/zsh
-    '(("name" "Smoke-test the default launcher when build inputs change")
-       ("env" (("BASE_SHA" "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}")))
-       ("run" "sh config/check-default-build.sh \"$BASE_SHA\""))))
+  (list (ci/checkout 1) ci/zsh
+    (ci/step "Build and smoke-test the combined RBel CLI" "sh config/check-default-build.sh")
+    '(("uses" "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02")
+       ("with" (("name" "combined-cli") ("path" "tmp/rbel-combined")
+                ("if-no-files-found" "error") ("overwrite" t) ("retention-days" 1))))))
 ```
 
-Share the two binaries within this run. A transfer failure falls back to a local
-build in the advisory job. Keep the launchers newer than the fresh checkout.
+Pass CWR and the same CLI on to the reference checks.
 
 ```rbel code=reference
 (set ci/configuration
-  (list (ci/checkout 1) ci/zsh
-    (ci/step "Build CWR and the RBel CLI without PGO"
-      "sh coworkers/cwr/build.sh")
+  (list (ci/checkout 1) ci/zsh ci/download-cli
+    (ci/step "Build CWR with the shared RBel CLI"
+      "install -m 755 tmp/rbel-combined tmp/cwr-rbel
+sh coworkers/cwr/build.sh --host-only")
     '(("id" "config") ("name" "Check generated repository configuration")
        ("run" "coworkers/bin/cwr config check"))
     '(("uses" "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02")
-       ("continue-on-error" t)
        ("with" (("name" "reference-tools") ("path" "tmp/cwr
 tmp/cwr-rbel") ("overwrite" t) ("retention-days" 1))))))
 
 (set ci/reference
   (list (ci/checkout 2) ci/zsh ci/plan
     '(("uses" "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093")
-       ("id" "tools") ("continue-on-error" t)
        ("with" (("name" "reference-tools") ("path" "tmp"))))
     (ci/step "Prepare reference tools"
-      "if [[ '${{ steps.tools.outcome }}' == success ]]; then
-  chmod +x tmp/cwr tmp/cwr-rbel
-  touch tmp/cwr tmp/cwr-rbel
-else
-  sh coworkers/cwr/build.sh
-fi")
+      "chmod +x tmp/cwr tmp/cwr-rbel
+touch tmp/cwr tmp/cwr-rbel")
     (ci/optional "documents" (ci/step "Test document arguments and read-only checks"
       "RBEL_TEST_BINARY=\"$PWD/tmp/cwr-rbel\" python3 config/test_ci.py"))
     (ci/optional "actions" (ci/step "Test local CWR actions"
@@ -316,12 +316,13 @@ options. A missing timeout leaves the GitHub default in place.
   (list
     (list "terraform" nil ci/terraform)
     (list "native-suite" 45 ci/native
+      '("needs" ("default-build"))
       '("permissions" (("contents" "read") ("actions" "read") ("pull-requests" "read"))))
     (list "default-build" 20 ci/default-build)
     (list "native-tests" 5 ci/merge-check
       '("needs" ("native-suite" "default-build" "configuration"))
       '("if" "always()"))
-    (list "configuration" 20 ci/configuration)
+    (list "configuration" 20 ci/configuration '("needs" ("default-build")))
     (list "reference-behavior" 20 ci/reference
       '("needs" ("configuration")))
     (list "release" 5 ci/release

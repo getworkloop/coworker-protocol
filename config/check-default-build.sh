@@ -1,17 +1,6 @@
 #!/bin/sh
 set -eu
 
-# A missing base (e.g. a multi-commit push beyond the shallow checkout)
-# should cost a build, never skip one.
-if git rev-parse --verify --quiet "$1^{commit}" >/dev/null &&
-   git diff --quiet "$1" -- coworkers/bin/rbel coworkers/rbel-bootstrap areas/rbel \
-       projects/cwp-launch/examples/document-edit/trace.rbel.md flake.nix flake.lock \
-       config/check-default-build.sh config/ci.rbel.md .github/workflows/rbel-tests.yml
-then
-    echo "No default build inputs changed."
-    exit 0
-fi
-
 if [ "${GITHUB_ACTIONS:-}" = true ]; then
     rustup component add llvm-tools-preview
 fi
@@ -24,3 +13,9 @@ if [ "$result" != t ]; then
     echo "Expected t from the default RBel build, got '$result'." >&2
     exit 1
 fi
+
+# The isolated launcher cache contains exactly the CLI we just exercised.
+set -- "$XDG_CACHE_HOME"/coworker-protocol/rbel/*
+test "$#" -eq 1 && test -x "$1" || exit 1
+mkdir -p tmp
+cp "$1" tmp/rbel-combined
