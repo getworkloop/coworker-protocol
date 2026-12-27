@@ -30,7 +30,7 @@ B joined after message 5. Both A and B can read the decision in message
 (set reader (cwr/open--session graph 'assistant))
 (define-function discover (session name args)
   (cwr/discover--conversations session '(demo conversation 1) '(demo message 9)
-    '((1 "group") (2 "secret") (3 "project")) name args))
+    '((1 "group") (2 "secret" 0 0 "archived") (3 "project")) name args))
 (define-function check (value) (unless value (error 'discovery-check-failed)))
 ```
 
@@ -83,6 +83,12 @@ the request. None of those matches qualifies. A direct request for a
 hidden ID fails just like a request for an unknown ID such as 99.
 
 ```rbel code
+(check (= (cwr/discover--conversations reader '(demo conversation 1) '(demo message 9)
+            '((1 "group" 0 0 "open") (2 "secret" 0 0 "archived") (3 "project" 0 0 "archived"))
+            'list nil)
+          '((results (((conversation_id 1) (title "group") (state "open"))
+                      ((conversation_id 3) (title "project") (state "archived"))))
+            (next nil))))
 (check (= (discover reader 'search '((query "secret")))
           '((results nil) (next nil))))
 (check (not (safe (discover (cwr/open--session graph 'b) 'list nil))))

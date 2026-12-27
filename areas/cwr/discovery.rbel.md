@@ -8,7 +8,10 @@ leaves that evidence out, even if it answers the question.
 Call `cwr/discover--conversations` to list conversations, search for a
 phrase or read from a message. The [host](../../projects/teamworkloop/cwr.rbel.md)
 supplies the session, the conversation where the question arrived, the
-request message and a directory of conversation numbers, titles, parent IDs and source message IDs.
+request message and a directory of conversation numbers, titles, parent IDs,
+source message IDs and optional state. Readable conversations include
+`state` when supplied. An archived conversation remains readable, but
+coordination requires an open conversation.
 The host translates each tool name to `'list`, `'search`, `'browse` or
 `'navigate`. Requests, rows and cursors use symbol keys. An author is a
 coworker reference. Titles, queries and excerpts remain text.
@@ -89,8 +92,10 @@ Conversation IDs survive title changes. A message adds its number,
 author and excerpt so the assistant can cite the original post.
 
 ```rbel code
-(define-function create--discovery-row (number title message data text)
-  (append (record/create 'conversation_id number 'title (take title 160))
+(define-function create--discovery-row (entry message data text)
+  (append (record/create 'conversation_id (first entry) 'title (take (second entry) 160))
+    (let state (first (drop entry 4))
+      (when (contains? '("open" "archived") state) (record/create 'state state)))
     (when message
       (record/create 'message_id message
                      'author (record/get data 'author_ref)
@@ -166,7 +171,7 @@ and checks the title only after exhausting the posts. When a page fills,
 the next visible post supplies the position for the following page.
 
 ```rbel code
-(define-function collect--messages (messages ref title read-message query position page)
+(define-function collect--messages (messages ref entry read-message query position page)
   (with ((anchor offset) position
          unread (start--messages messages anchor)
          number (third ref) found nil)
@@ -178,13 +183,13 @@ the next visible post supplies the position for the following page.
               (let (excerpt more) (read--excerpt (record/get data 'text) offset query)
                 (set page (count--read page))
                 (when excerpt
-                  (set page (add--row page (create--discovery-row number title id data excerpt))
+                  (set page (add--row page (create--discovery-row entry id data excerpt))
                        found query))
                 (when more
                   (set page (record/with page 'next (create--position number id more)))))))
         (set unread (rest unread) anchor nil offset 0)))
-    (if (and query (not found) (not (record/get page 'next)) (find--phrase title query))
-        (add--row page (create--discovery-row number title nil nil nil))
+    (if (and query (not found) (not (record/get page 'next)) (find--phrase (second entry) query))
+        (add--row page (create--discovery-row entry nil nil nil))
         page)))
 ```
 
@@ -203,15 +208,15 @@ fills, the first readable conversation marks where to resume.
          read-message (function (key ref anchor)
                         (read--visible-message key ref source read-shared anchor)))
     (while (and directory (not (record/get page 'next)))
-      (with ((number title . metadata) (first directory)
+      (with (entry (first directory) number (first entry)
              ref (cwr/create--ref graph 'conversation number)
              thread (read-shared ref))
         (if (not thread) (when room (error 'unavailable))
             (page-full? page) (set page (record/with page 'next (create--position number nil nil)))
             (or query browse)
-            (set page (collect--messages (record/get thread 'message_refs) ref title
+            (set page (collect--messages (record/get thread 'message_refs) ref entry
                                          read-message query position (count--read page)))
-            (set page (add--row (count--read page) (create--discovery-row number title nil nil nil))))
+            (set page (add--row (count--read page) (create--discovery-row entry nil nil nil))))
         (set room nil position '(nil 0) directory (unless browse (rest directory)))))
     (record/create 'results (reverse (record/get page 'rows))
                    'next (record/get page 'next))))
@@ -251,7 +256,7 @@ appear in `results`. Pass all of `next` back to continue the same listing.
            page (collect--conversations children graph read-shared source nil nil cursor '(nil 0))
            next (record/get page 'next))
       (record/create 'conversation
-        (append (create--discovery-row number (second entry) nil nil nil)
+        (append (create--discovery-row entry nil nil nil)
                 (unless (= summary "") (record/create 'summary summary))
                 (visible--origin entry directory graph read-shared source))
         'results (record/get page 'results)

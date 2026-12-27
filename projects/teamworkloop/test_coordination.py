@@ -185,6 +185,40 @@ class Coordination(unittest.TestCase):
                 self.assertEqual(post(other), "denied")
                 self.assertEqual(post(child), "sent")
 
+    def test_archive_discovery_and_permissions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with store_session(Path(tmp) / "test.sqlite", "coordinate-assistant") as call:
+                child = call("create", "dan", "child", "Child", 1, 0)[1]
+                call("send", "dan", "seed", "evidence", child, 1)
+                call("ask", "dan", "origin", "@assistant check branches", 1, 2)
+                key = call("jobs", "worker")[1][0]
+                rules = [["allow", "assistant", "tree", "send"]]
+
+                def discover(tool, **args):
+                    return dict(call("discover", key, "cwr_" + tool,
+                                     [[k, v] for k, v in args.items()], 1)[1])
+
+                def check(state):
+                    parent = discover("navigate_conversation")
+                    self.assertEqual(dict(parent["conversation"])["state"], "open")
+                    branch = discover("navigate_conversation", conversation_id=child)
+                    self.assertEqual(dict(branch["conversation"])["state"], state)
+                    for page in (parent, discover("list_conversations"),
+                                 discover("search_conversations", query="evidence"),
+                                 discover("browse_conversation", conversation_id=child)):
+                        rows = [dict(row) for row in page["results"]]
+                        self.assertEqual([row["state"] for row in rows
+                                          if row["conversation_id"] == child], [state])
+                    fields = ["permissions", child, "-", "-", 0, "-"]
+                    expected = ["permissions", ["send"]] if state == "open" else ["denied"]
+                    self.assertEqual(call("coordinate", key, fields, rules, 1, 3, 1)[1:], expected)
+
+                check("open")
+                call("archive", "dan", "close", "", child)
+                check("archived")
+                call("restore", "dan", "reopen", "", child)
+                check("open")
+
     def test_discovery_with_no_fields(self):
         with tempfile.TemporaryDirectory() as tmp:
             with store_session(Path(tmp) / "test.sqlite", "coordinate-assistant") as call:
