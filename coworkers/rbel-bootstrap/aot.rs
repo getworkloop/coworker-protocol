@@ -5061,6 +5061,16 @@ mod tests {
         evaluator.load_repl().unwrap();
         let Value::Closure(closure) = &evaluator.globals["rbel/evaluate-form"] else { unreachable!() };
         assert!(closure.aot.get().is_some());
+
+        // Stop at the first public definition, before end-of-file reattachment.
+        // The compiler must already reflect the new runtime bindings while a
+        // user replacement of def still controls expansion.
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let replacement = Reader::new("(mac def args (bel/err 'custom-def-called))").read_one().unwrap();
+        e.evaluate_bel(replacement).unwrap();
+        let error = e.evaluate_source(crate::source::Source::Bundled("rbel.rbel.md")).err().unwrap();
+        assert!(error.contains("custom-def-called"), "{error}");
+        assert_eq!(e.bundled_compiler.as_ref().unwrap().dependencies, Some(e.compiler_dependencies()));
     }
 
     #[test]
