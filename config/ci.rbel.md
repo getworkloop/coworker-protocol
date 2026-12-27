@@ -20,7 +20,8 @@ the generator and `set` gives the result a name.
 ## Workflow and job names
 
 GitHub reports a workflow name and a display name for each job. The performance
-runner checks Terraform, native tests and reference behavior. The paused GitHub ruleset names only the job with ID `native-tests`.
+runner checks Terraform, native tests and all three reference jobs.
+The paused GitHub ruleset names only the job with ID `native-tests`.
 Keep those policies separate when editing the names below.
 
 ```rbel code=names
@@ -31,6 +32,8 @@ Keep those policies separate when editing the names below.
              ("native-suite" "Run native suite and compiler checks")
              ("default-build" "Check default RBel build")
              ("configuration" "Generated repository configuration")
+             ("documents" "Document configuration checks")
+             ("actions" "Local CWR actions")
              ("reference-behavior" "Bel reference behavior")
              ("release" "Publish tested RBel revision")))))
 ```
@@ -236,8 +239,10 @@ may lack that commit. In that case the launcher builds unconditionally.
        ("run" "sh config/check-default-build.sh \"$BASE_SHA\""))))
 ```
 
-Share the two binaries within this run. A transfer failure falls back to a local
-build in the advisory job. Keep the launchers newer than the fresh checkout.
+After configuration passes, run document checks, local actions and Bel
+reference checks in parallel. Each job downloads the same two binaries
+and builds them locally if the download fails. Keep the launchers newer
+than the fresh checkout.
 
 ```rbel code=reference
 (set ci/configuration
@@ -251,7 +256,7 @@ build in the advisory job. Keep the launchers newer than the fresh checkout.
        ("with" (("name" "reference-tools") ("path" "tmp/cwr
 tmp/cwr-rbel") ("overwrite" t) ("retention-days" 1))))))
 
-(set ci/reference
+(define-function ci/reference (check)
   (list (ci/checkout 2) ci/zsh ci/plan
     '(("uses" "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093")
        ("id" "tools") ("continue-on-error" t)
@@ -263,15 +268,22 @@ tmp/cwr-rbel") ("overwrite" t) ("retention-days" 1))))))
 else
   sh coworkers/cwr/build.sh
 fi")
-    (ci/optional "documents" (ci/step "Test document arguments and read-only checks"
-      "RBEL_TEST_BINARY=\"$PWD/tmp/cwr-rbel\" python3 config/test_ci.py"))
-    (ci/optional "actions" (ci/step "Test local CWR actions"
-      "python3 -B coworkers/cwr/test.py -v"))
-    (ci/optional "reference" (ci/step "Check reference library and streams"
+    check))
+
+(set ci/documents
+  (ci/optional "documents" (ci/step "Test document arguments and read-only checks"
+      "RBEL_TEST_BINARY=\"$PWD/tmp/cwr-rbel\" python3 config/test_ci.py")))
+
+(set ci/actions
+  (ci/optional "actions" (ci/step "Test local CWR actions"
+      "python3 -B coworkers/cwr/test.py -v")))
+
+(set ci/behavior
+  (ci/optional "reference" (ci/step "Check reference library and streams"
       "python3 projects/bel-source-completion/check-public-bindings.py \"$PWD/tmp/cwr-rbel\"
 python3 projects/bel-source-completion/check-library.py \"$PWD/tmp/cwr-rbel\"
 python3 projects/bel-source-completion/check-streams.py \"$PWD/tmp/cwr-rbel\"
-"))))
+")))
 ```
 
 ### Decide whether the PR passes
@@ -322,11 +334,15 @@ options. A missing timeout leaves the GitHub default in place.
       '("needs" ("native-suite" "default-build" "configuration"))
       '("if" "always()"))
     (list "configuration" 20 ci/configuration)
-    (list "reference-behavior" 20 ci/reference
+    (list "documents" 20 (ci/reference ci/documents)
+      '("needs" ("configuration")))
+    (list "actions" 20 (ci/reference ci/actions)
+      '("needs" ("configuration")))
+    (list "reference-behavior" 20 (ci/reference ci/behavior)
       '("needs" ("configuration")))
     (list "release" 5 ci/release
       '("if" "github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.RBEL_AUTO_RELEASE == 'true'")
-      '("needs" ("native-tests" "terraform" "reference-behavior"))
+      '("needs" ("native-tests" "terraform" "documents" "actions" "reference-behavior"))
       '("concurrency" "rbel-stable-release")
       '("permissions" (("contents" "write"))))))
 ```

@@ -30,6 +30,9 @@ class RequiredChecksTest(unittest.TestCase):
     def test_job_policy(self):
         jobs = dict(ci.NAMES["jobs"])
         self.assertEqual(ci.required_checks(dict(jobs, optional="Extra")), ci.REQUIRED)
+        for key in ("documents", "actions", "reference-behavior"):
+            with self.subTest(key=key), self.assertRaises(KeyError):
+                ci.required_checks({k: v for k, v in jobs.items() if k != key})
         jobs["terraform"] = jobs["native-tests"]
         with self.assertRaises(ValueError):
             ci.required_checks(jobs)

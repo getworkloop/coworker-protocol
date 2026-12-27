@@ -66,10 +66,12 @@ class TestYaml(unittest.TestCase):
 
     def test_required_configuration_check(self):
         jobs = self.original["jobs"]
-        reference = jobs["reference-behavior"]
         step, = [s for s in jobs["configuration"]["steps"] if s.get("id") == "config"]
         self.assertEqual(step["run"], "coworkers/bin/cwr config check")
-        self.assertEqual(reference["needs"], ["configuration"])
+        for key in ("documents", "actions", "reference-behavior"):
+            with self.subTest(job=key):
+                self.assertEqual(jobs[key]["needs"], ["configuration"])
+                self.assertIn(key, jobs["release"]["needs"])
         self.assertEqual(jobs["native-tests"]["needs"],
                          ["native-suite", "default-build", "configuration"])
         gate = jobs["native-tests"]["steps"][0]["run"]
