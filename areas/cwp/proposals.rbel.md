@@ -45,6 +45,9 @@ For now, it's safe to just think of it like an HTTP url or uri (where it might n
 
 For local paths, we only allow relative to the current path, never absolute paths referencing the filesystem. Hosts are expected to resolve the absolute path which should remain opaque to CWP participants.
 
+The [snapshot examples](test-ref-snapshots.rbel.md) check which version a
+relative citation selects and which contributions a reader can find.
+
 ### Bindings
 
 A binding gives a resource a short name in the current context. `~@` refers
