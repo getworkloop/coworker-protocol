@@ -8,6 +8,9 @@ to report a mismatch before the application uses the value.
 The `std/json/schema` constructors build entries for [JSON Schema](https://json-schema.org/)
 draft 2020-12. The reader checks a subset of those rules.
 
+The constructors bind functions directly with `set` and `fn` so loading
+the schema vocabulary does not expand `def` for every keyword.
+
 ## General constructs
 
 Start with a list containing one entry. The key `"type"` identifies
@@ -33,12 +36,13 @@ The false value can also be used in lists of schemas and literal values.
 ```rbel code=json-schema-boolean-schemas
 (set json/schema/any-value t)
 
-(def json/schema/schema-value (entries)
-  (if (and (not (bel/cdr entries))
-           (or (bel/id (bel/car entries) t)
-               (bel/id (bel/car entries) 'false)))
-      (bel/car entries)
-      entries))
+(set json/schema/schema-value
+  (fn (entries)
+    (if (and (not (bel/cdr entries))
+             (or (bel/id (bel/car entries) t)
+                 (bel/id (bel/car entries) 'false)))
+        (bel/car entries)
+        entries)))
 (export json/schema/any-value)
 (export json/schema/schema-value)
 ```
@@ -46,8 +50,7 @@ The false value can also be used in lists of schemas and literal values.
 The type helper creates a type entry.
 
 ```rbel code=json-schema-type
-(def json/schema/type (name)
-  (list "type" name))
+(set json/schema/type (fn (name) (list "type" name)))
 (export json/schema/type)
 ```
 
@@ -63,8 +66,7 @@ The type helper creates a type entry.
 A boolean is either true or false.
 
 ```rbel code=json-schema-boolean
-(def json/schema/types/boolean ()
-  (std/json/schema/type "boolean"))
+(set json/schema/types/boolean (fn () (std/json/schema/type "boolean")))
 (export json/schema/types/boolean)
 ```
 
@@ -76,8 +78,7 @@ A boolean is either true or false.
 A string is JSON text.
 
 ```rbel code=json-schema-string
-(def json/schema/types/string ()
-  (std/json/schema/type "string"))
+(set json/schema/types/string (fn () (std/json/schema/type "string")))
 (export json/schema/types/string)
 ```
 
@@ -89,8 +90,7 @@ A string is JSON text.
 A number can include a fractional part.
 
 ```rbel code=json-schema-number
-(def json/schema/types/number ()
-  (std/json/schema/type "number"))
+(set json/schema/types/number (fn () (std/json/schema/type "number")))
 (export json/schema/types/number)
 ```
 
@@ -102,8 +102,7 @@ A number can include a fractional part.
 An integer is a number with no fractional part.
 
 ```rbel code=json-schema-integer
-(def json/schema/types/integer ()
-  (std/json/schema/type "integer"))
+(set json/schema/types/integer (fn () (std/json/schema/type "integer")))
 (export json/schema/types/integer)
 ```
 
@@ -115,8 +114,7 @@ An integer is a number with no fractional part.
 Null describes the JSON value null.
 
 ```rbel code=json-schema-null
-(def json/schema/types/null ()
-  (std/json/schema/type "null"))
+(set json/schema/types/null (fn () (std/json/schema/type "null")))
 (export json/schema/types/null)
 ```
 
@@ -131,11 +129,9 @@ An array type entry describes a JSON array. An items entry describes each
 item when no positional item schemas are present.
 
 ```rbel code=json-schema-array
-(def json/schema/types/array ()
-  (std/json/schema/type "array"))
+(set json/schema/types/array (fn () (std/json/schema/type "array")))
 
-(def json/schema/items entries
-  (list "items" (std/json/schema/schema-value entries)))
+(set json/schema/items (fn entries (list "items" (std/json/schema/schema-value entries))))
 (export json/schema/types/array)
 (export json/schema/items)
 ```
@@ -153,8 +149,7 @@ for the corresponding position. If `items` is also present, it describes
 items after those positions.
 
 ```rbel code=json-schema-prefix-items
-(def json/schema/prefix-items schemas
-  (list "prefixItems" schemas))
+(set json/schema/prefix-items (fn schemas (list "prefixItems" schemas)))
 (export json/schema/prefix-items)
 ```
 
@@ -174,8 +169,7 @@ Use `reject-items` to reject items after those described by `prefix-items`.
 Without `prefix-items`, it rejects every item.
 
 ```rbel code=json-schema-reject-items
-(def json/schema/reject-items ()
-  (list "items" 'false))
+(set json/schema/reject-items (fn () (list "items" 'false)))
 (export json/schema/reject-items)
 ```
 
@@ -197,17 +191,15 @@ An object type entry describes a JSON object. Properties pair names with
 schemas for their values.
 
 ```rbel code=json-schema-properties
-(def json/schema/types/object ()
-  (std/json/schema/type "object"))
+(set json/schema/types/object (fn () (std/json/schema/type "object")))
 
-(def json/schema/property (name . entries)
-  (list name (std/json/schema/schema-value entries)))
+(set json/schema/property
+  (fn (name . entries)
+    (list name (std/json/schema/schema-value entries))))
 
-(def json/schema/reject-property (name)
-  (list name 'false))
+(set json/schema/reject-property (fn (name) (list name 'false)))
 
-(def json/schema/properties properties
-  (list "properties" properties))
+(set json/schema/properties (fn properties (list "properties" properties)))
 (export json/schema/types/object)
 (export json/schema/property)
 (export json/schema/reject-property)
@@ -252,11 +244,9 @@ require one specific value. Here, if present, a status must be either `"open"`
 or `"closed"`, and the version must be `1`.
 
 ```rbel code=json-schema-enum-const
-(def json/schema/enum values
-  (list "enum" values))
+(set json/schema/enum (fn values (list "enum" values)))
 
-(def json/schema/const (value)
-  (list "const" value))
+(set json/schema/const (fn (value) (list "const" value)))
 (export json/schema/enum)
 (export json/schema/const)
 ```
@@ -287,11 +277,9 @@ settled.
 Minimum and maximum include their endpoints.
 
 ```rbel code=json-schema-number-bounds
-(def json/schema/minimum (value)
-  (list "minimum" value))
+(set json/schema/minimum (fn (value) (list "minimum" value)))
 
-(def json/schema/maximum (value)
-  (list "maximum" value))
+(set json/schema/maximum (fn (value) (list "maximum" value)))
 (export json/schema/minimum)
 (export json/schema/maximum)
 ```
@@ -315,11 +303,9 @@ A property can contain more than one description of its value:
 Exclusive bounds exclude their endpoints.
 
 ```rbel code=json-schema-exclusive-bounds
-(def json/schema/exclusive-minimum (value)
-  (list "exclusiveMinimum" value))
+(set json/schema/exclusive-minimum (fn (value) (list "exclusiveMinimum" value)))
 
-(def json/schema/exclusive-maximum (value)
-  (list "exclusiveMaximum" value))
+(set json/schema/exclusive-maximum (fn (value) (list "exclusiveMaximum" value)))
 (export json/schema/exclusive-minimum)
 (export json/schema/exclusive-maximum)
 ```
@@ -334,8 +320,7 @@ Exclusive bounds exclude their endpoints.
 `multipleOf` requires a number to be a multiple of a positive number.
 
 ```rbel code=json-schema-multiple-of
-(def json/schema/multiple-of (value)
-  (list "multipleOf" value))
+(set json/schema/multiple-of (fn (value) (list "multipleOf" value)))
 (export json/schema/multiple-of)
 ```
 
@@ -351,11 +336,9 @@ Length bounds describe the fewest and most characters allowed in a string.
 The bounds are nonnegative integers and include their endpoints.
 
 ```rbel code=json-schema-string-length
-(def json/schema/min-length (value)
-  (list "minLength" value))
+(set json/schema/min-length (fn (value) (list "minLength" value)))
 
-(def json/schema/max-length (value)
-  (list "maxLength" value))
+(set json/schema/max-length (fn (value) (list "maxLength" value)))
 (export json/schema/min-length)
 (export json/schema/max-length)
 ```
@@ -371,8 +354,7 @@ A pattern describes text to match using a regular expression. The pattern can
 match anywhere in the string; use `^` and `$` to anchor it when needed.
 
 ```rbel code=json-schema-pattern
-(def json/schema/pattern (expression)
-  (list "pattern" expression))
+(set json/schema/pattern (fn (expression) (list "pattern" expression)))
 (export json/schema/pattern)
 ```
 
@@ -389,11 +371,11 @@ Use `contains` to describe items an array must contain. By default, at least
 one item must match the schema.
 
 ```rbel code=json-schema-contains
-(def json/schema/contains entries
-  (list "contains" (std/json/schema/schema-value entries)))
+(set json/schema/contains
+  (fn entries
+    (list "contains" (std/json/schema/schema-value entries))))
 
-(def json/schema/reject-contains ()
-  (list "contains" 'false))
+(set json/schema/reject-contains (fn () (list "contains" 'false)))
 (export json/schema/contains)
 (export json/schema/reject-contains)
 ```
@@ -409,11 +391,9 @@ maximum number of matching items. The bounds are nonnegative integers;
 `min-contains` can be zero. Without `contains`, these bounds have no effect.
 
 ```rbel code=json-schema-contains-count
-(def json/schema/min-contains (value)
-  (list "minContains" value))
+(set json/schema/min-contains (fn (value) (list "minContains" value)))
 
-(def json/schema/max-contains (value)
-  (list "maxContains" value))
+(set json/schema/max-contains (fn (value) (list "maxContains" value)))
 (export json/schema/min-contains)
 (export json/schema/max-contains)
 ```
@@ -430,11 +410,9 @@ Item count bounds describe the fewest and most items allowed in an array.
 The bounds are nonnegative integers and include their endpoints.
 
 ```rbel code=json-schema-array-length
-(def json/schema/min-items (value)
-  (list "minItems" value))
+(set json/schema/min-items (fn (value) (list "minItems" value)))
 
-(def json/schema/max-items (value)
-  (list "maxItems" value))
+(set json/schema/max-items (fn (value) (list "maxItems" value)))
 (export json/schema/min-items)
 (export json/schema/max-items)
 ```
@@ -451,8 +429,7 @@ Unique items requires every item in an array to be different. Omitting this
 entry leaves duplicates allowed.
 
 ```rbel code=json-schema-unique-items
-(def json/schema/unique-items ()
-  (list "uniqueItems" t))
+(set json/schema/unique-items (fn () (list "uniqueItems" t)))
 (export json/schema/unique-items)
 ```
 
@@ -468,11 +445,11 @@ Use `property-names` to apply a schema to every property name in an object.
 For example, this requires each name to contain only lowercase letters:
 
 ```rbel code=json-schema-property-names
-(def json/schema/property-names entries
-  (list "propertyNames" (std/json/schema/schema-value entries)))
+(set json/schema/property-names
+  (fn entries
+    (list "propertyNames" (std/json/schema/schema-value entries))))
 
-(def json/schema/reject-property-names ()
-  (list "propertyNames" 'false))
+(set json/schema/reject-property-names (fn () (list "propertyNames" 'false)))
 (export json/schema/property-names)
 (export json/schema/reject-property-names)
 ```
@@ -489,8 +466,7 @@ expression. A name can match anywhere in the string; use anchors when needed.
 Each matching property must satisfy its pattern's schema.
 
 ```rbel code=json-schema-pattern-properties
-(def json/schema/pattern-properties properties
-  (list "patternProperties" properties))
+(set json/schema/pattern-properties (fn properties (list "patternProperties" properties)))
 (export json/schema/pattern-properties)
 ```
 
@@ -508,11 +484,13 @@ Use `additional-properties` to describe values of properties not matched by
 `properties` or `patternProperties`. Use `reject-additional-properties` to reject unmatched properties; it represents JSON Schema's `{"additionalProperties": false}` using the symbol `false`.
 
 ```rbel code=json-schema-additional-properties
-(def json/schema/additional-properties entries
-  (list "additionalProperties" (std/json/schema/schema-value entries)))
+(set json/schema/additional-properties
+  (fn entries
+    (list "additionalProperties" (std/json/schema/schema-value entries))))
 
-(def json/schema/reject-additional-properties ()
-  (list "additionalProperties" 'false))
+(set json/schema/reject-additional-properties
+  (fn ()
+    (list "additionalProperties" 'false)))
 (export json/schema/additional-properties)
 (export json/schema/reject-additional-properties)
 ```
@@ -545,8 +523,7 @@ that match neither a named property nor a pattern.
 Use `required` to specify which properties an object must have.
 
 ```rbel code=json-schema-required
-(def json/schema/required names
-  (list "required" names))
+(set json/schema/required (fn names (list "required" names)))
 (export json/schema/required)
 ```
 
@@ -562,11 +539,11 @@ Use `dependent-required` to require properties when another property is
 present. Each dependency names a property and the properties it requires.
 
 ```rbel code=json-schema-dependent-required
-(def json/schema/dependency (name . required-names)
-  (list name required-names))
+(set json/schema/dependency (fn (name . required-names) (list name required-names)))
 
-(def json/schema/dependent-required dependencies
-  (list "dependentRequired" dependencies))
+(set json/schema/dependent-required
+  (fn dependencies
+    (list "dependentRequired" dependencies)))
 (export json/schema/dependency)
 (export json/schema/dependent-required)
 ```
@@ -585,14 +562,13 @@ Use `dependent-schemas` to apply a schema to the whole object when a property
 is present. Each dependent schema names the property that triggers it.
 
 ```rbel code=json-schema-dependent-schemas
-(def json/schema/dependent-schema (name . entries)
-  (list name (std/json/schema/schema-value entries)))
+(set json/schema/dependent-schema
+  (fn (name . entries)
+    (list name (std/json/schema/schema-value entries))))
 
-(def json/schema/reject-dependent-schema (name)
-  (list name 'false))
+(set json/schema/reject-dependent-schema (fn (name) (list name 'false)))
 
-(def json/schema/dependent-schemas schemas
-  (list "dependentSchemas" schemas))
+(set json/schema/dependent-schemas (fn schemas (list "dependentSchemas" schemas)))
 (export json/schema/dependent-schema)
 (export json/schema/reject-dependent-schema)
 (export json/schema/dependent-schemas)
@@ -616,11 +592,9 @@ Property count bounds describe the fewest and most properties allowed in an
 object. The bounds are nonnegative integers and include their endpoints.
 
 ```rbel code=json-schema-property-count
-(def json/schema/min-properties (value)
-  (list "minProperties" value))
+(set json/schema/min-properties (fn (value) (list "minProperties" value)))
 
-(def json/schema/max-properties (value)
-  (list "maxProperties" value))
+(set json/schema/max-properties (fn (value) (list "maxProperties" value)))
 (export json/schema/min-properties)
 (export json/schema/max-properties)
 ```
@@ -638,8 +612,7 @@ Use `all-of` when a value must match every schema in a list. This example
 describes an integer from 0 through 120.
 
 ```rbel code=json-schema-all-of
-(def json/schema/all-of schemas
-  (list "allOf" schemas))
+(set json/schema/all-of (fn schemas (list "allOf" schemas)))
 (export json/schema/all-of)
 ```
 
@@ -654,8 +627,7 @@ Use `any-of` when a value must match at least one schema. This example accepts
 a string or an integer.
 
 ```rbel code=json-schema-any-of
-(def json/schema/any-of schemas
-  (list "anyOf" schemas))
+(set json/schema/any-of (fn schemas (list "anyOf" schemas)))
 (export json/schema/any-of)
 ```
 
@@ -671,8 +643,7 @@ matches both schemas and is rejected; a number with a fractional part matches
 only the number schema.
 
 ```rbel code=json-schema-one-of
-(def json/schema/one-of schemas
-  (list "oneOf" schemas))
+(set json/schema/one-of (fn schemas (list "oneOf" schemas)))
 (export json/schema/one-of)
 ```
 
@@ -686,8 +657,7 @@ only the number schema.
 Use `not` to reject values that match a schema.
 
 ```rbel code=json-schema-not
-(def json/schema/not entries
-  (list "not" (std/json/schema/schema-value entries)))
+(set json/schema/not (fn entries (list "not" (std/json/schema/schema-value entries))))
 (export json/schema/not)
 ```
 
@@ -713,23 +683,17 @@ otherwise, `else` applies. Either branch may be omitted. Without `if`, the
 branches have no effect.
 
 ```rbel code=json-schema-conditional
-(def json/schema/if entries
-  (list "if" (std/json/schema/schema-value entries)))
+(set json/schema/if (fn entries (list "if" (std/json/schema/schema-value entries))))
 
-(def json/schema/reject-if ()
-  (list "if" 'false))
+(set json/schema/reject-if (fn () (list "if" 'false)))
 
-(def json/schema/then entries
-  (list "then" (std/json/schema/schema-value entries)))
+(set json/schema/then (fn entries (list "then" (std/json/schema/schema-value entries))))
 
-(def json/schema/reject-then ()
-  (list "then" 'false))
+(set json/schema/reject-then (fn () (list "then" 'false)))
 
-(def json/schema/else entries
-  (list "else" (std/json/schema/schema-value entries)))
+(set json/schema/else (fn entries (list "else" (std/json/schema/schema-value entries))))
 
-(def json/schema/reject-else ()
-  (list "else" 'false))
+(set json/schema/reject-else (fn () (list "else" 'false)))
 (export json/schema/if)
 (export json/schema/reject-if)
 (export json/schema/then)
@@ -756,17 +720,15 @@ URI reference. A local reference beginning with `#` points within the current
 schema resource.
 
 ```rbel code=json-schema-definitions
-(def json/schema/definition (name . entries)
-  (list name (std/json/schema/schema-value entries)))
+(set json/schema/definition
+  (fn (name . entries)
+    (list name (std/json/schema/schema-value entries))))
 
-(def json/schema/reject-definition (name)
-  (list name 'false))
+(set json/schema/reject-definition (fn (name) (list name 'false)))
 
-(def json/schema/definitions definitions
-  (list "$defs" definitions))
+(set json/schema/definitions (fn definitions (list "$defs" definitions)))
 
-(def json/schema/ref (reference)
-  (list "$ref" reference))
+(set json/schema/ref (fn (reference) (list "$ref" reference)))
 (export json/schema/definition)
 (export json/schema/reject-definition)
 (export json/schema/definitions)
@@ -795,11 +757,9 @@ Use `id` to identify a schema resource and set the base URI for references
 within it. Use `anchor` to name a location within that resource.
 
 ```rbel code=json-schema-identifiers
-(def json/schema/id (uri)
-  (list "$id" uri))
+(set json/schema/id (fn (uri) (list "$id" uri)))
 
-(def json/schema/anchor (name)
-  (list "$anchor" name))
+(set json/schema/anchor (fn (name) (list "$anchor" name)))
 (export json/schema/id)
 (export json/schema/anchor)
 ```
@@ -826,11 +786,9 @@ Use `title` and `description` to explain a schema to people and tools. These
 annotations do not change which values are valid.
 
 ```rbel code=json-schema-title-description
-(def json/schema/title (text)
-  (list "title" text))
+(set json/schema/title (fn (text) (list "title" text)))
 
-(def json/schema/description (text)
-  (list "description" text))
+(set json/schema/description (fn (text) (list "description" text)))
 (export json/schema/title)
 (export json/schema/description)
 ```
@@ -849,11 +807,9 @@ Use `default` to suggest a value and `examples` to provide illustrative
 values. These annotations do not fill in missing values or affect validation.
 
 ```rbel code=json-schema-default-examples
-(def json/schema/default (value)
-  (list "default" value))
+(set json/schema/default (fn (value) (list "default" value)))
 
-(def json/schema/examples values
-  (list "examples" values))
+(set json/schema/examples (fn values (list "examples" values)))
 (export json/schema/default)
 (export json/schema/examples)
 ```
@@ -873,14 +829,11 @@ intended to be sent to the source, and `deprecated` for values whose use is
 discouraged. These annotations do not change validation on their own.
 
 ```rbel code=json-schema-usage-annotations
-(def json/schema/read-only ()
-  (list "readOnly" t))
+(set json/schema/read-only (fn () (list "readOnly" t)))
 
-(def json/schema/write-only ()
-  (list "writeOnly" t))
+(set json/schema/write-only (fn () (list "writeOnly" t)))
 
-(def json/schema/deprecated ()
-  (list "deprecated" t))
+(set json/schema/deprecated (fn () (list "deprecated" t)))
 (export json/schema/read-only)
 (export json/schema/write-only)
 (export json/schema/deprecated)
@@ -906,8 +859,7 @@ address. In JSON Schema 2020-12, format is normally an annotation; whether a
 validator rejects a malformed value depends on its vocabulary and settings.
 
 ```rbel code=json-schema-format
-(def json/schema/format (name)
-  (list "format" name))
+(set json/schema/format (fn (name) (list "format" name)))
 (export json/schema/format)
 ```
 
@@ -926,8 +878,9 @@ Use `version` to declare that a schema resource uses the JSON Schema
 2020-12 dialect targeted by RBel. The `$schema` URI identifies the dialect and its meta-schema.
 
 ```rbel code=json-schema-draft-2020-12
-(def json/schema/version ()
-  (list "$schema" "https://json-schema.org/draft/2020-12/schema"))
+(set json/schema/version
+  (fn ()
+    (list "$schema" "https://json-schema.org/draft/2020-12/schema")))
 (export json/schema/version)
 ```
 
