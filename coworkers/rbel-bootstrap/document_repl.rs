@@ -880,8 +880,8 @@ mod tests {
     }
 
     fn check_saved_example(name: &str) {
-        let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
-        evaluator.load_repl().unwrap();
+        // Start each transcript with the same printer and reader as an interactive session.
+        let (mut evaluator, _, _) = super::start("repl-start.rbel.md").unwrap();
         let (_, body) = document::named_example(
             &mut evaluator, include_str!("../../areas/rbel/test-repl-transcripts.rbel.md"), name,
         ).unwrap();
