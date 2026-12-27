@@ -132,6 +132,7 @@ try {
       conversation: {
         conversation_id: room,
         title: branch.title,
+        state: "open",
         parent_conversation_id: parent.ref[2],
         parent_title: parent.title,
       },

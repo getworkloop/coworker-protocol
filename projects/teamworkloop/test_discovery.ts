@@ -48,22 +48,27 @@ try {
         .completion;
       return JSON.parse(reply.text);
     };
-    const checkBranches = async () => {
+    const checkBranches = async (archived?: typeof parent) => {
       assert.deepEqual(await navigate(parent), {
         conversation: {
           conversation_id: parentId,
           title: parent.title,
+          state: "open",
           summary: "Find [branches](guide.md)",
         },
         results: branches.map((branch) => ({
           conversation_id: branch.ref[2],
           title: branch.title,
+          state: branch === archived ? "archived" : "open",
         })),
         next: null,
       });
     };
     await checkBranches();
     const branch = branches[3];
+    await branch.archive();
+    await checkBranches(branch);
+    await branch.restore();
     await branch.rename("Renamed");
     await checkBranches();
     const evidence = await navigate(branch);
@@ -71,6 +76,7 @@ try {
       conversation: {
         conversation_id: branch.ref[2],
         title: "Renamed",
+        state: "open",
         parent_conversation_id: parentId,
         parent_title: parent.title,
         source_message_id: sourceId,
@@ -81,6 +87,7 @@ try {
     assert.deepEqual(evidence.results[0], {
       conversation_id: parentId,
       title: parent.title,
+      state: "open",
       message_id: sourceId,
       author: "randall",
       text: "Start discovery here",

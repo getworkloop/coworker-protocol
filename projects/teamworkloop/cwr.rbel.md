@@ -1524,7 +1524,7 @@ be pending in the conversation where the question arrived.
           (cwr/discover--teamworkloop-conversations
             (responder-reader (record/get data 'executor_ref))
             target (record/get data 'source_message_ref)
-            (map (room-directory) (function (row) (take row 4)))
+            (map (room-directory) (function (row) (take row 5)))
             (discovery-mode name) (discovery-fields fields)))))))
 
 ```
