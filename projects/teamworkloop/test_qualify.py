@@ -23,16 +23,14 @@ class Qualification(unittest.TestCase):
         self.worker.write_text("original")
 
     def test_record(self):
-        record = q.manifest(self.root, "a" * 40, q.PATCH)
-        self.assertEqual(record["patches"], {"graph9.patch": q.digest(q.PATCH)})
+        record = q.manifest(self.root, "a" * 40)
+        self.assertEqual(record["patches"], {})
         self.assertEqual(record["binarySha256"], q.digest(self.root / q.HOST))
         self.assertEqual(record, json.loads((self.root / "graph-release.json").read_text()))
 
-    def test_report_identifies_only_the_patched_worker(self):
+    def test_check_shared_worker_before_reporting(self):
         base = shutil.copytree(self.root, self.out / "baseline")
-        graph = shutil.copytree(self.root, self.out / "graph9")
-        (graph / q.APP / "cwr.rbel.md").write_text("patched")
-        with patch("qualify.variant", return_value=graph), patch("qualify.check_key"), \
+        with patch("qualify.check_key") as check_key, patch("qualify.exercise"), \
                 patch("qualify.run"), patch("qualify.replay", return_value=[1, 2]), \
                 patch("qualify.checks", return_value=[1, 2]), patch("builtins.print"):
             q.qualify(self.out, base, self.root, "a" * 40, "b" * 40)
@@ -40,8 +38,8 @@ class Qualification(unittest.TestCase):
         report = json.loads((self.out / "report.json").read_text())
         self.assertEqual(report["baseline"]["patches"], {})
         self.assertEqual(report["standard"]["patches"], {})
-        self.assertEqual(report["graph9"]["patches"], {"graph9.patch": q.digest(q.PATCH)})
-        self.assertEqual(report["graph9"], json.loads((graph / "graph-release.json").read_text()))
+        check_key.assert_called_once_with(self.root)
+        self.assertEqual(set(report["replayMs"]), {"baseline", "standard"})
 
     def test_timeout_runs_disposable_service_cleanup(self):
         script = """from pathlib import Path
@@ -63,8 +61,8 @@ finally:
         with tempfile.TemporaryFile() as log:
             q.exercise([sys.executable, "-c", script], self.root, log, 10)
 
-    def test_patch_conflict_stops_before_testing(self):
-        with self.assertRaises(q.subprocess.CalledProcessError):
+    def test_bad_key_stops_before_testing(self):
+        with patch("qualify.check_key", side_effect=RuntimeError), self.assertRaises(RuntimeError):
             q.qualify(self.out, None, self.root, "a" * 40, "b" * 40)
         self.assertFalse((self.out / "report.json").exists())
         self.assertEqual(self.worker.read_text(), "original")

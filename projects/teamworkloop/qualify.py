@@ -17,7 +17,6 @@ from switch import staged
 ROOT = Path(__file__).resolve().parents[2]
 APP = Path("projects/teamworkloop")
 HOST = Path("projects/rbel-log/target/debug/rbel-log")
-PATCH = Path(__file__).with_name("graph9.patch")
 INPUTS = ("coworkers/rbel-bootstrap", "coworkers/rbel-host", "areas/rbel",
           "areas/cwp", "areas/cwr", "projects/rbel-log", str(APP),
           ":(exclude)coworkers/rbel-host/examples/**")
@@ -82,24 +81,13 @@ def build(out, name, commit, binary=None):
     return staged(root)
 
 
-def manifest(root, commit, patch=None):
+def manifest(root, commit):
     data = dict(commit=commit, built=datetime.fromtimestamp(
         (root / HOST).stat().st_mtime, timezone.utc).isoformat(),
         binarySha256=digest(root / HOST), cwrSha256=digest(root / APP / "cwr.rbel.md"),
-        patches={patch.name: digest(patch)} if patch else {})
+        patches={})
     (root / "graph-release.json").write_text(json.dumps(data, indent=2) + "\n")
     return data
-
-
-def variant(out, candidate):
-    root = out / "graph9"
-    shutil.copytree(candidate, root, ignore=shutil.ignore_patterns("target", "graph-release.json"))
-    (root / HOST).parent.mkdir(parents=True)
-    shutil.copy2(candidate / HOST, root / HOST)
-    run(root, out, "git", "apply", str(PATCH))
-    if digest(root / APP / "cwr.rbel.md") == digest(candidate / APP / "cwr.rbel.md"):
-        raise RuntimeError("Graph 9 patch was skipped")
-    return staged(root)
 
 
 def replay(root, out):
@@ -121,32 +109,34 @@ def checks(root, out):
 
 
 def check_key(root):
-    # Probe the worker's actual formatting expression with large synthetic IDs.
-    worker = (root / APP / "cwr.rbel.md").read_text().split("(define-function worker-action ", 1)[1]
-    expr = re.search(r'key (\(append "source-" .*\))\)\n', worker)[1]
+    # Numeric literals exercise a different representation from from-text.
+    worker = (root / APP / "cwr.rbel.md").read_text()
+    helper = worker.split("```rbel code=worker-key\n", 1)[1].split("```", 1)[0]
     with tempfile.TemporaryDirectory() as temp:
         doc = Path(temp) / "key.rbel.md"
         doc.write_text(f"""```rbel code=client
-(with (room (rbel/integer/from-text "12345") source (rbel/integer/from-text "67890"))
-  (rbel/write-text {expr} rbel/stdout))
+{helper}
+(rbel/write-text (worker-key 5104 5136) rbel/stdout)
+(rbel/write-text (worker-key (rbel/integer/from-text "12345") (rbel/integer/from-text "67890")) rbel/stdout)
 ```
 """)
         data = subprocess.check_output([root / HOST, Path(temp) / "log.db", doc],
                                        cwd=root, env=disposable_env(), text=True, timeout=10)
-        if data != "source-12345-67890":
+        if data != "source-5104-5136source-12345-67890":
             raise RuntimeError("Worker key format changed")
 
 
 def qualify(out, base, candidate, commit, previous):
-    patched = variant(out, candidate)
-    check_key(patched)
-    report = {"baseline": manifest(base, previous), "standard": manifest(candidate, commit),
-              "graph9": manifest(patched, commit, PATCH)}
+    check_key(candidate)
+    with (out / "worker.log").open("w") as log:
+        exercise([sys.executable, "-B", "-m", "unittest",
+                  "test_scheduler_actions.SchedulerActions.test_large_worker_ids"],
+                 candidate / APP, log, 180)
+    report = {"baseline": manifest(base, previous), "standard": manifest(candidate, commit)}
     run(candidate, out, "cargo", "test", "--locked", "--manifest-path",
         "coworkers/rbel-host/Cargo.toml", "--lib", "--config", CONFIG, "plain_reader")
     run(candidate, out, sys.executable, "-B", "projects/rbel-log/test.py")
-    report["replayMs"] = {"baseline": replay(base, out), "standard": checks(candidate, out),
-                          "graph9": checks(patched, out)}
+    report["replayMs"] = {"baseline": replay(base, out), "standard": checks(candidate, out)}
     report["state"] = "awaiting operator review"
     result = json.dumps(report, indent=2)
     (out / "report.json").write_text(result + "\n")
