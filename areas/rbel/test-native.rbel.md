@@ -4090,6 +4090,13 @@ Predicate scan matches actual wrappers and operator capture.
 => t
 ```
 
+Prs formats long unary counts with the live printer.
+
+```rbel example=native-prs-formats-long-unary-counts-with-the-live-printer
+(rust/test "eval::library::prs_image_bridge_tests::prs_formats_long_unary_counts_with_the_live_printer")
+=> t
+```
+
 Restored images keep the original prs bridge.
 
 ```rbel example=native-restored-images-keep-the-original-prs-bridge
