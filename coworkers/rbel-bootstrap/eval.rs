@@ -288,6 +288,8 @@ pub(super) enum Primitive {
 }
 
 struct BundledCompiler {
+    #[cfg(test)]
+    data_root: Option<(String, Value)>,
     repl: bool,
     expansion: u64,
     dependencies: Option<CompilerDependencies>,
@@ -587,6 +589,16 @@ impl Evaluator {
             };
             if examples {
                 super::document::load_example_document(evaluator, source.path(), &contents, |_, value| { output.push(value); Ok(()) })
+            } else if trusted_setup {
+                // Recheck newly installed runtime closures before expanding the
+                // library definitions that follow them in the same document.
+                evaluator.with_document_locals(|e| {
+                    super::document::load_document_code_with_runtime_hook(e, &contents, |_, _| Ok(()), |e| {
+                        if e.syntax_revision == previous_syntax {
+                            e.refresh_setup_compiler(active_repl);
+                        }
+                    }).map_err(|error| format!("{}:{error}", source.path().display()))
+                })
             } else {
                 super::document::run_source(evaluator, source.path(), &contents, |_, _| Ok(()))
             }
@@ -596,7 +608,7 @@ impl Evaluator {
             super::document::finish_vocabulary(self)?;
         }
         if trusted_setup && result.is_ok() && self.syntax_revision == previous_syntax {
-            self.activate_bundled_compiler(active_repl);
+            self.refresh_setup_compiler(active_repl);
         }
         result
     }
@@ -900,6 +912,16 @@ impl Evaluator {
         }
     }
 
+    fn refresh_setup_compiler(&mut self, repl: bool) {
+        // Preserve the recorder's exact data object across validation. The
+        // compiler still checks aliases through every other dependency.
+        #[cfg(test)]
+        if let Some((name, data)) = self.bundled_compiler.as_ref().and_then(|c| c.data_root.clone()) {
+            return self.activate_bundled_compiler_with_data(repl, Some((&name, &data)));
+        }
+        self.activate_bundled_compiler(repl);
+    }
+
     pub(super) fn activate_bundled_compiler(&mut self, _include_repl: bool) {
         self.activate_bundled_compiler_with_data(_include_repl, None);
     }
@@ -925,6 +947,8 @@ impl Evaluator {
         #[cfg(rbel_startup_images)]
         { self.repl_field_bindings = None; }
         self.bundled_compiler = Some(BundledCompiler {
+            #[cfg(test)]
+            data_root: _data_root.map(|(name, value)| (name.to_owned(), value.clone())),
             repl: false,
             expansion: self.expansion_revision,
             dependencies: None,

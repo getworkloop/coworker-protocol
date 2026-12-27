@@ -10,9 +10,20 @@ pub(super) enum BlockKind {
     Bound(Box<BlockKind>, String),
 }
 
-pub(super) fn load_document_code(evaluator: &mut Evaluator, source: &str, mut report: impl FnMut(&mut Evaluator, Value) -> Result<(), String>) -> Result<Option<Value>, String> {
+pub(super) fn load_document_code(evaluator: &mut Evaluator, source: &str, report: impl FnMut(&mut Evaluator, Value) -> Result<(), String>) -> Result<Option<Value>, String> {
+    load_document_code_with_runtime_hook(evaluator, source, report, |_| {})
+}
+
+pub(super) fn load_document_code_with_runtime_hook(
+    evaluator: &mut Evaluator, source: &str,
+    mut report: impl FnMut(&mut Evaluator, Value) -> Result<(), String>,
+    mut after_runtime: impl FnMut(&mut Evaluator),
+) -> Result<Option<Value>, String> {
     scan_document(evaluator, source, |evaluator, kind, line, body| {
-        execute_block(evaluator, kind, line, &body, &mut report)
+        let runtime = matches!(kind, BlockKind::Runtime(_));
+        let result = execute_block(evaluator, kind, line, &body, &mut report)?;
+        if runtime { after_runtime(evaluator); }
+        Ok(result)
     })
 }
 
