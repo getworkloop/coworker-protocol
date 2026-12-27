@@ -1875,8 +1875,7 @@ impl Evaluator {
         // values. Keep its length, but still check the live printer below.
         #[cfg(rbel_startup_images)]
         let printer_count = match &target {
-            Some((name, _)) if name.as_ref() == "prs" && self.trusted_printer_image
-                && self.stable_printer_spelling() => {
+            Some((name, _)) if name.as_ref() == "prs" && self.stable_embedded_printer_spelling() => {
                 base::fields(args).and_then(|[value]| planner::long_count_text(&value))
             }
             _ => None,
@@ -3619,6 +3618,9 @@ mod prs_image_bridge_tests {
         assert!(base::contains_compact_candidate(&list([value.clone()])));
         let [text] = base::fields(&dispatch(&mut e, value.clone())).expect("long count");
         crate::assert_value(&text, r#""5104""#);
+        let sealed = e.trusted_bundled_dependencies.take();
+        assert!(matches!(dispatch(&mut e, value.clone()), Value::Nil));
+        e.trusted_bundled_dependencies = sealed;
         e.evaluate_bel(crate::Reader::new("(set bel/prsymbol (fn (x s) nil))").read_one().unwrap()).unwrap();
         assert!(matches!(dispatch(&mut e, value), Value::Nil));
     }
