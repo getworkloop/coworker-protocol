@@ -1601,7 +1601,7 @@ worker slot is occupied.
             (unless (and (= source (record/get reply 'reply_to_message_ref))
                          (= target (record/get reply 'conversation_ref))
                          (provider-history? 'assistant ref
-                           (record/get (cwr/read--resource assistant-reader target) 'participants)))
+                           (turn-audience (cwr/read--resource assistant-reader target))))
               (error 'unavailable))
             (list 'answered (third source) (third ref)
                   (record/get reply 'author_ref) (record/get reply 'text)))
@@ -1612,7 +1612,10 @@ worker slot is occupied.
 Use the same operations for discovery and admission. A request needs
 permission to post and a destination below the active conversation.
 Creating a branch with other responders also requires permission to
-include them.
+include them. Compare the same readers used for provider history. Scheduler
+joins a conversation for delivery and never receives provider context.
+Keep it out of both audiences and the list of responders to invite. A
+scheduled turn still cannot coordinate.
 
 ```rbel code=coordinate
 (define-function coordinate (job room fields rules time admit)
@@ -1625,9 +1628,8 @@ include them.
          (op id request text source mention) fields
          path (room-store/ancestry rows id)
          target (cwr/create--ref instance 'conversation id)
-         thread (cwr/read--resource assistant-reader target)
-         members (record/get thread 'participants)
-         audience (record/get (cwr/read--resource assistant-reader origin) 'participants)
+         members (turn-audience (cwr/read--resource assistant-reader target))
+         audience (turn-audience (cwr/read--resource assistant-reader origin))
          origin-path (unless (= room id) (room-store/ancestry rows room))
          ; The default scope covers only the active top-level conversation.
          rules (map rules (function ((effect actor scope action))

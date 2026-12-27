@@ -78,8 +78,11 @@ shows how a denial on one branch leaves a sibling’s grants intact.
   `invoke` outside descendants or without `send`, and omits `branch` if
   required inclusion is denied. The host checks the recipient, source,
   worker availability and current permissions on the actual request.
-  Both conversations must be open and have the same participants. The
-  tool is available during mentions, including delegated turns.
+  Both conversations must be open and have the same readers. Scheduler
+  only delivers messages. Its first delivery in a parent leaves direct
+  delegation to existing branches available. Inviting another reader to
+  just the parent blocks that delegation.
+  The tool is available during mentions, including delegated turns.
   Scheduled turns cannot initiate work.
 - `cwr_create_branch` with `conversation_id` 7, `message_id` 23, `text`
   “Check build” and `request_id` “build” returns the new conversation ID.
