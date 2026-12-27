@@ -189,22 +189,24 @@ python3 -B projects/teamworkloop/qualify.py "$DEPLOYED_COMMIT" \
 ```
 
 The [qualifier](qualify.py) pins both revisions and builds the candidate once.
-Omit the binary argument to rebuild the baseline. The Graph 9 variant shares
-the executable and carries [the worker key fix](graph9.patch). A patch
-conflict stops qualification. Remove that exception only after an upstream
-fix passes the large-ID key and scheduled worker checks.
+Omit the binary argument to rebuild the baseline. The shared worker must
+produce the existing retry keys for both literal and parsed IDs and list
+actions during a scheduled turn. The [large-ID test](test_scheduler_actions.py)
+also creates room 5104 and message 5136 on a disposable graph and checks
+the available actions. Keep Graph 9 on its deployed hotfix until the
+shared release passes qualification and staged rollout.
 
 Compare the slower of the two replay times with the slower baseline in
 `report.json`. The readers report in completion order.
 Missing results, a failed check or a material slowdown hold the release.
-The disposable switch test exercises rollback within each candidate.
+The disposable switch test exercises rollback within the candidate.
 Before approving a live switch, rehearse the actual version transition on
 a protected copy with actions disabled and verify rollback. Keep the
 previous release available. Stage the tested files and `graph-release.json`
-together with the usual launcher dependencies. Use only the patched
-variant for Graph 9. After approval, start with a sandbox, then engineering
-and production. Verify the new status and Desktop over Mesh after each
-switch. Keep the coordinating host available until its turn.
+together with the usual launcher dependencies. After approval, start
+with a sandbox, then engineering and production. Verify the new status and
+Desktop over Mesh after each switch. Keep the coordinating host available
+until its turn.
 
 ## Switch a managed release
 

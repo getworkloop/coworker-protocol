@@ -34,6 +34,11 @@ the next deadline must still advance to 9:40.
       (function ((due finished expected))
         (fixture/assert-equal (length (request "wake" (rbel/integer/from-text due))) 1)
         (fixture/assert-equal (request "start-scheduled" (first (job))) '(t))
+        (let (work question author thread source) (job)
+          (let (status offers) (request "worker-action" "assistant" source
+                                (list source 1 'null nil) thread 'false 1)
+            (fixture/assert-equal status 200)
+            (unless offers (error 'missing-worker-offers))))
         (request "reply" (first (job)) "done" (rbel/integer/from-text finished))
         (fixture/assert-equal (request "next-time") (list (rbel/integer/from-text expected)))))
     (fixture/assert-equal (third (request "cancel-schedule" "dan" key)) "cancelled")))

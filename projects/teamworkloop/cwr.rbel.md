@@ -1441,6 +1441,14 @@ supplies the owner and conversation, so callers cannot specify either.
 Only Assistant has the optional observation and reaction routes. Every
 responder can discover its own conversation actions.
 
+Only reactions and observations need a retry key. Preserve the decimal
+IDs used by existing receipts and skip formatting when listing actions.
+
+```rbel code=worker-key
+(define-function worker-key (room source)
+  (append "source-" (rbel/integer/to-text room) "-" (rbel/integer/to-text source)))
+```
+
 ```rbel code=worker-dispatch
 (define-function active-turn (actor target source)
   (let message (cwr/create--ref instance 'message source)
@@ -1461,8 +1469,7 @@ responder can discover its own conversation actions.
          reaction (and personal? (available-contract 'react--message))
          offered (append prefix "observe--resource")
          observation (and personal? (available-contract 'observe--resource))
-         room (third target)
-         key (append "source-" (to-text room) "-" (to-text source)))
+         room (third target))
     (unless (and parent (responder? target actor)
                  (contains? (session-messages (responder-reader actor) target)
                             (cwr/create--ref instance 'message source)))
@@ -1481,9 +1488,9 @@ responder can discover its own conversation actions.
           spec (participant-action (responder-reader actor) target
                  (call-fields (participant-keys spec) input) (first spec))
           (and reaction (= address reaction-address))
-          (worker-reaction actor source version input call key target parent)
+          (worker-reaction actor source version input call (worker-key room source) target parent)
           (and observation (= address offered))
-          (worker-observation source version input key target parent)
+          (worker-observation source version input (worker-key room source) target parent)
           '(403 "unavailable")))))
 ```
 

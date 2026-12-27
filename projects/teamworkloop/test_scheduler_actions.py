@@ -1,5 +1,7 @@
 """Scheduler actions use the active member's authority and room."""
+import json
 from pathlib import Path
+import sqlite3
 import tempfile
 import unittest
 
@@ -7,6 +9,40 @@ from test_coworkers import store_session
 
 
 class SchedulerActions(unittest.TestCase):
+    def test_large_worker_ids(self):
+        # Advance the disposable log with empty commits so the store assigns
+        # the incident IDs itself, including the actual message permissions.
+        def advance(through):
+            with sqlite3.connect(db) as log:
+                last = json.loads(log.execute(
+                    "select entry from log order by position desc limit 1").fetchone()[0])
+                if last[1] == ["symbol", "batch"]:
+                    last = last[-1]
+                start = int(last[2][1]) + 1
+                batch = ["list", ["symbol", "batch"]]
+                batch.extend(["list", ["symbol", "commit"], ["integer", str(i)], None, None]
+                             for i in range(start, through + 1))
+                log.execute("insert into log(entry) values (?)",
+                            (json.dumps(batch, separators=(",", ":")),))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "test.sqlite"
+            with store_session(db) as store:
+                store("jobs")
+            advance(5103)
+            with store_session(db) as store:
+                room = store("create", "dan", "child", "Other", 1, 0)[1]
+                self.assertEqual(room, 5104)
+            advance(5135)
+            with store_session(db) as store:
+                store("ask", "dan", "origin", "@assistant check", room, 1)
+                source = store("jobs")[-1][-1]
+                self.assertEqual(source, 5136)
+                _, status, offers = store("worker-action", "assistant", source,
+                                          [source, 1, None, []], room, False, 1)
+                self.assertEqual(status, 200)
+                self.assertIn("@scheduler--create--schedule", [dict(row)["address"] for row in offers])
+
     def test_scope_and_replay(self):
         with tempfile.TemporaryDirectory() as tmp, store_session(Path(tmp) / "test.sqlite") as store:
             def ask(name, key, room=1):
