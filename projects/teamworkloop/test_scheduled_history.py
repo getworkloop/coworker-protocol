@@ -1,0 +1,44 @@
+"""Check the same branch reply from the same parent across delivery."""
+from pathlib import Path
+import tempfile
+import unittest
+
+from test_coworkers import store_session
+
+
+class ScheduledHistory(unittest.TestCase):
+    def test_branch_reply(self):
+        with tempfile.TemporaryDirectory() as tmp, store_session(Path(tmp) / "room.sqlite") as call:
+            child = call("create", "dan", "branch", "Review", 1, 0)[1]
+            call("ask", "dan", "check", "@assistant review", child, 1)
+            call("reply", call("jobs")[-1][0], "Review complete", 2)
+
+            def browse(label, now, scheduled=False):
+                if scheduled:
+                    call("wake", now)
+                else:
+                    call("ask", "dan", label, "@assistant read review", 1, now)
+                job = call("jobs")[-1]
+                self.assertEqual(job[2], "scheduler" if scheduled else "dan")
+                if scheduled:
+                    self.assertTrue(call("start-scheduled", job[0])[1])
+                page = call("discover", job[0], "cwr_browse_conversation",
+                            [["conversation_id", child]], 1)[1]
+                call("reply", job[0], "Done", now)
+                if page is not None:
+                    return [dict(row)["text"] for row in dict(page)["results"]]
+
+            call("schedule", "dan", "timer", "read review", 1, 10, 3)
+            expected = ["@assistant review", "Review complete"]
+            self.assertEqual(browse("before", 4), expected)
+            self.assertEqual([browse("timer", 10, True), browse("after", 11)],
+                             [expected, expected])
+
+            # Adding a real reader to the parent must still hide the branch.
+            self.assertEqual(call("duplicate-coworker", "dan", "copy", "reviewer",
+                                  "assistant")[1], "coworker-created")
+            self.assertEqual(call("invite-coworker", "dan", "invite", "reviewer",
+                                  1)[1], "coworker-invited")
+            self.assertIsNone(browse("restricted", 12))
+            call("schedule", "dan", "second", "read review", 1, 20, 13)
+            self.assertIsNone(browse("second", 20, True))

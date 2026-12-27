@@ -266,12 +266,19 @@ request belongs to the conversation whose readers will see the answer.
 A search needs a phrase. Browse needs a conversation number. An offset
 only makes sense within a specific message.
 
+The TeamWorkloop host reserves Scheduler for delivery. It never receives
+provider context. Exclude only that identity from the answer audience in
+that host. Ordinary discovery still checks every reader. Tool arguments
+cannot select the audience.
+
 ```rbel code
-(define-function discover--conversations (session origin source directory mode args)
+(define-function discover--for-readers (session origin source directory mode args delivery)
   (with (access (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
          actor (first access) graph (second access)
          checkpoint (first (cwr/get--graph-state graph))
-         audience (third (cwr/read--record graph actor origin checkpoint))
+         readers (third (cwr/read--record graph actor origin checkpoint))
+         audience (if delivery (filter readers (function (reader) (not (identical? reader delivery))))
+                      readers)
          request (third (rest (cwr/read--record graph actor source checkpoint)))
          read-shared (function (ref) (read--shared-record graph actor audience ref checkpoint))
          navigate (identical? mode 'navigate)
@@ -293,7 +300,15 @@ only makes sense within a specific message.
     (if navigate
         (navigate--conversation directory graph read-shared source (or room (third origin)) cursor)
         (collect--conversations directory graph read-shared source browse query room (list anchor offset)))))
+
+(define-function discover--conversations (session origin source directory mode args)
+  (discover--for-readers session origin source directory mode args nil))
+
+(define-function discover--teamworkloop-conversations (session origin source directory mode args)
+  (discover--for-readers session origin source directory mode args 'scheduler))
+
 (export discover--conversations)
+(export discover--teamworkloop-conversations)
 ```
 
 In the [runnable example](discovery-check.rbel.md), search for “decision”
