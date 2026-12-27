@@ -1870,6 +1870,18 @@ impl Evaluator {
         let inspect_compact = inspect_compact && !target.as_ref().is_some_and(|(name, _)|
             matches!(name.as_ref(), "int" | "number")
                 && matches!(base::fields(args), Some([n]) if base::aot::whole_length(&n, usize::MAX).is_some()));
+        // The compact scan can exhaust its unary budget before prs reaches
+        // its printer guards. A validated unary count contains no compact
+        // values. Keep its length, but still check the live printer below.
+        #[cfg(rbel_startup_images)]
+        let printer_count = match &target {
+            Some((name, _)) if name.as_ref() == "prs" && self.stable_embedded_printer_spelling() => {
+                base::fields(args).and_then(|[value]| planner::long_count_text(&value))
+            }
+            _ => None,
+        };
+        #[cfg(rbel_startup_images)]
+        let inspect_compact = inspect_compact && printer_count.is_none();
         let map_scan = target.as_ref().is_some_and(|(name, _)| name.as_ref() == "map");
         let full_scan = target.as_ref().is_some_and(|(name, _)| matches!(name.as_ref(), "keep" | "reduce"));
         // A single-list map can keep ordered local assignments private
@@ -2004,6 +2016,10 @@ impl Evaluator {
             if !identical(globe, &self.globals["globe"]) || !guard.matches(globe) {
                 return Ok(Value::Nil);
             }
+        }
+        #[cfg(rbel_startup_images)]
+        if let Some(count) = printer_count {
+            return Ok(list([text_value(&count.to_string())]));
         }
         if matches!(name.as_ref(), "read" | "rdc" | "peek" | "bitc") {
             if !self.character_guard.as_ref().is_some_and(|guard| guard.permits_stream(stack, globe)) {
@@ -3591,6 +3607,22 @@ mod prs_image_bridge_tests {
         let globe = e.globals["globe"].clone();
         let public = symbol_bindings(globe.clone()).unwrap()["bel/prs"].clone();
         e.fast_library(&[public, list([value]), Value::Nil, globe]).unwrap()
+    }
+
+    #[test]
+    fn prs_formats_long_unary_counts_with_the_live_printer() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() || !planner::enabled()
+            || !base::aot::has_canonical_prs_sources() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let value = integer_value(5104);
+        assert!(base::contains_compact_candidate(&list([value.clone()])));
+        let [text] = base::fields(&dispatch(&mut e, value.clone())).expect("long count");
+        crate::assert_value(&text, r#""5104""#);
+        let sealed = e.trusted_bundled_dependencies.take();
+        assert!(matches!(dispatch(&mut e, value.clone()), Value::Nil));
+        e.trusted_bundled_dependencies = sealed;
+        e.evaluate_bel(crate::Reader::new("(set bel/prsymbol (fn (x s) nil))").read_one().unwrap()).unwrap();
+        assert!(matches!(dispatch(&mut e, value), Value::Nil));
     }
 
     #[test]
