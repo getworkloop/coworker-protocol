@@ -47,6 +47,8 @@ For local paths, we only allow relative to the current path, never absolute path
 
 The [snapshot examples](test-ref-snapshots.rbel.md) check which version a
 relative citation selects and which contributions a reader can find.
+The [CWR resolver](../cwr/refs.rbel.md) reads one relative ref at an
+explicit checkpoint in a session’s graph.
 
 ### Bindings
 
