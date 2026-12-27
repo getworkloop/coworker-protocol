@@ -1521,7 +1521,7 @@ be pending in the conversation where the question arrived.
       (let data (saved-data instance work)
         (when (and (identical? 'pending (record/get data 'state))
                    (= target (record/get data 'conversation_ref)))
-          (cwr/discover--conversations
+          (cwr/discover--teamworkloop-conversations
             (responder-reader (record/get data 'executor_ref))
             target (record/get data 'source_message_ref)
             (map (room-directory) (function (row) (take row 4)))
