@@ -30,7 +30,7 @@ class Qualification(unittest.TestCase):
 
     def test_check_shared_worker_before_reporting(self):
         base = shutil.copytree(self.root, self.out / "baseline")
-        with patch("qualify.check_key") as check_key, patch("qualify.exercise"), \
+        with patch("qualify.check_key") as check_key, patch("qualify.exercise") as exercise, \
                 patch("qualify.run"), patch("qualify.replay", return_value=[1, 2]), \
                 patch("qualify.checks", return_value=[1, 2]), patch("builtins.print"):
             q.qualify(self.out, base, self.root, "a" * 40, "b" * 40)
@@ -39,6 +39,10 @@ class Qualification(unittest.TestCase):
         self.assertEqual(report["baseline"]["patches"], {})
         self.assertEqual(report["standard"]["patches"], {})
         check_key.assert_called_once_with(self.root)
+        exercise.assert_called_once()
+        command, directory, _, _ = exercise.call_args.args
+        self.assertEqual(directory, self.root / q.APP)
+        self.assertIn("test_scheduler_actions.SchedulerActions.test_large_worker_ids", command)
         self.assertEqual(set(report["replayMs"]), {"baseline", "standard"})
 
     def test_timeout_runs_disposable_service_cleanup(self):
