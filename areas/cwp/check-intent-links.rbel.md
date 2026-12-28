@@ -1,7 +1,7 @@
 # Can someone trace a scheduling trial to Engineering’s objective?
 
 Run from the repository root with
-`projects/rbel-log/target/debug/rbel-log :memory: areas/cwp/test-intent-links.rbel.md`.
+`projects/rbel-log/target/debug/rbel-log :memory: areas/cwp/check-intent-links.rbel.md`.
 The fixture supplies graph-bound UUIDv7 keys and explicit contribution links.
 Both directions use the same relations. The crawl also includes a cycle.
 A hidden discussion can have a visible relation and a visible discussion

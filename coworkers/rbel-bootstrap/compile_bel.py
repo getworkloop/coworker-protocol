@@ -1526,7 +1526,7 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/stdlib/toml.rbel.md': 'e831df033817e0a7ec0b40ef131d5e73f524e26abea2650bd68599b8b89d8729',
     'areas/rbel/stdlib/yaml.rbel.md': '325aa63a99c48c1c7f299827539bdcad17ce85eee7e90f1b89e33839055d725d',
     'areas/rbel/subprocess.rbel.md': '34acc54f7f86264f7cee36361ec1c2fba5e0f902ad677d4efb7462df603f9ee8',
-    'areas/cwp/cwp.rbel.md': '9c6e6784ebe401e75209107f605b1de2abae432cde20fd618cee0b98de1ee310',
+    'areas/cwp/cwp.rbel.md': '1f3e7713a8e7efc05e800d81ef690dd290c6890c1acc880d8a24ee332dddcc1b',
     'areas/cwp/declarations.rbel.md': '6c2bc2f27ed88c416f852fca629ec1973ac25a8d1caada1bc70523c4841eeee9',
     'areas/cwp/grants.rbel.md': '8998c8d0d02c3cb090071bc7d05e8820452b2b1f2be8dff74caea5c8cb1ab567',
     'areas/cwp/pack-composition.rbel.md': '80128e8905beaaafbbbf66748922f843a9c98fcf174c123a16939a2760b1a589',

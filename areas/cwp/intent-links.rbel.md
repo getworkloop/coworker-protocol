@@ -30,7 +30,7 @@ when it first finds it, starting with the initial resource. Two paths
 to the same work yield one result, and a cycle never brings the starting
 resource into the results.
 
-The [scheduling example](test-intent-links.rbel.md) supplies a small directory.
+The [scheduling example](check-intent-links.rbel.md) supplies a small directory.
 This first implementation scans the directory for each reached resource.
 It runs against the in-memory CWR graph. It does not install a hosted tool.
 

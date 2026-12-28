@@ -59,10 +59,11 @@ Here is one way we could organize the scheduling work.
 ```
 
 **Parent** groups a narrower intent under a broader one. **Advances**
-records an explicit claim that work supports an intent. Moving an intent
-under another parent leaves the contribution intact. A conversation can
-advance several intents. Knowing where a discussion belongs still leaves
-open whether the work succeeded.
+records an explicit claim that work supports an intent. In this model,
+moving the scheduling intent under a different parent leaves the link
+from #planning intact. Hosted intents keep the parent set at creation.
+A conversation can advance several intents. Knowing where a discussion
+belongs still leaves open whether the work succeeded.
 
 ## How do we coordinate?
 
