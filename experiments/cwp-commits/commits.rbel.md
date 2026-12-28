@@ -19,7 +19,7 @@ The host keeps snapshots and retry results private. Ada sees only rows she can r
 (namespace experiment/commits)
 (define-function fourth (xs) (third (rest xs)))
 (define-function mutation (entry) (fourth (rest entry)))
-(require "areas/cwp/grants.rbel.md")
+(require "~@/areas/cwp/grants.rbel.md")
 (set rules '(("allow" ada board edit--card)))
 (set base '(B ((secret (bob) private) (card7 (ada bob) empty)) nil nil))
 (define-function view (rows actor)
