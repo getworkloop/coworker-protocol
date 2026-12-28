@@ -1,0 +1,77 @@
+import assert from "node:assert/strict";
+import { startTestRoom } from "./test_room.ts";
+const root = Deno.makeTempDirSync();
+Deno.env.set("TEAMWORKLOOP_UUID_REFS", "1");
+const base = "cwp://com.example/graphs/g7";
+Deno.env.set("TEAMWORKLOOP_GRAPH_BASE", base);
+try {
+  const pair = await startTestRoom(root, false, undefined, false);
+  let branch: string;
+  try {
+    const parent = await pair.a.createChannel!(
+      "#coworkers",
+      crypto.randomUUID(),
+    );
+    await parent.sendMessage("x".repeat(400));
+    await parent.sendMessage("kite workshop");
+    const ask = async (text: string) =>
+      (await (await parent.sendMessage("@assistant uuid " + text)).completion)
+        .text;
+    const answer = await ask("handoff");
+
+    const pending = JSON.parse(answer);
+    branch = pending.conversation_ref;
+    for (
+      let i = 0;
+      i < 600 && !await Deno.stat(root + "/holding").catch(() => null);
+      i++
+    ) await new Promise((resolve) => setTimeout(resolve, 50));
+    const held = JSON.parse(Deno.readTextFileSync(root + "/holding"));
+    assert.equal(held.invocation_ref, pending.invocation_ref);
+    assert.equal(held.conversation_ref, pending.conversation_ref);
+    assert.equal(held.message_ref, pending.message_ref);
+    assert(held.parent_conversation_ref && held.source_message_ref);
+    assert.equal(await ask("stop " + answer), "Stopped");
+    console.log(
+      "PASS UUID discovery, branch, send, reply, retry, pending and stop",
+    );
+  } finally {
+    await pair.close();
+  }
+  const next = await startTestRoom(root, false, undefined, false);
+  try {
+    const follow = await next.b.createConversation("Follow up", 1);
+    const resolve = async (ref: string) => {
+      const sent = await follow.sendMessage("@assistant resolve " + ref);
+      return JSON.parse((await sent.completion).text);
+    };
+    const row = (await resolve(branch)).results[0];
+    assert.equal(row.conversation_ref, branch);
+    assert(row.parent_conversation_ref && row.source_message_ref);
+    const source = (await resolve(row.source_message_ref)).results[0];
+    assert.equal(source.conversation_ref, row.parent_conversation_ref);
+    assert.equal(source.text, "kite workshop");
+    const child = next.a.conversations.find((c) => c.title === "Review")!;
+    assert.deepEqual(
+      (await resolve(base + "/conversations/" + child.ref[2])).results,
+      [row],
+    );
+    const missing = await resolve(base + "/messages/999");
+    assert.equal(missing.success, false);
+    assert.deepEqual(
+      await resolve(branch.replace("/conversations/", "@1/conversations/")),
+      missing,
+    );
+    assert.deepEqual(
+      await resolve(branch.replace("/conversations/", "/messages/")),
+      missing,
+    );
+    console.log(
+      "PASS hosted restart, source resolution, alias, wrong kind and checkpoint",
+    );
+  } finally {
+    await next.close();
+  }
+} finally {
+  Deno.removeSync(root, { recursive: true });
+}

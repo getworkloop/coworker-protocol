@@ -1,3 +1,5 @@
+import { refSchemas, RefTurn } from "./hosted_refs.ts";
+import type { UuidRefs } from "./uuid_refs.ts";
 import { printValue, readCall } from "./wire.ts";
 import { checkpoint, commit, toolVersion } from "./codex_checkpoint.ts";
 import type { Manifest } from "./attachments.ts";
@@ -124,6 +126,7 @@ export class WorkerTransport {
     ) => Promise<DiscoveryPage | null>,
     private graph?: string,
     private publicBase?: string,
+    private uuidRefs?: UuidRefs,
   ) {}
   private interrupted = false;
   interrupt() {
@@ -179,26 +182,51 @@ export class WorkerTransport {
             : undefined,
         }
         : {};
+    const uuid = this.uuidRefs;
+    const turn = uuid ? new RefTurn(uuid) : undefined;
     const delivery = {
+      uuid: Boolean(uuid),
       invocation: source && trigger
-        ? {
-          graph: this.graph,
-          coworker: actor,
-          conversation_id: room,
-          title,
-          message_id: source,
-          ...refs(room, source),
-          trigger,
-          summary: summary || undefined,
-          parent: id
-            ? {
-              conversation_id: id,
-              title: parentTitle,
-              message_id: sourceId || undefined,
-              ...refs(id, sourceId),
-            }
-            : undefined,
-        }
+        ? uuid
+          ? {
+            graph_ref: uuid.graphRef,
+            actor_ref: current?.[0]
+              ? uuid.ref("actors", current[0])
+              : undefined,
+            invocation_ref: uuid.ref("invocations", source),
+            coworker: actor,
+            coworker_ref: uuid.ref("coworkers", actor),
+            conversation_ref: uuid.ref("conversations", room),
+            message_ref: uuid.ref("messages", source),
+            title,
+            trigger,
+            summary: summary || undefined,
+            parent_conversation_ref: id
+              ? uuid.ref("conversations", id)
+              : undefined,
+            parent_title: id ? parentTitle : undefined,
+            source_message_ref: id && sourceId
+              ? uuid.ref("messages", sourceId)
+              : undefined,
+          }
+          : {
+            graph: this.graph,
+            coworker: actor,
+            conversation_id: room,
+            title,
+            message_id: source,
+            ...refs(room, source),
+            trigger,
+            summary: summary || undefined,
+            parent: id
+              ? {
+                conversation_id: id,
+                title: parentTitle,
+                message_id: sourceId || undefined,
+                ...refs(id, sourceId),
+              }
+              : undefined,
+          }
         : undefined,
       checkpoint: state
         ? [state.id, state.through, state.protocol ?? "text", state.reply]
@@ -247,10 +275,17 @@ export class WorkerTransport {
             break;
           }
           if (op === "discover" || op === "coordinate") {
-            const result = fields
-              ? await this.discover(room, source, value, fields, op)
+            const request = fields && turn
+              ? turn.fields(value, fields)
+              : fields;
+            const result = request
+              ? await this.discover(room, source, value, request, op)
               : null;
-            this.input(printValue(result));
+            this.input(
+              printValue(
+                turn && request ? turn.page(value, request, result) : result,
+              ),
+            );
             break;
           }
           const request = fields && actionArguments(value, fields);
@@ -261,12 +296,13 @@ export class WorkerTransport {
           break;
         }
         case "write": {
+          const outbound = turn ? refSchemas(value) : value;
           if (!allowed.size) {
-            this.send(value);
-            timing?.observe("write", value);
+            this.send(outbound);
+            timing?.observe("write", outbound);
             break;
           }
-          const payload = JSON.parse(value, (key, item) => {
+          const payload = JSON.parse(outbound, (key, item) => {
             if ((key !== "url" && key !== "image_url") || !item?.attachment) {
               return item;
             }
@@ -300,7 +336,7 @@ export class WorkerTransport {
             through,
             protocol: protocol === "cwr" ? "cwr" : undefined,
             reply,
-            tools: toolVersion(Boolean(actions), coordination),
+            tools: toolVersion(Boolean(actions), coordination, Boolean(uuid)),
           }, upgrade ? state : undefined);
           break;
         }

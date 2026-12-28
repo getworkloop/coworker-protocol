@@ -1,3 +1,4 @@
+import type { UuidRefs } from "./uuid_refs.ts";
 import type { DiscoveryPage } from "./worker_transport.ts";
 
 // Only the room's validated publicBase can supply this binding. The fallback
@@ -46,4 +47,225 @@ export function bindPage(base: string | undefined, page: DiscoveryPage | null) {
     }
   }
   return page;
+}
+
+type Args = Record<string, unknown>;
+type Row = [string, string | number][];
+const collections = new Map([
+  ["conversation_ref", "conversations"],
+  ["message_ref", "messages"],
+  ["branch_ref", "conversations"],
+  ["invocation_ref", "invocations"],
+]);
+
+// One definition for the advertised fields and the provider JSON check.
+// Coordination grants, membership, replay and mention rules stay in CWR.
+const tools = new Map<string, [string[], string[], string]>([
+  ["cwr_list_conversations", [
+    [],
+    ["conversation_ref", "cursor"],
+    "List readable conversations. Pass next fields to continue.",
+  ]],
+  ["cwr_search_conversations", [
+    ["query"],
+    ["conversation_ref", "message_ref", "offset", "cursor"],
+    "Search earlier titles and messages for a case-sensitive literal. Repeat query with next fields.",
+  ]],
+  ["cwr_browse_conversation", [
+    ["conversation_ref"],
+    ["message_ref", "offset", "cursor"],
+    "Read excerpts starting at the optional message_ref. Cite message_ref. Pass next fields to continue.",
+  ]],
+  ["cwr_navigate_conversation", [
+    [],
+    ["conversation_ref", "branch_ref", "cursor"],
+    "Inspect this conversation or another and list direct branches. Pass next fields to continue. Browse the visible origin using parent_conversation_ref and source_message_ref.",
+  ]],
+  ["cwr_resolve_ref", [
+    ["ref"],
+    [],
+    "Read a copied message or conversation link. Cite the returned canonical ref unchanged.",
+  ]],
+  ["cwr_permissions", [
+    ["conversation_ref"],
+    [],
+    "List effective grants for a readable open conversation.",
+  ]],
+  ["cwr_create_branch", [
+    ["conversation_ref", "message_ref", "text", "request_id"],
+    [],
+    "Create an empty branch from a visible message. Use a short public title (one line, up to 80 characters). Send separately to request work.",
+  ]],
+  ["cwr_send_message", [
+    ["conversation_ref", "text", "request_id"],
+    ["return_on", "coworker_ref"],
+    "Post as yourself (up to 4096 characters). To request work in a descendant start with @coworker and a space. If supplied, coworker_ref must match the mention. Use return_on post for a pending invocation_ref or omit to wait. Only reply_message_ref confirms a reply. Your final answer is posted automatically. Send only authorized context.",
+  ]],
+  ["cwr_stop_invocation", [
+    ["conversation_ref", "invocation_ref", "request_id"],
+    [],
+    "Withdraw your pending request in a descendant using the invocation_ref from send. Earlier effects remain.",
+  ]],
+]);
+
+export function refSchemas(line: string) {
+  const request = JSON.parse(line);
+  if (request.method !== "thread/start") return line;
+  for (const tool of request.params.dynamicTools) {
+    const spec = tools.get(tool.name);
+    if (!spec) continue;
+    const [required, optional, description] = spec;
+    const schema = tool.inputSchema;
+    tool.description = description +
+      (required.includes("request_id")
+        ? " Reuse request_id for retries only (1-64 letters, digits, _ or -)."
+        : "");
+    schema.required = required;
+    schema.properties = Object.fromEntries(
+      [...required, ...optional].map(
+        (key) => [
+          key,
+          schema.properties[key] ?? { type: "string", minLength: 1 },
+        ],
+      ),
+    );
+  }
+  return JSON.stringify(request);
+}
+
+// A delivery has exactly one graph, audience, responder and source. Keep
+// continuation positions here so no cursor can cross those boundaries.
+export class RefTurn {
+  private positions = new Map<
+    string,
+    { name: string; query: unknown; fields: Args }
+  >();
+  constructor(private refs: UuidRefs) {}
+  private lookup(collection: string, value: unknown) {
+    if (typeof value !== "string") return;
+    const id = this.refs.lookup(collection, value);
+    return typeof id === "number" && Number.isSafeInteger(id) && id > 0
+      ? id
+      : undefined;
+  }
+  fields(name: string, args: Args): Args | undefined {
+    const spec = tools.get(name);
+    if (!spec) return;
+    const [required, optional] = spec;
+    if (required.some((k) => !Object.hasOwn(args, k))) return;
+    const fields: Args = {};
+    for (const [key, value] of Object.entries(args)) {
+      if (!required.includes(key) && !optional.includes(key)) return;
+      if (key === "offset") {
+        if (
+          typeof value !== "number" || !Number.isSafeInteger(value) || value < 1
+        ) return;
+        fields.offset = value;
+        continue;
+      }
+      if (typeof value !== "string" || !value) return;
+      if (key === "query" && Array.from(value).length > 128) return;
+      if (key === "coworker_ref") {
+        const responder = this.refs.lookup("coworkers", value);
+        if (
+          typeof responder !== "string" || typeof args.text !== "string" ||
+          /^\s*@([a-z][a-z0-9_-]{0,63})(?:\s|$)/u.exec(args.text)?.[1] !==
+            responder
+        ) return;
+        continue;
+      }
+      if (key === "ref") {
+        if (Object.keys(args).length !== 1) return;
+        const message = this.lookup("messages", value);
+        const room = this.lookup("conversations", value);
+        if (Boolean(message) === Boolean(room)) return;
+        return message ? { message_id: message } : { conversation_id: room };
+      }
+      const collection = collections.get(key);
+      if (collection) {
+        const id = this.lookup(collection, value);
+        if (!id) return;
+        fields[
+          key === "invocation_ref" ? "message_id" : key.slice(0, -4) + "_id"
+        ] = id;
+      } else if (key !== "cursor") fields[key] = value;
+    }
+    if (typeof args.cursor === "string") {
+      const saved = this.positions.get(args.cursor);
+      if (!saved || saved.name !== name || saved.query !== args.query) return;
+      if (
+        Object.entries(fields).some(([k, v]) =>
+          k !== "query" && saved.fields[k] !== v
+        )
+      ) return;
+      return { ...fields, ...saved.fields };
+    }
+    return fields;
+  }
+  page(
+    name: string,
+    fields: Args,
+    page: DiscoveryPage | null,
+  ): DiscoveryPage | null {
+    if (!page) return null;
+    const row = (input: Row) => {
+      const result: Row = [];
+      for (const [key, value] of input) {
+        if (!key.endsWith("_id")) {
+          result.push([key, value]);
+          continue;
+        }
+        const collection = key === "reply_message_id"
+          ? "messages"
+          : paths.get(key);
+        if (!collection || typeof value !== "number") {
+          throw Error("Unknown host identity");
+        }
+        result.push([
+          key.slice(0, -3) + "_ref",
+          this.refs.ref(collection, value),
+        ]);
+      }
+      const data = Object.fromEntries(input);
+      if (name === "cwr_create_branch") {
+        result.push([
+          "parent_conversation_ref",
+          this.refs.ref("conversations", fields.conversation_id as number),
+        ], [
+          "source_message_ref",
+          this.refs.ref("messages", fields.message_id as number),
+        ]);
+      }
+      if (
+        (name === "cwr_send_message" || name === "cwr_stop_invocation") &&
+        (data.status === "pending" || data.status === "stopped" ||
+          data.reply_message_id)
+      ) {
+        result.push([
+          "invocation_ref",
+          this.refs.ref("invocations", data.message_id),
+        ]);
+      }
+      return result;
+    };
+    return page.map(([kind, value]) => {
+      if (kind === "results") return [kind, value.map(row)];
+      if (kind === "conversation") return [kind, row(value)];
+      if (!value) return [kind, null];
+      const cursor = crypto.randomUUID();
+      this.positions.set(cursor, {
+        name,
+        query: fields.query,
+        fields: Object.fromEntries(value),
+      });
+      const next: Row = [["cursor", cursor]];
+      if (name === "cwr_browse_conversation") {
+        next.push([
+          "conversation_ref",
+          this.refs.ref("conversations", fields.conversation_id as number),
+        ]);
+      }
+      return [kind, next];
+    });
+  }
 }

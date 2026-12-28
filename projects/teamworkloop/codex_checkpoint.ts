@@ -7,8 +7,12 @@ type Thread = {
 };
 
 // Use the date of the last change to create--hosted-tools.
-export function toolVersion(actions: boolean, coordination = false) {
-  const version = "discovery-2026-12-27" +
+export function toolVersion(
+  actions: boolean,
+  coordination = false,
+  uuid = Deno.env.get("TEAMWORKLOOP_UUID_REFS") === "1",
+) {
+  const version = (uuid ? "uuid-refs-1" : "discovery-2026-12-27") +
     (coordination ? "+coordination-2026-12-25" : "");
   return actions ? version + "+actions" : version;
 }
