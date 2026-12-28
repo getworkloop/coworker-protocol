@@ -210,3 +210,25 @@ Deno.test("registry survives retries from independent SQLite connections", () =>
     assert.equal(one.lookup("messages", base + "/messages/1"), undefined);
     assert.equal(count(dir), 1);
   }));
+
+Deno.test("validate the selected store before adoption and allow a first saved alias", () =>
+  room((dir) => {
+    const path = dir + "/launch.sqlite";
+    assert.throws(
+      () => UuidRefs.host(dir, dir + "/other.sqlite"),
+      /Unexpected graph store/,
+    );
+    assert.deepEqual([...Deno.readDirSync(dir)], []);
+    const first = UuidRefs.host(dir, path);
+    const graph = first.graphRef;
+    const original = first.ref("messages", 8);
+    first.close();
+    Deno.writeTextFileSync(dir + "/graph-base", base + "\n");
+    const named = UuidRefs.host(dir, path, base);
+    assert.equal(named.graphRef, graph);
+    assert.equal(named.lookup("messages", base + "/messages/8"), 8);
+    named.close();
+    using restart = UuidRefs.host(dir, path, base);
+    assert.equal(restart.ref("messages", 8), original);
+    assert.throws(() => UuidRefs.host(dir, path, base + "x"), /mismatch/);
+  }));

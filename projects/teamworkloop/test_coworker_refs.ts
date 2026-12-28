@@ -2,6 +2,9 @@ import { strict as assert } from "node:assert";
 import { startTestRoom } from "./test_room.ts";
 
 const base = "cwp://com.example/graphs/g7";
+// Keep exercising the previous numeric tool contract for older hosts.
+// test_uuid_tools.ts exercises the default contract.
+Deno.env.set("TEAMWORKLOOP_UUID_REFS", "0");
 const root = Deno.makeTempDirSync();
 const previous = Deno.env.get("TEAMWORKLOOP_GRAPH_BASE");
 try {

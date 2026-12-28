@@ -10,9 +10,9 @@ type Thread = {
 export function toolVersion(
   actions: boolean,
   coordination = false,
-  uuid = Deno.env.get("TEAMWORKLOOP_UUID_REFS") === "1",
+  uuid = Deno.env.get("TEAMWORKLOOP_UUID_REFS") !== "0",
 ) {
-  const version = (uuid ? "uuid-refs-1" : "discovery-2026-12-27") +
+  const version = (uuid ? "uuid-refs-2" : "discovery-2026-12-27") +
     (coordination ? "+coordination-2026-12-25" : "");
   return actions ? version + "+actions" : version;
 }

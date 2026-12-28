@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { startTestRoom } from "./test_room.ts";
 const root = Deno.makeTempDirSync();
-Deno.env.set("TEAMWORKLOOP_UUID_REFS", "1");
+Deno.env.delete("TEAMWORKLOOP_UUID_REFS");
 Deno.env.set("TEAMWORKLOOP_GRAPH_ALIAS", "engineering");
 const base = "cwp://com.example/graphs/g7";
 Deno.env.set("TEAMWORKLOOP_GRAPH_BASE", base);

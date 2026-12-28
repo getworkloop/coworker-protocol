@@ -51,7 +51,7 @@ async function observe(port: number) {
 }
 try {
   Deno.env.set("TEAMWORKLOOP_GRAPH_BASE", base);
-  Deno.env.delete("TEAMWORKLOOP_UUID_REFS");
+  Deno.env.set("TEAMWORKLOOP_UUID_REFS", "0");
   const legacy = await startTestRoom(root);
   const channel = await legacy.a.createChannel!("#refs", crypto.randomUUID());
   const old = await channel.sendMessage("existing");
@@ -61,7 +61,7 @@ try {
     old.messageRef[2],
   );
   await legacy.close();
-  Deno.env.set("TEAMWORKLOOP_UUID_REFS", "1");
+  Deno.env.delete("TEAMWORKLOOP_UUID_REFS");
   const saved = new Map<string, string>();
   for (const resume of [true, false]) {
     const pair = await startTestRoom(root, false, undefined, resume);

@@ -1294,14 +1294,6 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
           throw Error("Wrong room lock");
         }
         existing?.checkIdentity();
-        publicBase = graphBase(
-          lockedRoom,
-          Deno.env.get("TEAMWORKLOOP_GRAPH_BASE"),
-        );
-        if (Deno.env.get("TEAMWORKLOOP_UUID_REFS") === "1") {
-          uuidRefs = UuidRefs.open(lockedRoom, publicBase);
-          uuidRefs.localAlias = Deno.env.get("TEAMWORKLOOP_GRAPH_ALIAS");
-        }
       }
       return;
     }
@@ -1521,6 +1513,14 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       }
       existing?.checkStore(b);
       managed = recovery(a, b, managedStart);
+      publicBase = graphBase(
+        lockedRoom,
+        Deno.env.get("TEAMWORKLOOP_GRAPH_BASE"),
+      );
+      if (Deno.env.get("TEAMWORKLOOP_UUID_REFS") !== "0") {
+        uuidRefs = UuidRefs.host(lockedRoom, b, publicBase);
+        uuidRefs.localAlias = Deno.env.get("TEAMWORKLOOP_GRAPH_ALIAS");
+      }
       checkedStore = b;
       return managed?.position ?? 0;
     case "probe":

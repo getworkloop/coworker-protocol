@@ -69,7 +69,7 @@ const tools = new Map<string, [string[], string[], string]>([
   ["cwr_search_conversations", [
     ["query"],
     ["conversation_ref", "message_ref", "offset", "cursor"],
-    "Search earlier titles and messages for a case-sensitive literal. Repeat query with next fields.",
+    "Search earlier titles and messages for a case-sensitive literal. Cite a post with its message_ref. A conversation_ref opens the discussion only. Repeat query with next fields.",
   ]],
   ["cwr_browse_conversation", [
     ["conversation_ref"],
@@ -79,12 +79,12 @@ const tools = new Map<string, [string[], string[], string]>([
   ["cwr_navigate_conversation", [
     [],
     ["conversation_ref", "branch_ref", "cursor"],
-    "Inspect this conversation or another and list direct branches. Pass next fields to continue. Browse the visible origin using parent_conversation_ref and source_message_ref.",
+    "Inspect this conversation or another and list direct branches. Pass next fields to continue. Use source_message_ref to read and cite the original post. Use conversation_ref for the discussion.",
   ]],
   ["cwr_resolve_ref", [
     ["ref"],
     [],
-    "Read a copied message or conversation link. Cite the returned canonical ref unchanged.",
+    "Read a copied message or conversation link. Cite message_ref for a post, source_message_ref for a branch’s original post and conversation_ref for the discussion. Keep each returned ref unchanged.",
   ]],
   ["cwr_permissions", [
     ["conversation_ref"],
@@ -112,6 +112,10 @@ export function refSchemas(line: string) {
   const request = JSON.parse(line);
   if (request.method !== "thread/start") return line;
   for (const tool of request.params.dynamicTools) {
+    if (tool.name === "cwr_invoke_action") {
+      tool.description =
+        "Pass action_ref from cwr_list_actions as address and supply the advertised input object. Named action addresses also work.";
+    }
     const spec = tools.get(tool.name);
     if (!spec) continue;
     const [required, optional, description] = spec;

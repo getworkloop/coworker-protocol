@@ -177,7 +177,7 @@ Deno.test("UUID projection, canonical retries, opaque continuation and stop afte
 });
 
 Deno.test("schema change preserves replay and upgrades only on a fresh mention", () => {
-  const uuid = Deno.env.get("TEAMWORKLOOP_UUID_REFS") === "1";
+  const uuid = Deno.env.get("TEAMWORKLOOP_UUID_REFS") !== "0";
   const state = {
     id: "thread",
     protocol: "cwr" as const,

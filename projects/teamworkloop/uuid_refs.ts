@@ -2,7 +2,7 @@
 // backup and add_member carry the same mapping as the committed log. The
 // room pin detects a lost database or a different graph at the same path.
 import { parseGraphRef } from "./graph_ref.ts";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 type Key = number | string;
@@ -16,6 +16,10 @@ const kinds = new Set([
   "actors",
   "coworkers",
   "actions",
+  "bullets",
+  "grades",
+  "versions",
+  "checkpoints",
   "grants",
   "outcomes",
   "attachments",
@@ -123,6 +127,11 @@ export class UuidRefs {
     return this.load(folder, legacyBase);
   }
 
+  // The host validates the selected store under the room lock before adoption.
+  static host(folder: string, store: string, base?: string) {
+    return this.load(folder, base, { bindings: [] }, store);
+  }
+
   // Explicit, trusted migration. Imports and log backfill commit together.
   // Supply graphRef when restoring a recorded mapping, never from a link.
   static migrate(
@@ -138,6 +147,7 @@ export class UuidRefs {
     folder: string,
     base?: string,
     plan?: { bindings: Iterable<Binding>; graphRef?: string },
+    validatedStore?: string,
   ) {
     if (base !== undefined && !legacy.test(base)) {
       throw Error("Invalid legacy graph base");
@@ -158,7 +168,11 @@ export class UuidRefs {
       "launch.sqlite",
     ].find((n) => files.has(n));
     if (!store && pin !== undefined) throw Error("Missing graph database");
-    const db = new DatabaseSync(join(folder, store ?? "launch.sqlite"));
+    const database = join(folder, store ?? "launch.sqlite");
+    if (validatedStore && resolve(validatedStore) !== resolve(database)) {
+      throw Error("Unexpected graph store");
+    }
+    const db = new DatabaseSync(database);
     try {
       db.exec(
         "PRAGMA busy_timeout=5000; PRAGMA synchronous=FULL; PRAGMA fullfsync=ON",
@@ -178,7 +192,7 @@ export class UuidRefs {
           if (!log && db.prepare("SELECT 1 FROM sqlite_schema LIMIT 1").get()) {
             throw Error("Unrecognized existing graph store");
           }
-          if (log && !plan && Deno.env.get("TEAMWORKLOOP_UUID_REFS") !== "1") {
+          if (log && !plan) {
             throw Error("Explicit UUID migration required");
           }
           const root = plan?.graphRef ?? "cwp://" + fresh();
@@ -194,6 +208,12 @@ export class UuidRefs {
             root,
             base ?? null,
           );
+        }
+        // An existing UUID graph can acquire its first published alias once.
+        if (validatedStore && base && saved?.trim() === base) {
+          db.prepare(
+            "UPDATE uuid_identity SET base=? WHERE singleton=1 AND base IS NULL",
+          ).run(base);
         }
         const row = db.prepare("SELECT * FROM uuid_identity WHERE singleton=1")
           .get();
