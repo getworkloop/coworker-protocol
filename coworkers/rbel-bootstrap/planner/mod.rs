@@ -13,6 +13,41 @@ pub(super) fn visit_head_first(pending: usize) -> bool {
     pending >= 512 && enabled()
 }
 
+// A lookahead can duplicate an entire successful walk. Try it once
+// on the next substantial text walk after exhausting the visit limit.
+// The observation never supplies a lookup result or retains a value.
+#[derive(Default)]
+pub(super) struct TextBudget(std::cell::Cell<bool>);
+
+impl TextBudget {
+    pub(super) fn exhausted(&self, characters: usize) {
+        if characters >= 512 { self.0.set(true); }
+    }
+
+    pub(super) fn should_probe(&self, characters: usize) -> bool {
+        characters == 512 && enabled() && self.0.replace(false)
+    }
+}
+
+// After an expensive failed inspection, spend less on the next few
+// speculative calls. Short walks never consume a retry.
+#[derive(Default)]
+pub(super) struct LookupRetry(std::cell::Cell<u8>);
+
+impl LookupRetry {
+    pub(super) fn budget(&self, full: usize) -> usize {
+        if self.0.get() > 0 { full / 16 } else { full }
+    }
+
+    pub(super) fn exhausted(&self) {
+        match self.0.get() {
+            0 if enabled() => self.0.set(7),
+            0 => (),
+            n => self.0.set(n - 1),
+        }
+    }
+}
+
 fn enabled_for(mode: Option<&std::ffi::OsStr>) -> bool {
     mode.is_none_or(|value| matches!(value.to_str(), Some("" | "combined" | "planner")))
 }
