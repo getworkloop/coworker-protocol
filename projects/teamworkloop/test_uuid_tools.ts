@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { startTestRoom } from "./test_room.ts";
 const root = Deno.makeTempDirSync();
 Deno.env.set("TEAMWORKLOOP_UUID_REFS", "1");
+Deno.env.set("TEAMWORKLOOP_GRAPH_ALIAS", "engineering");
 const base = "cwp://com.example/graphs/g7";
 Deno.env.set("TEAMWORKLOOP_GRAPH_BASE", base);
 try {
@@ -47,6 +48,10 @@ try {
     };
     const row = (await resolve(branch)).results[0];
     assert.equal(row.conversation_ref, branch);
+    for (const name of ["~@", "~engineering"]) {
+      const local = name + branch.slice(branch.indexOf("/conversations/"));
+      assert.deepEqual((await resolve(local)).results, [row]);
+    }
     assert(row.parent_conversation_ref && row.source_message_ref);
     const source = (await resolve(row.source_message_ref)).results[0];
     assert.equal(source.conversation_ref, row.parent_conversation_ref);

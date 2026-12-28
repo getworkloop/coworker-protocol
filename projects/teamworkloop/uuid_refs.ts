@@ -1,6 +1,7 @@
 // Open under host.lock. Keep claims in the active graph database so SQLite
 // backup and add_member carry the same mapping as the committed log. The
 // room pin detects a lost database or a different graph at the same path.
+import { parseGraphRef } from "./graph_ref.ts";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
@@ -114,6 +115,9 @@ export class UuidRefs {
     readonly graphRef: string,
     private base?: string,
   ) {}
+
+  // This host-local name is never written into canonical refs or the log.
+  localAlias?: string;
 
   static open(folder: string, legacyBase?: string) {
     return this.load(folder, legacyBase);
@@ -319,10 +323,11 @@ export class UuidRefs {
 
   lookup(collection: string, ref: string): Key | undefined {
     if (!kinds.has(collection) || typeof ref !== "string") return;
-    const prefix = this.graphRef + "/" + collection + "/";
-    if (ref.startsWith(prefix)) {
-      const id = ref.slice(prefix.length);
-      if (!uuid.test(id)) return;
+    const parsed = parseGraphRef(ref, this.graphRef, this.localAlias);
+    if (parsed) {
+      // A live reader cannot satisfy a historical request.
+      if (parsed.checkpoint || parsed.collection !== collection) return;
+      const id = parsed.key;
       const row = this.db.prepare(
         "SELECT local_key FROM uuid_claims WHERE collection=? AND id=?",
       ).get(collection, id);

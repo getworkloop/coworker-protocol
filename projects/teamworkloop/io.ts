@@ -1300,6 +1300,7 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         );
         if (Deno.env.get("TEAMWORKLOOP_UUID_REFS") === "1") {
           uuidRefs = UuidRefs.open(lockedRoom, publicBase);
+          uuidRefs.localAlias = Deno.env.get("TEAMWORKLOOP_GRAPH_ALIAS");
         }
       }
       return;
