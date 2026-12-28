@@ -1,21 +1,16 @@
 # The Coworker Protocol
 
-If I ask an assistant to find a time for our team to meet, can it cancel
-someone else’s appointment? Finding an open slot and changing a calendar
-require separate permissions. The Coworker Protocol (CWP) lets people,
-AI and software describe a goal, coordinate the work and check who had
-authority to do what. We call each participant a **coworker**.
+The Coworker Protocol (CWP) gives people, AI and software a common way
+to delegate work. It lets a team trace a result back to the request,
+the coworker who acted and the authority they had.
 
-Follow one scheduling request through four questions.
+When deciding how much freedom to give a coworker, first specify what
+they may do and how to check the result. Within those limits, leave
+the choice of method to the coworker.
 
-1. [What exists?](#what-exists) How do we identify the same work later?
-2. [Why are we working?](#why-are-we-working) Which outcome does it support?
-3. [How do we coordinate?](#how-do-we-coordinate) Where did we agree on what to do?
-4. [How does work happen?](#how-does-work-happen) Who acted, under which grant, and what happened?
-
-The first three sections explain the model, including ideas still being
-tested. The fourth runs the calendar request in RBel (pronounced “rebel”).
-The examples use a made-up week and never contact a calendar service.
+Follow a scheduling request through the model. Then
+[run the RBel examples](#find-a-time-to-meet) to compare a successful
+search with a request the runtime denies under a read-only grant.
 
 ## What exists?
 
@@ -120,8 +115,9 @@ Let’s follow one part of that conversation. You ask the team calendar,
 a time. You decide whether to send an invitation.
 
 The example uses a made-up week and never contacts a calendar service.
-Start RBel and enter `(require "~cwp")` in an example fence. The examples run
-locally in memory. Loading the file from a code fence installs the definitions
+Start RBel (pronounced “rebel”) and enter `(require "~cwp")` in an
+example fence. The examples run locally in memory.
+Loading the file from a code fence installs the definitions
 without running the scheduling example.
 
 ### CWP Coworker
