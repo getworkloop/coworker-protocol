@@ -4,9 +4,10 @@ The Coworker Protocol (CWP) gives people, AI and software a common way
 to delegate work. It lets a team trace a result back to the request,
 the coworker who acted and the authority they had.
 
-When deciding how much freedom to give a coworker, first specify what
-they may do and how to check the result. Within those limits, leave
-the choice of method to the coworker.
+A coworker’s goal guides their choices. Their authority limits which
+actions they can take. An assistant can choose which meeting times to
+suggest, but canceling an appointment to make room for the meeting
+requires separate permission.
 
 Follow a scheduling request through the model. Then
 [run the RBel examples](#find-a-time-to-meet) to compare a successful
