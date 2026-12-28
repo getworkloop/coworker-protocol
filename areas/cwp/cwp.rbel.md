@@ -176,7 +176,7 @@ An action names work a coworker offers. You supply the target, `calendar`,
 separately from the action, `find--time`. The action contract names the
 capability you need and checks the request and the answer.
 
-Use `cwp/define--action-contract` to pair the required capability with
+`cwp/define--action-contract` pairs the required capability with
 two predicates. The first checks the input. The second receives both
 the input and the proposed answer so it can check that they agree.
 
@@ -188,8 +188,8 @@ the input and the proposed answer so it can check that they agree.
 (export define--action-contract)
 ```
 
-For this example the calendar offers two meeting lengths. Ask for 30 or
-60 minutes and it will suggest a start time for that duration.
+The calendar accepts requests for 30 or 60 minutes and suggests a start
+time that leaves the full duration free.
 
 ```rbel example=meeting-length
 (do (def meeting/input-valid (input)
@@ -336,9 +336,12 @@ to a different request. Here the organizer asked for half an hour.
 How happy would I be if this shipped? Anyone who can read a resource
 version can grade it, including its author. A grade records the subject
 and version, the grader and the score. A reason and a rubric reference
-are optional. Share reasons only with information suitable for the
-subject's audience. A rubric can describe a judgment or supply a function
-that computes a score. Use a versioned reference when comparing runs.
+are optional. A shared reason should contain only information suitable
+for the subject’s audience.
+
+A rubric can describe a judgment or supply a function that computes a
+score. A versioned reference lets reviewers check whether two runs used
+the same rubric.
 
 | Score | Meaning |
 | ---: | --- |
@@ -350,13 +353,14 @@ that computes a score. Use a versioned reference when comparing runs.
 | −2 | Needs correction |
 | −3 | Incident requiring immediate attention |
 
-Grade only the outcome. Under the same circumstances and rubric, a
-grader gives the same outcome the same score regardless of how the
-coworker explains it. Different graders can disagree.
+The score reflects the outcome alone. With the same circumstances and
+rubric, a grader gives the same outcome the same score even if the
+coworker explains it differently.
 
-Keep separate assessments. A workflow may require a particular reviewer
-and minimum score before proceeding. Missing and ungradable reviews
-remain distinguishable. Passing a review confers no authority to act.
+Different graders can disagree. Each assessment has its own record, so
+a workflow can require a minimum score from a particular reviewer. A
+score of zero means the reviewer couldn’t judge the outcome. A missing
+review has no score. Passing a review confers no authority to act.
 
 ```rbel code=grades
 (define-function score? (score)
