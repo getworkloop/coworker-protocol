@@ -1,3 +1,4 @@
+mod timing;
 mod graph_output;
 mod room;
 mod snapshot;
@@ -44,11 +45,13 @@ fn request(db: &Connection, args: &[String]) -> Result<Value> {
         ("read" | "follow", []) => {
             loop {
                 // Release the read transaction before waiting, including at the live edge.
+                let timer = rbel_host::timing::start(rbel_host::timing::Stage::HistoryRead);
                 let next = db
                     .query_row(NEXT, [after], |row| {
                         Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
                     })
                     .optional()?;
+                drop(timer);
                 if let Some((pos, entry)) = next {
                     return Ok(Value::list(vec![
                         Value::text(&pos.to_string()),
@@ -168,6 +171,7 @@ fn main() -> Result<()> {
         [_, database, document] => (database.into(), Some(Path::new(document)), String::new()),
         _ => return Err("usage: rbel-log --benchmark FILE | rbel-log DATABASE DOCUMENT.rbel.md | --project DIR DATABASE [ROLE]".into()),
     };
+    timing::install();
     let db = Connection::open(path)?;
     db.busy_timeout(Duration::from_secs(5))?;
     db.execute_batch(

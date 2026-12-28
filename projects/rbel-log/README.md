@@ -87,3 +87,35 @@ service or CWR is required.
   `(rbel/integer/from-text "9007199254740993")` instead. The
   [round-trip test](test.py) verifies that the log preserves that value
   without loss of precision.
+
+## Sample slow operations
+
+For a managed native process, pre-create a private regular file and set
+`RBEL_TIMING_LOG` to its absolute path before launch. Leave it unset for
+ordinary use. The benchmark command skips installation. For example, from
+this directory with a built host and a fresh database, run
+
+```sh
+dir=$(mktemp -d)
+touch "$dir/workload.log"
+RBEL_TIMING_LOG="$dir/workload.log" target/debug/rbel-log "$dir/demo.sqlite" write.rbel.md
+cat "$dir/workload.log"
+```
+
+Each JSON line contains a fixed schema and event, random process ID (run),
+sequence number, stage, completion time in Unix milliseconds and elapsed
+milliseconds. No expressions, arguments, results, paths or errors are recorded.
+A stage finishing can include an error. The timings overlap.
+
+* `evaluate` measures synchronous evaluate_bel calls, including host waits and startup.
+* `format` measures the host result printer.
+* `order_dispatch` measures a fast_library ordering attempt including guards.
+  This can include nonintegers. A later interpreted fallback lies outside this span.
+* `history_read` measures one SQLite next-row lookup, excluding the follow sleep.
+
+Per stage, the first operation under 10 ms opens a 60-second cooldown.
+Operations of 10 ms or more have an independent 5-second cooldown.
+Use these samples to investigate individual delays. Counts and percentiles
+do not represent the full population. A background writer drains a 64-entry
+queue. Setup failure, overload, write failure or exit can lose samples.
+Rotate the file at restart. Unset the variable and restart to disable.

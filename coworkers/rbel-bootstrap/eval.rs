@@ -1031,6 +1031,7 @@ impl Evaluator {
     }
 
     pub(super) fn format_value(&mut self, value: Value) -> Result<String> {
+        let _timer = crate::timing::start(crate::timing::Stage::Format);
         if self.formatting {
             return Err("Bel printer is already running".into());
         }

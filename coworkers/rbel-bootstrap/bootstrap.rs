@@ -163,6 +163,7 @@ mod source;
 mod streams;
 mod subprocess;
 mod trace;
+pub mod timing;
 #[cfg(test)]
 mod loader_tests;
 
