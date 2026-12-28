@@ -114,6 +114,7 @@ The graph is identified by its resolved room path and the
 host instance by a UUID that changes on restart.
 
 - `durableJobs` includes both `activeMentions` and `queuedMentions`.
+- `maxConcurrentExecutions` gives the configured slot limit for this graph.
 - `activeSlots` includes active mentions, ordinary deliveries and
   `interruptedSlots` still awaiting worker results. `waitingDeliveries`
   counts conversations with ordinary deliveries waiting to start.
@@ -428,7 +429,7 @@ The host writes no timing records into the graph.
 
 Group `mention-latency` JSON lines by host run, `thread` and `source`.
 At acceptance, `busy` means this conversation has an occupied slot and
-`active` counts occupied slots across the graph (limit four).
+`active` counts occupied slots across the graph (four by default).
 Times are cumulative milliseconds since the host accepted the new mention.
 
 | Field | What happened |
@@ -726,8 +727,18 @@ the account is safe for every participant, including files outside the
 working directory. A separate Codex home alone does not isolate files.
 TEAMWORKLOOP_CODEX_MODEL optionally selects a model.
 
-CWR commits the question and response request together. Up to four conversations
-can run concurrently. Within a conversation, requests run in order.
+CWR commits the question and response request together. By default,
+four conversations can run concurrently. Within a conversation, requests
+run in order. To allow twelve concurrent conversations, set
+`TEAMWORKLOOP_MAX_CONCURRENT_EXECUTIONS=12` in the graph host environment
+and restart it. Use a positive decimal integer within JavaScript’s safe
+integer range. Invalid values prevent startup. Unset it to restore four.
+The host starts workers on demand and keeps up to this many warm pairs.
+
+When all slots are busy, mentions wait and new delegated invocations are
+rejected before posting. Check `maxConcurrentExecutions`, `activeSlots`
+and `queuedMentions` in graph status to see whether work is waiting.
+
 Each provider event resets a 30-minute inactivity timer. Live commentary
 appears in the terminal and on subscribed Desktop connections through
 `onProgress`. Only final answers enter the conversation history.

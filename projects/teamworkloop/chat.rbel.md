@@ -795,7 +795,7 @@ the arguments starting at `--port`, so `second` reads `9000`.
   (if (and (= (first arguments) "host") (second arguments))
       (do (set resumable (not (contains? arguments "--no-resume-prototype"))
                folder (io "resolve" (second arguments)) enabled (contains? arguments "--assistant"))
-          (worker/configure-timing)
+          (worker/configure)
           (serve (option "--bind" "127.0.0.1") port))
       (and (= (first arguments) "join") (third arguments))
       (join-room (second arguments) port (third arguments))

@@ -76,6 +76,18 @@ if (existing) {
   Deno.env.set("TEAMWORKLOOP_GRAPH_BASE", existing.base);
 }
 const hosting = prog === "chat" && args[0] === "host";
+function executionLimit() {
+  const raw = Deno.env.get("TEAMWORKLOOP_MAX_CONCURRENT_EXECUTIONS");
+  if (raw === undefined) return 4;
+  const limit = Number(raw);
+  if (!/^[0-9]+$/.test(raw) || !Number.isSafeInteger(limit) || limit < 1) {
+    throw Error(
+      "TEAMWORKLOOP_MAX_CONCURRENT_EXECUTIONS must be a positive safe integer",
+    );
+  }
+  return limit;
+}
+const maxConcurrentExecutions = hosting ? executionLimit() : 0;
 let coordination = false;
 const managedStart = hosting && args.includes("--managed");
 if (
@@ -542,7 +554,7 @@ function prepareWorker() {
   }
 }
 
-// Keep at most four warm Codex and RBel pairs. Never share a session across conversations.
+// Keep one warm Codex and RBel pair per slot. Never share a session across conversations.
 const servers = new Map<
   number,
   {
@@ -728,7 +740,7 @@ async function respond(delivery: Delivery) {
       server = undefined;
     }
     if (!server) {
-      if (servers.size >= 4) {
+      if (servers.size >= maxConcurrentExecutions) {
         const idle = [...servers.entries()].find(([, v]) => !v.busy);
         if (idle) {
           servers.delete(idle[0]);
@@ -881,6 +893,8 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       }
       return;
     }
+    case "execution-limit":
+      return maxConcurrentExecutions;
     case "latency-enabled":
       return Boolean(timings);
     case "latency-accepted":
@@ -1540,6 +1554,7 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         (id, action) => emit("operator", id, action),
         () => pendingWrites,
         b === true,
+        maxConcurrentExecutions,
         managed,
         () => snapshotStartup,
       );

@@ -22,6 +22,8 @@ async function status(root: string) {
   return report;
 }
 
+const setting = "TEAMWORKLOOP_MAX_CONCURRENT_EXECUTIONS";
+Deno.env.delete(setting);
 const root = Deno.makeTempDirSync(), other = Deno.makeTempDirSync();
 try {
   const first = await startTestRoom(root, true);
@@ -45,7 +47,8 @@ try {
       "RBel status",
     );
     check(
-      idle.durableJobs === 0 && idle.activeSlots === 0 &&
+      idle.maxConcurrentExecutions === 4 && idle.durableJobs === 0 &&
+        idle.activeSlots === 0 &&
         idle.pendingWrites === 0,
       "idle",
     );
@@ -128,11 +131,58 @@ try {
     await first.close();
   }
   check(!(await inspect(root)).success, "dead host");
+  // Restart with more than four slots. Fill them with separate conversations.
+  const limit = 5;
+  Deno.env.set(setting, String(limit));
   const restart = await startTestRoom(root, true);
   try {
-    check((await status(root)).instance !== instance, "fresh host");
+    const fresh = await status(root);
+    check(
+      fresh.instance !== instance && fresh.maxConcurrentExecutions === limit,
+      "fresh host",
+    );
+    const client = restart.a;
+    const general = client.conversations[0];
+    const held = [];
+    for (let i = 0; i < limit; i++) {
+      const room = await client.createChannel!(
+        "#slot-" + i,
+        crypto.randomUUID(),
+      );
+      const turn = await room.sendMessage("@assistant hold");
+      held.push({
+        room,
+        id: turn.message.ref[2],
+        done: turn.completion.catch(() => null),
+      });
+    }
+    const next = await general.sendMessage("@assistant next");
+    const full = await status(root);
+    check(
+      full.activeMentions === limit && full.queuedMentions === 1,
+      JSON.stringify(full),
+    );
+    const [firstSlot, ...others] = held;
+    async function release({ room, id, done }: typeof firstSlot) {
+      check(await room.stopResponse!(id, crypto.randomUUID()), "release slot");
+      await done;
+    }
+    await release(firstSlot);
+    await next.completion;
+    await Promise.all(others.map(release));
   } finally {
     await restart.close();
+  }
+  for (const value of ["0", "-1", "1.5", "bad", "9007199254740992"]) {
+    const result = await new Deno.Command(Deno.execPath(), {
+      args: ["run", "-A", import.meta.dirname + "/io.ts", "chat", "host"],
+      env: { [setting]: value },
+    }).output();
+    check(
+      !result.success &&
+        new TextDecoder().decode(result.stderr).includes(setting),
+      "expected startup error for " + value,
+    );
   }
   console.log("Status passed");
 } finally {

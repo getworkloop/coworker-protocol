@@ -28,6 +28,8 @@ of an already answered mention keeps its saved cursor.
 
 Drain queued mentions first so later posts never affect an earlier answer.
 Coalesce ordinary posts by conversation while Codex is busy.
+Read the graph's capacity once at startup. Each conversation can occupy
+one slot, even when other slots are free.
 
 The host prints each status on one line with the request key.
 
@@ -41,9 +43,10 @@ Completed
 
 ```rbel code=queue
 (set requests nil active nil waiting nil timing nil scheduled-threads nil)
-(define-function configure-timing ()
-  (set timing (identical? t (io "latency-enabled"))))
-(export configure-timing)
+(define-function configure ()
+  (set capacity (io "execution-limit")
+       timing (identical? t (io "latency-enabled"))))
+(export configure)
 (define-function accepted (thread source)
   (when timing
     (io "latency-accepted" thread source (length active) (if (get thread active) t 'false))))
@@ -73,7 +76,7 @@ Completed
   (deliver thread message author question actor))
 
 (define-function available (thread)
-  (and (< (length active) 4) (not (get thread active))))
+  (and (< (length active) capacity) (not (get thread active))))
 
 (define-function notify-skipped (thread message)
   (map stop-peers (function (peer) (send-event peer "stopped" thread message))))
@@ -157,7 +160,7 @@ request returns `null`.
              (if (and (= admission "running") (or (not ask) (available target))) 1 0)))
          status (first result) id (second result) delivery (third result))
     (if (and (= status "pending") (not (get target active)) (not (available target)))
-        ; A recovered child may still be queued behind four occupied slots.
+        ; A recovered child may still be queued when all slots are occupied.
         (reject-tool thread)
         (= status "pending")
         (do (unless (= "start" (first fields))

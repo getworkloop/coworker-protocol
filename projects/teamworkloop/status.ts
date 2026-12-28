@@ -38,6 +38,7 @@ export function serveStatus(
   request: (id: number, action: Action | "switch") => void,
   writes: () => number,
   control: boolean,
+  maxConcurrentExecutions: number,
   managed?: Recovery,
   startup?: () => string,
 ) {
@@ -166,6 +167,7 @@ export function serveStatus(
         frozenPosition: position,
         durableJobs,
         queuedMentions: durableJobs - activeMentions,
+        maxConcurrentExecutions,
         activeSlots,
         activeMentions,
         interruptedSlots,
