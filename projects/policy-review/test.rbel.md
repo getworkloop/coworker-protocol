@@ -1,16 +1,17 @@
 # A rule change needs the old quorum
 
 ```rbel code
-(namespace nil)
 (require "~@/projects/policy-review/policy.rbel.md")
+(define-function ref-at (kind n) (list 'office kind n))
+(define-function value (rows ref) (third (rest (get ref rows))))
 (define-function check (expected actual)
   (unless (= expected actual)
     (do (rbel/write-text (to-text (list 'expected expected 'got actual)) rbel/stderr)
         (error 'failed))))
-(set graph (fresh) draft (fresh) client (graph-log/shared graph draft "log" revision))
+(set graph (review/fresh) draft (review/fresh) client (graph-log/shared graph draft "log" review/revision))
 (define-function tip () (first (cwr/get--graph-state graph)))
 (define-function run (actor id command)
-  ((third client) (function () (submit (cwr/open--session draft actor) id command))))
+  ((third client) (function () (review/submit (cwr/open--session draft actor) id command))))
 (define-function expect-error (reason actor id command)
   (let before (tip)
     (check reason (try problem (run actor id command) problem 'unexpected-success))
@@ -22,15 +23,15 @@
 ; Stage all publication rows, then let a second writer win the SQLite
 ; append. Only the test harness interleaves a write inside the callback.
 (define-function race (proposal revoke reason)
-  (with (before (tip) rival (graph-log/open (fresh) "log" revision)
+  (with (before (tip) rival (graph-log/open (review/fresh) "log" review/revision)
          admin (cwr/open--session rival 'admin) staged nil)
     (check reason
       (try result
         ((third client) (function ()
-          (let at (submit (cwr/open--session draft 'pat) 'race (list 'publish proposal))
+          (let at (review/submit (cwr/open--session draft 'pat) 'race (list 'publish proposal))
             (when staged (error 'unexpected-retry-success))
             (set staged t)
-            (submit admin revoke revoke)
+            (review/submit admin revoke revoke)
             at)))
         result 'unexpected-success))
     (check t staged)
@@ -39,7 +40,7 @@
     (check nil (record/get (value (second (cwr/get--graph-state graph))
                            (ref-at 'proposal proposal)) 'published))))
 (define-function threshold ()
-  (record/get (cwr/read--resource (cwr/open--session graph 'reader) policy) 'minimum))
+  (record/get (cwr/read--resource (cwr/open--session graph 'reader) review/policy) 'minimum))
 ```
 
 ```rbel code
@@ -66,24 +67,25 @@
   (check 5 (threshold))
   ; A substituted edit in a test copy cannot inherit the five approvals.
   (with (rows (second (cwr/get--graph-state graph)) ref (ref-at 'proposal p)
-         altered (record/with (value rows ref) 'minimum 2))
+         altered (record/with (value rows ref) 'minimum 2)
+         copy (review/fresh))
+    (bel/xar (second copy) (list 9 (prepend rows (list ref 9 '(pat) altered)) nil))
     (check 'invalid-evidence
-      (try result (plan (prepend rows (list ref 9 audience altered))
-                        10 'pat 'substitute (list 'publish p)) result 'unexpected-success)))
+      (try result (review/submit (cwr/open--session copy 'pat) 'substitute (list 'publish p)) result 'unexpected-success)))
   (check 'aborted
     (try result ((third client) (function ()
-      (submit (cwr/open--session draft 'pat) 'abort (list 'publish p))
+      (review/submit (cwr/open--session draft 'pat) 'abort (list 'publish p))
       (error 'aborted))) result 'unexpected-success))
   (check 9 (tip))
   (check 5 (threshold))
   ; A competitor publishes the exact edit first under another ID.
   ; The staged writer must see the closure on retry.
-  (with (rival (fresh) writer (third (graph-log/shared (fresh) rival "log" revision)))
+  (with (rival (review/fresh) writer (third (graph-log/shared (review/fresh) rival "log" review/revision)))
     (check 'closed
       (try result ((third client) (function ()
-        (submit (cwr/open--session draft 'pat) 'lost (list 'publish p))
+        (review/submit (cwr/open--session draft 'pat) 'lost (list 'publish p))
         (writer (function ()
-          (submit (cwr/open--session rival 'pat) (list 'publish p) (list 'publish p))))))
+          (review/submit (cwr/open--session rival 'pat) (list 'publish p) (list 'publish p))))))
         result 'unexpected-success)))
   (set k (publish p))
   (check 10 k)
@@ -113,13 +115,13 @@
   (check 10 (publish 2))
   (check 23 (tip))
   (expect-error 'id-reuse 'pat '(publish 2) '(publish 11))
-  (set recovered (fresh))
-  (graph-log/reader recovered "log" revision)
+  (set recovered (review/fresh))
+  (graph-log/reader recovered "log" review/revision)
   (set reader (cwr/open--session recovered 'reader))
   (check nil (cwr/find--record recovered (ref-at 'decision 23) 23))
-  (check 'unverified (verify (cwr/open--session graph 'guest) 10))
+  (check 'unverified (review/verify (cwr/open--session graph 'guest) 10))
   (each target '(10 15)
-    (let result (verify reader target)
+    (let result (review/verify reader target)
       (check (- target 1) (record/get result 'parent))
       (check 'pat (record/get result 'publisher))
       (check (if (= target 10) 5 3) (record/get (record/get result 'rule) 'minimum))
@@ -131,17 +133,26 @@
   ; Negative tests change only the disposable recovered view.
   (let (at rows requests) (cwr/get--graph-state recovered)
     (let cell (second recovered)
+      ; A synthetic late vote on the same revision cannot repair a missing vote at K.
+      (let late (list (ref-at 'invocation 24) 24 '(reader)
+                       (record/create 'caller 'a 'command '(approve 2)))
+        (bel/xar cell (list 24 (prepend rows late) requests))
+        (check '(4 5 6 8 9) (record/get (review/verify reader 10) 'approvals))
+        (bel/xar cell (list 24 (prepend (filter rows (function (row)
+          (not (= (first row) (ref-at 'invocation 4))))) late) requests))
+        (check 'unverified (review/verify reader 10)))
+      ; Pat can no longer read the original receipt.
+      (let key '(office request pat (publish 2))
+        (bel/xar cell (list at (prepend rows (list key at '(admin) (value rows key))) requests))
+        (check 'resource-unavailable
+          (try problem (review/submit (cwr/open--session recovered 'pat) '(publish 2) '(publish 2))
+               problem 'unexpected-success)))
       ; Reader had access at K but no longer sees the policy.
-      (bel/xar cell (list at (prepend rows (list policy at '(admin) (value rows policy))) requests))
-      (check 'unverified (verify reader 10))
+      (bel/xar cell (list at (prepend rows (list review/policy at '(admin) (value rows review/policy))) requests))
+      (check 'unverified (review/verify reader 10))
       ; An extra write at publication invalidates the whole explanation.
-      (bel/xar cell (list at (prepend rows (list (ref-at 'extra 10) 10 audience nil)) requests))
-      (check 'unverified (verify reader 10))
+      (bel/xar cell (list at (prepend rows (list (ref-at 'extra 10) 10 '(reader) nil)) requests))
+      (check 'unverified (review/verify reader 10))
       (bel/xar cell (list at rows requests))))
-  ; Omit one approval while keeping the accepted decision intact.
-  (let (at rows requests) (cwr/get--graph-state recovered)
-    (bel/xar (second recovered)
-      (list at (filter rows (function (row) (not (= (first row) (ref-at 'invocation 4))))) requests)))
-  (check 'unverified (verify reader 10))
-  (rbel/write-text "passed restart, retry, restricted and incomplete history" rbel/stdout)))
+  (rbel/write-text "passed restart, retry, cutoff, restricted and incomplete history" rbel/stdout)))
 ```

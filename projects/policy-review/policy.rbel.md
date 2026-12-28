@@ -4,7 +4,7 @@ One trusted setup. Each session may exercise only its own operations.
 The versioned charter can remove authority within this scope.
 
 ```rbel code
-(namespace nil)
+(namespace review)
 (require "~cwr")
 (require "~@/areas/cwr/adapters/graph-log.rbel.md")
 (set revision "review-v1"
@@ -75,6 +75,33 @@ The sole variable policy field is the minimum.
             (bel/push (list actor at) votes)))))
     (record/create 'revision target 'base (- target 1) 'before old
                    'minimum (third input) 'votes votes 'published nil)))
+```
+
+## Publish under the rule in force at the parent
+
+A new minimum takes effect only after the current quorum approves it.
+The decision, policy and closure go into the same batch.
+
+```rbel code
+(define-function publication (rows n actor rights p)
+  (with (target (record/get p 'revision) old (record/get p 'before))
+    (unless (= p (reviewed rows target old)) (error 'invalid-evidence))
+    (let evidence (tally rights (record/get p 'votes))
+      (when (< (length (record/get evidence 'counted)) (record/get old 'minimum))
+        (error 'quorum))
+      (list (list (ref-at 'decision n)
+              (record/with evidence 'rule old 'authority (record/get rights 'version)
+                'revision target 'parent (- n 1) 'publisher actor 'result 'accepted))
+            (list policy (rule n (record/get p 'minimum)))
+            (list (ref-at 'proposal target) (record/with p 'published n))))))
+```
+
+## Apply one command
+
+The opening records the complete old rule. Even a replacement with the
+same minimum has a different version and makes the proposal stale.
+
+```rbel code
 (define-function changes (rows n actor command rights)
   (with (op (first command) target (second command))
     (if (= command '(bootstrap))
@@ -98,16 +125,7 @@ The sole variable policy field is the minimum.
                 (unless (= old (record/get p 'before)) (error 'stale))
                 (if (= op 'approve)
                     (list (list ref (record/with p 'votes (append votes (list (list actor n))))))
-                    (do
-                      (unless (= p (reviewed rows target old)) (error 'invalid-evidence))
-                      (let evidence (tally rights votes)
-                        (when (< (length (record/get evidence 'counted)) (record/get old 'minimum))
-                          (error 'quorum))
-                        (list (list (ref-at 'decision n)
-                                (record/with evidence 'rule old 'authority (record/get rights 'version)
-                                  'revision target 'parent (- n 1) 'publisher actor 'result 'accepted))
-                              (list policy (rule n (record/get p 'minimum)))
-                              (list ref (record/with p 'published n)))))))
+                    (publication rows n actor rights p)))
               (error 'invalid-command))))))
 (define-function receipt (actor id) (list 'office 'request actor id))
 (define-function plan (rows n actor id command)
@@ -123,19 +141,15 @@ The sole variable policy field is the minimum.
                        'outcome 'completed 'writes (map edits first)))
                    (list key (list command n))) edits)
            (function ((ref data)) (list ref n audience data))))))
-(define-function submit (session id command)
-  (with (binding (cwr/authorize--operation session (first command) (cwr/get--session-grants session))
-         actor (first binding) graph (second binding) state (cwr/get--graph-state graph)
-         rows (second state) key (receipt actor id) n (+ 1 (first state)))
-    (if (get key rows)
-        (let (prior at) (value rows key)
-          (if (= command prior) at (error 'id-reuse)))
-        (do (commit--checkpoint graph n (plan rows n actor id command) (third state))
-            n))))
 ```
 
-CWR keeps this primitive private. Use the same adapter as
-projects/teamworkloop/directory.rbel.md. The stage writer runs first.
+## Stage a single checkpoint
+
+This local host mirrors the private adapter in
+[the directory](../teamworkloop/directory.rbel.md). The stage writer runs
+before the draft advances. The shared writer retries the whole submission
+on a stale parent. A successful retry only reads the existing receipt.
+It requires current read access even if the charter has revoked publication.
 
 ```rbel code
 (define-function commit--checkpoint (instance checkpoint records sends)
@@ -144,6 +158,19 @@ projects/teamworkloop/directory.rbel.md. The stage writer runs first.
           after (list checkpoint (append records (second before)) sends))
     (when (bel/cdr cell) ((second cell) checkpoint records sends (third before)))
     (bel/xar cell after)))
+(define-function submit (session id command)
+  (with (binding (cwr/authorize--operation session (first command) (cwr/get--session-grants session))
+         actor (first binding) graph (second binding) state (cwr/get--graph-state graph)
+         rows (second state) key (receipt actor id) n (+ 1 (first state)))
+    (if (get key rows)
+        (let (prior at) (cwr/read--resource session key)
+          (if (= command prior) at (error 'id-reuse)))
+        (do (commit--checkpoint graph n (plan rows n actor id command) (third state))
+            n))))
+(export fresh)
+(export revision)
+(export policy)
+(export submit)
 ```
 
 ## Explain without resubmitting
@@ -170,7 +197,7 @@ the audience and retry key. No stored count or accepted flag is an input.
                expected (plan rows n (record/get job 'caller) (record/get job 'request)
                               (record/get job 'command))
                actual (filter history (function (row) (= n (second row)))))
-          (each row expected (visible session (first row) n))
+          (each row (rest expected) (visible session (first row) n))
           (unless (= actual expected) (error 'inconsistent-history))
           (set rows (append expected rows) n (+ 1 n))))
       (let decision (value rows (ref-at 'decision k))
@@ -179,4 +206,5 @@ the audience and retry key. No stored count or accepted flag is an input.
           'proposal (value rows (ref-at 'proposal (record/get decision 'revision)))
           'invocation (value rows (ref-at 'invocation k)))))
     'unverified problem))
+(export verify)
 ```
