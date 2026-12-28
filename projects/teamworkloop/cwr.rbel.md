@@ -570,6 +570,36 @@ Desktop to keep every post visible. The request key stays on the host.
                         state (if posted announcement 0)) actions))
         row)))
 
+```
+
+During replay, member-directory has already checked each conversation.
+Use one reader for the whole catalog. Check the parent before reading
+the source, and verify that the message belongs to that parent. Check
+the announcement independently. Live changes still use member-row
+because they arrive without the directory check.
+
+```rbel code=catalog-rows
+(define-function catalog-row (row read-data)
+  (let (id title parent source state announcement . actions) row
+    (if (not (> source 0)) row
+      (with (origin (and (> parent 0) (cwr/create--ref instance 'conversation parent))
+             visible (and origin (read-data origin))
+             message (and visible (read-data (cwr/create--ref instance 'message source)))
+             posted (and (> announcement 0) (read-data (cwr/create--ref instance 'message announcement))))
+        (append (list id title (if visible parent 0)
+                      (if (and message (= origin (record/get message 'conversation_ref))) source 0)
+                      state (if posted announcement 0)) actions)))))
+
+(define-function catalog-rows (name render)
+  (let rows (member-directory name)
+    (if (not name) (replay-rows rows render)
+      (with (session (member-session name member-sessions)
+             (actor graph) (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
+             checkpoint (first (cwr/get--graph-state graph))
+             read-data (function (ref)
+               (safe (third (rest (cwr/read--record graph actor ref checkpoint))))))
+        (replay-rows rows (function (entry) (catalog-row (render entry) read-data)))))))
+
 (define-function seed-channel (count key title)
   (edit (function ()
     (let rows (room-directory)
@@ -580,7 +610,7 @@ Desktop to keep every post visible. The request key stays on the host.
   (when (< (length (room-directory)) 3)
     (seed-channel 1 "success" "#customer-success")
     (seed-channel 2 "engineering" "#engineering"))
-  (replay-rows (member-directory name) (function (row) (member-row name (desktop-row row)))))
+  (catalog-rows name desktop-row))
 ```
 
 ## Recognize a retry
@@ -1917,7 +1947,7 @@ value selects the conversation and defaults to room 1.
         (= op "directory") (map (room-directory) desktop-row)
         (= op "member-row") (member-row name key)
         (= op "catalog-read")
-        (replay-rows (member-directory name) (function (row) (member-row name (history-row row))))
+        (catalog-rows name history-row)
         (= op "reaction-history") (reaction-history name)
         (= op "desktop-catalog") (desktop-catalog name enabled)
         (= op "catalog") (catalog)
