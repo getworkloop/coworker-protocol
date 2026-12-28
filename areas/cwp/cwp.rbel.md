@@ -9,9 +9,9 @@ actions they can take. An assistant can choose which meeting times to
 suggest, but canceling an appointment to make room for the meeting
 requires separate permission.
 
-Follow a scheduling request through the model. Then
-[run the RBel examples](#find-a-time-to-meet) to compare a successful
-search with a request the runtime denies under a read-only grant.
+In the [RBel examples](#find-a-time-to-meet), the calendar finds a time
+for the team. When the organizer has a read-only grant, the runtime
+denies the request before it reaches the calendar.
 
 ## What exists?
 
@@ -38,8 +38,8 @@ someone edits the plan after a decision.
 | Which other records were visible together then? | A graph checkpoint and permission to read those records |
 
 A shared message ref has the form `cwp://<graph-uuid>/messages/<message-uuid>`.
-Keep the whole ref when citing it. The examples below use short
-local names such as `calendar` so you can follow the same actor throughout.
+A citation includes the whole ref so it identifies both the graph and
+the message. The examples use short local names such as `calendar`.
 
 ## Why are we working?
 
@@ -73,11 +73,11 @@ a particular message. We can open a branch to discuss time zones, follow
 its origin back to the scheduling request and decide separately which
 intent the branch advances.
 
-Starting with the broad objective, follow its children, find the
-conversations that advance each child and open the post cited by each
-contribution. Starting with a message, find its conversation and follow
-its contributions back to the objectives. Check the cited post each time.
-A reply about lunch in #planning may have little to do with scheduling.
+The planning objective leads to the scheduling intent, then to #planning
+and the post that asked for 30 minutes. The same links lead back from the
+post to the objective. The cited post matters because a conversation can
+cover several topics. A reply about lunch in #planning may have little to
+do with scheduling.
 
 The host checks what the acting coworker and everyone receiving the
 answer may read. Even if both endpoints are visible, a private relationship
@@ -87,9 +87,10 @@ matches. Following a link grants no additional access.
 ### What did we decide?
 
 Suppose the calendar suggests Tuesday at 10 and I reply “yes.” Did I
-agree that the time works, or ask you to send invitations? Cite the
-proposal alongside my reply. A **decision** should identify who accepted
-which version of the proposal and what the acceptance covered. Formal
+agree that the time works, or ask you to send invitations? Citing both
+the proposal and my reply helps clarify what I agreed to. A **decision**
+should identify who accepted which version of the proposal and what
+the acceptance covered. Formal
 decision records are [proposed](proposals.rbel.md#cwp-decision). Today
 the conversation supplies evidence for interpreting the reply.
 
@@ -106,14 +107,13 @@ the next request needs its own authority check.
 
 In the example, the organizer can ask for suggestions and read results.
 The calendar can execute the search and report back. Neither has a grant
-to change anyone’s appointments. We’ll run the successful request,
-retry it and see what happens with only permission to read.
+to change anyone’s appointments. A retry with the same request ID and
+input returns the original invocation.
 
 ### Find a time to meet
 
-Let’s follow one part of that conversation. You ask the team calendar,
-“When can we all meet for half an hour next week?” The calendar can suggest
-a time. You decide whether to send an invitation.
+You ask the team calendar, “When can we all meet for half an hour next
+week?” The calendar can suggest a time. You decide whether to send an invitation.
 
 The example uses a made-up week and never contacts a calendar service.
 Start RBel (pronounced “rebel”) and enter `(require "~cwp")` in an
@@ -479,8 +479,8 @@ runtime returns the original invocation.
 ```
 
 What if the organizer has permission only to read an existing result?
-Try a new request with just the `inspect` grant. The runtime records a
-denial before the calendar gets the request.
+With just the `inspect` grant, the organizer can read the earlier result.
+The runtime denies a new search before the calendar receives it.
 
 ```rbel example=read-only
 (let denied (cwr/request--invocation meeting/organizer-session 'calendar 'find--time
@@ -493,14 +493,16 @@ denial before the calendar gets the request.
 You can now tell your teammate, “Tuesday at 10 works for everyone.
 Should I send the invite?” Everyone’s calendar is still exactly as it was.
 
-### How to check the result
+### Why Tuesday at 10?
 
-Start with Tuesday at 10. Follow the outcome to the invocation and
-check the organizer’s 30-minute request, the calendar that executed it
-and the grants each used. That explains how the suggestion came about.
-To understand why half an hour mattered, return to the planning post
-and its intent. The runnable example covers the search and its authority.
-The intent links in this story illustrate how to connect that evidence.
+The outcome links Tuesday at 10 to the invocation. The invocation shows
+that the organizer asked for 30 minutes and the calendar ran the search.
+The grants explain why each coworker could act.
+
+The planning post and its intent explain why half an hour mattered.
+That slot lets everyone attend during the workday. The scheduling
+example runs the search and checks authority. The separate planning
+example shows how the post connects to the team’s objective.
 
 ## Further reading
 

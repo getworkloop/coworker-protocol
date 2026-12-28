@@ -1,11 +1,11 @@
-# Follow an objective to its work
+# How does work connect to an objective?
 
 An intent has its own graph ref and a desired outcome. A separate relation
-says that a narrower intent or a conversation advances it. Record the
-relation once, from the work to the objective. A conversation can contribute
+says that a narrower intent or a conversation advances it. One record
+links the work to the objective in both searches. A conversation can contribute
 to two objectives. Creating a branch alone makes no claim about purpose.
 
-Use `cwp://<graph>/intents/<uuid>` for the objective across edits.
+The objective keeps its `cwp://<graph>/intents/<uuid>` ref across edits.
 A contribution has a separate `cwp://<graph>/advances/<uuid>` ref.
 The [registry](../../projects/teamworkloop/uuid_refs.ts) preserves both.
 A saved revision of conversation intent still identifies the wording a
@@ -16,14 +16,19 @@ The host supplies the authenticated session, answer audience and a directory
 of relation refs. It has already resolved absolute links to graph-local
 typed keys. Only the host sees that directory. A relation grants no access.
 
-## Follow one hop
+## Which links can a reader see?
 
-A reader can request supporting work or the objectives a piece of work
-advances. Read the starting resource, relation and other endpoint at the
-same graph position. Omit hidden links and return only visible names and
-refs. Pass a final true argument to follow all reachable links. Mark each
-resource on discovery, including the starting point. Two paths to the
-same work return it once. A cycle cannot return the starting point.
+`intent-links` follows one link at a time from an objective to its
+supporting work or from work to the objectives it advances. It checks
+the starting resource, the link and the other endpoint at the same graph
+position. A result includes a title and ref only when the actor and
+every recipient can read all three.
+
+By default the search stops after one hop. With `crawl` set to true,
+it follows all reachable visible links. It marks each resource as seen
+when it first finds it, starting with the initial resource. Two paths
+to the same work yield one result, and a cycle never brings the starting
+resource into the results.
 
 The [scheduling example](test-intent-links.rbel.md) supplies a small directory.
 This first implementation scans the directory for each reached resource.

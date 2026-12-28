@@ -1,9 +1,9 @@
 # Can we trace a planning request to its purpose?
 
 In the [protocol walkthrough](cwp.rbel.md#why-are-we-working), the team
-wants everyone to take part in planning. Start at that objective, find
-the narrower scheduling intent and follow its supporting conversation
-to the request for a 30-minute meeting. Then walk back from the request.
+wants everyone to take part in planning. The example traces that objective
+through the scheduling intent and #planning to the request for a
+30-minute meeting. The same links lead back to the objective.
 
 ```text
 Scheduling ──parent────▶ Planning
@@ -16,15 +16,17 @@ arrow forward. The private examples below change one reader at a time
 to show how a visible conversation can still have a hidden contribution
 or message.
 
-## Check a proposed path
+## When can the host return a path?
 
-The host supplies a session, the full answer audience and candidate steps
-at one graph position. Each step names an edge ref and traversal direction.
-Use graph-local typed keys here. The numbers are fixture aliases for stable
-refs. For [advances](intent-links.rbel.md), source and target correspond
-to work_ref and intent_ref. This check uses a common in-memory edge shape.
-Return the whole path only if the actor and every recipient can read every
-endpoint and edge. Never expose a partial path on failure.
+The host supplies a session, everyone who will see the answer and a
+proposed path. Each step names an edge and a direction. The example
+uses typed keys within one graph. The numbers stand in for stable refs.
+For an [advances](intent-links.rbel.md) edge, the source is `work_ref`
+and the target is `intent_ref`.
+
+`trace-path` checks every edge and endpoint at the same graph position.
+If the actor or any recipient lacks access to even one of them, the
+function returns no path. A partial result could reveal a private link.
 
 Run `projects/rbel-log/target/debug/rbel-log :memory: areas/cwp/entity.rbel.md`
 from the repository root.
@@ -63,7 +65,7 @@ from the repository root.
       (reverse path))))
 ```
 
-## Trace the same work both ways
+## The same path in both directions
 
 ```rbel code
 (set planning '(demo intent 1) scheduling '(demo intent 2)
