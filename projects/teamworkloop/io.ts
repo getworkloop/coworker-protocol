@@ -379,7 +379,15 @@ async function nextEvent(): Promise<unknown[]> {
     if (queue.length && !pageDue) {
       const row = queue.shift()!;
       if (row[0] === "line") {
-        const history = connections.get(Number(row[1]))?.history;
+        const peer = Number(row[1]);
+        const state = connections.get(peer);
+        // Until first dispatch, all buffered lines belong to an unopened
+        // session. Keep the close event and all previously dispatched sessions.
+        if (
+          state?.stage === "invitation" && state.firstLine === "queued" &&
+          !sockets.has(peer)
+        ) continue;
+        const history = state?.history;
         if (history) {
           // Hold early subscriptions until ready. Leave socket backpressure
           // in effect until the interpreter consumes each line.
