@@ -9,9 +9,9 @@ actions they can take. An assistant can choose which meeting times to
 suggest, but canceling an appointment to make room for the meeting
 requires separate permission.
 
-In the [RBel examples](#find-a-time-to-meet), the calendar finds a time
-for the team. When the organizer has a read-only grant, the runtime
-denies the request before it reaches the calendar.
+In the [RBel examples](#find-a-time-to-meet), a coworker named
+`@calendar` finds a time for the team. If the organizer has a read-only
+grant, the runtime denies the request before it reaches `@calendar`.
 
 ## What exists?
 
@@ -39,7 +39,7 @@ someone edits the plan after a decision.
 
 A shared message ref has the form `cwp://<graph-uuid>/messages/<message-uuid>`.
 A citation includes the whole ref so it identifies both the graph and
-the message. The examples use short local names such as `calendar`.
+the message. In the examples, `@calendar` has the local ref `calendar`.
 
 ## Why are we working?
 
@@ -86,7 +86,7 @@ matches. Following a link grants no additional access.
 
 ### What did we decide?
 
-Suppose the calendar suggests Tuesday at 10 and I reply “yes.” Did I
+Suppose `@calendar` suggests Tuesday at 10 and I reply “yes.” Did I
 agree that the time works, or ask you to send invitations? Citing both
 the proposal and my reply helps clarify what I agreed to. A **decision**
 should identify who accepted which version of the proposal and what
@@ -99,21 +99,21 @@ Does the coworker who will send them have permission to do so?
 
 ## How does work happen?
 
-The organizer requests an **action** from the calendar. The runtime
+The organizer requests an **action** from `@calendar`. The runtime
 checks the applicable **grant** and records the attempt as an
-**invocation**. The calendar returns an **outcome**. A reviewer can
+**invocation**. `@calendar` returns an **outcome**. A reviewer can
 **grade** that outcome. If an assistant delegates part of the job,
 the next request needs its own authority check.
 
 In the example, the organizer can ask for suggestions and read results.
-The calendar can execute the search and report back. Neither has a grant
+`@calendar` can execute the search and report back. Neither has a grant
 to change anyone’s appointments. A retry with the same request ID and
 input returns the original invocation.
 
 ### Find a time to meet
 
-You ask the team calendar, “When can we all meet for half an hour next
-week?” The calendar can suggest a time. You decide whether to send an invitation.
+You ask `@calendar`, “When can we all meet for half an hour next
+week?” `@calendar` can suggest a time. You decide whether to send an invitation.
 
 The example uses a made-up week and never contacts a calendar service.
 Start RBel (pronounced “rebel”) and enter `(require "~cwp")` in an
@@ -125,7 +125,7 @@ without running the scheduling example.
 
 A coworker is a person, AI or software participant that can request work
 and perform actions. A reference identifies the coworker within the graph.
-Here is the smallest declaration for the calendar.
+Here is the smallest declaration for `@calendar`.
 
 ```rbel code
 (namespace cwp)
@@ -160,7 +160,7 @@ The constructor checks that the actions, integrations and bindings fit together.
 (export define--coworker)
 ```
 
-Two references in the same declaration would make the calendar’s identity ambiguous.
+Two refs in one declaration would make the identity of `@calendar` ambiguous.
 
 ```rbel example=one-identity
 (cwp/define--coworker '((ref calendar)))
@@ -172,7 +172,7 @@ Two references in the same declaration would make the calendar’s identity ambi
 
 ### CWP Action
 
-An action names work a coworker offers. You supply the target, `calendar`,
+An action names work a coworker offers. You supply the target, `@calendar`,
 separately from the action, `find--time`. The action contract names the
 capability you need and checks the request and the answer.
 
@@ -188,7 +188,7 @@ the input and the proposed answer so it can check that they agree.
 (export define--action-contract)
 ```
 
-The calendar accepts requests for 30 or 60 minutes and suggests a start
+`@calendar` accepts requests for 30 or 60 minutes and suggests a start
 time that leaves the full duration free.
 
 ```rbel example=meeting-length
@@ -202,7 +202,7 @@ time that leaves the full duration free.
 ```
 
 The result must include a start time and match the requested duration.
-Here’s the contract that both the organizer and the calendar rely on.
+Here’s the contract that both the organizer and `@calendar` rely on.
 
 ```rbel example=availability-contract
 (do (def meeting/output-valid (input result)
@@ -263,7 +263,7 @@ with an authenticated identity. A named provider integration can supply
 configuration and override the coworker's instructions.
 
 A person can check the team’s calendars by hand. Software can do the
-same job. Either way, the organizer asks `calendar` for the same action
+same job. Either way, the organizer asks `@calendar` for the same action
 and gets the same kind of answer.
 
 In our sample week, everyone has an hour free on Monday at 6 pm and half
@@ -382,7 +382,7 @@ review has no score. Passing a review confers no authority to act.
 ### CWP Grant
 
 A grant authorizes a coworker to perform operations. The organizer can
-ask for a time and read the outcome. The calendar can receive and complete
+ask for a time and read the outcome. `@calendar` can receive and complete
 the request. Moving an appointment would require a separate grant.
 The runtime checks the coworker and the selected integration when the
 executor receives or completes work.
@@ -425,7 +425,7 @@ The constructor checks the combined declarations and returns the original pack.
 (export define--pack)
 ```
 
-The meeting pack brings the organizer and the team calendar together.
+The meeting pack brings the organizer and `@calendar` together.
 It lists the capabilities they need. The setup below assigns them.
 
 ```rbel example=meeting-pack
@@ -442,7 +442,7 @@ It lists the capabilities they need. The setup below assigns them.
 
 The [in-memory runtime](../cwr/runtime.rbel.md) opens a session for each
 coworker. The organizer asks for half an hour. The request stays pending
-until the calendar receives it.
+until `@calendar` receives it.
 
 ```rbel example=ask-calendar
 (require "~cwr")
@@ -462,7 +462,7 @@ until the calendar receives it.
 => pending
 ```
 
-The calendar receives the request and submits a suggestion. The organizer
+`@calendar` receives the request and submits a suggestion. The organizer
 looks up the answer using the same invocation reference.
 
 ```rbel example=calendar-answer
@@ -484,7 +484,7 @@ runtime returns the original invocation.
 
 What if the organizer has permission only to read an existing result?
 With just the `inspect` grant, the organizer can read the earlier result.
-The runtime denies a new search before the calendar receives it.
+The runtime denies a new search before `@calendar` receives it.
 
 ```rbel example=read-only
 (let denied (cwr/request--invocation meeting/organizer-session 'calendar 'find--time
@@ -500,7 +500,7 @@ Should I send the invite?” Everyone’s calendar is still exactly as it was.
 ### Why Tuesday at 10?
 
 The outcome links Tuesday at 10 to the invocation. The invocation shows
-that the organizer asked for 30 minutes and the calendar ran the search.
+that the organizer asked for 30 minutes and `@calendar` ran the search.
 The grants explain why each coworker could act.
 
 The planning post and its intent explain why half an hour mattered.
