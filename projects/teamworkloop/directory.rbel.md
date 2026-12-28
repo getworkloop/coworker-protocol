@@ -49,13 +49,14 @@ The new participant cannot read other channel names or creation receipts.
 Updating the shared directory keeps its existing readers.
 
 ```rbel code
-(define-function save--directory (instance ref directory)
+(define-function save--directory (instance ref directory (optional receipts))
   (with (state (cwr/get--graph-state instance)
           row (cwr/find--record instance ref (first state))
           next (+ 1 (first state)))
     (commit--checkpoint instance next
       (list (list ref next (third row)
-        (record/with (third (rest row)) 'directory directory))) (third state))))
+        (let data (record/with (third (rest row)) 'directory directory)
+          (if receipts (record/with data 'branch_receipts receipts) data)))) (third state))))
 (export save--directory)
 
 ```

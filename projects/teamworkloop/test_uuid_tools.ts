@@ -34,7 +34,7 @@ try {
     assert(held.parent_conversation_ref && held.source_message_ref);
     assert.equal(await ask("stop " + answer), "Stopped");
     console.log(
-      "PASS UUID discovery, branch, send, reply, retry, pending and stop",
+      "PASS UUID discovery, branch edits, send, reply, retry, pending and stop",
     );
   } finally {
     await pair.close();
@@ -56,7 +56,9 @@ try {
     const source = (await resolve(row.source_message_ref)).results[0];
     assert.equal(source.conversation_ref, row.parent_conversation_ref);
     assert.equal(source.text, "kite workshop");
-    const child = next.a.conversations.find((c) => c.title === "Review")!;
+    const child = next.a.conversations.find((c) =>
+      c.title === "Launch review"
+    )!;
     assert.deepEqual(
       (await resolve(base + "/conversations/" + child.ref[2])).results,
       [row],

@@ -13,7 +13,7 @@ export function toolVersion(
   uuid = Deno.env.get("TEAMWORKLOOP_UUID_REFS") !== "0",
 ) {
   const version = (uuid ? "uuid-refs-2" : "discovery-2026-12-27") +
-    (coordination ? "+coordination-2026-12-25" : "");
+    (coordination ? "+coordination-2026-12-28" : "");
   return actions ? version + "+actions" : version;
 }
 

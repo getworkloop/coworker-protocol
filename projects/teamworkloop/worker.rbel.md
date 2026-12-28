@@ -181,7 +181,7 @@ request returns `null`.
         (= status "answered")
         (let (reply author text) (drop result 2)
           (io "coordinated" thread (list status target id reply author text)))
-        (= status "branch")
+        (contains? '("branch" "renamed" "archived" "restored") status)
         (do (when delivery (share-room nil 'null delivery))
             (io "coordinated" thread (list status id)))
         (= status "permissions") (io "coordinated" thread result)

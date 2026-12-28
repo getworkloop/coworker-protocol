@@ -29,7 +29,7 @@ field needs an escape sequence.
               (contains? letters (first actor))
               (all? actor (function (c) (contains? characters c)))
               (or (= scope "tree") (valid-id? scope))
-              (contains? '("send" "invoke" "branch" "include") operation)))))
+              (contains? '("send" "invoke" "branch" "include" "rename" "archive" "restore") operation)))))
 
 (define-function policy (file)
   (safe
@@ -50,7 +50,7 @@ field needs an escape sequence.
 ## Translate the hosted tools
 
 Each tool declares its required fields. Match the host’s text keys to
-these symbols in any order. Branches and stops take a source message.
+these symbols in any order. Branch creation and stops take a source message.
 Send also accepts an optional return_on field.
 Reject extra fields, including a sender or grants.
 
@@ -59,6 +59,9 @@ Reject extra fields, including a sender or grants.
   '(("cwr_permissions" permissions conversation_id)
     ("cwr_send_message" send conversation_id request_id text)
     ("cwr_stop_invocation" stop conversation_id request_id message_id)
+    ("cwr_rename_branch" rename conversation_id request_id text)
+    ("cwr_archive_branch" archive conversation_id request_id)
+    ("cwr_restore_branch" restore conversation_id request_id)
     ("cwr_create_branch" branch conversation_id request_id text message_id)))
 ```
 
@@ -79,14 +82,16 @@ operation name.
          source (record/get fields 'message_id))
     (when (valid-id? id)
       (if (identical? operation 'permissions) (list "permissions" id "-" "-" 0 "-")
+          (contains? '(archive restore) operation)
+          (when (valid-key? key) (list (symbol-to-text operation) id key "-" 0 "-"))
           (identical? operation 'stop)
           (when (and (valid-key? key) (valid-id? source))
             (list "stop" id key "-" source "-"))
           (and (valid-key? key) (trim--printable-text text))
-          (if (identical? operation 'branch)
-              (when (and (valid-id? source) (identical? t (io "limit" text 80 "utf16"))
+          (if (contains? '(branch rename) operation)
+              (when (and (or (identical? operation 'rename) (valid-id? source)) (identical? t (io "limit" text 80 "utf16"))
                          (not (any? text (function (c) (contains? '(\cr \lf \tab) c)))))
-                (list "branch" id key text source "-"))
+                (list (symbol-to-text operation) id key text (or source 0) "-"))
               (and (identical? operation 'send) (identical? t (io "limit" text max-text "utf16")))
               (list (if (get 'return_on fields) "start" "send") id key text 0 (or (io "mention" text) "-")))))))
 

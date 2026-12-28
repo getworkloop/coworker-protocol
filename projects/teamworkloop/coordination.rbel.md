@@ -14,7 +14,7 @@ evaluator. Keep the room outside the coworker's writable workspace.
     deno run -A projects/teamworkloop/io.ts chat host "$ROOM" --assistant
 
 New Assistant rooms write a policy in `$ROOM/coordination.rbel.md` at
-creation. Its four grants use scope `"tree"`, the top-level conversation
+creation. Its seven grants use scope `"tree"`, the top-level conversation
 containing the active turn and all its branches. A request still has to
 go to a descendant, and both audiences must match. Use numeric scopes
 to narrow the policy or deny individual operations.
@@ -78,12 +78,32 @@ shows how a denial on one branch leaves a sibling’s grants intact.
   `invoke` outside descendants or without `send`, and omits `branch` if
   required inclusion is denied. The host checks the recipient, source,
   worker availability and current permissions on the actual request.
-  Both conversations must be open and have the same readers. Scheduler
-  only delivers messages. Its first delivery in a parent leaves direct
+  Both conversations must have the same readers. The active conversation
+  must be open. An archived destination offers only an authorized restore.
+  Scheduler only delivers messages. Its first delivery in a parent leaves direct
   delegation to existing branches available. Inviting another reader to
   just the parent blocks that delegation.
   The tool is available during mentions, including delegated turns.
   Scheduled turns cannot initiate work.
+- To manage a descendant branch, the operator can grant `rename`,
+  `archive` and `restore` independently. For example, add
+  `("allow" "assistant" 7 "restore")` to the policy list to let Assistant
+  in conversation 7 reopen its archived descendants. New Assistant rooms
+  grant all three by default. Existing rooms keep their saved policy.
+  Assistant cannot edit channels or the current conversation.
+- Hosted tools use the branch’s `conversation_ref` from navigation for
+  rename, archive and restore. The numeric examples below use the legacy
+  adapter.
+- Call `cwr_rename_branch` with `conversation_id` 18, `text` “Launch review”
+  and `request_id` “title”. Use the same title limits as branch creation.
+  Call `cwr_archive_branch` with `conversation_id` 18 and `request_id` “close”
+  once all responses there finish. Both require an open branch.
+  From the parent, find branch 18 in `cwr_navigate_conversation` and call
+  `cwr_restore_branch` with its ID and `request_id` “reopen”. The ID,
+  origin and history stay intact. Each tool returns the ID and a status
+  of `renamed`, `archived` or `restored`. Retrying the same operation and
+  inputs in the same turn returns the receipt without repeating the edit.
+  Use navigation to check the current state after intervening changes.
 - `cwr_create_branch` with `conversation_id` 7, `message_id` 23, `text`
   “Check build” and `request_id` “build” returns the new conversation ID.
   The message must belong to that conversation and be visible to the
@@ -144,7 +164,8 @@ From the repository root run the executable proposal, then the host tests.
 
 The [round trip](test_coordination.py) uses a real TLS room, CWR store
 and hosted workers with a [scripted provider](fake_coordination.ts).
-One human request starts the five-branch round trip. Assistant then
+One human request starts the five-branch round trip. Under the default
+policy, Assistant renames, archives and restores a nested branch. It then
 delegates a review, returns its source ID and interrupts that review on
 a later turn. A separate request checks what happens when the operator
 withdraws permission while Reviewer is working. Reviewer can finish, but the waiting tool receives no reply.
@@ -156,7 +177,8 @@ blocks even the first post from the original writer.
 ### Live release drill
 
 On December 23, 2026 we ran the hosted stack with main at `8ca7cafe`.
-In a fresh room with Reviewer invited and all four grants on the parent,
+In a fresh room with Reviewer invited and the parent grants
+`send`, `invoke`, `branch` and `include`,
 we sent one message to the live Codex provider.
 
 > @assistant Check your permissions and coordinate a fictional release drill in this room only. Start five separate branches from this message for build, docs, design, QA and launch. Ask @assistant in each branch for an independent status based on its fact. Build passed, docs published, design approved, QA has 1 failing test, launch requires zero failing tests. Have the QA assistant open a sub-branch and ask @reviewer there for a go or no-go decision based on that rule. Collect all five replies and report the blocker and reviewer verdict here. Use only this graph, no outside tools or real actions.

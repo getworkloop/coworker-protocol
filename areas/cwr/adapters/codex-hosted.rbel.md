@@ -108,7 +108,7 @@ send a separate message beginning with a mention.
          key '("request_id" (("type" "string"))))
     (list
       (create--conversation-tool "cwr_permissions"
-        (append "List effective coordination grants for a readable open "
+        (append "List effective coordination grants for a readable "
                 "conversation. Invoke requires a participating responder in a "
                 "descendant.")
         (list room) '("conversation_id"))
@@ -136,7 +136,16 @@ send a separate message beginning with a mention.
                 "message. Use cwr_send_message with the returned conversation_id to "
                 "request work. Reuse request_id for retries only (1-64 letters, "
                 "digits, _ or -).")
-        (list room message body key) '("conversation_id" "message_id" "text" "request_id")))))
+        (list room message body key) '("conversation_id" "message_id" "text" "request_id"))
+      (create--conversation-tool "cwr_rename_branch"
+        "Rename an open descendant branch. Use a public title in text (one line, up to 80 UTF-16 units). Reuse request_id only for retries."
+        (list room body key) '("conversation_id" "text" "request_id"))
+      (create--conversation-tool "cwr_archive_branch"
+        "Archive an idle descendant branch. History stays visible. Reuse request_id only for retries."
+        (list room key) '("conversation_id" "request_id"))
+      (create--conversation-tool "cwr_restore_branch"
+        "Reopen an archived descendant branch by conversation_id from navigation. Reuse request_id only for retries."
+        (list room key) '("conversation_id" "request_id")))))
 ```
 
 ### Choose tools for a new thread
@@ -156,7 +165,7 @@ Resuming a thread restores the tools it received at creation.
 => 5
 
 (length (create--hosted-tools nil t))
-=> 9
+=> 12
 ```
 
 ## Route a tool call
@@ -204,7 +213,8 @@ a failed tool call to Codex.
 
 ```rbel code
 (define-function call--conversation-tool (call name args uuid)
-  (if (contains? '("cwr_permissions" "cwr_send_message" "cwr_stop_invocation" "cwr_create_branch") name)
+  (if (contains? '("cwr_permissions" "cwr_send_message" "cwr_stop_invocation" "cwr_create_branch"
+                   "cwr_rename_branch" "cwr_archive_branch" "cwr_restore_branch") name)
       (emit "coordinate" name call)
       (if (= name "cwr_resolve_ref")
           (and (= (length args) 1) (string? (record/get args "ref")) (record/get args "ref"))
