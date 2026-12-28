@@ -12,6 +12,8 @@ const uuid =
 const kinds = new Set([
   "messages",
   "conversations",
+  "intents",
+  "advances",
   "invocations",
   "actors",
   "coworkers",

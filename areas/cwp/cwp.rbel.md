@@ -1,59 +1,119 @@
 # The Coworker Protocol
 
-If I ask an assistant to find a time to meet, can it cancel someone
-else’s appointment? Coworker Protocol lets a team describe the work,
-decide who may act and check what happened afterward. The scheduling
-example shows why finding a time and changing a calendar need separate
-permissions.
+If I ask an assistant to find a time for our team to meet, can it cancel
+someone else’s appointment? Finding an open slot and changing a calendar
+require separate permissions. The Coworker Protocol (CWP) lets people,
+AI and software describe a goal, coordinate the work and check who had
+authority to do what. We call each participant a **coworker**.
 
-Suppose I ask you to find a time next week when our whole team can meet.
-You notice that the only hour we’re all free falls during dinner for one
-of us. You find half an hour that works for everybody. I’m glad you used
-your judgment. That’s part of why I asked you.
+Follow one scheduling request through four questions.
 
-Now suppose you make room for the meeting by canceling someone else’s
-appointment. You’ve solved the scheduling problem. Who gave you permission
-to do that?
+1. [What exists?](#what-exists) How do we identify the same work later?
+2. [Why are we working?](#why-are-we-working) Which outcome does it support?
+3. [How do we coordinate?](#how-do-we-coordinate) Where did we agree on what to do?
+4. [How does work happen?](#how-does-work-happen) Who acted, under which grant, and what happened?
 
-We want coworkers to understand why the work matters and have room to
-decide how to do it. How much room depends in part on how easily we can
-undo a decision. You can revise a list of suggested times as often as you
-like. Once you send a cancellation, someone may change their plans before
-you can take it back.
+The first three sections explain the model, including ideas still being
+tested. The fourth runs the calendar request in RBel (pronounced “rebel”).
+The examples use a made-up week and never contact a calendar service.
 
-## Why a protocol?
+## What exists?
 
-Suppose you hand the scheduling job to an AI assistant. It asks a
-calendar program when everyone is free. How far does the permission
-I gave you travel?
+A **pack** describes coworkers, the actions they offer and the resources
+they start with. A **graph** is a running instance of a pack. Two teams
+can use the same calendar pack and keep separate histories and grants.
 
-The Coworker Protocol (CWP) gives people, AI and software a common way
-to answer that question. We call each of them a **coworker**. Any of
-them can ask for work, carry it out and ask another coworker for help.
-The same rules govern who can act, what they can do and how the rest
-of us can check the result.
+A **resource** is an addressable value. We call a typed resource with a
+stable identity an **entity**. When drawing the graph we call it a **node**.
+The organizer, a planning conversation and a message in it each have
+their own identity. A **relationship** connects two entities in a specific
+direction. If a conversation contains a message, we can follow that same
+fact backward to find the conversation from the message.
 
-A **pack** describes a group of coworkers, their actions and the resources
-they start with. A **graph** is an instance of that pack. Two teams can
-use the same pack while keeping separate permissions and histories.
+A **ref** identifies a resource. A **revision** identifies a particular
+state of that resource. A **checkpoint** selects a consistent view of the
+whole graph, including relationships. These distinctions matter when
+someone edits the plan after a decision.
 
-For instance, I might let you delegate permission to read my availability.
-The assistant can then ask the calendar for open times. Moving an
-appointment is a separate action that requires its own permission.
-If I wonder why an appointment moved, I should be able to follow the
-change back to the request, see who made it and find the authority
-they used.
+| What I want to know | What I need |
+| --- | --- |
+| Where is the planning discussion now? | Its conversation ref, which survives a rename |
+| Which wording did the organizer accept? | A citation to the specific revision they saw |
+| Which other records were visible together then? | A graph checkpoint and permission to read those records |
 
-The rules we want to share are precise enough for software to follow and
-clear enough for a person to question. That’s why this document uses
-RBel (pronounced “rebel”). You can read a rule, run the example beside it
-and change an assumption to see what follows.
+A shared message ref has the form `cwp://<graph-uuid>/messages/<message-uuid>`.
+Keep the whole ref when citing it. The examples below use short
+local names such as `calendar` so you can follow the same actor throughout.
 
-For the longer argument about cooperation and the value of leaving room
-for judgment, see Randall Bennett’s original essay,
-[Why Coworker Protocol](../../memos/why-coworker-protocol.md).
+## Why are we working?
 
-## Find a time to meet
+Suppose our team wants everyone to take part in planning. The only hour
+we all have free falls during dinner for one teammate. If you know why
+we’re meeting, you might look for half an hour during everyone’s workday.
+That judgment is part of why I asked for help.
+
+An **intent** records a desired outcome. It has its own ref, so several
+conversations can pursue it and the objective can survive any one of them.
+Here is one way we could organize the scheduling work.
+
+```text
+“Find a time everyone can attend” ──parent────▶ “Include everyone in planning”
+#planning                       ──advances──▶ “Find a time everyone can attend”
+#planning                       ──contains──▶ “Can we meet for 30 minutes next week?”
+```
+
+**Parent** groups a narrower intent under a broader one. **Advances**
+records an explicit claim that work supports an intent. Moving an intent
+under another parent leaves the contribution intact. A conversation can
+advance several intents. Knowing where a discussion belongs still leaves
+open whether the work succeeded.
+
+## How do we coordinate?
+
+A **conversation** brings coworkers together around a discussion. Its
+summary and intent bullets describe the local context. A **message**
+records what someone said. A branch starts another conversation from
+a particular message. We can open a branch to discuss time zones, follow
+its origin back to the scheduling request and decide separately which
+intent the branch advances.
+
+Starting with the broad objective, follow its children, find the
+conversations that advance each child and open the post cited by each
+contribution. Starting with a message, find its conversation and follow
+its contributions back to the objectives. Check the cited post each time.
+A reply about lunch in #planning may have little to do with scheduling.
+
+The host checks what the acting coworker and everyone receiving the
+answer may read. Even if both endpoints are visible, a private relationship
+between them stays hidden. An empty result means there are no visible
+matches. Following a link grants no additional access.
+
+### What did we decide?
+
+Suppose the calendar suggests Tuesday at 10 and I reply “yes.” Did I
+agree that the time works, or ask you to send invitations? Cite the
+proposal alongside my reply. A **decision** should identify who accepted
+which version of the proposal and what the acceptance covered. Formal
+decision records are [proposed](proposals.rbel.md#cwp-decision). Today
+the conversation supplies evidence for interpreting the reply.
+
+Even a clear decision to send invitations leaves a separate question.
+Does the coworker who will send them have permission to do so?
+
+## How does work happen?
+
+The organizer requests an **action** from the calendar. The runtime
+checks the applicable **grant** and records the attempt as an
+**invocation**. The calendar returns an **outcome**. A reviewer can
+**grade** that outcome. If an assistant delegates part of the job,
+the next request needs its own authority check.
+
+In the example, the organizer can ask for suggestions and read results.
+The calendar can execute the search and report back. Neither has a grant
+to change anyone’s appointments. We’ll run the successful request,
+retry it and see what happens with only permission to read.
+
+### Find a time to meet
 
 Let’s follow one part of that conversation. You ask the team calendar,
 “When can we all meet for half an hour next week?” The calendar can suggest
@@ -64,7 +124,7 @@ Start RBel and enter `(require "~cwp")` in an example fence. The examples run
 locally in memory. Loading the file from a code fence installs the definitions
 without running the scheduling example.
 
-## CWP Coworker
+### CWP Coworker
 
 A coworker is a person, AI or software participant that can request work
 and perform actions. A reference identifies the coworker within the graph.
@@ -113,7 +173,7 @@ Two references in the same declaration would make the calendar’s identity ambi
 => nil
 ```
 
-## CWP Action
+### CWP Action
 
 An action names work a coworker offers. You supply the target, `calendar`,
 separately from the action, `find--time`. The action contract names the
@@ -158,7 +218,7 @@ Here’s the contract that both the organizer and the calendar rely on.
 => find--time
 ```
 
-### Shared response contract
+#### Shared response contract
 
 When you reply to the teammate who asked you to find a time, you use
 a different action. For `respond_to--message`,
@@ -178,7 +238,7 @@ The same contract applies whichever integration responds.
 => question
 ```
 
-## CWP Adapter
+### CWP Adapter
 
 A communication adapter carries messages between a surface such as Slack
 and the runtime. An execution adapter connects assigned work to a person,
@@ -197,7 +257,7 @@ you request work and read the answer.
 => ((desk rbel-session session))
 ```
 
-## CWP Integration
+### CWP Integration
 
 An integration gives a coworker's connection to an adapter a name.
 In `(desk rbel-session session)`, the name is `desk`, the adapter is
@@ -238,7 +298,7 @@ call `meeting/suggest` when it selects the `automatic` integration.
 => automatic
 ```
 
-## CWP Invocation
+### CWP Invocation
 
 An invocation records one attempt to perform an action. The organizer
 supplies a request ID and the input. The runtime records the caller, target,
@@ -257,7 +317,7 @@ Execution is the part of the invocation where the executor uses the
 authorized context to do the work. The executor may request further
 actions under its own grants. Reading the invocation does not run the search again.
 
-## CWP Outcome
+### CWP Outcome
 
 An outcome records what happened to an invocation. A final outcome closes
 it. If the runtime rejects an invalid result, the executor can correct it
@@ -274,7 +334,7 @@ to a different request. Here the organizer asked for half an hour.
 => t
 ```
 
-## CWP Grade
+### CWP Grade
 
 How happy would I be if this shipped? Anyone who can read a resource
 version can grade it, including its author. A grade records the subject
@@ -318,7 +378,7 @@ remain distinguishable. Passing a review confers no authority to act.
 (export define--review)
 ```
 
-## CWP Grant
+### CWP Grant
 
 A grant authorizes a coworker to perform operations. The organizer can
 ask for a time and read the outcome. The calendar can receive and complete
@@ -343,7 +403,7 @@ branch and its ancestors alongside the runtime’s integration checks.
 (require "grants.rbel.md")
 ```
 
-## CWP Pack
+### CWP Pack
 
 A pack bundles coworkers, resource templates and setup parameters for reuse.
 The host supplies grants and installed adapters when it creates a graph.
@@ -377,7 +437,7 @@ It lists the capabilities they need. The setup below assigns them.
 => (organizer calendar)
 ```
 
-## Putting it together
+### Putting it together
 
 The [in-memory runtime](../cwr/runtime.rbel.md) opens a session for each
 coworker. The organizer asks for half an hour. The request stays pending
@@ -435,6 +495,22 @@ denial before the calendar gets the request.
 
 You can now tell your teammate, “Tuesday at 10 works for everyone.
 Should I send the invite?” Everyone’s calendar is still exactly as it was.
+
+### How to check the result
+
+Start with Tuesday at 10. Follow the outcome to the invocation and
+check the organizer’s 30-minute request, the calendar that executed it
+and the grants each used. That explains how the suggestion came about.
+To understand why half an hour mattered, return to the planning post
+and its intent. The runnable example covers the search and its authority.
+The intent links in this story illustrate how to connect that evidence.
+
+## Further reading
+
+- [The planning example](entity.rbel.md) runs a graph traversal in both
+  directions and checks which paths the audience may see.
+- Randall Bennett’s [Why Coworker Protocol](../../memos/why-coworker-protocol.md)
+  explains why coworkers need room to exercise judgment.
 
 ## Experiments
 
