@@ -15,19 +15,22 @@ try {
   let pair = await start();
   try {
     const { a, b } = pair;
-    const channel = a.conversations[1];
+    assert.deepEqual(a.conversations.map((c) => c.title), ["#general"]);
+    assert.deepEqual(b.conversations.map((c) => c.title), ["#general"]);
     check(
       a.capabilities?.[0] === "capabilities-v1" &&
         a.capabilities.includes("create-channel"),
       "runtime capabilities",
     );
+    if (!a.createChannel || !b.createChannel) {
+      throw Error("missing channel support");
+    }
+    const channel = await a.createChannel("#customer-success", "success");
+    await a.createChannel("#engineering", "engineering");
     check(
       channel.capabilities?.join(",") === "CHANNEL,attach,start-branch",
       "channel actions",
     );
-    if (!a.createChannel || !b.createChannel) {
-      throw Error("missing channel support");
-    }
     const created = await a.createChannel("#incident-response", "channel-1");
     check(
       !created.parent && created.title === "#incident-response",

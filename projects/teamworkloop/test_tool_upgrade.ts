@@ -17,8 +17,10 @@ const saved = (id: number) => checkpoint(folder, id)!;
 try {
   let pair = await startTestRoom(root, false, undefined, true, false);
   let room: number;
-  const legacy = pair.a.conversations[1].ref[2];
+  let legacy: number;
   try {
+    const older = await pair.a.createChannel!("#legacy", "legacy");
+    legacy = older.ref[2];
     const channel = pair.a.conversations[0];
     const parent = await channel.sendMessage("text-only parent");
     const branch = await pair.a.createConversation(
@@ -28,7 +30,7 @@ try {
     );
     room = branch.ref[2];
     await (await branch.sendMessage("@assistant first question")).completion;
-    await (await pair.a.conversations[1].sendMessage(
+    await (await older.sendMessage(
       "@assistant before Justin joined",
     )).completion;
   } finally {
@@ -144,7 +146,7 @@ try {
     });
     assert.equal(last().threadId, id);
     assert.equal(last().seen.split("silent context").length, 2);
-    const chat = pair.b.conversations[1];
+    const chat = pair.b.conversations.find((c) => c.ref[2] === legacy)!;
     await chat.sendMessage("visible to Justin");
     await (await chat.sendMessage("@assistant now")).completion;
     assert.notEqual(last().threadId, text.id);

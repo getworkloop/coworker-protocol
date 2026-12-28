@@ -55,9 +55,14 @@ try {
     });
     const invite = root + "/room/dan.invite";
     const marker = crypto.randomUUID();
-    await room.a.conversations[1].sendMessage(marker);
+    const channel = await room.a.createChannel!("#mesh", "mesh");
+    await channel.sendMessage(marker);
     const client = await connectRoom(invite, example, room.port);
     try {
+      assert.deepEqual(client.conversations.map((c) => c.title), [
+        "#general",
+        "#mesh",
+      ]);
       assert(
         (await client.conversations[1].readMessages()).some((m) =>
           m.text === marker

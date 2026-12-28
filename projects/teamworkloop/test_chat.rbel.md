@@ -10,8 +10,8 @@ root. The test uses a temporary room.
 
 ## Read the catalog of a fresh room
 
-The store starts with one conversation. Ask for the catalog without
-creating the default channels.
+The store starts with one conversation. Opening the Desktop catalog
+must leave the log position unchanged.
 
 ```rbel code
 (require "~@/projects/teamworkloop/fixtures.rbel.md")
@@ -19,6 +19,11 @@ creating the default channels.
 (fixture/assert-equal (rbel/capability "read-value" "((\"first\" \"\") () null)")
               '(("first" nil) empty-list null))
 (let store (store/open (append fixture/root "/catalog.sqlite") nil)
+  (let position (store/query store "log-position")
+    (fixture/assert-equal (map (second (store/query store "desktop-catalog" "randall")) second)
+                          '("#general"))
+    (fixture/assert-equal (map (store/query store "catalog") second) '("#general"))
+    (fixture/assert-equal (store/query store "log-position") position))
   (fixture/assert-equal (store/query store "catalog-read")
                 '((1 "#general" 0 0 "open" 0)))
   (fixture/assert-equal (store/query store "conversation-metadata" "assistant" "write" "invalid" 1 0)
