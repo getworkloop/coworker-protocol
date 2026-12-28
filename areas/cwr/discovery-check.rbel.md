@@ -102,6 +102,29 @@ hidden ID fails just like a request for an unknown ID such as 99.
 (check (= (to-text '(launch response 6)) "(launch response 6)"))
 ```
 
+## Resolve a single target
+
+```rbel code
+(check (= (discover reader 'resolve '((message_id 6)))
+          '((results (((conversation_id 3) (title "project")
+                       (message_id 6) (author a) (text "the decision"))))
+            (next nil))))
+(define-function resolve-branch (parent post)
+  (first-result (cwr/discover--teamworkloop-conversations reader '(demo conversation 1) '(demo message 9)
+    (list (list 1 "branch" parent post) '(2 "secret") '(3 "project"))
+    'resolve '((conversation_id 1)))))
+(check (= (resolve-branch 3 6)
+          '((conversation_id 1) (title "branch") (parent_conversation_id 3)
+            (parent_title "project") (source_message_id 6))))
+(check (= (resolve-branch 2 4) '((conversation_id 1) (title "branch"))))
+(check (not (get 'source_message_id (resolve-branch 3 5))))
+(each args '(nil ((message_id 6) (conversation_id 3)) ((message_id 4)) ((message_id 5))
+             ((message_id 9)) ((message_id 10)) ((message_id 99)) ((message_id 9000))
+             ((conversation_id 2)) ((conversation_id 99)))
+  (check (not (safe (discover reader 'resolve args)))))
+(check (not (safe (discover (cwr/open--session graph 'b) 'resolve '((message_id 6))))))
+```
+
 ## Navigate without revealing a restricted origin
 
 Use the same reader and audience as the decision example. A visible

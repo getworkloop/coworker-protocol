@@ -1,3 +1,6 @@
+import { actionInput, actionOutput } from "./action_refs.ts";
+import { refSchemas, RefTurn } from "./hosted_refs.ts";
+import type { UuidRefs } from "./uuid_refs.ts";
 import { printValue, readCall } from "./wire.ts";
 import { checkpoint, commit, toolVersion } from "./codex_checkpoint.ts";
 import type { Manifest } from "./attachments.ts";
@@ -94,7 +97,10 @@ function toolArguments(
   return args;
 }
 
-function actionArguments(name: string, args: Record<string, unknown>) {
+function actionArguments(
+  name: string,
+  args: Record<string, unknown>,
+): [string | null, Record<string, unknown> | null] | undefined {
   const count = Object.keys(args).length;
   if (name === "cwr_list_actions" && count === 0) return [null, null];
   const { address, input } = args;
@@ -102,7 +108,7 @@ function actionArguments(name: string, args: Record<string, unknown>) {
     name === "cwr_invoke_action" && count === 2 &&
     typeof address === "string" && input && typeof input === "object" &&
     !Array.isArray(input)
-  ) return [address, input];
+  ) return [address, input as Record<string, unknown>];
 }
 
 export class WorkerTransport {
@@ -123,6 +129,8 @@ export class WorkerTransport {
       operation: "discover" | "coordinate",
     ) => Promise<DiscoveryPage | null>,
     private graph?: string,
+    private publicBase?: string,
+    private uuidRefs?: UuidRefs,
   ) {}
   private interrupted = false;
   interrupt() {
@@ -168,24 +176,61 @@ export class WorkerTransport {
     }
     const [title, trigger, parentInfo, summary] = context ?? [];
     const [id, parentTitle, sourceId] = parentInfo ?? [];
-    const delivery = {
-      invocation: source && trigger
+    // The fallback graph digest identifies a room but cannot bind a link.
+    const refs = (conversation: number, message?: number) =>
+      this.publicBase && this.publicBase === this.graph
         ? {
-          graph: this.graph,
-          coworker: actor,
-          conversation_id: room,
-          title,
-          message_id: source,
-          trigger,
-          summary: summary || undefined,
-          parent: id
-            ? {
-              conversation_id: id,
-              title: parentTitle,
-              message_id: sourceId || undefined,
-            }
+          conversation_ref: this.publicBase + "/conversations/" + conversation,
+          message_ref: message
+            ? this.publicBase + "/messages/" + message
             : undefined,
         }
+        : {};
+    const uuid = this.uuidRefs;
+    const turn = uuid ? new RefTurn(uuid) : undefined;
+    const delivery = {
+      uuid: Boolean(uuid),
+      invocation: source && trigger
+        ? uuid
+          ? {
+            graph_ref: uuid.graphRef,
+            actor_ref: current?.[0]
+              ? uuid.ref("actors", current[0])
+              : undefined,
+            invocation_ref: uuid.ref("invocations", source),
+            coworker: actor,
+            coworker_ref: uuid.ref("coworkers", actor),
+            conversation_ref: uuid.ref("conversations", room),
+            message_ref: uuid.ref("messages", source),
+            title,
+            trigger,
+            summary: summary || undefined,
+            parent_conversation_ref: id
+              ? uuid.ref("conversations", id)
+              : undefined,
+            parent_title: id ? parentTitle : undefined,
+            source_message_ref: id && sourceId
+              ? uuid.ref("messages", sourceId)
+              : undefined,
+          }
+          : {
+            graph: this.graph,
+            coworker: actor,
+            conversation_id: room,
+            title,
+            message_id: source,
+            ...refs(room, source),
+            trigger,
+            summary: summary || undefined,
+            parent: id
+              ? {
+                conversation_id: id,
+                title: parentTitle,
+                message_id: sourceId || undefined,
+                ...refs(id, sourceId),
+              }
+              : undefined,
+          }
         : undefined,
       checkpoint: state
         ? [state.id, state.through, state.protocol ?? "text", state.reply]
@@ -210,6 +255,7 @@ export class WorkerTransport {
     };
     this.input(printValue(delivery));
     let providerLine: string | undefined;
+    let actionText: string | undefined;
     while (true) {
       const line = await this.output();
       if (!line) throw Error("Worker stopped");
@@ -234,26 +280,58 @@ export class WorkerTransport {
             break;
           }
           if (op === "discover" || op === "coordinate") {
-            const result = fields
-              ? await this.discover(room, source, value, fields, op)
+            const request = fields && turn
+              ? turn.fields(value, fields)
+              : fields;
+            const result = request
+              ? await this.discover(room, source, value, request, op)
               : null;
-            this.input(printValue(result));
+            this.input(
+              printValue(
+                turn && request ? turn.page(value, request, result) : result,
+              ),
+            );
             break;
           }
-          const request = fields && actionArguments(value, fields);
+          const raw = fields && actionArguments(value, fields);
+          const request = raw && uuid
+            ? actionInput(uuid, current![0], raw)
+            : raw;
           const result = actions && source > 0 && version && request
             ? await actions(room, [source, version, ...request], args[0])
             : [400, "invalid-action-request"];
-          this.input(printValue(result));
+          // Let the worker acknowledge the actual status. Serialize the authorized
+          // result once here so large contracts avoid a second RBel text walk.
+          if (uuid) {
+            const [status, body] = request
+              ? actionOutput(uuid, current![0], request, result)
+              : result;
+            actionText = printValue([["status_code", status], [
+              "result",
+              body,
+            ]]);
+            this.input(printValue([status, null]));
+          } else this.input(printValue(result));
           break;
         }
         case "write": {
+          let outbound = turn ? refSchemas(value) : value;
+          if (actionText !== undefined) {
+            const reply = JSON.parse(outbound);
+            const item = reply.result?.contentItems?.[0];
+            if (item?.type !== "inputText") {
+              throw Error("Expected action acknowledgement");
+            }
+            item.text = actionText;
+            actionText = undefined;
+            outbound = JSON.stringify(reply);
+          }
           if (!allowed.size) {
-            this.send(value);
-            timing?.observe("write", value);
+            this.send(outbound);
+            timing?.observe("write", outbound);
             break;
           }
-          const payload = JSON.parse(value, (key, item) => {
+          const payload = JSON.parse(outbound, (key, item) => {
             if ((key !== "url" && key !== "image_url") || !item?.attachment) {
               return item;
             }
@@ -287,7 +365,7 @@ export class WorkerTransport {
             through,
             protocol: protocol === "cwr" ? "cwr" : undefined,
             reply,
-            tools: toolVersion(Boolean(actions), coordination),
+            tools: toolVersion(Boolean(actions), coordination, Boolean(uuid)),
           }, upgrade ? state : undefined);
           break;
         }

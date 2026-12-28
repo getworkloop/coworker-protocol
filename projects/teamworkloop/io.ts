@@ -1,6 +1,8 @@
 import { sections, validBullets } from "./intent.ts";
 import { managerRequest, setupOperator } from "./customer_setup.ts";
 import { existingGraph } from "./existing_graph.ts";
+import { bindPage, resolveFields } from "./hosted_refs.ts";
+import { UuidRefs } from "./uuid_refs.ts";
 import { graphBase } from "./graph_base.ts";
 import { dialRoom } from "./room_host.ts";
 import {
@@ -82,6 +84,7 @@ if (
   throw Error("Managed startup requires assistant and control");
 }
 let publicBase: string | undefined;
+let uuidRefs: UuidRefs | undefined;
 let graphId: string;
 let lockedRoom: string | undefined;
 let checkedStore: string | undefined;
@@ -122,6 +125,8 @@ function temp() {
   return dir;
 }
 function cleanup() {
+  uuidRefs?.close();
+  uuidRefs = undefined;
   for (const child of children.values()) child.kill();
   app.kill();
   for (const dir of temps) Deno.removeSync(dir, { recursive: true });
@@ -254,6 +259,22 @@ function writeSocket(socket: TLSSocket, lines: string) {
   return socket.write(lines);
 }
 
+// Publish refs only for rows already selected for this Desktop reader.
+// Keep existing private transport slots intact, including optional fields.
+function desktopRefs(frame: unknown[]) {
+  if (!uuidRefs) return;
+  const [kind, id] = frame;
+  if (kind === "message" && Array.isArray(id) && id[1] === "message") {
+    frame[12] = uuidRefs.ref("messages", id[2]);
+  } else if (kind === "conversation" && Array.isArray(id)) {
+    const row = [...id];
+    row[7] = uuidRefs.ref("conversations", row[0]);
+    frame[1] = row;
+  } else if (kind === "desktop-v2" && frame[10] === "typing-v1") {
+    frame[12] = uuidRefs.graphRef;
+  }
+}
+
 const windows = new Map<string, ReplayWindow>();
 function messageLine(
   room: number,
@@ -279,6 +300,7 @@ function messageLine(
       ? [work]
       : []),
   ];
+  if (!rbel) desktopRefs(frame);
   return (rbel ? printEvent(frame) : JSON.stringify(frame)) + "\n";
 }
 function mark(peer: number, window: ReplayWindow) {
@@ -570,6 +592,11 @@ function discover(
   operation: "discover" | "coordinate",
 ) {
   return new Promise<DiscoveryPage | null>((resolve) => {
+    if (!uuidRefs && operation === "discover" && name === "cwr_resolve_ref") {
+      const fields = resolveFields(publicBase, args);
+      if (!fields) return resolve(null);
+      args = fields;
+    }
     discoveries.set(room, resolve);
     emit(operation, room, source, name, args);
   });
@@ -760,7 +787,9 @@ async function respond(delivery: Delivery) {
           () => read(worker, 30 * 60 * 1000),
           (hash) => attachments.read(hash),
           discover,
-          graphId,
+          uuidRefs?.graphRef ?? graphId,
+          publicBase,
+          uuidRefs,
         ),
       };
       servers.set(thread, server);
@@ -869,7 +898,13 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
     case "discovered": {
       const reply = discoveries.get(a);
       discoveries.delete(a);
-      reply?.(op === "coordinated" ? coordinationPage(b) : b);
+      reply?.(
+        op === "coordinated"
+          ? coordinationPage(b)
+          : uuidRefs
+          ? b
+          : bindPage(publicBase, b),
+      );
       return;
     }
     case "action-result":
@@ -1259,10 +1294,6 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
           throw Error("Wrong room lock");
         }
         existing?.checkIdentity();
-        publicBase = graphBase(
-          lockedRoom,
-          Deno.env.get("TEAMWORKLOOP_GRAPH_BASE"),
-        );
       }
       return;
     }
@@ -1482,6 +1513,14 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       }
       existing?.checkStore(b);
       managed = recovery(a, b, managedStart);
+      publicBase = graphBase(
+        lockedRoom,
+        Deno.env.get("TEAMWORKLOOP_GRAPH_BASE"),
+      );
+      if (Deno.env.get("TEAMWORKLOOP_UUID_REFS") !== "0") {
+        uuidRefs = UuidRefs.host(lockedRoom, b, publicBase);
+        uuidRefs.localAlias = Deno.env.get("TEAMWORKLOOP_GRAPH_ALIAS");
+      }
       checkedStore = b;
       return managed?.position ?? 0;
     case "probe":
@@ -1611,6 +1650,7 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         publicBase && !connection?.rbel && b[0] === "desktop-v2" &&
         b.length === 11 && b[10] === "typing-v1"
       ) b = [...b, publicBase];
+      if (connection?.desktop && !connection.rbel) desktopRefs(b);
       return await call(
         "write",
         a,

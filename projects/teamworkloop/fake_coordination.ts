@@ -125,3 +125,105 @@ export function* coordinate(
   );
   return reports.join(" / ");
 }
+
+export function* uuidHandoff(
+  body: string,
+  context: Record<string, unknown>,
+): Generator<Call, string, Row[] | null> {
+  assert(!("conversation_id" in context));
+  assert(!("message_id" in context));
+  assert.match(String(context.graph_ref), /^cwp:\/\/[a-f0-9-]{36}$/);
+  const { conversation_ref, message_ref, coworker_ref } = context;
+  assert(
+    context.actor_ref && coworker_ref && context.invocation_ref && message_ref,
+  );
+  if (body.startsWith("@assistant uuid stop ")) {
+    const pending = JSON.parse(body.slice("@assistant uuid stop ".length));
+    const stop: Call = ["cwr_stop_invocation", {
+      conversation_ref: pending.conversation_ref,
+      invocation_ref: pending.invocation_ref,
+      request_id: "stop",
+    }];
+    const stopped = yield stop;
+    assert.deepEqual(stopped, [{ ...pending, status: "stopped" }]);
+    assert.deepEqual(yield stop, stopped);
+    return "Stopped";
+  }
+  const list = yield ["cwr_list_conversations", {}];
+  assert(list?.some((row) => row.conversation_ref === conversation_ref));
+  const permissions = yield ["cwr_permissions", { conversation_ref }];
+  assert(permissions?.some((row) => row.operation === "branch"));
+  const found = yield ["cwr_search_conversations", { query: "kite workshop" }];
+  assert(found);
+  const origin = found[0];
+  assert.equal(origin.conversation_ref, conversation_ref);
+  assert(origin.message_ref);
+  assert.equal(
+    yield ["cwr_browse_conversation", { conversation_ref, conversation_id: 1 }],
+    null,
+  );
+  const browse = yield ["cwr_browse_conversation", {
+    conversation_ref,
+    message_ref: origin.message_ref,
+  }];
+  assert.deepEqual(browse?.[0], origin);
+  const request: Call = ["cwr_create_branch", {
+    conversation_ref,
+    message_ref: origin.message_ref,
+    text: "Review",
+    request_id: "create",
+  }];
+  const created = yield request;
+  assert(created);
+  assert.deepEqual(yield request, created);
+  const child = created[0].conversation_ref;
+  assert.equal(created[0].parent_conversation_ref, conversation_ref);
+  assert.equal(created[0].source_message_ref, origin.message_ref);
+  const branches = yield ["cwr_navigate_conversation", { conversation_ref }];
+  assert(branches?.some((b) => b.conversation_ref === child));
+  const resolved = yield ["cwr_resolve_ref", { ref: child }];
+  assert.equal(resolved?.[0].conversation_ref, child);
+  assert.equal(resolved?.[0].source_message_ref, origin.message_ref);
+  assert.equal(
+    yield ["cwr_send_message", {
+      conversation_ref,
+      text: "@assistant cycle",
+      request_id: "cycle",
+    }],
+    null,
+  );
+  const posted = yield ["cwr_send_message", {
+    conversation_ref: child,
+    text: "FYI",
+    request_id: "note",
+  }];
+  assert(posted?.[0].message_ref && !posted[0].invocation_ref);
+  const ask: Call = ["cwr_send_message", {
+    conversation_ref: child,
+    text: "@assistant status",
+    coworker_ref,
+    request_id: "ask",
+  }];
+  assert.equal(
+    yield ["cwr_send_message", { ...ask[1], text: "@other status" }],
+    null,
+  );
+  const answered = yield ask;
+  assert(answered?.[0].reply_message_ref);
+  assert.deepEqual(yield ask, answered);
+  assert.equal(
+    yield ["cwr_send_message", { ...ask[1], text: "@assistant changed" }],
+    null,
+  );
+  const start: Call = ["cwr_send_message", {
+    conversation_ref: child,
+    text: "@assistant uuid hold",
+    request_id: "hold",
+    return_on: "post",
+  }];
+  const pending = yield start;
+  assert(pending?.[0].invocation_ref);
+  assert.deepEqual(yield start, pending);
+  assert.equal(pending[0].status, "pending");
+  return JSON.stringify(pending[0]);
+}

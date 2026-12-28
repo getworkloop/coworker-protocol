@@ -16,7 +16,7 @@ from test_rbel_protocol import graph
 class Coordination(unittest.TestCase):
     def test_round_trip(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(
-                os.environ, PATH=tmp + os.pathsep + os.environ["PATH"]):
+                os.environ, TEAMWORKLOOP_UUID_REFS="0", PATH=tmp + os.pathsep + os.environ["PATH"]):
             root = Path(tmp)
             folder = root / "room"
             fake = root / "codex"

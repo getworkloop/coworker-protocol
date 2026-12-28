@@ -55,7 +55,7 @@ records when the worker starts a thread.
 
 ### Find a conversation or message
 
-Every new thread gets four read tools. Navigation follows a branch to
+Every new thread gets five read tools. Navigation follows a branch to
 its origin, even if someone renamed the branch. Search and browse can
 resume partway through a message.
 
@@ -85,8 +85,13 @@ resume partway through a message.
         (list query room message offset) '("query"))
       (create--conversation-tool "cwr_browse_conversation"
         (append "Read message excerpts from a conversation starting at message_id "
-                "if supplied. Pass next fields to continue.")
-        (list room message offset) '("conversation_id")))))
+                "if supplied. Cite message_ref when present. Pass next fields to continue.")
+        (list room message offset) '("conversation_id"))
+      (create--conversation-tool "cwr_resolve_ref"
+        (append "Read a copied cwp:// conversation or message link in this graph. "
+                "Cite the returned conversation_ref or message_ref. Use the numeric "
+                "IDs with cwr_browse_conversation for more context.")
+        '(("ref" (("type" "string") ("minLength" 1)))) '("ref")))))
 ```
 
 ### Request work in a branch
@@ -148,15 +153,18 @@ Resuming a thread restores the tools it received at creation.
 
 ```rbel example=hosted-tools
 (length (create--hosted-tools nil nil))
-=> 4
+=> 5
 
 (length (create--hosted-tools nil t))
-=> 7
+=> 9
 ```
 
 ## Route a tool call
 
-Only search accepts a query. The worker checks each read field before
+For UUID deliveries the [transport](../../../projects/teamworkloop/hosted_refs.ts)
+projects the advertised schemas at thread start and validates the original
+JSON fields before calling the host. The private discovery pipe keeps the
+same operations. Only search accepts a query. The worker checks each read field before
 asking the host for a page. The
 [coordination reader](../../../projects/teamworkloop/coordination-input.rbel.md)
 validates tool arguments and reads the operator’s grants. The store
@@ -195,12 +203,14 @@ lookup, it sends the worker `null` in place of a page. The worker reports
 a failed tool call to Codex.
 
 ```rbel code
-(define-function call--conversation-tool (call name args)
+(define-function call--conversation-tool (call name args uuid)
   (if (contains? '("cwr_permissions" "cwr_send_message" "cwr_stop_invocation" "cwr_create_branch") name)
       (emit "coordinate" name call)
-      (and (contains? '("cwr_list_conversations" "cwr_search_conversations"
-                        "cwr_browse_conversation" "cwr_navigate_conversation") name)
-           (all? args (function (field) (valid-read-field? field name))))
+      (if (= name "cwr_resolve_ref")
+          (and (= (length args) 1) (string? (record/get args "ref")) (record/get args "ref"))
+          (and (contains? '("cwr_list_conversations" "cwr_search_conversations"
+                            "cwr_browse_conversation" "cwr_navigate_conversation") name)
+               (or uuid (all? args (function (field) (valid-read-field? field name))))))
       (emit "discover" name call)
       (error 'invalid-read))
   (let line (or (rbel/read-line rbel/stdin) (error 'transport-closed))
@@ -459,7 +469,7 @@ while waiting for the answer. The host publishes the final message as
 the reply and shows commentary separately as progress.
 
 ```rbel code
-(define-function respond (thread protocol current actions invocation)
+(define-function respond (thread protocol current actions invocation uuid)
   (codex-app-server/operation-request "turn/start"
     (record/create "threadId" thread "input" (create--content current nil invocation)))
   (let watch (create--turn-observer thread)
@@ -468,7 +478,7 @@ the reply and shows commentary separately as progress.
           (function (call name args)
             (if (contains? '("cwr_list_actions" "cwr_invoke_action") name)
                 (perform--action call name actions)
-                (call--conversation-tool call name args)))
+                (call--conversation-tool call name args uuid)))
           watch))))
 ```
 
@@ -557,7 +567,7 @@ skips the callback. A history update ends before `respond`.
         (replay--history fields through protocol upgrade)
         (if (= source 0) ""
             (let answer (respond active-thread protocol current actions
-                                 (record/get fields "invocation"))
+                                 (record/get fields "invocation") (identical? t (record/get fields "uuid")))
               (unless (and answer (string? answer)) (error 'missing-reply))
               (emit "save" active-thread source protocol answer)
               answer))))))

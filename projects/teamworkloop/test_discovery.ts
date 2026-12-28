@@ -1,6 +1,9 @@
 import { strict as assert } from "node:assert";
 import { startTestRoom } from "./test_room.ts";
 
+// Keep exercising the previous numeric tool contract for older hosts.
+// test_uuid_tools.ts exercises the default contract.
+Deno.env.set("TEAMWORKLOOP_UUID_REFS", "0");
 const root = Deno.makeTempDirSync();
 try {
   const pair = await startTestRoom(root);

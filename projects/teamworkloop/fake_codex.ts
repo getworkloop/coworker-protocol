@@ -1,4 +1,4 @@
-import { coordinate } from "./fake_coordination.ts";
+import { coordinate, uuidHandoff } from "./fake_coordination.ts";
 import { strict as assert } from "node:assert";
 import { printValue, readValue } from "./wire.ts";
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
@@ -25,6 +25,7 @@ function expectedTools(coordinator: boolean) {
     "cwr_navigate_conversation",
     "cwr_search_conversations",
     "cwr_browse_conversation",
+    "cwr_resolve_ref",
   ];
 }
 
@@ -80,13 +81,33 @@ for await (
         readValue<[string, Row[]][]>(result.contentItems[0].text),
       )
       : null;
+    if (page && Object.fromEntries(page.results[0] ?? []).conversation_ref) {
+      assert.doesNotMatch(
+        JSON.stringify(page),
+        /"(?:conversation|branch|message|parent_conversation|source_message|reply_message)_id"/,
+      );
+    }
+    if (
+      page?.next && page.results.length === 0 &&
+      Object.fromEntries(page.next).cursor
+    ) {
+      tool(id + 1, "cwr_search_conversations", {
+        query: "kite workshop",
+        ...Object.fromEntries(page.next),
+      });
+      continue;
+    }
     advance(
       script.next(page?.results.map((row) => Object.fromEntries(row)) ?? null),
       id + 1,
     );
     continue;
   } else if (discoveryThread && !method && id === 60) {
-    message(discoveryThread, result.contentItems[0].text);
+    const reply = result.contentItems[0].text;
+    if (await Deno.stat(root + "/capture-action").catch(() => null)) {
+      Deno.writeTextFileSync(root + "/action-result", reply);
+      message(discoveryThread, "Action complete");
+    } else message(discoveryThread, reply);
     send({
       method: "turn/completed",
       params: {
@@ -97,7 +118,11 @@ for await (
     discoveryThread = "";
     continue;
   }
-  if (discoveryThread && !method && [55, 56].includes(id)) {
+  if (discoveryThread && !method && id === 57 && !result.success) {
+    advance({ done: true, value: JSON.stringify(result) }, id);
+    continue;
+  }
+  if (discoveryThread && !method && [55, 56, 57].includes(id)) {
     assert.ok(result.success);
     type Row = [string, string | number][];
     const raw = Object.fromEntries(
@@ -112,6 +137,17 @@ for await (
       results: raw.results.map((row) => Object.fromEntries(row)),
       next: raw.next && Object.fromEntries(raw.next),
     };
+    if (
+      id === 55 && !page.conversation?.source_message_id &&
+      page.conversation?.source_message_ref
+    ) {
+      Deno.writeTextFileSync(root + "/origin", JSON.stringify(page));
+      tool(56, "cwr_browse_conversation", {
+        conversation_ref: page.conversation.parent_conversation_ref,
+        message_ref: page.conversation.source_message_ref,
+      });
+      continue;
+    }
     if (id === 55 && page.conversation?.source_message_id) {
       Deno.writeTextFileSync(root + "/origin", JSON.stringify(page));
       tool(56, "cwr_browse_conversation", {
@@ -273,21 +309,45 @@ for await (
       assert.deepEqual(schemas.get("cwr_search_conversations")?.required, [
         "query",
       ]);
-      assert.deepEqual(schemas.get("cwr_browse_conversation")?.required, [
-        "conversation_id",
-      ]);
-      const index = { type: "integer", minimum: 1 };
-      assert.deepEqual(schemas.get("cwr_navigate_conversation")?.required, []);
-      assert.deepEqual(schemas.get("cwr_navigate_conversation")?.properties, {
-        conversation_id: index,
-        branch_id: index,
-      });
-      assert.deepEqual(schemas.get("cwr_search_conversations")?.properties, {
-        query: { type: "string", minLength: 1, maxLength: 128 },
-        conversation_id: index,
-        message_id: index,
-        offset: index,
-      });
+      if (
+        schemas.get("cwr_browse_conversation")?.required?.toString() ===
+          "conversation_ref"
+      ) {
+        assert.doesNotMatch(
+          JSON.stringify(params.dynamicTools),
+          /(conversation|branch|message)_id/,
+        );
+        if (schemas.has("cwr_permissions")) {
+          assert.deepEqual(schemas.get("cwr_stop_invocation")?.required, [
+            "conversation_ref",
+            "invocation_ref",
+            "request_id",
+          ]);
+        }
+      } else {
+        assert.deepEqual(schemas.get("cwr_browse_conversation")?.required, [
+          "conversation_id",
+        ]);
+        assert.deepEqual(schemas.get("cwr_resolve_ref")?.required, ["ref"]);
+        assert.deepEqual(schemas.get("cwr_resolve_ref")?.properties, {
+          ref: { type: "string", minLength: 1 },
+        });
+        const index = { type: "integer", minimum: 1 };
+        assert.deepEqual(
+          schemas.get("cwr_navigate_conversation")?.required,
+          [],
+        );
+        assert.deepEqual(schemas.get("cwr_navigate_conversation")?.properties, {
+          conversation_id: index,
+          branch_id: index,
+        });
+        assert.deepEqual(schemas.get("cwr_search_conversations")?.properties, {
+          query: { type: "string", minLength: 1, maxLength: 128 },
+          conversation_id: index,
+          message_id: index,
+          offset: index,
+        });
+      }
       if (observe) {
         assert.deepEqual(schemas.get("cwr_list_actions")?.properties, {});
       }
@@ -449,6 +509,19 @@ for await (
       });
     }
     const body = post.text;
+    if (
+      body === "@assistant uuid handoff" ||
+      body.startsWith("@assistant uuid stop ")
+    ) {
+      discoveryThread = threadId;
+      script = uuidHandoff(body, invocation!);
+      advance(script.next(), 100);
+      continue;
+    }
+    if (body === "@assistant uuid hold") {
+      Deno.writeTextFileSync(root + "/holding", JSON.stringify(invocation));
+      continue;
+    }
     if (body === "@reviewer hold") {
       Deno.writeTextFileSync(root + "/holding", String(id));
       continue;
@@ -476,6 +549,13 @@ for await (
           input: Object.fromEntries(fields),
         });
       } else tool(60, "cwr_list_actions", {});
+      continue;
+    }
+    if (body.startsWith("@assistant resolve ")) {
+      discoveryThread = threadId;
+      tool(57, "cwr_resolve_ref", {
+        ref: body.slice("@assistant resolve ".length),
+      });
       continue;
     }
     if (body === "@assistant navigate") {

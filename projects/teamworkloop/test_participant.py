@@ -21,7 +21,7 @@ class Participant(unittest.TestCase):
             fake.write_text("#!/bin/sh\nexec deno run -A " +
                             shlex.quote(str(APP / "fake_codex.ts")) + ' "$@"\n')
             fake.chmod(0o700)
-            with patch.dict(os.environ, PATH=tmp + os.pathsep + os.environ["PATH"]):
+            with patch.dict(os.environ, TEAMWORKLOOP_UUID_REFS="0", PATH=tmp + os.pathsep + os.environ["PATH"]):
                 with running(folder) as port, graph(folder, port) as (send, receive):
                     check(root, send, receive)
 
