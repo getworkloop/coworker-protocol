@@ -29,14 +29,15 @@ def field(row, name):
     return next(f for f in row[4][1:] if f[1] == symbol(name))
 
 
-def revise(kind, change):
+def revise(kind, change, number=None):
     with sqlite3.connect(db) as log:
         entries = [json.loads(row[0]) for row in log.execute(
             "select entry from log where position>1 order by position")]
         commits = [item for entry in entries for item in
                    (entry[2:] if entry[1] == symbol("batch") else [entry])]
         row = next(r for c in reversed(commits) for r in (c[3] or [])[1:]
-                   if r[1][2] == symbol(kind))
+                   if r[1][2] == symbol(kind) and
+                   (number is None or int(r[1][3][1]) == number))
         stamp = ["integer", str(int(commits[-1][2][1])+1)]
         change(row)
         row[2] = stamp
@@ -118,6 +119,43 @@ with tempfile.TemporaryDirectory() as root:
         assert len(reactions) == len(ids)
         assert [row[0] for row in pending] == ([branch[0]] if member == "randall" else [])
     print("Passed restricted branch and shared Desktop startup snapshots")
+
+
+# A readable branch does not grant access to either post or its parent.
+with tempfile.TemporaryDirectory() as root:
+    db = Path(root) / "origins.sqlite"
+    _, _, branch = run(["catalog"], ["send", "randall", "origin", "Original", 1, 1],
+                       ["create", "randall", "topic", "Topic", 1, -1])
+    thread, _, parent, source = branch[:4]
+    _, directory = run(["send", "randall", "desktop:topic",
+                        f"Started thread Topic (conversation/{thread})", 1, 2], ["directory"])
+    entry = next(row for row in directory if row[0] == thread)
+
+    def origin(member):
+        history, live, change = run(["catalog-read", member], ["desktop-catalog", member],
+                                    ["member-row", member, entry])
+        assert change == next(row for row in live[1] if row[0] == thread)
+        assert history == [row[:6] for row in live[1]]
+        row = next(row for row in history if row[0] == thread)
+        return row[2], row[3], row[5]
+
+    original = origin("jose")
+    announcement = original[2]
+    assert original[:2] == (1, source) and source and announcement
+
+    def hide(row):
+        row[3].remove(symbol("jose"))
+
+    revise("message", hide, source)
+    assert origin("jose") == (parent, 0, announcement)
+    revise("message", hide, announcement)
+    assert origin("jose") == (parent, 0, 0)
+    revise("message", lambda row: row[3].append(symbol("jose")), source)
+    assert origin("jose") == (parent, source, 0)
+    revise("conversation", hide, parent)
+    assert origin("jose") == (0, 0, 0)
+    assert origin("randall") == original
+    print("Passed separate Desktop origin and announcement permissions")
 
 
 # A Desktop observation read must still work after a long conversation.
