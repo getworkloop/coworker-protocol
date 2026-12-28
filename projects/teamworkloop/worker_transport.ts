@@ -123,6 +123,7 @@ export class WorkerTransport {
       operation: "discover" | "coordinate",
     ) => Promise<DiscoveryPage | null>,
     private graph?: string,
+    private publicBase?: string,
   ) {}
   private interrupted = false;
   interrupt() {
@@ -168,6 +169,16 @@ export class WorkerTransport {
     }
     const [title, trigger, parentInfo, summary] = context ?? [];
     const [id, parentTitle, sourceId] = parentInfo ?? [];
+    // The fallback graph digest identifies a room but cannot bind a link.
+    const refs = (conversation: number, message?: number) =>
+      this.publicBase && this.publicBase === this.graph
+        ? {
+          conversation_ref: this.publicBase + "/conversations/" + conversation,
+          message_ref: message
+            ? this.publicBase + "/messages/" + message
+            : undefined,
+        }
+        : {};
     const delivery = {
       invocation: source && trigger
         ? {
@@ -176,6 +187,7 @@ export class WorkerTransport {
           conversation_id: room,
           title,
           message_id: source,
+          ...refs(room, source),
           trigger,
           summary: summary || undefined,
           parent: id
@@ -183,6 +195,7 @@ export class WorkerTransport {
               conversation_id: id,
               title: parentTitle,
               message_id: sourceId || undefined,
+              ...refs(id, sourceId),
             }
             : undefined,
         }

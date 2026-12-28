@@ -75,6 +75,10 @@ const events = [
   invoke(9, { conversation_id: 99 }, "cwr_browse_conversation"),
   invoke(10, { query: "absent" }, "cwr_search_conversations"),
   invoke(11, {}, "cwr_list_conversations"),
+  invoke(12, {}, "cwr_resolve_ref"),
+  invoke(13, { ref: 3087 }, "cwr_resolve_ref"),
+  invoke(14, { ref: "link", conversation_id: 1887 }, "cwr_resolve_ref"),
+  invoke(15, { ref: "link" }, "cwr_browse_conversation"),
   spawn([]),
   spawn("private-string"),
   spawn({ id: "private-object" }),
@@ -246,6 +250,10 @@ try {
     false,
     false,
     true,
+    false,
+    false,
+    false,
+    false,
     false,
   ]);
   const label = "Delegated to a coworker";

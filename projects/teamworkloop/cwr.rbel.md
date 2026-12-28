@@ -367,6 +367,24 @@ records which channels the host can offer when someone joins.
         '((1 "#general" 0 0 "open" "" "")))))
 ```
 
+The directory is shared, but an entry alone does not grant access. Build
+each member’s replay list before sending titles or requesting history.
+Keep unscoped maintenance reads in directory order.
+
+```rbel code=member-directory
+(define-function member-directory (name)
+  (let rows (room-directory)
+    (if name
+        (with (session (member-session name member-sessions)
+               (actor graph) (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
+               checkpoint (first (cwr/get--graph-state graph)))
+          (filter rows (function (row)
+            (try result (cwr/read--record graph actor (cwr/create--ref graph 'conversation (first row)) checkpoint)
+              (unless (identical? result 'resource-unavailable) (error result))
+              t))))
+        rows)))
+```
+
 ## Read or edit Summary
 
 Desktop supplies an authenticated member session. A coworker action supplies
@@ -561,7 +579,7 @@ Desktop to keep every post visible. The request key stays on the host.
   (when (< (length (room-directory)) 3)
     (seed-channel 1 "success" "#customer-success")
     (seed-channel 2 "engineering" "#engineering"))
-  (replay-rows (room-directory) (function (row) (member-row name (desktop-row row)))))
+  (replay-rows (member-directory name) (function (row) (member-row name (desktop-row row)))))
 ```
 
 ## Recognize a retry
@@ -1239,7 +1257,7 @@ each visible post in the room.
 
 (define-function reaction-history (name)
   (let reader (member-session name member-sessions)
-    (replay-rows (room-directory)
+    (replay-rows (member-directory name)
       (function (row) (room-reactions reader (first row))))))
 ```
 
@@ -1510,7 +1528,8 @@ be pending in the conversation where the question arrived.
   (record/get '(("cwr_list_conversations" list)
                 ("cwr_search_conversations" search)
                 ("cwr_browse_conversation" browse)
-                ("cwr_navigate_conversation" navigate)) name))
+                ("cwr_navigate_conversation" navigate)
+                ("cwr_resolve_ref" resolve)) name))
 
 (define-function discovery-fields (fields)
   (let args nil
@@ -1789,19 +1808,24 @@ A member can see a response in these lists only while they can see its
 source message. Check each source against its own conversation.
 
 ```rbel code=visible-work
+(define-function visible-work-source? (name room source)
+  (try refs (visible-messages name room)
+    (unless (identical? refs 'resource-unavailable) (error refs))
+    (contains? refs source)))
+
 (define-function visible-pending (name)
   (filter (map pending-work (function (ref)
     (with (data (saved-data instance ref)
            room (record/get data 'conversation_ref)
            source (record/get data 'source_message_ref))
-      (when (contains? (visible-messages name room) source)
+      (when (visible-work-source? name room source)
         (list (third room) (third source))))))
     (function (row) row)))
 
 (define-function visible-stops (name)
   (filter stopped-work (function ((thread source who receipt))
-    (contains? (visible-messages name (cwr/create--ref instance 'conversation thread))
-               (cwr/create--ref instance 'message source)))))
+    (visible-work-source? name (cwr/create--ref instance 'conversation thread)
+                               (cwr/create--ref instance 'message source)))))
 ```
 
 ### Describe the Desktop session
@@ -1864,7 +1888,7 @@ value selects the conversation and defaults to room 1.
         (= op "directory") (map (room-directory) desktop-row)
         (= op "member-row") (member-row name key)
         (= op "catalog-read")
-        (replay-rows (room-directory) (function (row) (member-row name (history-row row))))
+        (replay-rows (member-directory name) (function (row) (member-row name (history-row row))))
         (= op "reaction-history") (reaction-history name)
         (= op "desktop-catalog") (desktop-catalog name enabled)
         (= op "catalog") (catalog)
@@ -1879,7 +1903,7 @@ value selects the conversation and defaults to room 1.
         (and enabled (= op "undelivered"))
         (undelivered target name key text (second extra))
         (= op "positions")
-        (replay-rows (room-directory) (function ((room . metadata))
+        (replay-rows (member-directory name) (function ((room . metadata))
           (list room (read-position name room nil))))
         (= op "lookup-send")
         (or (send-receipt name key text target (when (pair? (third extra)) (third extra)))

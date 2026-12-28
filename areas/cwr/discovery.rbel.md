@@ -264,6 +264,35 @@ appear in `results`. Pass all of `next` back to continue the same listing.
                                          'branch_id (record/get next 'conversation_id)))))))
 ```
 
+## Resolve one live target
+
+The host checks the published graph before passing exactly one numeric ID.
+Follow the message back to its conversation and check membership in both
+directions. Reuse navigation’s origin checks without listing children.
+
+```rbel code
+; Wire IDs can arrive as unary Bel integers. Reparse their decimal form
+; so ordering large IDs uses the compact integer comparison.
+(define-function compact--position (id)
+  (rbel/integer/from-text (rbel/integer/to-text id)))
+
+(define-function resolve--target (directory graph read-shared source room anchor)
+  (with (key (when anchor (cwr/create--ref graph 'message anchor))
+         data (when (and key (< (compact--position anchor) (compact--position (third source))))
+                (read-shared key))
+         ref (if room (cwr/create--ref graph 'conversation room)
+                 data (record/get data 'conversation_ref))
+         entry (and ref (get (third ref) directory))
+         thread (and entry (= ref (cwr/create--ref graph 'conversation (first entry)))
+                     (read-shared ref)))
+    (unless (and thread (or room (contains? (record/get thread 'message_refs) key)))
+      (error 'unavailable))
+    (record/create 'results
+      (list (append (create--discovery-row entry anchor data (when data (record/get data 'text "")))
+                    (visible--origin entry directory graph read-shared source)))
+      'next nil)))
+```
+
 ## Ask about an earlier decision
 
 CWR checks the session’s `read-resource` grant and verifies that the
@@ -286,6 +315,7 @@ cannot select the audience.
                       readers)
          request (third (rest (cwr/read--record graph actor source checkpoint)))
          read-shared (function (ref) (read--shared-record graph actor audience ref checkpoint))
+         resolve (identical? mode 'resolve)
          navigate (identical? mode 'navigate)
          cursor (read--position args 'branch_id)
          search (identical? mode 'search)
@@ -295,15 +325,16 @@ cannot select the audience.
          anchor (read--position args 'message_id)
          offset (or (read--position args 'offset) 0))
     (unless (and (= origin (record/get request 'conversation_ref))
-                 (or navigate search browse (identical? mode 'list))
+                 (or (and resolve (= 1 (length args)) (or room anchor))
+                     navigate search browse (identical? mode 'list))
                  (or navigate (not cursor))
-                 (or (not anchor) search browse)
+                 (or resolve (not anchor) search browse)
                  (or (= offset 0) anchor)
-                 (or room (not (or browse anchor)))
+                 (or resolve room (not (or browse anchor)))
                  (if search (and query (string? query) (<= (length query) 128)) (not query)))
       (error 'invalid-discovery))
-    (if navigate
-        (navigate--conversation directory graph read-shared source (or room (third origin)) cursor)
+    (if resolve (resolve--target directory graph read-shared source room anchor)
+        navigate (navigate--conversation directory graph read-shared source (or room (third origin)) cursor)
         (collect--conversations directory graph read-shared source browse query room (list anchor offset)))))
 
 (define-function discover--conversations (session origin source directory mode args)

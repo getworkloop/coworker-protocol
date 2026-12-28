@@ -100,6 +100,26 @@ with tempfile.TemporaryDirectory() as root:
     print("Passed edited-message retry, stale write, empty jobs, audience, absent rubric, resource access and join cutoff")
 
 
+# A shared directory can still contain an unreadable conversation. Even
+# without an origin message, omit it from every Desktop startup snapshot.
+with tempfile.TemporaryDirectory() as root:
+    db = Path(root) / "restricted.sqlite"
+    run(["catalog"])
+    branch, = run(["create", "randall", "branch", "Restricted", 1, 0])
+    run(["ask", "randall", "request", "@assistant check", branch[0], 1])
+    revise("conversation", lambda row: row[3].remove(symbol("jose")))
+    for member in ("jose", "randall"):
+        history, live, positions, reactions, pending = run(
+            ["catalog-read", member], ["desktop-catalog", member],
+            ["positions", member], ["reaction-history", member], ["pending", member])
+        ids = [row[0] for row in history]
+        assert 1 in ids and (branch[0] in ids) == (member == "randall")
+        assert ids == [row[0] for row in live[1]] == [row[0] for row in positions]
+        assert len(reactions) == len(ids)
+        assert [row[0] for row in pending] == ([branch[0]] if member == "randall" else [])
+    print("Passed restricted branch and shared Desktop startup snapshots")
+
+
 # A Desktop observation read must still work after a long conversation.
 # Keep the original message and grades while newer records accumulate.
 with tempfile.TemporaryDirectory() as root:

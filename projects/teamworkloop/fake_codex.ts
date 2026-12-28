@@ -25,6 +25,7 @@ function expectedTools(coordinator: boolean) {
     "cwr_navigate_conversation",
     "cwr_search_conversations",
     "cwr_browse_conversation",
+    "cwr_resolve_ref",
   ];
 }
 
@@ -97,7 +98,11 @@ for await (
     discoveryThread = "";
     continue;
   }
-  if (discoveryThread && !method && [55, 56].includes(id)) {
+  if (discoveryThread && !method && id === 57 && !result.success) {
+    advance({ done: true, value: JSON.stringify(result) }, id);
+    continue;
+  }
+  if (discoveryThread && !method && [55, 56, 57].includes(id)) {
     assert.ok(result.success);
     type Row = [string, string | number][];
     const raw = Object.fromEntries(
@@ -276,6 +281,10 @@ for await (
       assert.deepEqual(schemas.get("cwr_browse_conversation")?.required, [
         "conversation_id",
       ]);
+      assert.deepEqual(schemas.get("cwr_resolve_ref")?.required, ["ref"]);
+      assert.deepEqual(schemas.get("cwr_resolve_ref")?.properties, {
+        ref: { type: "string", minLength: 1 },
+      });
       const index = { type: "integer", minimum: 1 };
       assert.deepEqual(schemas.get("cwr_navigate_conversation")?.required, []);
       assert.deepEqual(schemas.get("cwr_navigate_conversation")?.properties, {
@@ -476,6 +485,13 @@ for await (
           input: Object.fromEntries(fields),
         });
       } else tool(60, "cwr_list_actions", {});
+      continue;
+    }
+    if (body.startsWith("@assistant resolve ")) {
+      discoveryThread = threadId;
+      tool(57, "cwr_resolve_ref", {
+        ref: body.slice("@assistant resolve ".length),
+      });
       continue;
     }
     if (body === "@assistant navigate") {

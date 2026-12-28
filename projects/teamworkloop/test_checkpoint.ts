@@ -97,7 +97,10 @@ exec "${Deno.execPath()}" run -A "${here}/checkpoint_fixture.ts" "$@"
 `,
     { mode: 0o700 },
   );
+  await replay(65535, 65535);
   await replay(65536, 65536);
+  await replay(-1, 65536, "invalid-codex-checkpoint");
+  await replay(65536, -1, "invalid-codex-checkpoint");
   await replay(65535, 65536, "stale-codex-request");
   await replay(65537, 65536.5, "invalid-codex-checkpoint");
   await replay("65536", 65536, "invalid-codex-checkpoint");

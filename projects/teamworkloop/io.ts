@@ -1,6 +1,7 @@
 import { sections, validBullets } from "./intent.ts";
 import { managerRequest, setupOperator } from "./customer_setup.ts";
 import { existingGraph } from "./existing_graph.ts";
+import { bindPage, resolveFields } from "./hosted_refs.ts";
 import { graphBase } from "./graph_base.ts";
 import { dialRoom } from "./room_host.ts";
 import {
@@ -570,6 +571,11 @@ function discover(
   operation: "discover" | "coordinate",
 ) {
   return new Promise<DiscoveryPage | null>((resolve) => {
+    if (operation === "discover" && name === "cwr_resolve_ref") {
+      const fields = resolveFields(publicBase, args);
+      if (!fields) return resolve(null);
+      args = fields;
+    }
     discoveries.set(room, resolve);
     emit(operation, room, source, name, args);
   });
@@ -761,6 +767,7 @@ async function respond(delivery: Delivery) {
           (hash) => attachments.read(hash),
           discover,
           graphId,
+          publicBase,
         ),
       };
       servers.set(thread, server);
@@ -869,7 +876,9 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
     case "discovered": {
       const reply = discoveries.get(a);
       discoveries.delete(a);
-      reply?.(op === "coordinated" ? coordinationPage(b) : b);
+      reply?.(
+        op === "coordinated" ? coordinationPage(b) : bindPage(publicBase, b),
+      );
       return;
     }
     case "action-result":

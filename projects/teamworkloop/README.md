@@ -66,6 +66,52 @@ The authenticated JSON desktop-v2 greeting appends the base after
 protocol keep their existing greetings. The name grants no access and
 does not specify a transport.
 
+### Resolve a copied link from a coworker turn
+
+On the private worker pipe use the existing `discover` operation with
+name `cwr_resolve_ref` and exactly one field, for example
+`{"ref":"cwp://com.example/graphs/g7/messages/3087"}`. The worker supplies
+the active conversation and source as usual. Tool registration and
+argument forwarding belong in the [provider adapter](../../areas/cwr/adapters/codex-hosted.rbel.md).
+
+The host compares the full prefix with its saved public base, which is
+also the configured room’s invocation `graph`. Only canonical positive
+safe integer IDs under `/messages/` and `/conversations/` are accepted.
+Without a base, keep the invocation digest local and omit share links.
+Never dial a ref or accept a caller-supplied graph mapping.
+
+Success is a discovery page with one row in `results` and `next` null.
+For example, after converting the wire field pairs to objects, the
+message above could yield
+
+```json
+{
+  "results": [{
+    "conversation_id": 1887,
+    "conversation_ref": "cwp://com.example/graphs/g7/conversations/1887",
+    "title": "#coworkers",
+    "message_id": 3087,
+    "message_ref": "cwp://com.example/graphs/g7/messages/3087",
+    "author": "randall",
+    "text": "refs"
+  }],
+  "next": null
+}
+```
+
+Text is the first browse excerpt (up to 384 characters). Use the
+numeric IDs to browse further. A conversation target returns its title
+and ID without a message excerpt. A branch such as `/conversations/3099`
+can also return `parent_conversation_id`, `parent_title` and
+`source_message_id` when visible. All discovery rows and navigation
+headers add the corresponding `*_ref` URL for each of these four ID
+fields when bound. Cursors stay numeric.
+
+[Discovery](../../areas/cwr/discovery.rbel.md) checks the responder’s read
+grant and the answer audience. As with browse, only messages preceding
+the active request qualify. Treat a null page as unavailable for all
+failures including hidden, missing, malformed and foreign targets.
+
 ## Inspect a running graph
 
 Add `--status` when starting a host to enable local, read-only inspection.
@@ -1293,13 +1339,24 @@ record. For example, a first mention in a branch can arrive as
 (("author" "alex") ("text" "@reviewer where did this start?")
   ("invocation" (("graph" "cwp://com.example/graphs/g7")
     ("coworker" "reviewer") ("conversation_id" 24) ("title" "Release")
-    ("message_id" 31) ("trigger" "mention")
-    ("parent" (("conversation_id" 3) ("title" "#engineering")
-                      ("message_id" 19))))))
+    ("message_id" 31)
+    ("conversation_ref" "cwp://com.example/graphs/g7/conversations/24")
+    ("message_ref" "cwp://com.example/graphs/g7/messages/31")
+    ("trigger" "mention")
+    ("parent" (("conversation_id" 3) ("title" "#engineering") ("message_id" 19)
+      ("conversation_ref" "cwp://com.example/graphs/g7/conversations/3")
+      ("message_ref" "cwp://com.example/graphs/g7/messages/19"))))))
 ```
 
-The graph uses its saved public name when configured. Otherwise it uses
-the client's certificate fingerprint, which changes on certificate rotation.
+To follow the source from another conversation, pass the parent's
+`message_ref` to `cwr_resolve_ref` as `ref`. Cite the link returned by
+the [reader](#resolve-a-copied-link-from-a-coworker-turn). Run
+`deno run -A projects/teamworkloop/test_coworker_refs.ts` to try this
+with a scripted provider in a disposable room.
+
+The graph uses its saved public name when configured. Otherwise the
+invocation omits links and uses the certificate fingerprint as its
+graph identity, which changes on certificate rotation.
 The host refreshes titles and checks parent and source access for the
 whole conversation on each turn. A parent without a visible source omits
 its message ID. When present, `summary` carries current Markdown for the receiving audience.

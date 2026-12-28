@@ -85,8 +85,13 @@ resume partway through a message.
         (list query room message offset) '("query"))
       (create--conversation-tool "cwr_browse_conversation"
         (append "Read message excerpts from a conversation starting at message_id "
-                "if supplied. Pass next fields to continue.")
-        (list room message offset) '("conversation_id")))))
+                "if supplied. Cite message_ref when present. Pass next fields to continue.")
+        (list room message offset) '("conversation_id"))
+      (create--conversation-tool "cwr_resolve_ref"
+        (append "Read a copied cwp:// conversation or message link in this graph. "
+                "Cite the returned conversation_ref or message_ref. Use the numeric "
+                "IDs with cwr_browse_conversation for more context.")
+        '(("ref" (("type" "string") ("minLength" 1)))) '("ref")))))
 ```
 
 ### Request work in a branch
@@ -148,10 +153,10 @@ Resuming a thread restores the tools it received at creation.
 
 ```rbel example=hosted-tools
 (length (create--hosted-tools nil nil))
-=> 4
+=> 5
 
 (length (create--hosted-tools nil t))
-=> 7
+=> 9
 ```
 
 ## Route a tool call
@@ -198,9 +203,11 @@ a failed tool call to Codex.
 (define-function call--conversation-tool (call name args)
   (if (contains? '("cwr_permissions" "cwr_send_message" "cwr_stop_invocation" "cwr_create_branch") name)
       (emit "coordinate" name call)
-      (and (contains? '("cwr_list_conversations" "cwr_search_conversations"
-                        "cwr_browse_conversation" "cwr_navigate_conversation") name)
-           (all? args (function (field) (valid-read-field? field name))))
+      (if (= name "cwr_resolve_ref")
+          (and (= (length args) 1) (string? (record/get args "ref")) (record/get args "ref"))
+          (and (contains? '("cwr_list_conversations" "cwr_search_conversations"
+                            "cwr_browse_conversation" "cwr_navigate_conversation") name)
+               (all? args (function (field) (valid-read-field? field name)))))
       (emit "discover" name call)
       (error 'invalid-read))
   (let line (or (rbel/read-line rbel/stdin) (error 'transport-closed))
