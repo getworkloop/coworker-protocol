@@ -94,7 +94,12 @@ A role brings together multiple action definitions together into a set, which ca
 
 ## CWP Intent
 
-An intent defines a specific type of message designed for strategic precision. It has purpose, end state, current state, constraints, judgement guidance, escalation criteria, verification conditions, activation + revalidation criteria, and an appendix.
+An [intent](cwp.rbel.md#why-are-we-working) identifies a desired outcome.
+This proposal gives coworkers a structured message to express or cite it.
+The message can describe purpose, desired and current states, constraints,
+guidance for judgment, escalation criteria, verification conditions,
+when to activate or revalidate the intent, and an appendix.
+The message and the objective have separate refs.
 
 ## CWP Decision
 

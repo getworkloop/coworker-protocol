@@ -232,3 +232,24 @@ Deno.test("validate the selected store before adoption and allow a first saved a
     assert.equal(restart.ref("messages", 8), original);
     assert.throws(() => UuidRefs.host(dir, path, base + "x"), /mismatch/);
   }));
+
+Deno.test("an objective and its contribution keep independent refs across restart", () =>
+  room((dir) => {
+    const first = UuidRefs.open(dir);
+    const objective = first.ref("intents", "traceability");
+    const contribution = first.ref("advances", "trial-to-traceability");
+    const conversation = first.ref("conversations", "traceability");
+    first.close();
+    using next = UuidRefs.open(dir);
+    assert.equal(next.ref("intents", "traceability"), objective);
+    assert.equal(next.lookup("intents", objective), "traceability");
+    assert.equal(
+      next.lookup("advances", contribution),
+      "trial-to-traceability",
+    );
+    assert.equal(next.lookup("intents", conversation), undefined);
+    assert.equal(
+      next.lookup("intents", contribution.replace("/advances/", "/intents/")),
+      undefined,
+    );
+  }));

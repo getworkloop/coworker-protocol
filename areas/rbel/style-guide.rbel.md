@@ -67,6 +67,19 @@ when to run a new check could use this opening for **RBel CI**.
 
 Leave the details for the prose, code and examples that follow.
 
+## Explain how the program works
+
+Most RBel prose explains what the program does and why. In the preamble,
+that includes how the design resolves a tradeoff. Beside a definition,
+it often means explaining what a caller can count on.
+
+For example, “Put the newest line first” asks the reader to do the work.
+“The transcript stores the newest line first, so the prompt can show the
+latest entry with a single lookup” explains the choice and its consequence.
+
+Use instructions when the reader has a step to perform. For example, “Run
+`coworkers/bin/rbel test transcript-order` to check which line comes first.”
+
 ## Introduce concepts in dependency order
 
 After the preamble, begin with the building blocks that have no dependencies
@@ -248,7 +261,7 @@ This guide keeps the helper private.
 
 The prompt shows the newest line. Since `first` returns `nil` for an empty
 list, the prompt can use the same lookup before and after the first entry.
-Export this lookup so a caller can use `transcript/latest-transcript-line`.
+The guide exports this lookup as `transcript/latest-transcript-line`.
 
 ```rbel code=latest-transcript-line
 (define-function latest-transcript-line (transcript)
