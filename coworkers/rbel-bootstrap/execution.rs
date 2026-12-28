@@ -32,6 +32,7 @@ pub(super) struct Run {
 
 impl Evaluator {
     pub(crate) fn evaluate_bel(&mut self, form: Value) -> Result<Value> {
+        let _timer = crate::timing::start(crate::timing::Stage::Evaluate);
         match self.evaluate_turn(
             Execution::Start(form),
             #[cfg(feature = "scheduling")]

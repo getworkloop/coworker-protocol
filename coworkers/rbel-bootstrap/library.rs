@@ -1712,6 +1712,11 @@ impl Evaluator {
         }
         let [Value::Pair(pair), args, stack, globe] = arguments else { return Ok(Value::Nil) };
         let target = self.library.targets.get(&Rc::as_ptr(pair)).cloned();
+        let _order = match &target {
+            Some((name, _)) if matches!(name.as_ref(), "<" | ">" | "<=" | ">=") =>
+                crate::timing::start(crate::timing::Stage::OrderDispatch),
+            _ => None,
+        };
         if super::base::function_observer::active() {
             let callback = target.as_ref().is_some_and(|(name, _)| FIRST_CALLBACK.contains(&name.as_ref())
                 || matches!(name.as_ref(), "mem" | "get" | "begins" | "caris"));
