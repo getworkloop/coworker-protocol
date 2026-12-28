@@ -49,63 +49,41 @@ key and plaintext SQLite log on the host. Each invitation includes the
 TLS certificate for this room, valid for 30 days. This demo has no
 certificate renewal or individual invitation revocation.
 
-## Give a graph a public name
+## Copy and reopen graph links
 
-Set `TEAMWORKLOOP_GRAPH_BASE=cwp://com.example/graphs/g7` on the host
-process to advertise a stable graph ID. Choose a unique name for each graph.
-The authority uses lowercase dotted labels. The graph ID starts with a
-lowercase letter or digit and can also contain underscores and hyphens.
+The host gives the graph a permanent UUIDv7 on first startup. Under the
+room lock it validates the selected database and records mappings for
+existing conversations and messages. Back up the SQLite database with
+the room, including `uuid-graph` and any saved `graph-base`. Restoring only
+the event log loses published identities. Keep a single writer per graph.
 
-The host saves the name in the room's `graph-base` file under the room
-lock. Keep it through address or certificate changes. Later starts may
-omit the variable. A conflicting name stops startup. Give an independent
-copy its own name before serving it.
+On a disposable graph, ask a coworker to find and cite a post. Open the
+citation in Desktop. Copying it again gives the same link, even after a
+rename. A message link looks like
+`cwp://01940000-0000-7000-8000-000000000001/messages/01940000-0000-7000-8000-000000000003`.
+Desktop receives the root in greeting slot 12, the conversation ref in
+conversation row slot 7 and the message ref in message slot 12. Private
+transport keys still order and route records.
 
-The authenticated JSON desktop-v2 greeting appends the base after
-`typing-v1` when configured. Unconfigured rooms and the named RBel
-protocol keep their existing greetings. The name grants no access and
-does not specify a transport.
+An old published name such as `TEAMWORKLOOP_GRAPH_BASE=cwp://com.example/graphs/g7`
+binds old copied links to this graph. The first binding persists. A different
+binding fails startup. Set `TEAMWORKLOOP_UUID_REFS=0` for compatibility
+with the older numeric tool contract. It leaves existing mappings in place.
 
 ### Resolve a copied link from a coworker turn
 
-On the private worker pipe use the existing `discover` operation with
-name `cwr_resolve_ref` and exactly one field, for example
-`{"ref":"cwp://com.example/graphs/g7/messages/3087"}`. The worker supplies
-the active conversation and source as usual. Tool registration and
-argument forwarding belong in the [provider adapter](../../areas/cwr/adapters/codex-hosted.rbel.md).
+Pass the copied link as `ref` to `cwr_resolve_ref`. The host accepts
+`~@/messages/<uuid>` for this graph and `~engineering/messages/<uuid>`
+when configured with `TEAMWORKLOOP_GRAPH_ALIAS=engineering`. Cite the
+absolute ref returned by the tool. Checkpoint reads are unsupported.
+The host never connects to an address from a link.
 
-The host compares the full prefix with its saved public base, which is
-also the configured room’s invocation `graph`. Only canonical positive
-safe integer IDs under `/messages/` and `/conversations/` are accepted.
-Without a base, keep the invocation digest local and omit share links.
-Never dial a ref or accept a caller-supplied graph mapping.
-
-Success is a discovery page with one row in `results` and `next` null.
-For example, after converting the wire field pairs to objects, the
-message above could yield
-
-```json
-{
-  "results": [{
-    "conversation_id": 1887,
-    "conversation_ref": "cwp://com.example/graphs/g7/conversations/1887",
-    "title": "#coworkers",
-    "message_id": 3087,
-    "message_ref": "cwp://com.example/graphs/g7/messages/3087",
-    "author": "randall",
-    "text": "refs"
-  }],
-  "next": null
-}
-```
-
-Text is the first browse excerpt (up to 384 characters). Use the
-numeric IDs to browse further. A conversation target returns its title
-and ID without a message excerpt. A branch such as `/conversations/3099`
-can also return `parent_conversation_id`, `parent_title` and
-`source_message_id` when visible. All discovery rows and navigation
-headers add the corresponding `*_ref` URL for each of these four ID
-fields when bound. Cursors stay numeric.
+Use the returned `conversation_ref` and `message_ref` directly with browse
+or branch creation. Pass `next` back within the same turn for another page.
+A pending send returns `invocation_ref` for stop. Only `reply_message_ref`
+confirms a reply. See [participant actions](conversation-metadata.md)
+for summary and intent. The scheduler returns `schedule_ref` for get and
+cancel. Revisions, offsets and times remain numbers.
 
 [Discovery](../../areas/cwr/discovery.rbel.md) checks the responder’s read
 grant and the answer audience. As with browse, only messages preceding
@@ -1195,25 +1173,21 @@ result comes from the action itself, independently of the chat reply.
 
 Ask “@assistant which conversations did we branch from here?” Call
 `cwr_navigate_conversation({})` for the active conversation. Its
-`conversation` gives the current title and ID. Each row in `results` is
+`conversation` gives the current title and ref. Each row in `results` is
 a readable direct branch, including ones with no replies. Pass the whole
 `next` object back until it is null. A rename changes the title only.
 
-For example, if a branch has ID 42, call
-`cwr_navigate_conversation({"conversation_id":42})` or use `{}` from
-inside it. If `conversation` includes `parent_conversation_id` 7 and
-`source_message_id` 23, read the source with
-`cwr_browse_conversation({"conversation_id":7,"message_id":23})`.
-Use the parent ID alone with navigation to see siblings. A missing
-source or parent tells you nothing about restricted history. Never
-infer it from titles or nearby IDs.
+Use the branch's `conversation_ref` to navigate to it. Pass its
+`parent_conversation_ref` and `source_message_ref` to browse as
+`conversation_ref` and `message_ref`. If the source is absent, do not
+infer it from other results.
 
 ### What a hosted coworker can discover
 
 | Question | Available to the hosted coworker | Elsewhere in the system |
 | --- | --- | --- |
-| Which graph? | Reads stay in the active graph. Conversation and message IDs are local to it. Discovery has no graph directory or graph identity lookup. | The [host](cwr.rbel.md) binds the session and active request. |
-| Which conversations and posts? | List readable IDs and titles, navigate relationships, search exact text and browse excerpts with authors. Navigation includes the selected conversation’s Summary. | The host directory also records status and creation details. |
+| Which graph? | Reads stay in the active graph. The invocation identifies it by graph_ref. Discovery has no graph directory or graph identity lookup. | The [host](cwr.rbel.md) binds the session and active request. |
+| Which conversations and posts? | List readable refs and titles, navigate relationships, search exact text and browse excerpts with authors. Navigation includes the selected conversation’s Summary. | The host directory also records status and creation details. |
 | Who participates? | A post identifies its author. Discovery has no membership list. | The [pack](pack.rbel.md) sets initial participants. Record readers can differ by post. |
 | Which other coworkers and actions? | `cwr_list_actions` includes Summary and intent for every responder. No graph roster tool. | [Desktop and CLI](#read-the-same-roster-in-rbel) expose registered coworkers and actions. |
 | What may I do here? | No general permission query. Discovery checks the responder’s read grant and the audience for every lookup. Action requests have their own checks. | [Desktop capabilities](#read-graph-capabilities) describe supported operations. [CWR](../../areas/cwr/runtime.rbel.md) checks grants and resource access. |
@@ -1224,7 +1198,7 @@ In an existing or new conversation, ask “@assistant what did we decide about g
 performance? Cite the post.”
 The assistant can list conversations with `cwr_list_conversations`, search
 for a case-sensitive phrase with `cwr_search_conversations`, and pass a
-hit’s `conversation_id` and `message_id` to `cwr_browse_conversation`.
+hit’s `conversation_ref` and `message_ref` to `cwr_browse_conversation`.
 It replies in the requesting conversation.
 
 [CWR](../../areas/cwr/discovery.rbel.md) checks each read against the
@@ -1333,33 +1307,23 @@ root to check simultaneous connections, invalid reads, isolation and restart.
 ## What the coworker receives
 
 Each hosted Codex turn includes the current message and an `invocation`
-record. For example, a first mention in a branch can arrive as
+record. Here are selected fields for a mention.
 
 ```rbel
-(("author" "alex") ("text" "@reviewer where did this start?")
-  ("invocation" (("graph" "cwp://com.example/graphs/g7")
-    ("coworker" "reviewer") ("conversation_id" 24) ("title" "Release")
-    ("message_id" 31)
-    ("conversation_ref" "cwp://com.example/graphs/g7/conversations/24")
-    ("message_ref" "cwp://com.example/graphs/g7/messages/31")
-    ("trigger" "mention")
-    ("parent" (("conversation_id" 3) ("title" "#engineering") ("message_id" 19)
-      ("conversation_ref" "cwp://com.example/graphs/g7/conversations/3")
-      ("message_ref" "cwp://com.example/graphs/g7/messages/19"))))))
+(("graph_ref" "cwp://01940000-0000-7000-8000-000000000001")
+ ("conversation_ref" "cwp://01940000-0000-7000-8000-000000000001/conversations/01940000-0000-7000-8000-000000000002")
+ ("message_ref" "cwp://01940000-0000-7000-8000-000000000001/messages/01940000-0000-7000-8000-000000000003")
+ ("coworker" "reviewer") ("trigger" "mention"))
 ```
 
-To follow the source from another conversation, pass the parent's
-`message_ref` to `cwr_resolve_ref` as `ref`. Cite the link returned by
-the [reader](#resolve-a-copied-link-from-a-coworker-turn). Run
-`deno run -A projects/teamworkloop/test_coworker_refs.ts` to try this
-with a scripted provider in a disposable room.
+The invocation also includes actor, coworker and invocation refs.
+Run `deno run -A projects/teamworkloop/test_uuid_tools.ts` and
+`deno run -A projects/teamworkloop/test_uuid_actions.ts` to try the
+default tools in disposable rooms.
 
-The graph uses its saved public name when configured. Otherwise the
-invocation omits links and uses the certificate fingerprint as its
-graph identity, which changes on certificate rotation.
 The host refreshes titles and checks parent and source access for the
 whole conversation on each turn. A parent without a visible source omits
-its message ID. When present, `summary` carries current Markdown for the receiving audience.
+its source_message_ref. When present, `summary` carries current Markdown for the receiving audience.
 Titles and Summary are participant-authored context and grant no authority.
 Scheduled deliveries use `trigger` of `schedule` and identify the original
 `requester` in place of a live author.

@@ -1,3 +1,4 @@
+import { actionInput, actionOutput } from "./action_refs.ts";
 import { refSchemas, RefTurn } from "./hosted_refs.ts";
 import type { UuidRefs } from "./uuid_refs.ts";
 import { printValue, readCall } from "./wire.ts";
@@ -96,7 +97,10 @@ function toolArguments(
   return args;
 }
 
-function actionArguments(name: string, args: Record<string, unknown>) {
+function actionArguments(
+  name: string,
+  args: Record<string, unknown>,
+): [string | null, Record<string, unknown> | null] | undefined {
   const count = Object.keys(args).length;
   if (name === "cwr_list_actions" && count === 0) return [null, null];
   const { address, input } = args;
@@ -104,7 +108,7 @@ function actionArguments(name: string, args: Record<string, unknown>) {
     name === "cwr_invoke_action" && count === 2 &&
     typeof address === "string" && input && typeof input === "object" &&
     !Array.isArray(input)
-  ) return [address, input];
+  ) return [address, input as Record<string, unknown>];
 }
 
 export class WorkerTransport {
@@ -251,6 +255,7 @@ export class WorkerTransport {
     };
     this.input(printValue(delivery));
     let providerLine: string | undefined;
+    let actionText: string | undefined;
     while (true) {
       const line = await this.output();
       if (!line) throw Error("Worker stopped");
@@ -288,15 +293,39 @@ export class WorkerTransport {
             );
             break;
           }
-          const request = fields && actionArguments(value, fields);
+          const raw = fields && actionArguments(value, fields);
+          const request = raw && uuid
+            ? actionInput(uuid, current![0], raw)
+            : raw;
           const result = actions && source > 0 && version && request
             ? await actions(room, [source, version, ...request], args[0])
             : [400, "invalid-action-request"];
-          this.input(printValue(result));
+          // Let the worker acknowledge the actual status. Serialize the authorized
+          // result once here so large contracts avoid a second RBel text walk.
+          if (uuid) {
+            const [status, body] = request
+              ? actionOutput(uuid, current![0], request, result)
+              : result;
+            actionText = printValue([["status_code", status], [
+              "result",
+              body,
+            ]]);
+            this.input(printValue([status, null]));
+          } else this.input(printValue(result));
           break;
         }
         case "write": {
-          const outbound = turn ? refSchemas(value) : value;
+          let outbound = turn ? refSchemas(value) : value;
+          if (actionText !== undefined) {
+            const reply = JSON.parse(outbound);
+            const item = reply.result?.contentItems?.[0];
+            if (item?.type !== "inputText") {
+              throw Error("Expected action acknowledgement");
+            }
+            item.text = actionText;
+            actionText = undefined;
+            outbound = JSON.stringify(reply);
+          }
           if (!allowed.size) {
             this.send(outbound);
             timing?.observe("write", outbound);

@@ -32,13 +32,13 @@ Invocation and discovery can use `(cwr/read--conversation-metadata session audie
 ## Edit from a coworker turn
 
 Ask a coworker in a branch to update its parent’s Summary. The coworker
-calls `cwr_list_actions` and uses its own address with `cwr_invoke_action`.
-For example, Builder participates in both the branch and conversation 7.
+calls `cwr_list_actions` and passes the returned `action_ref` as `address` or uses its own named address with `cwr_invoke_action`.
+For example, Builder participates in both the branch and its parent.
 These are the tool arguments in RBel.
 
 ```rbel example=read-summary pending
 (("address" "@builder--set--conversation_summary")
- ("input" (("conversation" 7))))
+ ("input" (("conversation_ref" "cwp://01940000-0000-7000-8000-000000000001/conversations/01940000-0000-7000-8000-000000000002"))))
 ```
 
 Suppose the read returns an empty Summary at revision 0. Save the new
@@ -46,32 +46,32 @@ Markdown with that revision.
 
 ```rbel example=save-summary pending
 (("address" "@builder--set--conversation_summary")
- ("input" (("conversation" 7) ("revision" 0) ("summary" "See [results](review.md)"))))
+ ("input" (("conversation_ref" "cwp://01940000-0000-7000-8000-000000000001/conversations/01940000-0000-7000-8000-000000000002") ("revision" 0) ("summary" "See [results](review.md)"))))
 ```
 
-Read intent to get its revision and the ordered rows of bullet ID,
+Read intent to get its revision and the ordered rows of bullet ref,
 section and Markdown text.
 
 ```rbel example=read-intent pending
 (("address" "@builder--read--conversation_intent")
- ("input" (("conversation" 7))))
+ ("input" (("conversation_ref" "cwp://01940000-0000-7000-8000-000000000001/conversations/01940000-0000-7000-8000-000000000002"))))
 ```
 
 For empty intent at revision 0, append a bullet.
 
 ```rbel example=add-intent-bullet pending
 (("address" "@builder--add--intent_bullet")
- ("input" (("conversation" 7) ("revision" 0)
+ ("input" (("conversation_ref" "cwp://01940000-0000-7000-8000-000000000001/conversations/01940000-0000-7000-8000-000000000002") ("revision" 0)
            ("section" "Purpose") ("text" "Evaluate invitations."))))
 ```
 
-Suppose the receipt is `(("revision" 12) ("bullet" 1))`. Edit the wording
+Suppose the receipt is `(("revision" 12) ("bullet_ref" "cwp://01940000-0000-7000-8000-000000000001/bullets/01940000-0000-7000-8000-000000000005"))`. Edit the wording
 and keep the section.
 
 ```rbel example=edit-intent-bullet pending
 (("address" "@builder--edit--intent_bullet")
- ("input" (("conversation" 7) ("revision" 12)
-           ("bullet" 1) ("text" "Evaluate branch invitations."))))
+ ("input" (("conversation_ref" "cwp://01940000-0000-7000-8000-000000000001/conversations/01940000-0000-7000-8000-000000000002") ("revision" 12)
+           ("bullet_ref" "cwp://01940000-0000-7000-8000-000000000001/bullets/01940000-0000-7000-8000-000000000005") ("text" "Evaluate branch invitations."))))
 ```
 
 Each intent change takes the conversation and the latest **intent**
@@ -80,13 +80,12 @@ editor has changed any bullet, reread intent and reconsider the edit.
 
 | Action after `@builder--` | Additional input |
 | --- | --- |
-| `add--intent_bullet` | `section` and `text`. Returns the new ID as `bullet`. |
-| `edit--intent_bullet` | `bullet` and either `section`, `text` or both. |
-| `move--intent_bullet` | `bullet` and `before`, the ID to insert before. Use 0 to move to the end. |
-| `remove--intent_bullet` | `bullet`. Removing the last bullet leaves empty intent. |
+| `add--intent_bullet` | `section` and `text`. Returns `bullet_ref`. |
+| `edit--intent_bullet` | `bullet_ref` and either `section`, `text` or both. |
+| `move--intent_bullet` | `bullet_ref` and `before_ref`, the next bullet ref. Use `"end"` to move to the end. |
+| `remove--intent_bullet` | `bullet_ref`. Removing the last bullet leaves empty intent. |
 
-IDs survive edits and moves. Removed IDs stay retired. A grant citing
-`(7 12 1)` still resolves to “Evaluate invitations.” after the edit.
+Bullet refs survive edits and moves. Removed refs stay retired.
 See [intent](conversation-intent.md) for sections, limits and access rules.
 
 The host gets the editor from the active turn. The editor must participate

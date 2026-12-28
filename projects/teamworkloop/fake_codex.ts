@@ -103,7 +103,11 @@ for await (
     );
     continue;
   } else if (discoveryThread && !method && id === 60) {
-    message(discoveryThread, result.contentItems[0].text);
+    const reply = result.contentItems[0].text;
+    if (await Deno.stat(root + "/capture-action").catch(() => null)) {
+      Deno.writeTextFileSync(root + "/action-result", reply);
+      message(discoveryThread, "Action complete");
+    } else message(discoveryThread, reply);
     send({
       method: "turn/completed",
       params: {
