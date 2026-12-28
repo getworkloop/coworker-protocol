@@ -43,6 +43,31 @@
   (record/get (cwr/read--resource (cwr/open--session graph 'reader) review/policy) 'minimum))
 ```
 
+## Can the next quorum still meet?
+
+On a separate in-memory graph, all five voters approve six. Even with
+five fresh approvals, Pat can no longer lower the minimum to four.
+
+```rbel code
+(when (= 0 (tip))
+  (let office (review/fresh)
+    (let act (function (actor id command)
+               (review/submit (cwr/open--session office actor) id command))
+      (act 'admin 'init '(bootstrap))
+      (let raise (act 'author 'raise '(propose 1 6))
+        (each actor '(a b c d e) (act actor 'yes (list 'approve raise)))
+        (check 8 (act 'pat 'install (list 'publish raise))))
+      (let lower (act 'author 'lower '(propose 8 4))
+        (each actor '(a b c d e) (act actor 'again (list 'approve lower)))
+        (check 'quorum
+          (try problem (act 'pat 'undo (list 'publish lower)) problem 'unexpected-success))
+        (check 14 (first (cwr/get--graph-state office)))
+        (check 6 (record/get (cwr/read--resource (cwr/open--session office 'reader) review/policy)
+                             'minimum))))))
+```
+
+## Publish and reopen the SQLite graph
+
 ```rbel code
 (if (= 0 (tip))
  (do

@@ -30,6 +30,14 @@ synthetic vote at 24 on proposal 2 can neither change the first tally
 nor replace missing evidence from 4. Current and historical access are
 required to explain a decision.
 
+## Can the team always change the rule again?
+
+No. The current quorum can approve any positive minimum. In a separate
+in-memory test, all five voters raise the minimum to six. All five then
+approve lowering it to four, but Pat needs six approvals to publish.
+Revoking a voter’s authority can also leave too few eligible voters.
+This example has no way to recover once the quorum is out of reach.
+
 ## What the contention test covers
 
 Two writer handles in one process share one SQLite connection. The test
