@@ -84,7 +84,7 @@ const tools = new Map<string, [string[], string[], string]>([
   ["cwr_resolve_ref", [
     ["ref"],
     [],
-    "Read a copied message or conversation link. Cite message_ref for a post, source_message_ref for a branch’s original post and conversation_ref for the discussion. Keep each returned ref unchanged.",
+    "Read a copied message or conversation link or a configured graph name such as ~@/team/policy. Cite message_ref for a post, source_message_ref for a branch’s original post and conversation_ref for the discussion. Keep each returned ref unchanged.",
   ]],
   ["cwr_permissions", [
     ["conversation_ref"],
@@ -195,8 +195,9 @@ export class RefTurn {
       }
       if (key === "ref") {
         if (Object.keys(args).length !== 1) return;
-        const message = this.lookup("messages", value);
-        const room = this.lookup("conversations", value);
+        const ref = this.refs.expandName(value);
+        const message = this.lookup("messages", ref);
+        const room = this.lookup("conversations", ref);
         if (Boolean(message) === Boolean(room)) return;
         return message ? { message_id: message } : { conversation_id: room };
       }

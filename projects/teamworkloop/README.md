@@ -90,6 +90,52 @@ grant and the answer audience. As with browse, only messages preceding
 the active request qualify. Treat a null page as unavailable for all
 failures including hidden, missing, malformed and foreign targets.
 
+### Give shared links names
+
+On a UUID host, point `TEAMWORKLOOP_GRAPH_NAMES` at a host-controlled
+JSON file for this graph before starting the room. Copy absolute links
+from the room into the second column in place of these examples.
+
+```json
+[
+  ["~@/team/policy", "cwp://01940000-0000-7000-8000-000000000001/messages/01940000-0000-7000-8000-000000000003"],
+  ["~@/review", "cwp://01940000-0000-7000-8000-000000000001/conversations/01940000-0000-7000-8000-000000000002"]
+]
+```
+
+Ask a coworker to call `cwr_resolve_ref({"ref":"~@/team/policy"})`.
+Use the returned absolute UUID ref for citations and other tools. Only
+this read accepts friendly names. Discovery checks the current audience
+on every call, including after a membership change. A binding grants
+no access. Use shared names only. There are no private directories,
+listing tools or namespace edits through CWR.
+
+The file defines one root for the active graph. Each path starts with
+`~@/` and has one or more slash-separated segments matching
+`[a-z][a-z0-9_-]{0,63}`. Matching is exact. Prefixes are directories.
+Multiple names may point to one target. Duplicate names, using a leaf
+as a directory, shadowing typed UUID paths, and targets without a
+matching local message or conversation UUID claim fail startup.
+Keep the file outside coworker-writable directories.
+
+Restart to reload or unset the variable to remove all names. Retain the
+file separately from graph backups. This first version has no binding
+history or checkpoint lookups. Rebinding changes future lookups while
+saved UUID links keep their meaning. RBel `require` still resolves
+`~@/` from its source root. Graph lookup never loads a module.
+
+**Verification on a disposable graph** (Deno 2.9.7, December 28, 2026).
+Run `deno run -A projects/teamworkloop/test_uuid_tools.ts` from the
+repository root after building the log host. The [hosted test](test_uuid_tools.ts)
+uses a scripted Codex client to invoke the real coworker tools. Two names
+returned the same message as the absolute link. The conversation name
+changed targets only after restart and the old UUID still opened the
+original branch. After a late join, the original message link and its
+name returned the same failure as a missing path. Existing local UUID,
+graph alias and published numeric links passed too. The
+[unit tests](hosted_refs_test.ts) cover conflicting paths, foreign refs
+and rejection of names in branch creation.
+
 ## Inspect a running graph
 
 Add `--status` when starting a host to enable local, read-only inspection.

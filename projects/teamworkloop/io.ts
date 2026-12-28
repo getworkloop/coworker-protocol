@@ -1534,6 +1534,10 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       if (Deno.env.get("TEAMWORKLOOP_UUID_REFS") !== "0") {
         uuidRefs = UuidRefs.host(lockedRoom, b, publicBase);
         uuidRefs.localAlias = Deno.env.get("TEAMWORKLOOP_GRAPH_ALIAS");
+        const names = Deno.env.get("TEAMWORKLOOP_GRAPH_NAMES");
+        if (names !== undefined) {
+          uuidRefs.configureNames(JSON.parse(Deno.readTextFileSync(names)));
+        }
       }
       checkedStore = b;
       return managed?.position ?? 0;

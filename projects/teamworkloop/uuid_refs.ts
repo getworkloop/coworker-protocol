@@ -123,6 +123,52 @@ export class UuidRefs {
   // This host-local name is never written into canonical refs or the log.
   localAlias?: string;
 
+  // Shared, exact paths for cwr_resolve_ref only. Never expand names in
+  // lookup(), which also admits write targets and action arguments.
+  private names = new Map<string, string>();
+
+  configureNames(entries: unknown) {
+    if (!Array.isArray(entries)) throw Error("Expected graph name bindings");
+    const names = new Map<string, string>();
+    const directories = new Set<string>();
+    for (const entry of entries) {
+      if (!Array.isArray(entry) || entry.length !== 2) {
+        throw Error("Expected [name, ref]");
+      }
+      const [name, target] = entry;
+      if (
+        typeof name !== "string" || !name.startsWith("~@/") ||
+        names.has(name) || directories.has(name)
+      ) throw Error("Invalid or conflicting graph name");
+      let path = "~@";
+      for (const part of name.slice(3).split("/")) {
+        if (!/^[a-z][a-z0-9_-]{0,63}$/.test(part) || names.has(path)) {
+          throw Error("Invalid graph name segment or prefix");
+        }
+        directories.add(path);
+        path += "/" + part;
+        if (parseGraphRef(path, this.graphRef)) {
+          throw Error("Reserved UUID path");
+        }
+      }
+      const parsed = typeof target === "string" && target.startsWith("cwp://")
+        ? parseGraphRef(target, this.graphRef)
+        : undefined;
+      if (
+        !parsed || parsed.checkpoint ||
+        (parsed.collection !== "messages" &&
+          parsed.collection !== "conversations") ||
+        typeof this.lookup(parsed.collection, target) !== "number"
+      ) throw Error("Expected an existing message or conversation UUID ref");
+      names.set(name, target);
+    }
+    this.names = names;
+  }
+
+  expandName(ref: string) {
+    return this.names.get(ref) ?? ref;
+  }
+
   static open(folder: string, legacyBase?: string) {
     return this.load(folder, legacyBase);
   }
