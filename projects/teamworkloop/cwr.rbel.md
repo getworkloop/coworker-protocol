@@ -356,8 +356,8 @@ records which channels the host can offer when someone joins.
       (let data (first (drop row 3))
         (if (identical? (second ref) 'schedule) (room-store/read--schedule data) data)))))
 
-(define-function directory-ref ()
-  (or (record/get (saved-data draft-graph first-conversation) 'directory_ref) first-conversation))
+(define-function directory-ref (graph)
+  (or (record/get (saved-data graph first-conversation) 'directory_ref) first-conversation))
 
 (define-function room-directory ()
   (with (reader (first member-sessions)
@@ -480,7 +480,7 @@ a branch created by someone else.
   (with (ref (cwr/create--conversation (first member-writers)
                 (cwr/get--graph-resource-ref draft-graph 'threads))
          row (list (third ref) title parent source "open" name key))
-    (room-store/save--directory draft-graph (directory-ref) (append rows (list row)))
+    (room-store/save--directory draft-graph (directory-ref draft-graph) (append rows (list row)))
     row))
 
 (define-function create--conversation (name key title parent source shared)
@@ -504,17 +504,18 @@ a branch created by someone else.
                   (insert--conversation rows name key title parent
                     (if (= source -1) (if refs (third (first (reverse refs))) 0) source))))))))))
 
-(define-function update--branch (n title status)
-  (edit (function ()
+(define-function update--branch (n title status (optional receipts) (optional authorized-edit))
+  ((or authorized-edit edit) (function ()
     (with (rows (room-directory) old (get n rows))
       (when (and old (> (third old) 0))
         (let (id current parent source state creator key . original) old
           (let row (append (list id (or title current) parent source (or status state) creator key)
                            (if (and title (not (= title current)) (not original))
                                (list current) original))
-            (unless (= row old)
-              (room-store/save--directory draft-graph (directory-ref)
-                (map rows (function (r) (if (= r old) row r)))))
+            (when (or receipts (not (= row old)))
+              (when receipts (room-store/separate--directory draft-graph first-conversation))
+              (room-store/save--directory draft-graph (directory-ref draft-graph)
+                (map rows (function (r) (if (= r old) row r))) receipts))
             row)))))))
 ```
 
@@ -1593,7 +1594,7 @@ additional responders the caller has permission to include.
             (each actor responders
               (cwr/invite--coworker assistant-writer child actor
                 (append key "/" (symbol-to-text actor))))
-            (room-store/save--directory draft-graph (directory-ref) (append rows (list row)))
+            (room-store/save--directory draft-graph (directory-ref draft-graph) (append rows (list row)))
             row)))
           (list 'branch (first row) (desktop-row row))))))
 ```
@@ -1641,6 +1642,22 @@ Keep it out of both audiences and the list of responders to invite. A
 scheduled turn still cannot coordinate.
 
 ```rbel code=coordinate
+; Save each edit and receipt together. Only pending turns can retry.
+; A replay acknowledges the original operation without publishing a stale row.
+(define-function coordinate-update (work key op id text open idle)
+  (with (ref (directory-ref instance)
+         receipts (record/get (saved-data instance ref) 'branch_receipts)
+         prior (get key receipts)
+         receipt (list key work id text)
+         status (if (= op "rename") 'renamed (= op "archive") 'archived 'restored))
+    (if prior (when (= prior receipt) (list status id))
+        (if (= op "restore") (not open) (and open (or (= op "rename") idle)))
+        (with (live (filter receipts (function (r) (contains? pending-work (second r))))
+               row (update--branch id (when (= op "rename") text)
+                     (if (= op "archive") "archived" (= op "restore") "open")
+                     (prepend live receipt) coordinate-edit))
+          (when row (list status id (desktop-row row)))))))
+
 (define-function coordinate (job room fields rules time admit)
   (sync)
   (with (work (find pending-work (function (ref) (= job (to-text ref))))
@@ -1663,8 +1680,16 @@ scheduled turn still cannot coordinate.
                             (cwp/grants/permits? rules "assistant" origin-path cap))))
          responders (filter members (function (actor)
                       (not (or (identical? actor 'assistant) (contains? room-members actor)))))
+         descendant (and (not (= room id)) (contains? path room))
+         open (= "open" (first (drop (get id rows) 4)))
+         manage (and descendant (contains? '("rename" "archive" "restore") op) (allowed op))
+         restore (and (= op "permissions") (not open) descendant (allowed "restore"))
+         idle (and descendant (contains? '("permissions" "archive") op)
+                   (allowed "archive")
+                   (not (any? pending-work (function (ref)
+                     (= target (record/get (saved-data instance ref) 'conversation_ref))))))
          send (allowed "send")
-         invoke (and send (not (= room id)) (contains? path room) (allowed "invoke"))
+         invoke (and send descendant (allowed "invoke"))
          include (allowed "include")
          branch (and (or (not responders) include) (allowed "branch"))
          key (append "coordinate/" job "/" (if (= op "start") "send" op) "/" request)
@@ -1677,11 +1702,15 @@ scheduled turn still cannot coordinate.
                  (contains? members 'assistant)
                  (= "open" (first (drop (get room rows) 4)))
                  (provider-history? 'assistant (record/get turn 'source_message_ref) members)
-                 (= "open" (first (drop (get id rows) 4))))
+                 (or open manage restore))
       (error 'unavailable))
-    (if (= op "permissions")
+    (if (and manage admit) (coordinate-update work key op id text open idle)
+        (and (= op "permissions") (not open)) '(permissions (restore))
+        (= op "permissions")
         (list 'permissions (append (when send '(send)) (when invoke '(invoke))
-                                   (when branch '(branch)) (when include '(include))))
+                                   (when branch '(branch)) (when include '(include))
+                                   (when (and descendant (allowed "rename")) '(rename))
+                                   (when idle '(archive))))
         (and (= op "branch") branch admit)
         (coordinate-branch rows target source text key members responders)
         (and (= op "stop") invoke)

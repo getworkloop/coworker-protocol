@@ -60,6 +60,17 @@ class Coordination(unittest.TestCase):
                 self.assertIn("Reviewer found a blocker" + " / Reviewed the launch." * 4, events[-1])
                 self.assertIn('(author "assistant")', events[-1])
                 self.assertIn(f'(conversation {parent})', events[-1])
+
+                # Exercise the generated default policy before replacing it.
+                request("organize",
+                    f'send-message (conversation {parent}) (text "@assistant organize {nested}")')
+                for state in ("open", "archived", "open"):
+                    event = receive()
+                    self.assertTrue(event.startswith("(conversation "), event)
+                    self.assertIn("Launch review", event)
+                    self.assertIn(state, event)
+                self.assertIn("Organized", receive())
+
                 def wait_for_marker(name):
                     for _ in range(600):
                         if (root / name).exists():
@@ -253,3 +264,77 @@ class Coordination(unittest.TestCase):
                     self.assertEqual(worker("coordinate", key, note,
                                             [["allow", "assistant", 1, "send"]], 1, 2, 1),
                                      ["coordinate", "denied"])
+
+    def test_branch_edits(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "test.sqlite"
+            grants = [["allow", "assistant", 1, op] for op in ("rename", "archive", "restore")]
+
+            def edit(op, request="one", title="-", rules=grants, target=None):
+                fields = [op, child if target is None else target, request, title, 0, "-"]
+                return call("coordinate", job, fields, rules, 1, 4, 1)[1:]
+
+            def check(state):
+                def discover(tool, args):
+                    return dict(call("discover", job, "cwr_" + tool, args, 1)[1])
+                rows = discover("navigate_conversation", [])["results"]
+                self.assertIn((child, "Next", state), [
+                    tuple(dict(r)[k] for k in ("conversation_id", "title", "state")) for r in rows])
+                args = [["conversation_id", child]]
+                origin = dict(discover("navigate_conversation", args)["conversation"])
+                self.assertEqual((origin["parent_conversation_id"], origin["source_message_id"]), (1, source))
+                history = discover("browse_conversation", args)["results"]
+                self.assertEqual(dict(history[0])["text"], "evidence")
+
+            with store_session(db, "coordinate-assistant") as call:
+                call("ask", "dan", "origin", "@assistant organize", 1, 1)
+                job, _, _, _, source, *_ = call("jobs", "worker")[1]
+                call("reply", job, "Starting", 2)
+                child = call("create", "dan", "child", "Child", 1, source)[1]
+                call("send", "dan", "note", "evidence", child, 2)
+                call("ask", "dan", "manage", "@assistant organize", 1, 3)
+                job = call("jobs", "worker")[1][0]
+                self.assertEqual(edit("archive", target=1), ["denied"])
+                self.assertEqual(edit("archive", rules=[["allow", "assistant", 1, "branch"]]), ["denied"])
+                deny = grants + [["deny", "assistant", child, "archive"]]
+                self.assertEqual(edit("archive", rules=deny), ["denied"])
+                self.assertEqual(edit("permissions"), ["permissions", ["rename", "archive"]])
+                self.assertEqual(edit("rename", title="Next")[:2], ["renamed", child])
+                self.assertEqual(edit("rename", title="Conflict"), ["denied"])
+                call("ask", "dan", "busy", "@assistant working", child, 3)
+                self.assertEqual(edit("archive"), ["denied"])
+                self.assertEqual(edit("permissions"), ["permissions", ["rename"]])
+                call("reply", call("jobs", "worker")[2][0], "Done", 4)
+                self.assertEqual(edit("archive")[:2], ["archived", child])
+                self.assertEqual(edit("permissions"), ["permissions", ["restore"]])
+                self.assertEqual(edit("restore", rules=grants[:2]), ["denied"])
+                check("archived")
+            with store_session(db, "coordinate-assistant") as call:
+                self.assertEqual(edit("archive", rules=deny), ["denied"])
+                self.assertEqual(edit("restore")[:2], ["restored", child])
+                self.assertEqual(edit("archive"), ["archived", child])
+                self.assertEqual(edit("restore"), ["restored", child])
+                self.assertEqual(edit("rename", title="Next"), ["renamed", child])
+                check("open")
+
+    def test_branch_scope(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with store_session(Path(tmp) / "test.sqlite", "coordinate-assistant") as call:
+                parent = call("create", "dan", "parent", "Parent", 1, 0)[1]
+                sibling = call("create", "dan", "sibling", "Sibling", 1, 0)[1]
+                child = call("create", "dan", "child", "Child", parent, 0)[1]
+                call("ask", "dan", "origin", "@assistant organize", parent, 1)
+                job = call("jobs", "worker")[1][0]
+
+                def rename(target, scope=1):
+                    return call("coordinate", job, ["rename", target, "edit", "Next", 0, "-"],
+                                [["allow", "assistant", scope, "rename"]], parent, 2, 1)[1]
+
+                for target in (1, parent, sibling):
+                    self.assertEqual(rename(target), "denied")
+                self.assertEqual(rename(child, child), "denied")
+                self.assertEqual(rename(child), "renamed")
+                self.assertEqual(rename(sibling), "denied")
+                call("duplicate-coworker", "dan", "copy", "reviewer", "assistant")
+                call("invite-coworker", "dan", "invite", "reviewer", child)
+                self.assertEqual(rename(child), "denied")

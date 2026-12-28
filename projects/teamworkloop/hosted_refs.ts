@@ -89,12 +89,27 @@ const tools = new Map<string, [string[], string[], string]>([
   ["cwr_permissions", [
     ["conversation_ref"],
     [],
-    "List effective grants for a readable open conversation.",
+    "List effective grants for a readable conversation.",
   ]],
   ["cwr_create_branch", [
     ["conversation_ref", "message_ref", "text", "request_id"],
     [],
     "Create an empty branch from a visible message. Use a short public title (one line, up to 80 characters). Send separately to request work.",
+  ]],
+  ["cwr_rename_branch", [
+    ["conversation_ref", "text", "request_id"],
+    [],
+    "Rename an open descendant branch. Use a public title in text (one line, up to 80 UTF-16 units).",
+  ]],
+  ["cwr_archive_branch", [
+    ["conversation_ref", "request_id"],
+    [],
+    "Archive an idle descendant branch. History stays visible.",
+  ]],
+  ["cwr_restore_branch", [
+    ["conversation_ref", "request_id"],
+    [],
+    "Reopen an archived descendant branch using its conversation_ref from navigation.",
   ]],
   ["cwr_send_message", [
     ["conversation_ref", "text", "request_id"],

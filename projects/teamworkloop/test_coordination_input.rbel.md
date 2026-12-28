@@ -82,5 +82,13 @@ The model supplies content, never the sender, policy or a schedule.
                    "123456789012345678901234567890123456789")
   (fixture/assert-equal (second (branch (append title "a"))) 3)
   (fixture/assert-equal (branch (append title "🌍")) nil))
+(set target '(("conversation_id" 3) ("request_id" "edit")))
+(fixture/assert-equal (coordination/request "cwr_archive_branch" target) '("archive" 3 "edit" "-" 0 "-"))
+(fixture/assert-equal (coordination/request "cwr_restore_branch" target) '("restore" 3 "edit" "-" 0 "-"))
+(fixture/assert-equal (coordination/request "cwr_archive_branch" (prepend target '("sender" "dan"))) nil)
+(fixture/assert-equal (coordination/request "cwr_rename_branch" (prepend target '("text" "Next")))
+  '("rename" 3 "edit" "Next" 0 "-"))
+(fixture/assert-equal (coordination/request "cwr_rename_branch"
+  (prepend target (list "text" (append "Bad" nl "title")))) nil)
 (say "Coordination inputs passed")
 ```

@@ -14,7 +14,7 @@ export type DiscoveryPage = (
 
 type CoordinationReply =
   | ["permissions", string[]]
-  | ["branch", number]
+  | ["branch" | "renamed" | "archived" | "restored", number]
   | ["sent" | "pending" | "stopped", number, number]
   | ["answered", number, number, number, string, string];
 
@@ -23,8 +23,10 @@ export function coordinationPage(reply: CoordinationReply): DiscoveryPage {
   const rows: Fields[] = [];
   if (reply[0] === "permissions") {
     for (const operation of reply[1]) rows.push([["operation", operation]]);
-  } else if (reply[0] === "branch") {
-    rows.push([["conversation_id", reply[1]]]);
+  } else if (reply.length === 2) {
+    const row: Fields = [["conversation_id", reply[1]]];
+    if (reply[0] !== "branch") row.push(["status", reply[0]]);
+    rows.push(row);
   } else {
     const [status, conversation, message, linked, author, text] = reply;
     const row: Fields = [

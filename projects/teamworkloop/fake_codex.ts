@@ -19,6 +19,9 @@ function expectedTools(coordinator: boolean) {
         "cwr_send_message",
         "cwr_stop_invocation",
         "cwr_create_branch",
+        "cwr_rename_branch",
+        "cwr_archive_branch",
+        "cwr_restore_branch",
       ]
       : []),
     "cwr_list_conversations",
@@ -532,6 +535,7 @@ for await (
         .includes(body) ||
         body.startsWith("@assistant check ") ||
         body.startsWith("@assistant delegate ") ||
+        body.startsWith("@assistant organize ") ||
         body.startsWith("@assistant withdraw "))
     ) {
       discoveryThread = threadId;

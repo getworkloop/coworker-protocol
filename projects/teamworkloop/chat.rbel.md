@@ -32,7 +32,10 @@ asks the adapter to create the room directory.
         "'((\"allow\" \"assistant\" \"tree\" \"send\")" nl
         "  (\"allow\" \"assistant\" \"tree\" \"invoke\")" nl
         "  (\"allow\" \"assistant\" \"tree\" \"branch\")" nl
-        "  (\"allow\" \"assistant\" \"tree\" \"include\"))" nl "```" nl)))
+        "  (\"allow\" \"assistant\" \"tree\" \"include\")" nl
+        "  (\"allow\" \"assistant\" \"tree\" \"rename\")" nl
+        "  (\"allow\" \"assistant\" \"tree\" \"archive\")" nl
+        "  (\"allow\" \"assistant\" \"tree\" \"restore\"))" nl "```" nl)))
   (io "create" (path "openssl.cnf")
     (append "[req]" nl "distinguished_name=dn" nl "[dn]" nl "[server]" nl
             "subjectAltName=DNS:launch.local" nl))

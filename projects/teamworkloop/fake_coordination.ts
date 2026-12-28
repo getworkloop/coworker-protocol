@@ -3,12 +3,36 @@ import { strict as assert } from "node:assert";
 type Row = Record<string, string | number>;
 type Call = [string, Record<string, unknown>];
 
+function* organize(target: Row): Generator<Call, void, Row[] | null> {
+  for (
+    const [op, status] of [
+      ["rename", "renamed"],
+      ["archive", "archived"],
+      ["restore", "restored"],
+    ]
+  ) {
+    const call: Call = ["cwr_" + op + "_branch", {
+      ...target,
+      request_id: op,
+      ...(op === "rename" ? { text: "Launch review" } : {}),
+    }];
+    const result = yield call;
+    assert.deepEqual(result, [{ ...target, status }]);
+    assert.deepEqual(yield call, result);
+  }
+}
+
 // Script only the provider. IDs and reply text come from real tool results.
 export function* coordinate(
   body: string,
   context: Record<string, unknown>,
 ): Generator<Call, string, Row[] | null> {
   const { conversation_id, message_id } = context;
+  if (body.startsWith("@assistant organize ")) {
+    const id = Number(body.split(" ").at(-1));
+    yield* organize({ conversation_id: id });
+    return "Organized";
+  }
   if (body.startsWith("@assistant delegate ")) {
     const pending = yield ["cwr_send_message", {
       conversation_id: Number(body.split(" ").at(-1)),
@@ -181,6 +205,7 @@ export function* uuidHandoff(
   assert.equal(created[0].source_message_ref, origin.message_ref);
   const branches = yield ["cwr_navigate_conversation", { conversation_ref }];
   assert(branches?.some((b) => b.conversation_ref === child));
+  yield* organize({ conversation_ref: child });
   const resolved = yield ["cwr_resolve_ref", { ref: child }];
   assert.equal(resolved?.[0].conversation_ref, child);
   assert.equal(resolved?.[0].source_message_ref, origin.message_ref);
