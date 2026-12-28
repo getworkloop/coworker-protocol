@@ -8,7 +8,8 @@ team can say when the work is done, it probably belongs in a thread.
 
 ## Handling a Motherboard incident
 
-Randall reports an outage in **#customer-success**. He chooses **Start
+The team creates **#customer-success** and **#engineering** alongside
+**#general**. Randall reports an outage in **#customer-success**. He chooses **Start
 thread** on the report and names it **Motherboard SEV**. Dan sees a link
 on the report and the new thread under the channel without refreshing.
 

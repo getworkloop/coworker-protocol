@@ -1169,10 +1169,12 @@ Earlier databases remain snapshots and do not receive subsequent writes.
 
 ## Workloop Desktop
 
-Start the host with `--assistant`. The first Desktop v2 connection adds
-**#customer-success** and **#engineering** beside the original **#general**.
-Terminal and desktop-v1 clients stay in #general. All channels share the
-room roster. Thread names are visible to everyone who joins the room.
+Start the host with `--assistant`. New graphs open with **#general** as
+their only channel. Create other channels as needed. Existing graphs keep
+all saved channels, including **#customer-success** and **#engineering**
+if an earlier host created them. Terminal and desktop-v1 clients stay in
+#general. All channels share the room roster. Thread names are visible to
+everyone who joins the room.
 
 Select **Start thread** on a report, enter a name and open the resulting
 announcement. You can also send `/thread Motherboard SEV` in a channel to

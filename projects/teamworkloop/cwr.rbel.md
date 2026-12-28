@@ -346,6 +346,9 @@ in an observation can omit the version because the enclosing reply has it.
 
 ## Find the shared channel directory
 
+A new graph starts with #general. Reading the catalog leaves the saved
+directory alone, including channels created by earlier hosts.
+
 Channels share a human roster. Each channel can invite its own responders. The [directory](directory.rbel.md)
 records which channels the host can offer when someone joins.
 
@@ -600,16 +603,7 @@ because they arrive without the directory check.
                (safe (third (rest (cwr/read--record graph actor ref checkpoint))))))
         (replay-rows rows (function (entry) (catalog-row (render entry) read-data)))))))
 
-(define-function seed-channel (count key title)
-  (edit (function ()
-    (let rows (room-directory)
-      (when (= count (length rows))
-        (insert--conversation rows "" key title 0 0))))))
-
 (define-function catalog ((optional name))
-  (when (< (length (room-directory)) 3)
-    (seed-channel 1 "success" "#customer-success")
-    (seed-channel 2 "engineering" "#engineering"))
   (catalog-rows name desktop-row))
 ```
 

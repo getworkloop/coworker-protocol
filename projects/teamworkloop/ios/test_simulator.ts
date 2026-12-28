@@ -41,7 +41,7 @@ try {
   ).getReader();
   const port = Number((await lines.read()).value?.split(" ").at(-1));
   peer = await connectRoom(folder + "/dan.invite", "127.0.0.1", port);
-  const parent = peer.conversations.find((c) => c.title === "#engineering")!;
+  const parent = await peer.createChannel!("#engineering", "engineering");
   const thread = await peer.createConversation("Mobile check", parent.ref[2]);
   await thread.sendMessage(
     "Can you see **this thread** on your phone? @randall [Open Workloop](https://getworkloop.com)",

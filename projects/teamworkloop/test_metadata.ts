@@ -44,7 +44,8 @@ try {
     ) {
       branches.push(await pair.a.createConversation(title, parent, source));
     }
-    await pair.a.createConversation("Metadata", pair.a.conversations[1].ref[2]);
+    const other = await pair.a.createChannel!("#other", "other");
+    await pair.a.createConversation("Metadata", other.ref[2]);
     const branch = branches[1];
     branchId = branch.ref[2];
     const children = async () =>
