@@ -72,7 +72,9 @@ with tempfile.TemporaryDirectory() as root:
     assert after[5] == [second[2], receipt[2]]
     react = ["reactions", "jose", "ack", [2, "add", "👍"], 1]
     reactions = ["reactions", "jose", "read", [2], 1]
-    added, snapshot, replay, jobs = run(react, reactions, react, ["jobs"])
+    history = ["reaction-history", "jose"]
+    added, rooms, snapshot, replay, jobs = run(react, history, reactions, react, ["jobs"])
+    assert rooms[0] == [["reaction-state", 1, 2, [["jose", "👍"]]]]
     assert added == replay and added[0] == "reacted" and jobs == []
     assert snapshot == ["reactions", "read", [["jose", "👍"]]]
     revise("message", lambda r: field(r, "text").__setitem__(2, "Edited"))
@@ -85,12 +87,16 @@ with tempfile.TemporaryDirectory() as root:
         assert row[0] == "observation-error" and row[2] == "denied"
     for row in run(reactions, react, [*react[:2], "new", *react[3:]]):
         assert row[0] == "reaction-error" and row[2] == "denied"
+    hidden, visible = run(history, ["reaction-history", "randall"])
+    assert not any(hidden) and visible == rooms
     # Randall still sees the conversation but loses access to the message.
     revise("message", lambda r: r[3].remove(symbol("randall")))
     for row in run([read[0], "randall", *read[2:]], [save[0], "randall", *save[2:]]):
         assert row[0] == "observation-error" and row[2] == "denied"
     for row in run([reactions[0], "randall", *reactions[2:]], [react[0], "randall", *react[2:]]):
         assert row[0] == "reaction-error" and row[2] == "denied"
+    hidden, = run(["reaction-history", "randall"])
+    assert not any(hidden)
     print("Passed edited-message retry, stale write, empty jobs, audience, absent rubric, resource access and join cutoff")
 
 

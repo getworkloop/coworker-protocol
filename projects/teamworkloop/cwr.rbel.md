@@ -1207,26 +1207,30 @@ so someone who lost the reply can still recover it.
 
 ### Rebuild reaction history
 
+Read the committed graph when a member subscribes. After a post, the
+draft can hold computed IDs that prevent indexed lookups. The committed
+graph uses the same IDs as a fresh replay.
+
 Return the author and emoji for each reaction a member can see. An older
 room may have reactions without a per-message index. In that case read
 each visible post in the room.
 
 ```rbel code=reaction-history
-(define-function reaction-entries (writer source)
-  (map (cwr/list--reactions writer source)
+(define-function reaction-entries (reader source)
+  (map (cwr/list--reactions reader source)
     (function (data)
       (list (symbol-to-text (record/get data 'author_ref))
             (record/get (record/get data 'reaction) 'emoji)))))
 
-(define-function room-reactions (writer n)
+(define-function room-reactions (reader n)
   (with (target (cwr/create--ref instance 'conversation n)
-         thread (cwr/read--resource writer target)
+         thread (cwr/read--resource reader target)
          index (get 'reactions_by_message thread)
          visible (when (record/get thread 'reaction_refs)
-                   (session-messages writer target)))
+                   (session-messages reader target)))
     (filter (map visible (function (source)
       (when (or (not index) (get source (second index)))
-        (try entries (reaction-entries writer source)
+        (try entries (reaction-entries reader source)
           (unless (contains? '(resource-unavailable unknown-resource permission-denied inaccessible-resource) entries)
             (error entries))
           (when entries
@@ -1234,9 +1238,9 @@ each visible post in the room.
       (function (item) item))))
 
 (define-function reaction-history (name)
-  (let writer (member-session name member-writers)
+  (let reader (member-session name member-sessions)
     (replay-rows (room-directory)
-      (function (row) (room-reactions writer (first row))))))
+      (function (row) (room-reactions reader (first row))))))
 ```
 
 Check that the message is visible in the requested room even on a retry.
