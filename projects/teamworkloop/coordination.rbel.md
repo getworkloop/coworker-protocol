@@ -150,7 +150,7 @@ key scheme in the directory, retaining the original title across renames.
 A request for independent work must go strictly down the conversation
 tree. That prevents a waiting descendant from calling back into an
 ancestor. Plain messages do not trigger work. Busy destinations and a
-full four-slot pool reject new invocations before posting. This limits
+full worker pool reject new invocations before posting. This limits
 simultaneous calls. It does not impose a lifetime spending limit or
 prevent repeated sequential requests. Budget accounting is separate.
 
