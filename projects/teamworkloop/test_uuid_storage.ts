@@ -7,9 +7,11 @@ import { UuidRefs } from "./uuid_refs.ts";
 import { readCall } from "./wire.ts";
 
 const project = import.meta.dirname!;
-const dir = Deno.makeTempDirSync();
+const root = Deno.makeTempDirSync();
+let dir = join(root, "first");
+Deno.mkdirSync(dir);
 const base = "cwp://com.example/graphs/g7";
-const path = join(dir, "launch.sqlite");
+let path = join(dir, "launch.sqlite");
 async function store(...commands: string[]) {
   const result = new Deno.Command(
     join(project, "../rbel-log/target/debug/rbel-log"),
@@ -59,6 +61,14 @@ try {
   // No registry call for the new post before restart.
   await store(ask);
   const committed = head();
+  // Simulate losing the acknowledgement and relocating the whole closed store.
+  lock.unlockSync();
+  const next = join(root, "second");
+  Deno.renameSync(dir, next);
+  dir = next;
+  path = join(dir, "launch.sqlite");
+  using nextLock = Deno.openSync(join(dir, "host.lock"), { append: true });
+  assert(nextLock.tryLockSync(true));
   const recovered = UuidRefs.open(dir, base);
   assert.equal(recovered.lookup("messages", base + "/messages/6"), 6);
   const source = recovered.ref("messages", 6);
@@ -91,8 +101,8 @@ try {
   assert.equal(replay.ref("messages", 6), source);
   assert.equal(replay.ref("invocations", 6), invocation);
   console.log(
-    "PASS legacy inventory, restart, one job, unchanged log, stable retry refs and changed-input conflict",
+    "PASS legacy inventory, relocation, restart, one job, unchanged log, stable retry refs and changed-input conflict",
   );
 } finally {
-  Deno.removeSync(dir, { recursive: true });
+  Deno.removeSync(root, { recursive: true });
 }
