@@ -188,3 +188,78 @@ Deno.test("schema change preserves replay and upgrades only on a fresh mention",
   assert.deepEqual(deliveryPlan(state, 0, true, true), [4, "defer"]);
   assert.deepEqual(deliveryPlan(state, 5, true, true), [0, "upgrade"]);
 });
+
+Deno.test("shared graph names are exact, unambiguous and resolve-only", () => {
+  const folder = Deno.makeTempDirSync();
+  try {
+    using refs = UuidRefs.open(folder, base);
+    const target = refs.ref("messages", 5);
+    const name = "~@/types/policy";
+    const turn = new RefTurn(refs);
+    const resolve = (ref: string) => turn.fields("cwr_resolve_ref", { ref });
+    assert.equal(resolve(name), undefined);
+    refs.configureNames([[name, target]]);
+    assert.deepEqual(resolve(name), { message_id: 5 });
+    assert.equal(refs.lookup("messages", name), undefined);
+    assert.equal(
+      turn.fields("cwr_create_branch", {
+        conversation_ref: refs.ref("conversations", 1),
+        message_ref: name,
+        text: "test",
+        request_id: "one",
+      }),
+      undefined,
+    );
+    const reserved = "~@/messages/aaaaaaaa-aaaa-7aaa-aaaa-aaaaaaaaaaaa";
+    for (
+      const path of [
+        "~cwp",
+        "~engineering/types/policy",
+        "~@/",
+        "~@/Types/policy",
+        "~@/types//policy",
+        "~@/types/../policy",
+        name + "/",
+        name + "#x",
+        "~@/types/%70olicy",
+        reserved,
+        reserved + "/child",
+      ]
+    ) {
+      assert.throws(() => refs.configureNames([[path, target]]));
+      assert.equal(resolve(path), undefined);
+    }
+    for (
+      const invalid of [
+        null,
+        {},
+        [name],
+        [[name]],
+        [[name, target], [name, target]],
+        [[name, target], ["~@/types", target]],
+        [["~@/types", target], [name, target]],
+      ]
+    ) assert.throws(() => refs.configureNames(invalid));
+    for (
+      const ref of [
+        name,
+        message,
+        target.replace(refs.graphRef, "~@"),
+        target.replace(refs.graphRef, refs.graphRef + "@1"),
+        target.replace(
+          refs.graphRef,
+          "cwp://aaaaaaaa-aaaa-7aaa-aaaa-aaaaaaaaaaaa",
+        ),
+        target.replace("/messages/", "/conversations/"),
+        reserved.replace("~@", refs.graphRef),
+        refs.ref("actors", "assistant"),
+      ]
+    ) assert.throws(() => refs.configureNames([[name, ref]]));
+    assert.deepEqual(resolve(name), { message_id: 5 });
+    refs.configureNames([]);
+    assert.equal(resolve(name), undefined);
+    assert.deepEqual(resolve(target), { message_id: 5 });
+  } finally {
+    Deno.removeSync(folder, { recursive: true });
+  }
+});
