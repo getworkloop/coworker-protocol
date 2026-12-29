@@ -100,7 +100,10 @@ export class GraphChat {
       requestId,
       action,
       ...(action === create
-        ? { name: value }
+        ? {
+          name: value,
+          pack: value === "Playground" ? "playground" : "coworker-labs",
+        }
         : action === list
         ? {}
         : { graphRef: value }),

@@ -1117,8 +1117,9 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       if (r[1] === "graph-server-v1" && Array.isArray(r[2])) {
         if (
           r.length !== 3 || r[2].length !== 2 ||
-          !r[2].every((v: unknown) =>
-            typeof v === "string" && /^[a-zA-Z0-9@._:/-]{0,100}$/.test(v)
+          !r[2].every((v: unknown, index: number) =>
+            (index === 1 && v === "Coworker Labs, PBC") ||
+            (typeof v === "string" && /^[a-zA-Z0-9@._:/-]{0,100}$/.test(v))
           )
         ) return null;
         return {
