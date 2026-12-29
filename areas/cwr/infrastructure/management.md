@@ -95,8 +95,15 @@ Keep the tunnel open. Use the [routing client](https://github.com/getworkloop/wl
 to connect to Management.workloopgraph. Select @graph_server as sole
 recipient and send `create Playground`, then `list`. Open the private
 file indicated in the reply. Each graph authenticates independently.
-That client currently validates Playground names only. Use a separate
-disposable test catalog for the Labs protocol check.
+Use a Desktop build with RBel invitation support. Management and child
+files use the data-only RBel object format from projects/teamworkloop/wire.ts.
+The canonical fields are host, port, optional route, cert and token. Private
+room credentials keep their original storage format.
+
+For an existing TCP passthrough endpoint, launch with
+`--manage --private PRIVATE_IP --advertise HOST PORT`. Only the advertised
+address changes. The listener remains private. Distribute the original
+private files securely. Anyone holding one can authenticate as its owner.
 
 ## Stop and recover
 

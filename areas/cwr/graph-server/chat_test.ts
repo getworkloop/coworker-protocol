@@ -1,3 +1,4 @@
+import { printData, readData } from "../../../projects/teamworkloop/wire.ts";
 import assert from "node:assert/strict";
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
 import { startHost } from "../../../projects/teamworkloop/graph_manager.ts";
@@ -11,7 +12,9 @@ function port() {
   return n;
 }
 async function open(invite: string) {
-  const { cert, token, port, route } = JSON.parse(invite);
+  const { cert, token, port, route } = invite.startsWith("{")
+    ? JSON.parse(invite)
+    : readData(invite);
   const tcp = await Deno.connect({ hostname, port });
   if (route) {
     assert(port === endpoint);
@@ -72,7 +75,7 @@ const policy = (randall: string[]) =>
     manager + "/grants.json",
     JSON.stringify({ randall, dan: [list, stop] }),
   );
-const managementPort = port(), first = port(), endpoint = port();
+const managementPort = port(), endpoint = port(), first = port();
 const launch = () =>
   startHost(hostname, managementPort, [
     "host",
@@ -114,14 +117,16 @@ try {
   );
   const second = await alice.request(create, "Playground", "second");
   const beta = await open(second.invitation);
-  const a = JSON.parse(result.invitation), b = JSON.parse(second.invitation);
+  type Ticket = { route: string; cert: string; token: string };
+  const a = readData<Ticket>(result.invitation),
+    b = readData<Ticket>(second.invitation);
   assert(a.route === id && b.route === beta.greeting[12] && b.route !== id);
   assert(a.cert !== b.cert && a.token !== b.token);
-  await assert.rejects(open(JSON.stringify({ ...a, route: b.route })));
-  await assert.rejects(open(JSON.stringify({ ...b, token: a.token })));
+  await assert.rejects(open(printData({ ...a, route: b.route })));
+  await assert.rejects(open(printData({ ...b, token: a.token })));
   await assert.rejects(
     open(
-      JSON.stringify({
+      printData({
         ...a,
         route: "cwp://00000000-0000-7000-8000-000000000000",
       }),

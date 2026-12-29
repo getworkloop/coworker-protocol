@@ -28,26 +28,44 @@ export function endpoint(args: string[], addresses: string[]) {
   return [ip, service.privatePort];
 }
 
-function desktopInvite(member: string) {
+async function desktopInvite(member: string) {
   if (!/^[a-z][a-z0-9_-]*$/.test(member)) throw Error("Invalid member");
   const ticket = JSON.parse(
     Deno.readTextFileSync(`${service.room}/${member}.invite`),
   );
   if (!ticket.cert || !ticket.token) throw Error("Incomplete invitation");
+  const { printData } = await import(
+    new URL("wire.ts", new URL(service.entry, import.meta.url)).href
+  );
   const copy = {
-    ...ticket,
     host: service.loopback,
     port: Number(service.desktopPort),
+    cert: ticket.cert,
+    token: ticket.token,
   };
-  Deno.writeTextFileSync(`${member}.desktop.invite`, JSON.stringify(copy), {
+  Deno.writeTextFileSync(`${member}.desktop.invite`, printData(copy), {
     createNew: true,
     mode: 0o600,
   });
 }
 
+// Advertising a public endpoint never changes the private listener.
+export function advertised(args: string[]) {
+  if (args.length === 2) return [service.loopback, service.desktopPort];
+  const [, , flag, host, port] = args;
+  if (
+    args.length !== 5 || flag !== "--advertise" ||
+    !/^[a-zA-Z0-9.:-]{1,253}$/.test(host) ||
+    !/^[1-9][0-9]{0,4}$/.test(port) || Number(port) > 65535
+  ) {
+    throw Error("Expected --private IPv4 [--advertise HOST PORT]");
+  }
+  return [host, port];
+}
+
 if (import.meta.main) {
   if (Deno.args.length === 2 && Deno.args[0] === "desktop-invite") {
-    desktopInvite(Deno.args[1]);
+    await desktopInvite(Deno.args[1]);
   } else {
     const manage = Deno.args[0] === "--manage";
     if (manage) {
@@ -61,12 +79,16 @@ if (import.meta.main) {
     const addresses = Deno.args[0] === "--private"
       ? Deno.networkInterfaces().map((item) => item.address)
       : [];
+    const target = manage && Deno.args[0] === "--private"
+      ? advertised(Deno.args)
+      : undefined;
+    if (target) Deno.args.splice(2);
     let [bind, port] = endpoint(Deno.args, addresses);
-    if (manage && Deno.args[0] === "--private") {
+    if (target) {
       Deno.env.set("TEAMWORKLOOP_ROUTE_BIND", bind);
       Deno.env.set("TEAMWORKLOOP_ROUTE_PORT", port);
-      Deno.env.set("TEAMWORKLOOP_ROUTE_HOST", service.loopback);
-      Deno.env.set("TEAMWORKLOOP_ROUTE_INVITE_PORT", service.desktopPort);
+      Deno.env.set("TEAMWORKLOOP_ROUTE_HOST", target[0]);
+      Deno.env.set("TEAMWORKLOOP_ROUTE_INVITE_PORT", target[1]);
       bind = service.loopback;
       port = service.managementPort;
     }
