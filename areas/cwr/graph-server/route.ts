@@ -3,6 +3,27 @@
 const prefix =
   /^CWR1 ([0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\n$/;
 
+// A peer can close before accept finishes resolving the remote address.
+// Retry that peer-level failure without swallowing listener shutdown or faults.
+export async function acceptRoute(listener: Pick<Deno.TcpListener, "accept">) {
+  while (true) {
+    try {
+      return await listener.accept();
+    } catch (error) {
+      if (
+        error instanceof Deno.errors.NotConnected ||
+        error instanceof Deno.errors.ConnectionAborted ||
+        error instanceof Deno.errors.ConnectionReset
+      ) continue;
+      if (
+        error instanceof Deno.errors.BadResource ||
+        error instanceof Deno.errors.Interrupted
+      ) return;
+      throw error;
+    }
+  }
+}
+
 export function listenRoutes(
   hostname: string,
   port: number,
@@ -43,10 +64,20 @@ export function listenRoutes(
       backend?.[Symbol.dispose]();
     }
   }
+  let closed = false;
   void (async () => {
-    for await (const client of listener) void relay(client);
+    while (true) {
+      const client = await acceptRoute(listener);
+      if (!client) return;
+      if (closed) {
+        client.close();
+        return;
+      }
+      void relay(client);
+    }
   })();
   return () => {
+    closed = true;
     listener.close();
     for (const client of active) client[Symbol.dispose]();
   };
