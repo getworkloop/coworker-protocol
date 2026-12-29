@@ -17,6 +17,10 @@ editorial brief. Keep the brief open and check each pass against it.
    in the order they arise. [Choose a structure](writing-style.md#choose-a-structure-that-serves-the-reader)
    to match, then compare your outline with the existing headings.
    Reuse what fits. Preserve agreed decisions as you move material.
+   In the whole document and in each section, [lead with what matters
+   most to the reader](writing-style.md#inverted-pyramid). Imagine they
+   stop after each paragraph. Have they learned the most important thing
+   they could learn in that space?
 4. **Explanation.** At each step, ask what the reader knows so far.
    Where a connection is missing, [compare a new idea with a familiar one](writing-techniques.md#comparison)
    or [work through an example](writing-techniques.md#prose-and-executable-examples).
