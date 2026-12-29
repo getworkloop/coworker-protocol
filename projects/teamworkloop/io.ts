@@ -1842,7 +1842,7 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         clearTimeout(timer);
       }
     }
-    case "recovery":
+    case "recovery": {
       if (
         !lockedRoom || lockedRoom !== resolve(a) ||
         resolve(b, "..") !== lockedRoom || checkedStore
@@ -1884,6 +1884,7 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       }
       checkedStore = b;
       return managed?.position ?? 0;
+    }
     case "probe":
       return managed?.probe(a);
     case "transition": {
