@@ -5017,6 +5017,11 @@ Recursive map respects live bindings and character lists.
 => t
 ```
 
+```rbel example=native-ordinal-probes-merge-unrecognized-keys-without-truncating-history
+(rust/test "eval::library::row_index::tests::ordinal_probes_merge_unrecognized_keys_without_truncating_history")
+=> t
+```
+
 ```rbel example=native-ordinal-keys-decline-malformed-negative-and-cyclic-values
 (rust/test "eval::library::row_index::tests::ordinal_keys_decline_malformed_negative_and_cyclic_values")
 => t

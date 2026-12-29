@@ -108,7 +108,12 @@ fn ordinal_key(value: &Value, lengths: &mut base::UnaryLengths) -> Option<Vec<To
     })
 }
 
-type Entries = HashMap<Vec<Token>, Vec<Weak<crate::Pair>>>;
+type Candidate = (usize, Weak<crate::Pair>);
+type Entries = HashMap<Vec<Token>, Vec<Candidate>>;
+
+// An unfamiliar key may compare equal. Keep it in every candidate stream,
+// in log order. Limit the cost of rebuilding these streams on each probe.
+const RESIDUAL_LIMIT: usize = 128;
 
 const BLOCK: usize = 512;
 // Ordinal keys use at most four tokens.
@@ -116,6 +121,7 @@ const ORDINAL_LIMIT: usize = 16 * 1024;
 
 struct Prefix {
     entries: Entries,
+    residual: Vec<Candidate>,
     ordinal: bool,
     rest: Option<Weak<crate::Pair>>,
 }
@@ -197,10 +203,19 @@ impl Index {
             Some(rest) => Value::Pair(rest.upgrade()?),
             None => Value::Nil,
         };
-        if let Some(bucket) = prefix.entries.get(&k) {
-            for row in bucket.iter().rev() {
-                selected = Value::pair(Value::Pair(row.upgrade()?), selected);
+        // Merge from oldest to newest because we prepend. Ordinary (non-
+        // ordinal) blocks never have residuals, even after extension.
+        let hits = prefix.entries.get(&k).map(Vec::as_slice).unwrap_or_default();
+        let mut other = prefix.residual.iter().rev().peekable();
+        for (position, row) in hits.iter().rev() {
+            while other.peek().is_some_and(|(at, _)| at > position) {
+                let (_, candidate) = other.next()?;
+                selected = Value::pair(Value::Pair(candidate.upgrade()?), selected);
             }
+            selected = Value::pair(Value::Pair(row.upgrade()?), selected);
+        }
+        for (_, row) in other {
+            selected = Value::pair(Value::Pair(row.upgrade()?), selected);
         }
         Some(selected)
     }
@@ -229,6 +244,7 @@ fn build_prefix(
     let mut entries = Entries::new();
     let mut cursor = rows.clone();
     let mut indexed = 0;
+    let mut residual = Vec::new();
     for _ in 0..(if ordinal { covered } else { BLOCK }) {
         if matches!(cursor, Value::Nil) {
             break;
@@ -251,18 +267,17 @@ fn build_prefix(
         if !matches!(tail, Value::Nil) {
             return None;
         }
-        let k = if ordinal {
-            // Initial resources may have a different key shape. Leave
-            // the complete suffix to the normal ordered scan.
-            match ordinal_key(&head.borrow().0, lengths) {
-                Some(k) => k,
-                None if indexed > 0 => break,
-                None => return None,
-            }
+        let candidate = (indexed, Rc::downgrade(head));
+        let key = if ordinal {
+            ordinal_key(&head.borrow().0, lengths)
         } else {
-            tokens(&head.borrow().0, lengths)?
+            Some(tokens(&head.borrow().0, lengths)?)
         };
-        entries.entry(k).or_default().push(Rc::downgrade(head));
+        match key {
+            Some(k) => entries.entry(k).or_default().push(candidate),
+            None if residual.len() < RESIDUAL_LIMIT => residual.push(candidate),
+            None => break,
+        }
         indexed += 1;
         cursor = next;
     }
@@ -282,7 +297,8 @@ fn build_prefix(
         }
         _ => return None,
     };
-    Some(Prefix { entries, rest, ordinal })
+    if entries.is_empty() { return None; }
+    Some(Prefix { entries, residual, rest, ordinal })
 }
 
 #[cfg(test)]
@@ -369,6 +385,34 @@ mod tests {
         assert!(identical(&first, &a) && identical(&last, &b));
         let Value::Pair(cell) = digits else { unreachable!() };
         cell.borrow_mut().0 = Value::Character('2');
+        assert!(index.select(&rows, 2, &wanted, guard, &mut lengths).is_none());
+    }
+
+    #[test]
+    fn ordinal_probes_merge_unrecognized_keys_without_truncating_history() {
+        let e = Evaluator::for_stdin_document().unwrap();
+        let guard = e.character_guard.as_ref().unwrap();
+        let mut lengths = base::UnaryLengths::default();
+        let mut index = Index::default();
+        let key = |id| list([symbol("graph"), symbol("kind"), crate::eval::integer_value(id)]);
+        let wanted = key(7);
+        let fresh = list([wanted.clone(), symbol("fresh")]);
+        let old = list([wanted.clone(), symbol("old")]);
+        let skip = list([key(1), symbol("skip")]);
+        let opaque = list([symbol("resource"), symbol("opaque")]);
+        let rows = list([opaque.clone(), fresh.clone(), opaque.clone(), skip,
+                         old.clone(), opaque.clone()]);
+        index.select(&rows, 2, &wanted, guard, &mut lengths);
+        index.policy.record_scan(128);
+        index.policy.record_scan(128);
+        let selected = index.select(&rows, 2, &wanted, guard, &mut lengths).unwrap();
+        let [a,b,c,d,f] = base::fields(&selected).unwrap();
+        assert!(identical(&b, &fresh) && identical(&d, &old));
+        assert!([a,c,f].iter().all(|r| identical(r, &opaque)));
+        let miss = index.select(&rows, 2, &key(5), guard, &mut lengths).unwrap();
+        assert!(base::fields::<3>(&miss).is_some());
+        let Value::Pair(cell) = opaque else { unreachable!() };
+        cell.borrow_mut().0 = wanted.clone();
         assert!(index.select(&rows, 2, &wanted, guard, &mut lengths).is_none());
     }
 
