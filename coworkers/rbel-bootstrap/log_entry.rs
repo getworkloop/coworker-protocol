@@ -96,6 +96,109 @@ pub(super) fn decode(text: &Value) -> Result<Value, String> {
     unpack(decode_tagged(text)?).map_err(|_| "invalid-log-record".into())
 }
 
+// A saved list of (symbol symbol integer) references is often the preceding
+// checkpoint plus a suffix. Keep immutable ID chunks, never mutable Bel pairs.
+// Each checkpoint owns its chunk directory and exact length. Only the last
+// directory is a reuse candidate, and this weak hint cannot pin a graph.
+type Chunks = Rc<[Rc<[i64]>]>;
+thread_local! {
+    static PREVIOUS: std::cell::RefCell<Option<std::rc::Weak<[Rc<[i64]>]>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+pub(super) struct SavedRefs {
+    prefix: [String; 2],
+    ids: Chunks,
+}
+
+impl SavedRefs {
+    pub(super) fn expand(&self) -> Value {
+        list(self.ids.iter().flat_map(|chunk| chunk.iter()).map(|id| {
+            list([
+                symbol(&self.prefix[0]),
+                symbol(&self.prefix[1]),
+                saved_integer(&id.to_string()),
+            ])
+        }))
+    }
+
+    fn pack(values: &[Value]) -> Option<Value> {
+        // Recognize only validated tagged log data. Any different shape goes
+        // through unpack, including malformed fields and unbounded integers.
+        if values.len() < 8 {
+            return None;
+        }
+        let (prefix, first) = reference(&values[0])?;
+        let mut ids = Vec::with_capacity(values.len());
+        ids.push(first);
+        for value in &values[1..] {
+            let (other, id) = reference(value)?;
+            if other != prefix {
+                return None;
+            }
+            ids.push(id);
+        }
+        let chunks = PREVIOUS.with(|slot| {
+            let previous = slot.borrow().as_ref().and_then(std::rc::Weak::upgrade);
+            let chunks: Chunks = ids
+                .chunks(32)
+                .enumerate()
+                .map(|(i, chunk)| {
+                    previous
+                        .as_ref()
+                        .and_then(|old| old.get(i))
+                        .filter(|old| old.as_ref() == chunk)
+                        .cloned()
+                        .unwrap_or_else(|| Rc::from(chunk))
+                })
+                .collect();
+            slot.replace(Some(Rc::downgrade(&chunks)));
+            chunks
+        });
+        Some(Value::from_parts(
+            super::PairParts::Refs(Box::new(Self {
+                prefix,
+                ids: chunks,
+            })),
+            None,
+        ))
+    }
+}
+
+fn reference(value: &Value) -> Option<([String; 2], i64)> {
+    fn field(v: &Value, tag: &str) -> Option<String> {
+        let parts = proper_list(v.clone()).ok()?;
+        let [Value::Symbol(array), kind, text] = parts.as_slice() else {
+            return None;
+        };
+        if array.as_ref() != "array" || bel_text(kind.clone()).ok()? != tag {
+            return None;
+        }
+        bel_text(text.clone()).ok()
+    }
+    let parts = proper_list(value.clone()).ok()?;
+    let [Value::Symbol(array), kind, a, b, id] = parts.as_slice() else {
+        return None;
+    };
+    if array.as_ref() != "array" || bel_text(kind.clone()).ok()? != "list" {
+        return None;
+    }
+    let prefix = [field(a, "symbol")?, field(b, "symbol")?];
+    if prefix.iter().any(|s| s == "nil") {
+        return None;
+    }
+    let digits = field(id, "integer")?;
+    let n = digits.parse::<i64>().ok()?;
+    (n.to_string() == digits).then_some((prefix, n))
+}
+
+fn saved_integer(digits: &str) -> Value {
+    if let Ok(n @ -999..=999) = digits.parse::<i16>() {
+        return Value::from_parts(super::PairParts::Small(n), None);
+    }
+    integer_from_digits(digits)
+}
+
 fn unpack(value: Value) -> Result<Value, String> {
     if matches!(&value, Value::Symbol(name) if name.as_ref() == "null") {
         return Ok(Value::Nil);
@@ -111,13 +214,18 @@ fn unpack(value: Value) -> Result<Value, String> {
         return Err("invalid log record".into());
     }
     match (bel_text(kind.clone())?.as_str(), fields) {
-        ("list", values) => Ok(list(
-            values
-                .iter()
-                .cloned()
-                .map(unpack)
-                .collect::<Result<Vec<_>, _>>()?,
-        )),
+        ("list", values) => {
+            if let Some(packed) = SavedRefs::pack(values) {
+                return Ok(packed);
+            }
+            Ok(list(
+                values
+                    .iter()
+                    .cloned()
+                    .map(unpack)
+                    .collect::<Result<Vec<_>, _>>()?,
+            ))
+        }
         ("symbol", [name]) => {
             let name = bel_text(name.clone())?;
             Ok(if name == "nil" {
@@ -143,10 +251,7 @@ fn unpack(value: Value) -> Result<Value, String> {
             {
                 return Err("invalid log integer".into());
             }
-            if let Ok(n @ -999..=999) = digits.parse::<i16>() {
-                return Ok(Value::from_parts(super::PairParts::Small(n), None));
-            }
-            Ok(integer_from_digits(&digits))
+            Ok(saved_integer(&digits))
         }
         _ => Err("invalid log record".into()),
     }
@@ -165,12 +270,72 @@ mod tests {
             let alias = a.clone();
             assert!(identical(&a, &alias));
             assert!(!identical(&a, &b));
-            let Value::Pair(cell) = &a else { unreachable!() };
+            let Value::Pair(cell) = &a else {
+                unreachable!()
+            };
             assert!(matches!(*cell.parts.borrow(), PairParts::Small(_)));
             cell.borrow_mut().0 = symbol("changed");
-            assert_eq!(RbelValue(alias).items().unwrap()[0].as_symbol(), Some("changed"));
+            assert_eq!(
+                RbelValue(alias).items().unwrap()[0].as_symbol(),
+                Some("changed")
+            );
             assert_eq!(bel_text(encode(&b).unwrap()).unwrap(), raw);
         }
+    }
+
+    fn references(n: usize) -> String {
+        let items = (1..=n)
+            .map(|id| {
+                format!(
+                    r#",["list",["symbol","sample"],["symbol","resource"],["integer","{}"]]"#,
+                    id * 31
+                )
+            })
+            .collect::<String>();
+        format!(r#"["list"{items}]"#)
+    }
+
+    #[test]
+    fn checkpoints_share_only_immutable_chunks() {
+        use super::super::PairParts;
+        let chunks = |v: &Value| {
+            let Value::Pair(p) = v else { panic!() };
+            let parts = p.parts.borrow();
+            let PairParts::Refs(view) = &*parts else {
+                panic!()
+            };
+            view.ids.clone()
+        };
+        let before = decode(&text_value(&references(33))).unwrap();
+        let after = decode(&text_value(&references(34))).unwrap();
+        let (a, b) = (chunks(&before), chunks(&after));
+        assert!(Rc::ptr_eq(&a[0], &b[0]));
+        assert_eq!(&*a[1], &[1023]);
+        assert_eq!(&*b[1], &[1023, 1054]);
+        let changed = references(34).replacen(r#""31""#, r#""32""#, 1);
+        let fork = decode(&text_value(&changed)).unwrap();
+        assert!(!Rc::ptr_eq(&b[0], &chunks(&fork)[0]));
+        let Value::Pair(head) = &before else { panic!() };
+        let Value::Pair(first) = head.borrow().0.clone() else {
+            panic!()
+        };
+        first.borrow_mut().0 = symbol("edited");
+        assert_ne!(bel_text(encode(&before).unwrap()).unwrap(), references(33));
+        assert_eq!(bel_text(encode(&after).unwrap()).unwrap(), references(34));
+        assert_eq!(bel_text(encode(&fork).unwrap()).unwrap(), changed);
+    }
+
+    #[test]
+    fn packed_root_can_be_mutated_before_read_and_bad_ids_still_fail() {
+        let data = references(8);
+        let value = decode(&text_value(&data)).unwrap();
+        let Value::Pair(cell) = &value else { panic!() };
+        cell.borrow_mut().1 = Value::Nil;
+        assert_eq!(bel_text(encode(&value).unwrap()).unwrap(), references(1));
+        assert!(decode(&text_value(&data.replace(r#""248""#, r#""0248""#))).is_err());
+        let mixed = data.replacen("resource", "other", 1);
+        let decoded = decode(&text_value(&mixed)).unwrap();
+        assert_eq!(bel_text(encode(&decoded).unwrap()).unwrap(), mixed);
     }
 
     #[test]

@@ -242,6 +242,7 @@ thread_local! {
 enum PairParts {
     Ready((Value, Value)),
     Small(i16),
+    Refs(Box<log_entry::SavedRefs>),
 }
 
 impl PairParts {
@@ -286,6 +287,7 @@ impl Pair {
     fn materialize(&self) {
         let value = match &*self.parts.borrow() {
             PairParts::Small(n) => eval::integer_value(i64::from(*n)),
+            PairParts::Refs(refs) => refs.expand(),
             PairParts::Ready(_) => return,
         };
         let Value::Pair(root) = value else { unreachable!() };
