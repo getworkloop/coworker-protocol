@@ -1,4 +1,4 @@
-//! A single bounded index per evaluator. Keep only weak references to
+//! Bounded indexes per evaluator. Keep only weak references to
 //! source rows. Every pair read to establish membership is watched.
 use super::*;
 use std::rc::Weak;
@@ -132,6 +132,7 @@ pub(super) struct Index {
     width: usize,
     revision: u64,
     pub(super) policy: planner::RepeatedSearch,
+    ordinal_pending: bool,
     entries: Option<Prefix>,
     extension: planner::RepeatedSearch,
 }
@@ -168,10 +169,21 @@ impl Index {
                 ..Self::default()
             };
         }
-        if self.policy.should_build() {
-            self.entries = ordinal_key(key, lengths)
-                .and_then(|_| build_prefix(rows, rows, ORDINAL_LIMIT, width, guard, lengths, true))
-                .or_else(|| build(rows, rows, BLOCK, width, guard, lengths));
+        let initial = self.policy.should_build();
+        // A symbolic lookup can reach the scan threshold first. A declined
+        // generic prefix says nothing about the ordinal plan, which can
+        // retain unfamiliar keys as residuals. Give each plan one attempt
+        // per source revision, and only on a compatible probe.
+        if initial || self.ordinal_pending {
+            let ordinal = ordinal_key(key, lengths).is_some();
+            if !initial && !ordinal { return None; }
+            if ordinal {
+                self.entries = build_prefix(rows, rows, ORDINAL_LIMIT, width, guard, lengths, true);
+            }
+            if initial && self.entries.is_none() {
+                self.entries = build(rows, rows, BLOCK, width, guard, lengths);
+            }
+            self.ordinal_pending = !ordinal && self.entries.is_none();
             if self.entries.is_some() {
                 if let Some(mut stats) = planner_stats::collect() {
                     stats.row_builds += 1;
@@ -301,6 +313,99 @@ fn build_prefix(
     Some(Prefix { entries, residual, rest, ordinal })
 }
 
+// Default get on short tuples of symbols and text. Only cache a fully
+// validated proper list. Watch every spine, row head, tuple and text cell,
+// leaving payloads live and returning the original first matching row.
+#[derive(Hash, Eq, PartialEq)]
+enum Part {
+    Name(Rc<str>),
+    Text(String),
+}
+type Tuples = HashMap<Vec<Part>, Weak<crate::Pair>>;
+
+#[derive(Default)]
+pub(super) struct TupleIndex {
+    root: Weak<crate::Pair>,
+    revision: u64,
+    policy: planner::RepeatedSearch,
+    entries: Option<Tuples>,
+}
+
+impl TupleIndex {
+    fn key(mut cursor: Value, guard: &character_guard::CharacterGuard, stored: bool) -> Option<Vec<Part>> {
+        let mut parts = Vec::new();
+        while let Value::Pair(link) = &cursor {
+            if parts.len() == 4 || guard.is_table(&cursor) { return None; }
+            if stored { watch(link); }
+            let (item, next) = link.borrow().clone();
+            parts.push(match item {
+                Value::Symbol(s) if !matches!(s.as_ref(), "lit" | "t") => Part::Name(s),
+                Value::Pair(_) => {
+                    let mut text = item;
+                    let mut value = String::new();
+                    let mut left = 256usize;
+                    while let Value::Pair(cell) = &text {
+                        left = left.checked_sub(1)?;
+                        if guard.is_table(&text) { return None; }
+                        if stored { watch(cell); }
+                        let Value::Character(c) = cell.borrow().0 else { return None };
+                        value.push(c);
+                        let rest = cell.borrow().1.clone();
+                        text = rest;
+                    }
+                    if !matches!(text, Value::Nil) { return None; }
+                    Part::Text(value)
+                }
+                _ => return None,
+            });
+            cursor = next;
+        }
+        (parts.len() >= 2 && matches!(cursor, Value::Nil)).then_some(parts)
+    }
+
+    fn build(mut cursor: Value, guard: &character_guard::CharacterGuard) -> Option<Tuples> {
+        let mut entries = Tuples::new();
+        let mut spine = closure_regions::Spine::default();
+        let mut left = 4096usize;
+        while let Value::Pair(link) = &cursor {
+            left = left.checked_sub(1)?;
+            spine.advance(link)?;
+            if guard.is_table(&cursor) { return None; }
+            watch(link);
+            let (row, next) = link.borrow().clone();
+            if guard.is_table(&row) { return None; }
+            let Value::Pair(head) = row else { return None };
+            watch(&head);
+            let key = Self::key(head.borrow().0.clone(), guard, true)?;
+            entries.entry(key).or_insert_with(|| Rc::downgrade(&head));
+            cursor = next;
+        }
+        matches!(cursor, Value::Nil).then_some(entries)
+    }
+
+    pub(super) fn lookup(&mut self, key: &Value, rows: &Value, guard: &character_guard::CharacterGuard) -> Option<Value> {
+        let Value::Pair(root) = rows else { return None };
+        let revision = crate::UNARY_WRITES.get();
+        if revision == u64::MAX { return None; }
+        if self.revision != revision || self.root.as_ptr() != Rc::as_ptr(root) {
+            *self = Self { root: Rc::downgrade(root), revision, ..Self::default() };
+        }
+        if self.policy.should_build() {
+            self.entries = Self::build(rows.clone(), guard);
+        }
+        let entries = self.entries.as_ref()?;
+        let key = Self::key(key.clone(), guard, false)?;
+        Some(list([match entries.get(&key) {
+            Some(row) => Value::Pair(row.upgrade()?),
+            None => Value::Nil,
+        }]))
+    }
+
+    pub(super) fn scanned(&mut self, count: usize) {
+        self.policy.record_scan(count);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -386,6 +491,69 @@ mod tests {
         let Value::Pair(cell) = digits else { unreachable!() };
         cell.borrow_mut().0 = Value::Character('2');
         assert!(index.select(&rows, 2, &wanted, guard, &mut lengths).is_none());
+    }
+
+    #[test]
+    fn tuple_index_keeps_first_match_and_invalidates_on_text_or_spine_edits() {
+        let e = Evaluator::for_stdin_document().unwrap();
+        let guard = e.character_guard.as_ref().unwrap();
+        let mut index = TupleIndex::default();
+        let key = |text| list([symbol("owner"), text]);
+        let name = text_value("one");
+        let wanted = key(text_value("one"));
+        let first = list([key(name.clone()), symbol("first")]);
+        let second = list([wanted.clone(), symbol("second")]);
+        let rows = list([first.clone(), second.clone()]);
+        let probe = |index: &mut TupleIndex| {
+            for _ in 0..2 {
+                assert!(index.lookup(&wanted, &rows, guard).is_none());
+                index.scanned(64);
+            }
+            let [found] = base::fields(&index.lookup(&wanted, &rows, guard).unwrap()).unwrap();
+            found
+        };
+        assert!(identical(&probe(&mut index), &first));
+        let Value::Pair(cell) = name else { unreachable!() };
+        cell.borrow_mut().0 = Value::Character('O');
+        assert!(identical(&probe(&mut index), &second));
+        let Value::Pair(link) = &rows else { unreachable!() };
+        link.borrow_mut().1 = Value::Nil;
+        assert!(matches!(probe(&mut index), Value::Nil));
+        assert!(TupleIndex::build(Value::pair(first.clone(), symbol("bad")), guard).is_none());
+        assert!(TupleIndex::build(list([list([symbol("plain")])]), guard).is_none());
+        link.borrow_mut().1 = rows.clone();
+        assert!(TupleIndex::build(rows.clone(), guard).is_none());
+        link.borrow_mut().1 = Value::Nil;
+    }
+
+    #[test]
+    fn declined_generic_prefix_still_allows_an_ordinal_probe() {
+        let e = Evaluator::for_stdin_document().unwrap();
+        let guard = e.character_guard.as_ref().unwrap();
+        let mut lengths = base::UnaryLengths::default();
+        let mut index = Index::default();
+        let key = |id| list([symbol("graph"), symbol("kind"), crate::eval::integer_value(id)]);
+        let wanted = key(7);
+        let row = list([wanted.clone(), symbol("value")]);
+        let opaque = list([symbol("foreign"), symbol("opaque")]);
+        let skip = list([key(1), symbol("other")]);
+        let rows = list([skip, opaque.clone(), row.clone()]);
+        let mut probe = |index: &mut Index, k| index.select(&rows, 2, k, guard, &mut lengths);
+        let plain = symbol("initial");
+        for _ in 0..2 {
+            assert!(probe(&mut index, &plain).is_none());
+            index.policy.record_scan(64);
+        }
+        assert!(probe(&mut index, &plain).is_none());
+        assert!(index.ordinal_pending);
+        assert!(probe(&mut index, &plain).is_none());
+        let [a, b] = base::fields(&probe(&mut index, &wanted).unwrap()).unwrap();
+        assert!(identical(&a, &opaque) && identical(&b, &row));
+        assert!(!index.ordinal_pending);
+        assert!(probe(&mut index, &plain).is_none());
+        let Value::Pair(head) = &row else { unreachable!() };
+        head.borrow_mut().0 = key(9);
+        assert!(probe(&mut index, &wanted).is_none());
     }
 
     #[test]

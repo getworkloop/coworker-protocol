@@ -102,6 +102,8 @@ pub(super) struct Library {
     #[cfg(rbel_startup_images)]
     row_index: row_index::Index,
     #[cfg(rbel_startup_images)]
+    tuple_index: std::cell::RefCell<row_index::TupleIndex>,
+    #[cfg(rbel_startup_images)]
     pub(super) unary_lengths: std::cell::RefCell<base::UnaryLengths>,
     #[cfg(rbel_startup_images)]
     pub(super) insertions: Vec<base::aot::RightInsertion>,
@@ -925,12 +927,16 @@ impl Evaluator {
             (count >= 2 && matches!(xs, Value::Nil)).then_some(())
         };
         valid(key.clone())?;
+        let mut index = self.library.tuple_index.borrow_mut();
+        if let Some(result) = index.lookup(key, rows, guard) { return Some(result); }
+        let mut visited = 0;
         let mut entries = rows.clone();
         let mut hit = None;
         let mut lengths = self.library.unary_lengths.borrow_mut();
         // Validate the entire spine even after a hit, without a catalog size limit.
         let mut spine = closure_regions::Spine::default();
         while let Value::Pair(link) = &entries {
+            visited += 1;
             spine.advance(link)?;
             if guard.is_table(&entries) { return None; }
             let (row, next) = link.borrow().clone();
@@ -938,11 +944,15 @@ impl Evaluator {
                 if guard.is_table(&row) { return None; }
                 let Value::Pair(cell) = &row else { return None };
                 let candidate = cell.borrow().0.clone();
-                valid(candidate.clone())?;
+                if valid(candidate.clone()).is_none() {
+                    index.scanned(visited);
+                    return None;
+                }
                 if base::scan_equal(key, &candidate, &mut lengths)? { hit = Some(row); }
             }
             entries = next;
         }
+        index.scanned(visited);
         matches!(entries, Value::Nil).then(|| list([hit.unwrap_or(Value::Nil)]))
     }
 

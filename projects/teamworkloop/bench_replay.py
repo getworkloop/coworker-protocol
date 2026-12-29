@@ -75,7 +75,11 @@ def main():
     parser.add_argument("member")
     parser.add_argument("--binary", type=Path, default=APP.parent / "rbel-log/target/debug/rbel-log")
     parser.add_argument("--readers", type=int, choices=range(1, 5), default=1)
+    parser.add_argument("--catalog-only", type=int, metavar="RUNS",
+                        help="time repeated desktop-catalog calls on the writer, without sends")
     args = parser.parse_args()
+    if args.catalog_only is not None and args.catalog_only < 1:
+        parser.error("--catalog-only requires a positive count")
     with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
         db = Path(tmp) / "copy.sqlite"
         shutil.copyfile(args.backup, db)
@@ -88,6 +92,26 @@ def main():
             return child
 
         writer = start("--project")
+        if args.catalog_only:
+            if read_call(writer.stdout.readline()) != ["ready"]:
+                raise RuntimeError("writer startup failed")
+            position = request(writer, "log-position")
+            times = []
+            for _ in range(args.catalog_only):
+                begin = monotonic()
+                result = request(writer, "desktop-catalog", args.member)
+                times.append(round(monotonic() - begin, 3))
+                if len(times) == 1:
+                    expected = result
+                elif result != expected:
+                    raise RuntimeError("catalog changed between calls")
+            if request(writer, "log-position") != position:
+                raise RuntimeError("writer advanced during catalog reads")
+            print(json.dumps(dict(rooms=len(expected[1]), seconds=times,
+                                  digest=hashlib.sha256(json.dumps(expected).encode()).hexdigest())))
+            writer.stdin.close()
+            writer.wait(timeout=60)
+            return
         readers = [start("--project-reader") for _ in range(args.readers)]
         for child in (writer, *readers):
             if read_call(child.stdout.readline()) != ["ready"]:
