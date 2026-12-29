@@ -1,0 +1,39 @@
+# Generated from config/ci.rbel.md.
+"name": "TeamWorkloop packages"
+"on":
+  "pull_request":
+    "paths":
+      - "areas/cwr/**"
+      - "areas/cwp/**"
+      - "areas/rbel/**"
+      - "projects/teamworkloop/**"
+      - "projects/rbel-log/**"
+      - "projects/cwp-launch/examples/document-edit/trace.rbel.md"
+      - "coworkers/rbel-host/**"
+      - "coworkers/rbel-bootstrap/**"
+      - "flake.lock"
+      - ".github/workflows/teamworkloop.yml"
+"permissions":
+  "contents": "read"
+"concurrency":
+  "group": "teamworkloop-${{ github.event.pull_request.number }}"
+  "cancel-in-progress": true
+"jobs":
+  "packages":
+    "name": "Build and restart native and OCI graphs"
+    "runs-on": "ubuntu-24.04"
+    "timeout-minutes": 45
+    "steps":
+      -
+        "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+        "with":
+          "persist-credentials": false
+          "fetch-depth": 1
+      -
+        "uses": "cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c"
+      -
+        "name": "Ensure Podman is installed"
+        "run": "command -v podman || (sudo apt-get update && sudo apt-get install -y podman)"
+      -
+        "name": "Verify both Nix outputs"
+        "run": "bash areas/cwr/infrastructure/verify.sh"
