@@ -18,6 +18,7 @@ CONFIG = (
     ".github/workflows/jev-shadow.yml",
     ".github/workflows/link-stack.yml",
     ".github/workflows/rbel-timing.yml",
+    ".github/workflows/teamworkloop.yml",
     ".github/CODEOWNERS",
     "infra/github/rulesets.tf.json",
     "config/wrangler.rbel.md",
