@@ -1321,7 +1321,9 @@ Set `TEAMWORKLOOP_SNAPSHOT_READERS` to 1 (default) through 4 to bound
 the number of warm evaluators. **Each holds a separate in-memory graph.**
 One replay can lease multiple evaluators. Each must confirm the same
 writer log position before the first page. A busy or unavailable pool
-falls back to the usual queue. Each evaluator can compute one page ahead.
+falls back to the usual queue. A waiting evaluator can prepare its first
+page and one continuation, up to 64 messages total. It reads each reply
+before requesting the next page on that pipe.
 The host emits pages in catalog order and drains outstanding reads before
 reusing a pipe on disconnect. The catalog, writes, reactions and positions
 still use the main store. A

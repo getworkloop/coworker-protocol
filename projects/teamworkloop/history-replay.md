@@ -103,3 +103,75 @@ These are low-priority store measurements on a shared VM with planner
 counters enabled. Some runs overlapped. They exclude network time, the
 Desktop UI and history replay. A write can invalidate an index, so use
 the first call as well as the median when assessing a busy graph.
+
+## Waiting for history continuations
+
+After #812, a reader could finish the first page of the next task and
+then sit idle until every page of the preceding task had been sent.
+On the same 1,731-entry prefix, about seven seconds of the combined
+reader time went to continuations. Only the first page of each task
+could overlap with the preceding task.
+
+We tested planner changes first. A shortcut for symbol-keyed record
+lookups took 10.16–10.33 seconds against a 10.06-second baseline.
+Projecting message fields directly took 10.04 seconds. Neither justified
+changing the evaluator or the message projection. Smaller groups of
+four or two rooms increased the number of turns from 37 to 48 or 75.
+
+To isolate the cost of a turn, we also ran a single warm reader through
+37 turns with progressively more of the response enabled. These are
+cumulative seconds on a diagnostic copy of the deployed build.
+
+| Work included | Seconds |
+| --- | ---: |
+| Room authorization, reference paging and placeholder rows | 4.89 |
+| Also fetch and authorize each message | 6.01 |
+| Also resolve quotes and assemble the intermediate record | 7.94 |
+| Also format Desktop fields, returning placeholders | 13.70 |
+| Return complete messages | 13.40–13.82 |
+
+Formatting added about 5.8 seconds on that reader. Final wire encoding
+was within run-to-run variation. These stages overlap across readers.
+They cannot be added to a client's wall time or extrapolated directly
+to a larger live graph.
+
+### One continuation ahead
+
+We alternated the two dispatch policies on the same two pinned readers
+using the binary from `2f236997`. All six runs returned the original
+digest over the catalog, 956 messages and 113 room boundaries. These
+warm runs exclude the catalog, pin and concurrent send. Times are seconds.
+
+| Policy | Replay samples | Median | Median summed reader time |
+| --- | --- | ---: | ---: |
+| Wait for head | 10.460, 10.072, 10.092 | 10.092 | 13.419 |
+| Fetch one continuation | 9.418, 9.301, 9.431 | 9.418 | 13.583 |
+
+The gain comes from overlap. The same 37 turns still run. In
+`bench_replay.py`, `reader_busy` measures the union of store request
+intervals and `reader_work` sums them. With two readers the difference
+is the time both were busy. These intervals include pipe and decode
+time. A separate run with a concurrent send acknowledged it in 0.189
+seconds and reproduced the same digest.
+
+### Desktop over loopback
+
+Two isolated hosts used copies of the same fixture with a common
+synthetic UUID registry. Each had two warm readers. We disabled worker
+execution and logged all 37 history turns per connection. All eight
+connections returned identical digests over 1,069 ordered frames.
+
+| Seconds | Wait for head | One continuation ahead |
+| --- | ---: | ---: |
+| First connection through ready | 13.418 | 12.856 |
+| Next three connections, median | 12.425 | 11.758 |
+| Warm catalog, median | 1.362 | 1.402 |
+| Warm time with at least one history request active, median | 9.937 | 9.248 |
+| Warm time with both readers active, median | 3.252 | 4.082 |
+
+The final two rows come from the union and intersection of timed store
+intervals. About 1.1 seconds per connection fell outside catalog and
+history requests, including pinning and delivery. The medians are
+independent. Runs overlapped on a shared VM and exclude IAP, remote
+networking and rendering. This smaller fixture measures the mechanism
+behind the live delay, not the production improvement.

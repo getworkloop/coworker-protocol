@@ -27,25 +27,38 @@ def request(proc, *args):
 
 
 def replay(readers, member, rooms):
-    """Mirror the bounded Desktop window. Only the head requests continuations."""
+    """Mirror the bounded Desktop window. Read one continuation ahead per task."""
     rows = []
     calls = 0
+    spans = []
     tasks = iter(rooms[i:i+8] for i in range(0, len(rooms), 8))
     with ThreadPoolExecutor(len(readers)) as pool:
         pending = []
 
+        def page(reader, task, offset):
+            fields = dict(member=member, conversations=task, offset=offset, mode="normal")
+            start = monotonic()
+            result = request(reader, "history-turn", fields)
+            spans.append((start, monotonic()))
+            return result
+
+        def begin(reader, task):
+            reply = page(reader, task, 0)
+            remaining, offset = reply[0]
+            ahead = pool.submit(page, reader, remaining, offset) if remaining else None
+            return reply, ahead
+
         def launch(reader):
             task = next(tasks, None)
             if task:
-                fields = dict(member=member, conversations=task, offset=0, mode="normal")
-                pending.append((reader, task, pool.submit(request, reader, "history-turn", fields)))
+                pending.append((reader, task, pool.submit(begin, reader, task)))
 
         for reader in readers:
             launch(reader)
         while pending:
             reader, task, first = pending.pop(0)
             offset = 0
-            reply = first.result()
+            reply, ahead = first.result()
             while task:
                 continuation, *batch = reply
                 calls += 1
@@ -62,10 +75,14 @@ def replay(readers, member, rooms):
                 if continuation != [task, offset]:
                     raise RuntimeError("wrong task continuation")
                 if task:
-                    reply = request(reader, "history-turn", dict(
-                        member=member, conversations=task, offset=offset, mode="normal"))
+                    reply = ahead.result() if ahead else page(reader, task, offset)
+                    ahead = None
             launch(reader)
-    return rows, calls
+    busy = last = 0
+    for start, end in sorted(spans):
+        busy += max(0, end - max(start, last))
+        last = max(last, end)
+    return rows, calls, busy, sum(end - start for start, end in spans)
 
 
 def main():
@@ -131,13 +148,14 @@ def main():
             if not ack_rows or not isinstance(ack_rows[0], list):
                 raise RuntimeError("isolated send rejected")
             ack = monotonic()
-            rows, calls = result.result()
+            rows, calls, busy, work = result.result()
         end = monotonic()
         rss = sum(int(line.split()[1]) for p in (writer, *readers)
                   for line in Path(f"/proc/{p.pid}/status").read_text().splitlines()
                   if line.startswith("VmRSS:"))
         print(json.dumps(dict(rooms=len(rooms), messages=len(rows)-len(rooms),
-                              calls=calls, catalog_pin=round(pinned-begin, 3),
+                              calls=calls, reader_busy=round(busy, 3), reader_work=round(work, 3),
+                              catalog_pin=round(pinned-begin, 3),
                               replay=round(end-pinned, 3), send=round(ack-sent, 3),
                               total=round(end-begin, 3), rss_mib=rss//1024,
                               digest=hashlib.sha256(json.dumps([catalog, rows]).encode()).hexdigest())))
