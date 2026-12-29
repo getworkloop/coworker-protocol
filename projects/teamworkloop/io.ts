@@ -187,6 +187,7 @@ type DesktopHistory = {
   member: string;
   rooms: Set<number>;
   tasks: HistoryTask[];
+  recent?: number;
   resume: boolean;
   lines: unknown[][];
   deferred?: unknown[][];
@@ -202,6 +203,7 @@ const connections = new Map<
     rbel?: boolean;
     terminal?: boolean;
     replay?: string[];
+    recent?: number;
     history?: DesktopHistory;
     following?: string;
   }
@@ -374,12 +376,13 @@ async function readHistoryPage(
   [conversations, startOffset]: HistoryTask,
   contended: boolean,
   store = watched,
+  recent?: number,
 ) {
   const request = storeCommand(["history-turn", {
     member,
     conversations,
-    offset: startOffset,
-    mode: contended ? "busy" : "normal",
+    offset: recent ?? startOffset,
+    mode: recent !== undefined ? "recent" : contended ? "busy" : "normal",
   }]);
   const start = performance.now();
   await call("write", store, request, "history-pages");
@@ -403,6 +406,16 @@ async function readHistoryPage(
     throw Error("Invalid history batch");
   }
   const [pending, offset] = cursor;
+  if (recent !== undefined) {
+    const [room, next, ...rows] = batch[0];
+    if (
+      cursor.length !== 2 || !Array.isArray(pending) || pending.length ||
+      !Number.isSafeInteger(offset) || offset < 0 ||
+      conversations.length !== 1 ||
+      room !== conversations[0] || next !== 0 || rows.length > 32
+    ) throw Error("Invalid recent history");
+    return { pages: [[room, rows]] as [number, unknown[]][], before: offset };
+  }
   const consumed = batch.length - (offset ? 1 : 0);
   if (
     cursor.length !== 2 || !Array.isArray(pending) ||
@@ -490,7 +503,7 @@ async function replaySnapshot(
       const task = tasks.next();
       if (task.done) return;
       const read = (cursor: HistoryTask) =>
-        readHistoryPage(history.member, cursor, false, id);
+        readHistoryPage(history.member, cursor, false, id, history.recent);
       const first = read(task.value);
       const second = first.then((page) =>
         !socket.destroyed && page.next ? read(page.next) : undefined
@@ -524,6 +537,12 @@ async function replaySnapshot(
         }
         if (socket.destroyed) break;
         for (const [room, rows] of page.pages) {
+          if (page.before !== undefined) {
+            writeSocket(
+              socket,
+              JSON.stringify(["history-before", room, page.before]) + "\n",
+            );
+          }
           await desktopHistory(socket, room, rows);
         }
         if (socket.destroyed || !page.next) break;
@@ -600,8 +619,20 @@ async function nextEvent(): Promise<unknown[]> {
       continue;
     }
     const task = history.tasks[0];
-    const page = await readHistoryPage(history.member, task, contended);
+    const page = await readHistoryPage(
+      history.member,
+      task,
+      contended,
+      watched,
+      history.recent,
+    );
     for (const [room, rows] of page.pages) {
+      if (page.before !== undefined) {
+        writeSocket(
+          socket,
+          JSON.stringify(["history-before", room, page.before]) + "\n",
+        );
+      }
       await desktopHistory(socket, room, rows);
       if (room !== page.next?.[0][0]) history.rooms.delete(room);
     }
@@ -1975,6 +2006,9 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       if (!socket || !connection) return false;
       const window = windows.get(b) ?? new ReplayWindow();
       windows.set(b, window);
+      // A reserved reset cursor. Older servers already respond with a full reset.
+      const recent = /^recent-v1-(0|[1-9][0-9]{0,7})$/.exec(c);
+      if (recent) connection.recent = Number(recent[1]);
       const lines = window.since(c);
       writeSocket(
         socket,
@@ -2023,6 +2057,9 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
           member: c,
           rooms: new Set<number>(d.flatMap(([rooms]: HistoryTask) => rooms)),
           tasks: d,
+          recent: d.length === 1 && d[0][0].length === 1
+            ? connection.recent
+            : undefined,
           resume: e,
           lines: [],
         };
