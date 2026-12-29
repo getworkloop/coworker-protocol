@@ -1,0 +1,19 @@
+#!@shell@
+set -eu
+umask 077
+export PATH=@path@
+root=@root@
+state=${1:?usage: teamworkloop /absolute/private/state [port|status]}
+[[ $state == /* && $# -le 2 ]] || exit 64
+cd -- "$state"
+app="$root/projects/teamworkloop"
+run=(env -i PATH="$PATH" HOME="$PWD" DENO_DIR="$PWD/deno" deno run --no-config --no-lock --cached-only -A)
+if [[ ${2:-} == status ]]; then
+  exec "${run[@]}" "$app/status.ts" "$PWD/room"
+fi
+mapfile -t args < "$root/host.args"
+if [[ $# == 2 ]]; then
+  [[ $2 =~ ^[0-9]{1,5}$ ]] && (( 10#$2 <= 65535 )) || exit 64
+  args[-1]=$2
+fi
+exec "${run[@]}" "$app/io.ts" "${args[@]}"
