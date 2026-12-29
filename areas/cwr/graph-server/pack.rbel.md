@@ -26,6 +26,8 @@ passes through the invocation, result or registry.
       'actions (record/create 'create--graph (contract 'create--graph)
                               'start--graph (contract 'start--graph)
                               'stop--graph (contract 'stop--graph)
+                              'snapshot--graph (contract 'snapshot--graph)
+                              'restore--graph (contract 'restore--graph)
                               'list--graphs (contract 'list--graphs)))))
 (set requester
   (cwp/define--coworker
@@ -34,10 +36,10 @@ passes through the invocation, result or registry.
 (set pack
   (cwp/define--pack
     (record/create 'ref 'management 'parameters nil 'resources nil
-      'capabilities '(create--graph list--graphs start--graph stop--graph read-resource execute--invocation complete--invocation)
+      'capabilities '(create--graph list--graphs start--graph stop--graph snapshot--graph restore--graph read-resource execute--invocation complete--invocation)
       'coworkers (list server requester))))
 
-(define-function management (create listable start stop)
+(define-function management (create listable start stop snapshot restore)
   (cwr/create--graph pack 'graph_server
     (record/create 'ref 'management 'runtime_ref 'local 'parameters nil
       'grants (list '(execute graph_server (execute--invocation complete--invocation))
@@ -46,6 +48,8 @@ passes through the invocation, result or registry.
                        (when (= create 1) '(create--graph))
                        (when (= start 1) '(start--graph))
                        (when (= stop 1) '(stop--graph))
+                       (when (= snapshot 1) '(snapshot--graph))
+                       (when (= restore 1) '(restore--graph))
                        (when (= listable 1) '(list--graphs)))))
       'execution_grants '(((graph_server manager) (execute))))
     '((rbel-session session nil))))
@@ -67,8 +71,11 @@ marker. Return only a validated, completed outcome to the adapter.
 (define-function execute (principal action key input)
   (if (identical? action 'create--graph)
       (do (emit "ensure" principal key) (list (read-value)))
-      (contains? '(start--graph stop--graph) action)
-      (do (emit (if (identical? action 'start--graph) "start" "stop")
+      (contains? '(start--graph stop--graph snapshot--graph restore--graph) action)
+      (do (emit (if (identical? action 'start--graph) "start"
+                    (identical? action 'stop--graph) "stop"
+                    (identical? action 'snapshot--graph) "snapshot"
+                    "restore")
                 principal (record/get input 'graph_ref))
           (list (read-value)))
       (do (emit "registry")
@@ -76,8 +83,8 @@ marker. Return only a validated, completed outcome to the adapter.
             (unless (identical? rows 'empty-list)
               (map (filter rows (function (row) (= principal (first row)))) rest))))))
 
-(define-function dispatch (principal create listable start stop operation key input)
-  (with (graph (management create listable start stop)
+(define-function dispatch (principal create listable start stop snapshot restore operation key input)
+  (with (graph (management create listable start stop snapshot restore)
          caller (cwr/open--session graph 'requester)
          worker (cwr/open--session graph 'graph_server)
          grants (cwr/get--session-grants worker)
@@ -85,11 +92,13 @@ marker. Return only a validated, completed outcome to the adapter.
                     (= operation "@graph_server--list--graphs") 'list--graphs
                     (= operation "@graph_server--start--graph") 'start--graph
                     (= operation "@graph_server--stop--graph") 'stop--graph
+                    (= operation "@graph_server--snapshot--graph") 'snapshot--graph
+                    (= operation "@graph_server--restore--graph") 'restore--graph
                     (error 'unknown-action))
          work (cwr/request--invocation caller 'graph_server action
                 (record/create 'request_id key 'input
                   (unless (identical? input 'empty-list)
-                    (record/create (if (contains? '(start--graph stop--graph) action)
+                    (record/create (if (contains? '(start--graph stop--graph snapshot--graph restore--graph) action)
                                        'graph_ref 'name) input)))
                 (cwr/get--session-grants caller))
          admitted (safe (cwr/receive--invocation worker work grants)))

@@ -4,7 +4,9 @@ import {
   create,
   GraphServer,
   list,
+  restore,
   type Session,
+  snapshot,
   start,
   stop,
 } from "./server.ts";
@@ -93,6 +95,7 @@ const make = {
   name: "Playground",
 } as const;
 const browse = { action: list, requestId: "catalog" } as const;
+const destination = Deno.makeTempDirSync({ dir: "/tmp", prefix: "recovery-" });
 let manager = new GraphServer(root, port);
 try {
   assert.throws(() => new GraphServer(root, port), /already running/);
@@ -200,7 +203,109 @@ try {
   console.log(
     "Restart preserved IDs, visibility, original invitation and retry grants",
   );
+
+  const take = {
+    action: snapshot,
+    graphRef: id,
+    requestId: "migration",
+  } as const;
+  const load = { ...take, action: restore } as const;
+  const operator: Session = { ...alice, grants: () => [snapshot, restore] };
+  const outsider: Session = { ...bob, grants: () => [snapshot, restore] };
+  await assert.rejects(
+    manager.invoke({ ...owner, grants: () => [restore] }, take),
+    /Denied/,
+  );
+  await assert.rejects(manager.invoke(outsider, take), /Denied/);
+  await assert.rejects(manager.invoke(operator, take), /Stop graph/);
+  await assert.rejects(
+    manager.invoke(operator, { ...take, requestId: "../escape" }),
+    /Invalid request/,
+  );
+  const notes = "/files-1/docs/notes";
+  Deno.mkdirSync(root + "/files-1/docs");
+  Deno.writeTextFileSync(root + notes, "private notes");
+  await manager.invoke(owner, { ...halt, requestId: "fence" });
+  await offline();
+  {
+    using writer = Deno.openSync(root + "/room-1/host.lock", { append: true });
+    assert(writer.tryLockSync(true));
+    await assert.rejects(manager.invoke(operator, take), /still hosted/);
+  }
+  assert.deepEqual(await manager.invoke(operator, take), graphs);
+  await assert.rejects(
+    manager.invoke(operator, take),
+    Deno.errors.AlreadyExists,
+  );
+  await assert.rejects(manager.invoke(operator, load), /empty registry/);
+  await manager.close();
+  await offline();
+  console.log(
+    "Snapshot grants, explicit stop, writer lock and overwrite refusal passed",
+  );
+  const folder = "/backup-" + id.slice(6) + "-migration";
+  assert.equal(Deno.statSync(root + folder).mode! & 0o077, 0);
+  Deno.renameSync(root + folder, destination + folder);
+  manager = new GraphServer(destination, port);
+  await assert.rejects(
+    manager.invoke({ ...owner, grants: () => [snapshot] }, load),
+    /Denied/,
+  );
+  await assert.rejects(manager.invoke(outsider, load), /Denied/);
+  const workspaceFile = destination + folder + "/files/docs/notes";
+  Deno.writeTextFileSync(workspaceFile, "changed");
+  await assert.rejects(manager.invoke(operator, load), /integrity/);
+  Deno.writeTextFileSync(workspaceFile, "private notes");
+  const saved = destination + folder + "/room/launch.sqlite";
+  const original = Deno.readFileSync(saved);
+  Deno.writeFileSync(saved, original.slice(0, 100));
+  await assert.rejects(manager.invoke(operator, load), /integrity/);
+  Deno.writeFileSync(saved, original);
+  assert.deepEqual(await manager.invoke(alice, browse), []);
+  assert.throws(
+    () => Deno.statSync(destination + "/room-1"),
+    Deno.errors.NotFound,
+  );
+  const sentinel = destination + "/files-1";
+  Deno.mkdirSync(sentinel);
+  await assert.rejects(
+    manager.invoke(operator, load),
+    Deno.errors.AlreadyExists,
+  );
+  await assert.rejects(manager.invoke(alice, make), /Room path already exists/);
+  Deno.removeSync(sentinel);
+  assert.deepEqual(await manager.invoke(operator, load), graphs);
+  await assert.rejects(manager.invoke(operator, load), /empty registry/);
+  await manager.restore();
+  await offline();
+  assert.equal(Deno.readTextFileSync(destination + notes), "private notes");
+  assert.deepEqual(await manager.invoke(bob, browse), []);
+  assert.deepEqual(await manager.invoke(alice, browse), graphs);
+  await assert.rejects(manager.invoke(stranger, resume), /Denied/);
+  await manager.invoke(owner, resume); // stale receipt from the source
+  await offline();
+  await manager.invoke(owner, { ...resume, requestId: "cutover" });
+  await login(invites[0], id, bobInvite);
+  await login(invites[0], id, undefined, async (history, post) => {
+    assert.deepEqual(history, ["before stop", "after restart"]);
+    await post("after migration");
+  });
+  await manager.close();
+  manager = new GraphServer(destination, port);
+  await manager.restore();
+  await login(invites[0], id, undefined, (history) => {
+    assert.deepEqual(history, [
+      "before stop",
+      "after restart",
+      "after migration",
+    ]);
+    return Promise.resolve();
+  });
+  console.log(
+    "Clean restore, corruption rejection, workspace, access, original TLS invitation and durable reply passed",
+  );
 } finally {
   await manager.close();
+  Deno.removeSync(destination, { recursive: true });
   Deno.removeSync(root, { recursive: true });
 }
