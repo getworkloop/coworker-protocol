@@ -5100,6 +5100,13 @@ Inclusive sum uses checked addition.
 => t
 ```
 
+Keep capture budget tracks aliases and ignores input length.
+
+```rbel example=native-keep-capture-budget-tracks-aliases-and-ignores-input-length
+(rust/test "eval::planner::keep_capture_budget_tracks_aliases_and_ignores_input_length")
+=> t
+```
+
 Repeated decline only skips bounded unchanged calls.
 
 ```rbel example=native-repeated-decline-only-skips-bounded-unchanged-calls

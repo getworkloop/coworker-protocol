@@ -8,6 +8,38 @@ pub(super) fn enabled() -> bool {
     *ENABLED.get_or_init(|| enabled_for(std::env::var_os("RBEL_BUILD_MODE").as_deref()))
 }
 
+// A speculative keep can repeatedly walk an entire captured graph before
+// discovering that its predicate cannot be compiled. Limit the capture
+// inspection, never the input list. Decline to ordinary Bel on exhaustion.
+pub(super) fn decline_keep_capture(args: &super::Value) -> bool {
+    use super::{base, identical, symbol, Value};
+    if !enabled() { return false; }
+    let Some([callback, _]) = base::fields(args) else { return false };
+    let Some([tag, kind, env @ Value::Pair(_), _, _]) = base::fields(&callback) else { return false };
+    identical(&tag, &symbol("lit")) && identical(&kind, &symbol("clo"))
+        && base::contains_compact_candidate(&env)
+}
+
+#[cfg(test)]
+#[test]
+fn keep_capture_budget_tracks_aliases_and_ignores_input_length() {
+    use super::{list, symbol, Value};
+    let rows = list(std::iter::repeat_n(symbol("row"), 600));
+    let binding = Value::pair(symbol("data"), rows.clone());
+    let callback = list([symbol("lit"), symbol("clo"), list([binding.clone()]),
+                         list([symbol("row")]), symbol("row")]);
+    let args = list([callback, rows.clone()]);
+    assert_eq!(decline_keep_capture(&args), enabled());
+    let Value::Pair(pair) = &binding else { unreachable!() };
+    pair.borrow_mut().1 = Value::Nil;
+    assert!(!decline_keep_capture(&args));
+    pair.borrow_mut().1 = binding.clone();
+    assert!(!decline_keep_capture(&args));
+    pair.borrow_mut().1 = rows;
+    assert_eq!(decline_keep_capture(&args), enabled());
+    assert!(!decline_keep_capture(&Value::Nil));
+}
+
 // Walking a long list of records tail first defers every row.
 pub(super) fn visit_head_first(pending: usize) -> bool {
     pending >= 512 && enabled()
