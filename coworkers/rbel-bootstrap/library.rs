@@ -1769,12 +1769,14 @@ impl Evaluator {
             }
         }
         #[cfg(rbel_startup_images)]
-        if let Some((name, _)) = target.as_ref().filter(|(name, _)| planner::signed_predicate(name)) {
-            if matches!(name.as_ref(), "int" | "number" | "real")
-                && matches!(base::fields(args), Some([n]) if base::aot::negative_integer(&n).is_some())
-                && self.integer_context_current(stack, globe)
-            {
-                return Ok(list([Value::truth(true)]));
+        if target.as_ref().is_some_and(|(name, _)| planner::signed_predicate(name)) {
+            if let Some([n]) = base::fields(args) {
+                let reject = planner::non_numeric_tag(&n);
+                if (reject || base::aot::negative_integer(&n).is_some())
+                    && self.integer_context_current(stack, globe)
+                {
+                    return Ok(list([Value::truth(!reject)]));
+                }
             }
         }
         if let Some((name, _)) = target.as_ref().filter(|(name, _)|
@@ -3289,6 +3291,36 @@ mod tests {
         head.borrow_mut().1 = tail;
         assert!(matches!(changed, Value::Nil));
         assert!(matches!(changed_ge, Value::Nil));
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn numeric_predicates_recheck_non_numeric_tags_and_live_bindings() {
+        if !planner::enabled() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let saved = evaluate(&mut e, r#"'(number "1797888000000")"#);
+        let call = |op, arg| [op, list([arg]), Value::Nil, globe.clone()];
+        for name in ["bel/int", "rbel/integer/reference-number", "bel/real"] {
+            let op = evaluate(&mut e, name);
+            crate::assert_value(&e.fast_library(&call(op, saved.clone())).unwrap(), "(nil)");
+        }
+        let int = evaluate(&mut e, "bel/int");
+        let input = call(int.clone(), saved.clone());
+        e.runtime_call("xar", vec![saved.clone(), symbol("lit")]).unwrap();
+        assert!(!planner::non_numeric_tag(&saved));
+        assert!(matches!(e.fast_library(&input).unwrap(), Value::Nil));
+        e.runtime_call("xar", vec![saved.clone(), symbol("number")]).unwrap();
+        crate::assert_value(&e.fast_library(&input).unwrap(), "(nil)");
+        let compact = evaluate(&mut e, r#"(rbel/integer/from-text "1797888000000")"#);
+        assert!(!planner::non_numeric_tag(&compact));
+        assert!(!planner::non_numeric_tag(&list([saved.clone()])));
+        let mut shadowed = input.clone();
+        let cell = Value::pair(symbol("bel/real"), Value::Nil);
+        shadowed[2] = list([list([list([e.globals["smark"].clone(), symbol("bind"), cell])])]);
+        assert!(matches!(e.fast_library(&shadowed).unwrap(), Value::Nil));
+        evaluate(&mut e, "(set bel/real (fn (x) nil))");
+        assert!(matches!(e.fast_library(&input).unwrap(), Value::Nil));
     }
 
     #[test]

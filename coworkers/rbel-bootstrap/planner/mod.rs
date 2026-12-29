@@ -190,6 +190,16 @@ pub(super) fn signed_predicate(name: &str) -> bool {
     matches!(name, "int" | "number" | "real") && enabled()
 }
 
+/// Both ordinary and foreign numbers start with the symbol lit. A
+/// different symbol rules out a number without inspecting the payload.
+/// Leave composite heads (which can invoke equality) to public Bel.
+#[cfg(rbel_startup_images)]
+pub(super) fn non_numeric_tag(value: &super::Value) -> bool {
+    use super::Value;
+    let Value::Pair(pair) = value else { return false };
+    matches!(&pair.borrow().0, Value::Symbol(tag) if tag.as_ref() != "lit")
+}
+
 /// Decimal reading appends ten copies of the same digit list. If the
 /// combined scan declined, each copy can still fit the binary append plan.
 #[cfg(rbel_startup_images)]

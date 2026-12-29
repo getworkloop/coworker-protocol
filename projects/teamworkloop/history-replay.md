@@ -175,3 +175,77 @@ history requests, including pinning and delivery. The medians are
 independent. Runs overlapped on a shared VM and exclude IAP, remote
 networking and rendering. This smaller fixture measures the mechanism
 behind the live delay, not the production improvement.
+
+## Desktop message formatting
+
+The earlier 5.8-second estimate came from a single warm reader. To
+isolate the work, we replayed the same 37 turns on the 1,731-entry
+prefix. Each pass read and authorized the same messages and quotes.
+After assembling the intermediate record, it evaluated the indicated
+expression and returned a placeholder row to keep the wire cost fixed.
+
+| Expression evaluated on each of 956 messages | Seconds for the pass |
+| --- | ---: |
+| No Desktop fields | 7.43 |
+| Seven ordinary record fields | 8.13 |
+| Message reference conversion | 7.82 |
+| Work updates and files | 8.32 |
+| All Desktop formatting except the timestamp | 9.38 |
+| Read only the saved timestamp field | 7.63 |
+| Read it and test `integer?` | 10.82 |
+| Read and decode the timestamp | 11.78 |
+| All Desktop formatting | 13.05 |
+
+These are separate diagnostic passes on the deployed build. They share
+work and the diagnostic dispatch adds some overhead, so the rows are
+not additive. The largest individual difference is the 3.2 seconds
+between fetching the timestamp and checking whether it is an integer.
+
+The [room store](directory.rbel.md) accepts integer values and a saved
+`(number "…")` wrapper for compatibility. Both ordinary and compact
+RBel numbers start with `lit`. The planner can rule out a number when
+the first item is a different symbol. The old whole-number plan declined
+that input and the evaluator fell back to general number matching.
+The new plan checks the live tag on each call. The existing timestamp
+decoder still validates and converts the saved digits.
+
+### Planner comparison
+
+We compared main at `1d356547` with this change alone. Both builds used
+the same host profile as above and the same 113-room fixture. A second
+diagnostic pass counted 956 wrapped timestamps in each build. Adding
+the integer predicate to the field read cost 3.117 seconds on main
+(8.359 to 11.476) and 0.357 seconds with the plan (8.047 to 8.404).
+Full formatting with placeholder output took 13.609 and 10.845 seconds
+respectively, including the common message and room reads.
+
+We then ran the unmodified store protocol on two copies in parallel.
+We alternated two readers and one reader on the same pins for three
+rounds. Each run took 37 turns. Every catalog and ordered history
+digest matched the original fixture.
+
+| Replay seconds | Main samples | Planner samples | Median change |
+| --- | --- | --- | --- |
+| One reader | 13.752, 14.219, 14.075 | 10.865, 11.113, 11.886 | 14.075 to 11.113 |
+| Two readers | 10.552, 10.427, 10.603 | 8.303, 8.360, 8.312 | 10.552 to 8.312 |
+
+The separate `bench_replay.py --readers 2` runs with a concurrent write
+took 10.546 and 8.694 seconds for replay. Both sends succeeded and the
+digests still matched. The warm samples exclude catalog and pin time.
+All runs used low priority on a shared VM. They do not include the
+continuation scheduling change in #815.
+
+With the same two builds and a shared synthetic UUID registry, the
+first Desktop connection over loopback took 13.643 seconds on main
+and 11.685 with the plan. The next three connections had medians of
+12.657 and 10.814 seconds. All eight ordered sets of 1,069 frames had
+the same digest. This includes TLS and frame decoding on an isolated
+host with two warm readers. It excludes IAP and Desktop rendering.
+
+### With #815 on both sides
+
+After #815 landed, we reran the two-reader comparison with its updated
+store harness on both builds. Main took 9.842, 9.311 and 9.372 seconds.
+The planner took 7.410, 7.556 and 8.020 seconds. The median dropped
+from 9.372 to 7.556 seconds (19%). All six digests matched. This last
+comparison measures store replay only.
