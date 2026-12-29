@@ -1,8 +1,23 @@
 import assert from "node:assert/strict";
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
-import { create, GraphServer, list, type Session } from "./server.ts";
+import {
+  create,
+  GraphServer,
+  list,
+  type Session,
+  start,
+  stop,
+} from "./server.ts";
 
-async function login(bytes: Uint8Array, expected: string, other?: Uint8Array) {
+async function login(
+  bytes: Uint8Array,
+  expected: string,
+  other?: Uint8Array,
+  check?: (
+    history: string[],
+    post: (text: string) => Promise<void>,
+  ) => Promise<void>,
+) {
   const decode = (b: Uint8Array) => JSON.parse(new TextDecoder().decode(b));
   const { host, port, cert } = decode(bytes);
   assert.equal(host, "127.0.0.1");
@@ -30,9 +45,22 @@ async function login(bytes: Uint8Array, expected: string, other?: Uint8Array) {
     assert.equal(welcome[0], "desktop-v2");
     assert.equal(welcome[1], "randall");
     assert.equal(welcome[12], expected);
-    while (JSON.parse((await lines.read()).value!)[0] !== "ready") {
-      /* replay */
+    const history: string[] = [];
+    while (true) {
+      const frame = JSON.parse((await lines.read()).value!);
+      if (frame[0] === "ready") break;
+      if (frame[0] === "message") history.push(frame[3]);
     }
+    await check?.(history, async (text) => {
+      const receipt = crypto.randomUUID();
+      await conn.write(
+        new TextEncoder().encode(JSON.stringify([receipt, text, 1]) + "\n"),
+      );
+      const frame = JSON.parse((await lines.read()).value!);
+      assert.equal(frame[0], "message");
+      assert.equal(frame[3], text);
+      assert.equal(frame[5], receipt);
+    });
   } finally {
     try {
       conn.close();
@@ -113,12 +141,55 @@ try {
   console.log(
     "Same request ID, separate owners and cross-room rejection passed",
   );
+  const halt = { action: stop, graphRef: id, requestId: "pause" } as const;
+  const resume = { action: start, graphRef: id, requestId: "resume" } as const;
+  const owner: Session = { ...alice, grants: () => [start, stop] };
+  const stranger: Session = { ...bob, grants: () => [start, stop] };
+  for (const command of [halt, resume]) {
+    const wrongGrant: Session = {
+      ...alice,
+      grants: () => [create, list, command.action === stop ? start : stop],
+    };
+    await assert.rejects(manager.invoke(wrongGrant, command), /Denied/);
+    await assert.rejects(manager.invoke(stranger, command), /Denied/);
+  }
+  const offline = () =>
+    assert.rejects(async () => {
+      const socket = await Deno.connect({ hostname: "127.0.0.1", port });
+      socket.close();
+    }, Deno.errors.ConnectionRefused);
+  await login(
+    invites[0],
+    id,
+    undefined,
+    async (_, post) => await post("before stop"),
+  );
+  await login(bobInvite, other[0].id, undefined, async (_, post) => {
+    assert.deepEqual(await manager.invoke(owner, halt), graphs);
+    await offline();
+    await post("neighbor still online");
+  });
+  console.log("Lifecycle grants, owner checks and live neighbor passed");
   await manager.close();
   manager = new GraphServer(root, port);
   await manager.restore();
-  await login(invites[0], id);
+  await offline();
+  await login(bobInvite, other[0].id, undefined, (history) => {
+    assert.deepEqual(history, ["neighbor still online"]);
+    return Promise.resolve();
+  });
   assert.deepEqual(await manager.invoke(alice, browse), graphs);
   assert.deepEqual(await manager.invoke(alice, make), graphs);
+  await offline();
+  assert.deepEqual(await manager.invoke(owner, resume), graphs);
+  await manager.invoke(owner, halt); // delayed retry of the pre-restart stop
+  await login(invites[0], id, undefined, async (history, post) => {
+    assert.deepEqual(history, ["before stop"]);
+    await post("after restart");
+  });
+  console.log(
+    "Stopped state, delayed retry, original identity and history passed",
+  );
   assert.equal(invites.length, 2);
   assert(
     invites[0].every((byte, i) => byte === invites[1][i]) &&
