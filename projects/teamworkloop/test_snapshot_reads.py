@@ -1,0 +1,111 @@
+"""Run on synthetic graphs only. See test_coworkers for the Desktop protocol."""
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+import os
+from pathlib import Path
+import select
+import subprocess
+import tempfile
+import time
+import unittest
+
+from store_wire import command, read_call
+from test_coworkers import APP, client, store_session
+
+BIN = APP.parent / "rbel-log/target/debug/rbel-log"
+
+
+@contextmanager
+def reader(db):
+    with subprocess.Popen([BIN, "--project-reader", APP, db, "coordinate-assistant"],
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as child:
+        def request(*args):
+            child.stdin.write(command(args) + "\n")
+            child.stdin.flush()
+            return read_call(child.stdout.readline())
+
+        try:
+            assert read_call(child.stdout.readline()) == ["ready"]
+            yield request
+        finally:
+            child.stdin.close()
+            child.wait(timeout=30)
+
+
+class SnapshotReads(unittest.TestCase):
+    def test_pinned_until_refreshed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "room.sqlite"
+            page = ("history-page", dict(member="dan", conversation=1, offset=0))
+            with store_session(db, "coordinate-assistant") as writer:
+                writer("send", "dan", "one", "first", 1, 1)
+                with reader(db) as read:
+                    self.assertEqual(read("pin")[1], writer("log-position")[1])
+                    original = writer(*page)
+                    self.assertEqual(read(*page), original)
+                    writer("send", "dan", "two", "second", 1, 2)
+                    self.assertEqual(read(*page), original)
+                    self.assertEqual(read("pin")[1], writer("log-position")[1])
+                    self.assertEqual(read(*page), writer(*page))
+                    self.assertEqual(read(*page)[-1][1], "second")
+                with self.assertRaises(ValueError):
+                    with reader(db) as read:
+                        read("send", "dan", "bad", "forbidden", 1, 3)
+                self.assertEqual(writer(*page)[-1][1], "second")
+
+    def test_send_during_pinned_replay(self):
+        # Hold Randall's page after dispatch. The host must acknowledge Dan
+        # before release, then deliver the new post once before ready.
+        with tempfile.TemporaryDirectory() as tmp, tempfile.NamedTemporaryFile(
+                dir=APP, suffix=".ts", mode="w") as script:
+            root = Path(tmp)
+            folder = root / "room"
+            source = (APP / "io.ts").read_text()
+            hook = 'const reply = await call("read", store);'
+            self.assertIn(hook, source)
+            source = source.replace(hook, """
+              if (store !== watched && member === "randall") {
+                Deno.writeTextFileSync("held", "");
+                while (!(await Deno.stat("release").catch(() => null))) {
+                  await new Promise(resolve => setTimeout(resolve, 10));
+                }
+              }
+            """ + hook)
+            source = source.replace("availableReader = id;", 'availableReader = id; Deno.writeTextFileSync("warm", "");', 1)
+            script.write(source)
+            script.flush()
+
+            def wait_for(file):
+                deadline = time.monotonic() + 90
+                while not (root / file).exists():
+                    self.assertLess(time.monotonic(), deadline, file)
+                    time.sleep(0.05)
+
+            def replay():
+                with client(folder, port, "randall") as (_, _, history, _):
+                    return [frame[3] for frame in history if frame[0] == "message"]
+
+            with subprocess.Popen(
+                    ["deno", "run", "-A", script.name, "chat", "host", folder, "--port", "0", "--assistant"],
+                    cwd=root, stdout=subprocess.PIPE, text=True,
+                    env={**os.environ, "TEAMWORKLOOP_CODEX_HOME": tmp,
+                         "TEAMWORKLOOP_SNAPSHOT_READS": "1"}) as host:
+                try:
+                    self.assertTrue(select.select([host.stdout], [], [], 120)[0])
+                    port = int(host.stdout.readline().split()[-1])
+                    with client(folder, port, "dan") as (_, send, _, _), ThreadPoolExecutor(1) as pool:
+                        self.assertEqual(send(["one", "before", 1])[0], "message")
+                        wait_for("warm")
+                        result = pool.submit(replay)
+                        try:
+                            wait_for("held")
+                            self.assertEqual(send(["two", "during", 1])[0], "message")
+                        finally:
+                            (root / "release").touch()
+                        self.assertEqual(result.result(timeout=30), ["before", "during"])
+                finally:
+                    host.terminate()
+
+
+if __name__ == "__main__":
+    unittest.main()

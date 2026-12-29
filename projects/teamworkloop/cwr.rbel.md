@@ -226,15 +226,18 @@ so their changes can commit together. Create the first conversation only
 when the log is empty.
 
 ```rbel code=open-sessions
-(define-function open--sessions (enabled (optional cache))
-  (with (graph (create--graph enabled)
-          draft (list (first graph) (list (cwr/get--graph-state graph)))
-          revision (if (= room-members '(dan jose)) "protocol-prod-v1"
+(define-function log-revision (enabled)
+  (let revision (if (= room-members '(dan jose)) "protocol-prod-v1"
                        (= room-members '(randall jose)) "protocol-eng-v1"
                        (contains? room-members 'jose) "launch-v4"
                        (contains? room-members 'justin) "launch-v3"
                        enabled "launch-v2" "launch-v1")
-          shared (graph-log/shared graph draft "log" (if coordination-enabled (append revision "-coordination-v1") revision) cache))
+    (if coordination-enabled (append revision "-coordination-v1") revision)))
+
+(define-function open--sessions (enabled (optional cache))
+  (with (graph (create--graph enabled)
+          draft (list (first graph) (list (cwr/get--graph-state graph)))
+          shared (graph-log/shared graph draft "log" (log-revision enabled) cache))
     (set draft-graph draft instance graph
          sync (first shared) edit (third shared)
          first-conversation (cwr/create--ref graph 'conversation 1)
@@ -2367,7 +2370,7 @@ respond. When enabled, the host recovers pending and stopped requests
 before it announces that the graph is ready.
 
 ```rbel code=startup
-(define-function open ((optional role nil) (optional cache))
+(define-function configure-room (role)
   (set coordination-enabled (and role (starts-with? (symbol-to-text role) "coordinate-")))
   (when coordination-enabled (set role (text-to-symbol (drop (symbol-to-text role) 11))))
   (set room-members (if (identical? role 'protocol-prod) '(dan jose)
@@ -2379,6 +2382,34 @@ before it announces that the graph is ready.
     (let header (second (log/read "log" 0))
       (when (and enabled header)
         (set coordination-enabled (starts-with? (reverse (third header)) (reverse "-coordination-v1")))))
+    enabled))
+
+; A separate host follows committed rows only. Never initialize an empty
+; graph, run recovery, or install writers and executors on this path.
+(define-function open-reader ((optional role nil))
+  (let enabled (configure-room role)
+    (set instance (create--graph enabled)
+       sync (graph-log/reader instance "log" (log-revision enabled))
+       member-sessions (map room-members (function (name) (cwr/open--session instance name)))))
+  (write--reply "ready" nil)
+  nil)
+(export open-reader)
+
+; Refresh only between replays. Every page until the next pin reads the
+; same in-memory state without holding a SQLite transaction open.
+(define-function read-turn ()
+  (let line (rbel/read-line rbel/stdin)
+    (when line
+      (let command (read--command line)
+        (if (= command '("pin")) (write--reply "pin" (list (sync)))
+            (= (first command) "history-page")
+            (write--reply "history-page" (named-command '(history-page member conversation offset) (rest command)))
+            (error 'invalid-reader-command)))
+      t)))
+(export read-turn)
+
+(define-function open ((optional role nil) (optional cache))
+  (let enabled (configure-room role)
     (open--sessions enabled cache)
     (set pending-work nil timers nil)
     (when enabled (recover))
