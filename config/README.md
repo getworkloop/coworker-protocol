@@ -7,7 +7,10 @@ workflow, Jev’s replay trigger and the names Terraform reads together.
 
 [bin/codegen](../bin/codegen) regenerates the files below and the
 [CWR chat host manifest](../areas/cwr/infrastructure/README.md).
-Use `bin/codegen --check` to check all outputs without writing.
+When the checkout includes the CWR package definition, the command
+also generates `areas/cwr/infrastructure/default.nix` from
+`package.rbel.md`. Use `bin/codegen --check` to check all outputs
+without writing.
 
 To work on configuration alone, use [the local config coworker](../coworkers/cwr/README.md)
 to check or regenerate the files from the repository root.

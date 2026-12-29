@@ -34,6 +34,14 @@ STDOUT_GENERATORS = (
 )
 
 
+# The packaging layer can land separately from the manifest. Either file
+# registers the pair so a missing input or output still fails the check.
+PACKAGE = ("areas/cwr/infrastructure/package.rbel.md", "areas/cwr/infrastructure/default.nix")
+if any((ROOT / path).exists() for path in PACKAGE):
+    CONFIG += ("areas/rbel/stdlib/nix.rbel.md",)
+    STDOUT_GENERATORS += (PACKAGE,)
+
+
 def main(args):
     if args == ["--paths"]:
         print(*CONFIG, sep="\n")
