@@ -11,7 +11,7 @@ private=$(mktemp -d /tmp/playground.XXXXXXXX)
 deno run -A areas/cwr/graph-server/playground.ts "$private" 24100
 ```
 
-The [single-user example](playground.ts) runs both actions, prints the
+The [single-user example](playground.ts) runs create and list, prints the
 catalog and waits for Enter. It writes the local operator's invitation
 to `$private/Playground.invite`. Keep that file private. It grants access
 as the room's first member. Use the same command with the same directory
@@ -23,7 +23,7 @@ loopback port. Stop with Enter before removing the disposable directory.
 [GraphServer](server.ts) takes a trusted session and a separate request.
 Bind the session to the authenticated principal, current grant lookup
 and private reply channel. Never accept these fields from a client.
-The example grants both operations to the OS user who owns the directory.
+The example grants create and list to the OS user who owns the directory.
 It has no network listener for management requests.
 
 ```ts
@@ -48,11 +48,38 @@ separate Playground.
 The SQLite registry reserves a room directory and port before the
 [TeamWorkloop launcher](../../../projects/teamworkloop/graph_manager.ts)
 starts a separate chat process. The ID comes from the room's UUID pin.
-On restart call `restore()` to launch registered rooms. Retry an incomplete
+On restart call `restore()` to launch rooms that were left running. Retry an incomplete
 start with the original key after fixing the cause. List includes registered rooms
 even if their hosts exit. Preserve the entire private root together, including
 the registry, SQLite stores, certificates and invitations. The local lock
 allows one manager. Close it with `await server.close()`.
+
+## Stop and restart one graph
+
+Use the ID returned by create or list. The session must own that graph
+and hold the grant for the requested operation. A missing graph and a
+graph owned by someone else both return `Denied`.
+
+```ts
+await server.invoke(session, {
+  action: "@graph_server--stop--graph", graphRef: id, requestId: "pause-1",
+});
+await server.invoke(session, {
+  action: "@graph_server--start--graph", graphRef: id, requestId: "resume-1",
+});
+```
+
+Each call returns the selected name and ID in a one-element array.
+Use a new request ID for a new operation. A retry of a completed request
+for the same graph and action returns the receipt without repeating the
+change. An explicit stop survives manager restart and create retries.
+Start reuses the original port, room, identity, history and invitation.
+
+Stop waits for the local chat host to exit. Finish posting before you stop.
+It does not drain in-flight work. The registry records completed changes
+after process control succeeds. If interrupted between those steps, retry
+the command before issuing a different one. Keep the manager and hosts
+in one supervised process group for crash recovery.
 
 ## Verify with disposable rooms
 
@@ -64,6 +91,8 @@ deno run -A areas/cwr/graph-server/test.ts
 retry, isolation between two owners using the same key, a rejected token
 from another room and a manager restart. It compares the Desktop v2
 greeting ID with the catalog over TLS and reuses the original invitation.
+It also posts through an open connection to the second room while the
+first is stopped, restarts the manager and checks both message histories.
 It removes its temporary state when finished.
 
 ## Before using this from Desktop
@@ -75,5 +104,5 @@ to the creator. There is no per-person enrollment, revocation or
 certificate renewal. Management grant removal stops future delivery but
 cannot invalidate an invitation already issued. Rooms bind to loopback,
 run without an assistant and share the manager's OS account. The registry
-persists across restarts. Management invocation history and grants do
-not persist here. The embedding host supplies policy on each request.
+persists lifecycle receipts and room registrations across restarts.
+The embedding host supplies policy on each request.
