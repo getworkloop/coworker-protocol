@@ -1,0 +1,224 @@
+# Create a local Playground
+
+Use a trusted Linux or macOS account with a private directory outside
+the checkout and all shared workspaces. Use synthetic data. You need
+Deno 2.9+, OpenSSL and the [TeamWorkloop RBel log host](../../../projects/teamworkloop/README.md#start-the-host)
+at `projects/rbel-log/target/debug/rbel-log`. Leave TeamWorkloop graph
+environment variables unset. Run from the repository root.
+
+```sh
+private=$(mktemp -d /tmp/playground.XXXXXXXX)
+deno run -A areas/cwr/graph-server/playground.ts "$private" 24100
+```
+
+The [single-user example](playground.ts) runs create and list, prints the
+catalog and waits for Enter. It writes the local operator's invitation
+to `$private/Playground.invite`. Keep that file private. It grants access
+as the room's first member. Use the same command with the same directory
+and port to reopen the room. Run on an isolated machine with a free
+loopback port. Stop with Enter before removing the disposable directory.
+
+To create a directory and two independently owned divisions, see
+[Create Coworker Labs](organizations.md).
+
+## What the host must supply
+
+[GraphServer](server.ts) takes a trusted session and a separate request.
+Bind the session to the authenticated principal, current grant lookup
+and private reply channel. Never accept these fields from a client.
+The example grants create and list to the OS user who owns the directory.
+It has no network listener for management requests.
+
+```ts
+await server.invoke(session, {
+  action: "@graph_server--create--graph", requestId: "first", name: "Playground",
+});
+await server.invoke(session, {
+  action: "@graph_server--list--graphs", requestId: "catalog",
+});
+```
+
+Each operation requires its own grant. [The executable pack](pack.rbel.md)
+opens a request-scoped CWR graph, requests the action, receives admitted
+work as graph_server and submits its outcome. List returns only the
+principal's registered graphs. Both calls return arrays of name and ID
+pairs. Create also calls the session's private delivery function with the
+invitation bytes. List never delivers an invitation. A delivery failure
+leaves a registered graph. Retry the same create with the same principal
+and request ID to receive the same invitation. A fresh key creates a
+separate Playground.
+
+The SQLite registry reserves a room directory and port before the
+[TeamWorkloop launcher](../../../projects/teamworkloop/graph_manager.ts)
+starts a separate chat process. The ID comes from the room's UUID pin.
+On restart call `restore()` to launch rooms that were left running. Retry an incomplete
+start with the original key after fixing the cause. List includes registered rooms
+even if their hosts exit. Preserve the entire private root together, including
+the registry, SQLite stores, certificates and invitations. The local lock
+allows one manager. Close it with `await server.close()`.
+
+## Stop and restart one graph
+
+Use the ID returned by create or list. The session must own that graph
+and hold the grant for the requested operation. A missing graph and a
+graph owned by someone else both return `Denied`.
+
+```ts
+await server.invoke(session, {
+  action: "@graph_server--stop--graph", graphRef: id, requestId: "pause-1",
+});
+await server.invoke(session, {
+  action: "@graph_server--start--graph", graphRef: id, requestId: "resume-1",
+});
+```
+
+Each call returns the selected name and ID in a one-element array.
+Use a new request ID for a new operation. A retry of a completed request
+for the same graph and action returns the receipt without repeating the
+change. An explicit stop survives manager restart and create retries.
+Start reuses the original port, room, identity, history and invitation.
+
+Stop waits for the local chat host to exit. Finish posting before you stop.
+It does not drain in-flight work. The registry records completed changes
+after process control succeeds. If interrupted between those steps, retry
+the command before issuing a different one. Keep the manager and hosts
+in one supervised process group for crash recovery.
+
+## Move a stopped Playground to a clean root
+
+Use disposable graphs and trusted operators only. Both actions return the
+same name and ID as stop. Neither delivers credentials or accepts a path.
+Snapshot needs the owning principal and its own grant. Restore needs the
+same authenticated principal on the destination and a separate restore grant.
+The host must supply current grants there. Keep the principal namespace
+consistent across hosts.
+
+1. Drain work, stop all workspace writers and disable automatic restart
+   and incoming start requests on the source. Use a fresh stop request ID.
+   Check that the source listener is down. Snapshot requires the recorded
+   stop and takes the same local `host.lock` as the room process.
+2. Snapshot and shut down the source manager in this single-graph example.
+   On a shared manager, keep the selected graph fenced independently.
+   Use a fresh backup key of 1–100 ASCII letters, digits, underscores or
+   hyphens. The same key selects the backup on restore.
+
+   ```ts
+   await source.invoke(session, {
+     action: "@graph_server--stop--graph", graphRef: id, requestId: "stop-42",
+   });
+   const backup = { graphRef: id, requestId: "move-42" };
+   await source.invoke(session, { ...backup, action: "@graph_server--snapshot--graph" });
+   await source.close();
+   ```
+
+3. Transfer only `backup-<UUID>-move-42/` from the private source root
+   to a new operator-owned directory (0700). Omit the `cwp://` prefix.
+   Keep the entire bundle private, including in transit and at rest.
+   It contains TLS keys, bearer invitations, the SQLite store, workspace
+   (`files-<slot>/` on the source), and a registration with owner, original
+   create key, port and lifecycle receipts. Protect worker credentials,
+   state and grant policy separately. Use an authenticated transfer from
+   the trusted source. The SHA-256 checksum detects accidental changes.
+   Anyone who can replace the backup can also replace its checksum.
+4. Verify the original loopback port is free. Use the same software revision.
+   Keep assistants, tools and other external actions disabled. Import with
+   an empty manager registry. Restore verifies the copied trees and
+   registration, checks SQLite and UUID identity and registers a stopped
+   room. The manager's existing `restore()` method only resumes rooms
+   previously left running.
+
+   ```ts
+   const destination = new GraphServer(cleanRoot, port);
+   await destination.invoke(session, { ...backup, action: "@graph_server--restore--graph" });
+   // Confirm the source is still fenced before this separate, authorized start.
+   await destination.invoke(session, {
+     action: "@graph_server--start--graph", graphRef: id, requestId: "start-42",
+   });
+   ```
+
+5. Reconnect with the original invitation. Check ID, history, workspace
+   files and access denials. Post a reply, restart the destination and
+   check the reply. Reconcile pending work before enabling external actions.
+   For rollback, fence and stop the destination first and reconcile all
+   new writes before resuming the source. Local locks cannot exclude a
+   second writer on a different copy or host.
+
+Snapshot refuses an existing bundle. Restore refuses an occupied registry,
+room or workspace, including on retries. After an interrupted operation or
+lost reply, inspect the private root and catalog before proceeding. Use a
+fresh key or clean destination for another attempt. Filesystem copies and
+registry commits are separate. Keep the original backup until verified.
+
+This synchronous prototype targets small stock UUID Playgrounds using
+`launch.sqlite`. It copies regular files and directories, rejects links
+and special files, and resets permissions to 0600/0700. Keep writers out
+during copies. Existing rooms from before workspace support need a start
+and stop to initialize their workspace. No worker, remote routing, file
+viewer, cross-host fencing or automatic failover is provided.
+
+## Verify with disposable rooms
+
+```sh
+deno run -A areas/cwr/graph-server/test.ts
+```
+
+[The test](test.ts) exercises missing grants, invalid input, lost delivery,
+retry, isolation between two owners using the same key, a rejected token
+from another room and a manager restart. It compares the Desktop v2
+greeting ID with the catalog over TLS and reuses the original invitation.
+It also posts through an open connection to the second room while the
+first is stopped, restarts the manager and checks both message histories.
+It moves a private snapshot to a clean root with the source manager
+closed. It tests owner and grant denials, lock contention, truncated SQLite
+data, overwrite refusal, workspace contents and a post-migration reply
+across restart. It removes its temporary state when finished.
+
+## Manage disposable graphs from Desktop
+
+Use the matching Desktop branch with a local, assistant-free management
+host. In the same clean environment as above, choose free loopback ports
+and run from the repository root.
+
+```sh
+private=$(mktemp -d /tmp/graph-chat.XXXXXXXX)
+mkdir -m 700 "$private/manager"
+cat > "$private/manager/grants.json" <<'JSON'
+{"randall":["@graph_server--create--graph","@graph_server--list--graphs","@graph_server--start--graph","@graph_server--stop--graph"],"dan":["@graph_server--list--graphs"]}
+JSON
+TEAMWORKLOOP_GRAPH_SERVER_DIR="$private/manager" \
+TEAMWORKLOOP_GRAPH_SERVER_PORT=24101 TEAMWORKLOOP_INVITE_HOST=127.0.0.1 \
+deno run -A projects/teamworkloop/io.ts chat host "$private/chat" --bind 127.0.0.1 --port 24100
+```
+
+In another terminal make a private copy of `$private/chat/randall.invite`
+as `Management.workloopgraph` inside the same private directory.
+Choose **File → Connect to a Graph** in Desktop on the same machine.
+In an existing conversation select **@graph_server** as the only recipient.
+Send `create Playground`, then `list`. Use the private reply's file path
+to open Playground in Desktop. Back in management, send `stop <graph ID>`
+and `start <graph ID>` with the full cwp:// ID. Reopen the same file.
+Keep both invitations private. Remove Desktop's local copies as well as
+the disposable host directory after stopping the host.
+
+The host advertises `graph-server-v1` on authenticated Desktop v2 connections.
+Requests carry only `[requestId, "graph-server-v1", [selector, value]]`.
+List uses an empty string. The chat router passes the authenticated member
+to [the adapter](chat.ts). Ownership includes the management graph UUID.
+The host reads grants.json on each check. Replace the file atomically.
+Missing grants deny access. Only the requesting TLS connection receives
+the result. No command or reply is appended to chat. Retry a lost create
+with its original request ID to recover delivery.
+
+Run `deno run -A areas/cwr/graph-server/chat_test.ts` for the two-member
+TLS protocol test. It does not drive the Desktop GUI.
+
+## Limitations
+
+The stock
+chat roster still has randall and dan. Only randall's invitation goes
+to the creator. There is no per-person enrollment, revocation or
+certificate renewal. Management grant removal stops future delivery but
+cannot invalidate an invitation already issued. Rooms bind to loopback,
+run without an assistant and share the manager's OS account. The registry
+persists lifecycle receipts and room registrations across restarts.
+The embedding host supplies policy on each request.

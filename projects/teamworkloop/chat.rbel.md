@@ -411,7 +411,12 @@ payload. Remaining room changes wait until maintenance ends.
         (send-line peer (store/frame store (symbol-to-text op) name receipt (record/get request 'coworker) payload)))))
 
 (define-function handle--management-request (peer name receipt n op request)
-  (if (identical? op 'customers-v1)
+  (if (identical? op 'graph-server-v1)
+      (if (= admission "running")
+          (io "graph-operation" peer name receipt
+              (record/get request 'action) (record/get request 'value))
+          (send-event peer "graph-server-v1" receipt 'null))
+      (identical? op 'customers-v1)
       (if (and enabled (= admission "running") (identical? t (io "customer-operator" peer name)))
           (io "customer-operation" peer name receipt
               (record/get request 'action) (record/get request 'value))
