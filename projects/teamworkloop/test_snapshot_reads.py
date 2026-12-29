@@ -90,8 +90,9 @@ class SnapshotReads(unittest.TestCase):
                     self.assertEqual(end, [empty, 0])
 
     def test_send_during_pinned_replay(self):
-        # Hold Randall's page after dispatch. The host must acknowledge Dan
-        # before release, then deliver the new post once before ready.
+        # Hold the first task. The next task should request page two but
+        # wait for release before page three. Dan's new post must be
+        # acknowledged during the stall and delivered once before ready.
         with tempfile.TemporaryDirectory() as tmp, tempfile.NamedTemporaryFile(
                 dir=APP, suffix=".ts", mode="w") as script:
             root = Path(tmp)
@@ -106,15 +107,23 @@ class SnapshotReads(unittest.TestCase):
             with store_session(folder / "launch.sqlite", "coordinate-assistant") as seed:
                 for i in range(8):
                     last = seed("create-channel", "dan", str(i), f"#room-{i}", 0, 0)[1]
-                seed("send", "dan", "tail", "last task", last, 1)
+                tail = [f"last task {i}" for i in range(65)]
+                for i, text in enumerate(tail):
+                    seed("send", "dan", f"tail-{i}", text, last, i + 1)
             source = (APP / "io.ts").read_text()
             hook = 'const reply = await call("read", store);'
             self.assertIn(hook, source)
             source = source.replace(hook, """
               if (store !== watched && member === "randall") {
-                Deno.writeTextFileSync("held-" + store, "");
-                while (!(await Deno.stat("release").catch(() => null))) {
-                  await new Promise(resolve => setTimeout(resolve, 10));
+                if (startOffset === 32) Deno.writeTextFileSync("ahead", "");
+                if (startOffset === 64 && !(await Deno.stat("release").catch(() => null))) {
+                  throw Error("Unbounded history read-ahead");
+                }
+                if (conversations.includes(1)) {
+                  Deno.writeTextFileSync("held", "");
+                  while (!(await Deno.stat("release").catch(() => null))) {
+                    await new Promise(resolve => setTimeout(resolve, 10));
+                  }
                 }
               }
             """ + hook)
@@ -126,7 +135,7 @@ class SnapshotReads(unittest.TestCase):
 
             def wait_for(file):
                 deadline = time.monotonic() + 90
-                while len(list(root.glob(file))) < (2 if file == "held-*" else 1):
+                while not (root / file).exists():
                     self.assertLess(time.monotonic(), deadline, file)
                     time.sleep(0.05)
 
@@ -148,11 +157,12 @@ class SnapshotReads(unittest.TestCase):
                         self.assertEqual(send(["one", "before", 1])[0], "message")
                         result = pool.submit(replay)
                         try:
-                            wait_for("held-*")
+                            wait_for("held")
+                            wait_for("ahead")
                             self.assertEqual(send(["two", "during", 1])[0], "message")
                         finally:
                             (root / "release").touch()
-                        self.assertEqual(result.result(timeout=30), ["before", "last task", "during"])
+                        self.assertEqual(result.result(timeout=30), ["before", *tail, "during"])
                 finally:
                     host.terminate()
 

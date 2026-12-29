@@ -139,9 +139,11 @@ score, reason or reader list travels in the notification.
 ```
 
 An accepted resume sends the missing messages immediately after the
-catalog. A full replay queues one page at a time. A post to a pending
-conversation will appear in its history. Other posts go straight to the
-client. Only publish a cursor once all conversations have caught up.
+catalog. Serial replay queues one page at a time. Pinned readers can
+compute a task's first page and one continuation before publication.
+The host delivers those pages in order and defers new posts to the
+snapshot rooms until replay finishes. Only publish a cursor once all
+conversations have caught up.
 Maintenance probes hash the original conversation-then-messages order.
 Keep that order and the synchronous read for probes and for rooms that
 disable resume because their membership or history can change.

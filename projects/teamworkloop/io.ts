@@ -482,25 +482,33 @@ async function replaySnapshot(
   const socket = sockets.get(peer);
   try {
     if (!socket) return;
-    // One in-flight page per evaluator. A later task can compute ahead but
-    // may never publish before its predecessor. Keep the original room set
-    // intact so broadcasts stay deferred for the entire snapshot.
+    // Follow one validated continuation while an earlier task drains.
+    // Each evaluator has one pipe and at most two pages outstanding.
+    // Only the head publishes, including when the socket is backpressured.
     const tasks = history.tasks.values();
     const launch = (id: number) => {
       const task = tasks.next();
       if (task.done) return;
-      const first = readHistoryPage(history.member, task.value, false, id);
+      const read = (cursor: HistoryTask) =>
+        readHistoryPage(history.member, cursor, false, id);
+      const first = read(task.value);
+      const second = first.then((page) =>
+        !socket.destroyed && page.next ? read(page.next) : undefined
+      );
       // Observe failures even while an earlier room is draining.
-      void first.catch(() => socket.destroy());
-      return { id, first };
+      void second.catch(() => socket.destroy());
+      return { id, read, first, second };
     };
     const pending = ids.map(launch);
     while (pending.length) {
       const slot = pending.shift();
       if (!slot) continue;
-      const { id, first } = slot;
-      let page = await first;
-      while (!socket.destroyed) {
+      const { id, read, first, second } = slot;
+      let current: typeof second = first;
+      let ahead: typeof second | undefined = second;
+      while (true) {
+        const page = await current;
+        if (!page || socket.destroyed) break;
         if (socket.writableNeedDrain) {
           await new Promise<void>((resolve) => {
             const done = () => {
@@ -519,10 +527,11 @@ async function replaySnapshot(
           await desktopHistory(socket, room, rows);
         }
         if (socket.destroyed || !page.next) break;
-        page = await readHistoryPage(history.member, page.next, false, id);
+        current = ahead ?? read(page.next);
+        ahead = undefined;
       }
-      // On disconnect consume the outstanding replies before recycling
-      // these pipes. A peer closing normally must not disable the pool.
+      // Drain speculative replies before returning a pipe on disconnect.
+      if (ahead) await ahead;
       if (!socket.destroyed) pending.push(launch(id));
     }
     if (!socket.destroyed) emit("snapshot-ready", peer);
