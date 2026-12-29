@@ -1,78 +1,62 @@
 let
   root = ../../..;
+  service = builtins.fromJSON (builtins.readFile ./service.json);
   lock = (builtins.fromJSON (builtins.readFile (root + "/flake.lock"))).nodes.nixpkgs.locked;
   pkgs = import (builtins.fetchTarball {
     url = "https://codeload.github.com/NixOS/nixpkgs/tar.gz/${lock.rev}";
     sha256 = lock.narHash;
-  }) { system = "x86_64-linux"; config = {}; overlays = []; };
+  }) { inherit (service) system; config = {}; overlays = []; };
   fs = pkgs.lib.fileset;
+  path = name: root + "/${name}";
   source = files: fs.toSource { inherit root; fileset = fs.unions files; };
-  named = dir: names: map (name: root + "/${dir}/${name}") names;
-  docs = dir: names: named dir (map (name: "${name}.rbel.md") names);
-  rust = dir: fs.fileFilter (file: file.hasExt "rs") (root + "/${dir}");
+  dependencies = map (name: pkgs.${name});
+  rust = dir: fs.fileFilter (file: file.hasExt "rs") (path dir);
   log = pkgs.rustPlatform.buildRustPackage {
-    pname = "rbel-log";
+    pname = service.binary;
     version = "0.1.0";
-    src = source ([
-      (rust "coworkers/rbel-bootstrap")
-      (rust "coworkers/rbel-host")
-      (rust "projects/rbel-log/src")
-      ../../../coworkers/rbel-bootstrap/compile_bel.py
-      ../../../coworkers/rbel-host/Cargo.toml
-      ../../../projects/rbel-log/Cargo.toml
-      ../../../projects/rbel-log/Cargo.lock
-      ../../../projects/cwp-launch/examples/document-edit/trace.rbel.md
-      (fs.fileFilter (f: f.hasExt "bel" || f.name == "default-names.txt") ../../rbel)
-    ] ++ docs "areas/rbel" [
-      "bel" "rbel" "cli" "repl" "repl-reader" "repl-start" "scratch" "subprocess"
-      "stdlib" "stdlib/record" "stdlib/json-aliases" "stdlib/json/json"
-      "stdlib/json/schema" "stdlib/toml" "stdlib/yaml" "compact-integer-comparison"
-      "exact-arithmetic" "large-integers"
-    ] ++ docs "areas/cwp" [ "cwp" "declarations" "grants" "pack-composition" ]
-      ++ docs "areas/cwr" [
-        "runtime" "builtin" "discovery" "adapters/software"
-        "adapters/graph-terminal" "adapters/graph-log"
-      ] ++ docs "projects/rbel-log" [ "log" "runner" ]);
-    cargoRoot = "projects/rbel-log";
-    buildAndTestSubdir = "projects/rbel-log";
-    cargoLock.lockFile = ../../../projects/rbel-log/Cargo.lock;
-    nativeBuildInputs = [ pkgs.python3 ];
+    src = source (map path service.buildFiles ++ map rust service.rustSources ++ [
+      (fs.fileFilter (f: f.hasExt "bel" || f.name == "default-names.txt") (path service.belSources))
+    ]);
+    inherit (service) cargoRoot;
+    buildAndTestSubdir = service.cargoRoot;
+    cargoLock.lockFile = path "${service.cargoRoot}/Cargo.lock";
+    nativeBuildInputs = dependencies service.buildInputs;
     doCheck = false;
   };
-  app = "projects/teamworkloop";
-  runtime = source ([
-    ./launcher ./assemble.sh ./service.rbel.md ../adapters/graph-terminal.rbel.md
-  ] ++ docs app [
-    "chat" "common" "coordination-input" "worker" "cwr" "pack" "assistant" "directory" "intent"
-  ] ++ named app (map (name: "${name}.ts") [
-    "io" "intent" "customer_setup" "wire" "existing_graph" "hosted_refs" "uuid_refs"
-    "graph_ref" "worker_transport" "action_refs" "codex_checkpoint" "attachments"
-    "latency" "graph_base" "room_host" "graph_protocol" "slow_store" "activity"
-    "resume" "restart" "status"
-  ]));
-  package = pkgs.runCommand "teamworkloop" {
-    inherit runtime;
-    log = "${log}/bin/rbel-log";
-    streams = pkgs.fetchurl {
-      url = "https://jsr.io/@std/streams/1.2.0/text_line_stream.ts";
-      sha256 = "e2c277bfd3f5b5a9506711f11cf3d0850fd3e84bd3c3f5acbe6c807674f205e1";
-    };
-    shell = pkgs.runtimeShell;
-    runtimePath = pkgs.lib.makeBinPath [ pkgs.deno pkgs.openssl pkgs.coreutils ];
+  package = pkgs.runCommand service.name {
+    runtime = source (map path service.runtimeFiles);
+    log = "${log}/bin/${service.binary}";
+    vendor = pkgs.fetchurl { url = service.moduleURL; sha256 = service.moduleHash; };
+    runtimePath = pkgs.lib.makeBinPath (dependencies service.dependencies);
   } ''
-    cd "$runtime"
-    bash areas/cwr/infrastructure/assemble.sh
+    "$log" :memory: ${./service.rbel.md} > service.json
+    diff -u ${./service.json} service.json
+    root=$out/share/${service.name}
+    mkdir -p "$out/bin" "$root/$(dirname ${service.binaryPath})"
+    cp -r "$runtime"/. "$root/"
+    chmod -R u+w "$root"
+    cp service.json "$root/"
+    cp ${./start.ts} "$root/start.ts"
+    cp "$vendor" "$root/$(dirname ${service.importer})/${service.moduleFile}"
+    substituteInPlace "$root/${service.importer}" \
+      --replace-fail '${service.module}' './${service.moduleFile}'
+    ln -s "$log" "$root/${service.binaryPath}"
+    substitute ${./launcher} "$out/bin/${service.name}" \
+      --replace-fail '@shell@' '${pkgs.runtimeShell}' --replace-fail '@path@' "$runtimePath" \
+      --replace-fail '@root@' "$root" --replace-fail '@health@' '${service.health}' \
+      --replace-fail '@room@' '${service.room}' --replace-fail '@cache@' '${service.cache}'
+    chmod +x "$out/bin/${service.name}"
   '';
   layers = pkgs.dockerTools.buildLayeredImage {
-    name = "teamworkloop";
+    inherit (service) name;
     tag = "local";
     contents = [ package ];
     config = {
-      Entrypoint = [ "/bin/teamworkloop" "/state" ];
-      User = "10001:10001";
+      Entrypoint = [ "/bin/${service.name}" service.stateMount ];
+      User = service.user;
     };
   };
-  image = pkgs.runCommand "teamworkloop.oci.tar" { nativeBuildInputs = [ pkgs.skopeo ]; } ''
-    skopeo --insecure-policy copy docker-archive:${layers} oci-archive:$out:teamworkloop
+  image = pkgs.runCommand "${service.name}.oci.tar" { nativeBuildInputs = [ pkgs.skopeo ]; } ''
+    skopeo --insecure-policy copy docker-archive:${layers} oci-archive:$out:${service.name}
   '';
-in { inherit package image; }
+in { inherit package image; inherit (pkgs) deno; }

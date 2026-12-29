@@ -12,15 +12,18 @@ import tempfile
 import uuid
 
 
+service = json.loads(Path(__file__).with_name("service.json").read_text())
+
+
 def check(condition, message):
     if not condition:
         raise RuntimeError(message)
 
 
-def chat(ticket, port, first):
+def chat(ticket, address, port, first):
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     context.load_verify_locations(cadata=ticket["cert"])
-    with socket.create_connection(("127.0.0.1", port), timeout=30) as tcp:
+    with socket.create_connection((address, port), timeout=30) as tcp:
         with context.wrap_socket(tcp, server_hostname="launch.local") as tls:
             with tls.makefile("rb") as events:
                 tls.sendall((ticket["token"] + "\n").encode())
@@ -31,38 +34,50 @@ def chat(ticket, port, first):
                       "missing post or replay")
 
 
-def exercise(state, target):
+def exercise(state, target, private=None):
+    address = private or service["loopback"]
+    args = ["--private", private] if private else ["0"]
     name = "twl-test-" + uuid.uuid4().hex
     container = target.startswith("podman:")
+    mount = service["stateMount"]
     if container:
         command = ["podman", "run", "--rm", "--pull=never", "--name", name, "--network=host",
                    "--userns=keep-id", "--read-only", "--tmpfs=/tmp",
-                   "-v", f"{state}:/state", target.removeprefix("podman:")]
-        status = ["podman", "exec", name, "/bin/teamworkloop", "/state", "status"]
+                   "-v", f"{state}:{mount}", target.removeprefix("podman:")]
+        operator = ["podman", "exec", name, "/bin/" + service["name"], mount]
     else:
         command = [str(Path(target).resolve()), str(state)]
-        status = [*command, "status"]
-    room = state / "room"
+        operator = command
+    room = state / service["room"]
     for first in (True, False):
-        host = subprocess.Popen([*command, "0"], stdout=subprocess.PIPE,
+        host = subprocess.Popen([*command, *args], stdout=subprocess.PIPE,
                                 start_new_session=True, env=None if container else {})
         try:
             with selectors.DefaultSelector() as selector:
                 selector.register(host.stdout, selectors.EVENT_READ)
                 check(selector.select(120), "startup timed out")
             line = host.stdout.readline().decode().split()
-            check(line[:3] == ["Listening", "on", "127.0.0.1"], "no loopback listener")
+            check(line[:3] == ["Listening", "on", address], "wrong listener")
+            if private:
+                check(line[3] == service["privatePort"], "wrong VM port")
             report = json.loads(subprocess.check_output(
-                status, timeout=30, env=None if container else {}))
-            check(report["state"] == "running", "unhealthy")
+                [*operator, "status"], timeout=30, env=None if container else {}))
+            check(report["state"] == service["healthy"], "unhealthy")
             if first:
                 instance = report["instance"]
                 identity = (room / "uuid-graph").read_bytes()
                 ticket = json.loads((room / "randall.invite").read_text())
+                export = [*operator, "desktop-invite", "randall"]
+                subprocess.run(export, timeout=30, check=True)
+                copy = state / "randall.desktop.invite"
+                check(copy.stat().st_mode & 0o777 == 0o600, "invitation permissions")
+                expected = dict(ticket, host="127.0.0.1", port=18401)
+                check(json.loads(copy.read_text()) == expected, "bad Desktop endpoint or credentials")
+                check(json.loads((room / "randall.invite").read_text()) == ticket, "original changed")
             else:
                 check(report["instance"] != instance, "same host instance")
                 check((room / "uuid-graph").read_bytes() == identity, "graph changed")
-            chat(ticket, int(line[3]), first)
+            chat(ticket, address, int(line[3]), first)
             print("PASS", "status, TLS join and post" if first else
                   "restart, graph identity, original invitation and replay", flush=True)
         finally:
@@ -75,4 +90,4 @@ def exercise(state, target):
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(dir="/tmp") as directory:
-        exercise(Path(directory), sys.argv[1])
+        exercise(Path(directory), *sys.argv[1:])
