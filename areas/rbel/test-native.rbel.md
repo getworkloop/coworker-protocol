@@ -4888,6 +4888,13 @@ Descending whole order checks equality and live registry.
 => t
 ```
 
+Numeric predicates recheck non-numeric tags and live bindings.
+
+```rbel example=native-numeric-predicates-recheck-non-numeric-tags-and-live-bindings
+(rust/test "eval::library::tests::numeric_predicates_recheck_non_numeric_tags_and_live_bindings")
+=> t
+```
+
 Signed integer consumers check sign, shape and the live registry.
 
 ```rbel example=native-signed-integer-consumers-check-sign-shape-and-live-registry
