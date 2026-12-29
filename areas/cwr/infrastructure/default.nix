@@ -58,6 +58,6 @@ let
     };
   };
   image = pkgs.runCommand "${service.name}.oci.tar" { nativeBuildInputs = [ pkgs.skopeo ]; } ''
-    skopeo --insecure-policy copy docker-archive:${layers} oci-archive:$out:${service.name}
+    skopeo --insecure-policy --tmpdir="$TMPDIR" copy docker-archive:${layers} oci-archive:$out:${service.name}
   '';
 in { inherit package image; inherit (pkgs) deno; }
