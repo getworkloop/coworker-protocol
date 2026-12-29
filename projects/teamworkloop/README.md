@@ -60,10 +60,29 @@ the event log loses published identities. Keep a single writer per graph.
 On a disposable graph, ask a coworker to find and cite a post. Open the
 citation in Desktop. Copying it again gives the same link, even after a
 rename. A message link looks like
-`cwp://01940000-0000-7000-8000-000000000001/messages/01940000-0000-7000-8000-000000000003`.
+`cwp://01940000-0000-7000-8000-000000000003`.
 Desktop receives the root in greeting slot 12, the conversation ref in
 conversation row slot 7 and the message ref in message slot 12. Private
-transport keys still order and route records.
+transport keys still order and route records. Earlier links such as
+`cwp://01940000-0000-7000-8000-000000000001/messages/01940000-0000-7000-8000-000000000003`
+remain valid in that graph. The UUID claim supplies the type. No log
+rewrite or new UUID is needed.
+
+### Share one conversation in a project fixture
+
+[Project view](project_view.ts) takes a verified member, a current project
+policy and a trusted store. The project has its own graph ref and a set of
+conversation bookmarks. Only listed conversations are shared. A read grant
+allows history and a participation grant adds posting. The view checks the
+grant at admission and again before returning data. Revocation leaves
+committed posts in place. A private parent and a quoted source outside
+the shared conversation stay out of the result.
+
+Run `deno test -A projects/teamworkloop/project_view_test.ts` for the grant
+fixture and `deno run -A projects/teamworkloop/test_uuid_storage.ts` after
+building rbel-log for the durable example. The fixture supplies membership
+in memory. The room invitation still opens the room and must stay private.
+The project view has no network endpoint or invitation UI.
 
 An old published name such as `TEAMWORKLOOP_GRAPH_BASE=cwp://com.example/graphs/g7`
 binds old copied links to this graph. The first binding persists. A different
@@ -98,8 +117,8 @@ from the room into the second column in place of these examples.
 
 ```json
 [
-  ["~@/team/policy", "cwp://01940000-0000-7000-8000-000000000001/messages/01940000-0000-7000-8000-000000000003"],
-  ["~@/review", "cwp://01940000-0000-7000-8000-000000000001/conversations/01940000-0000-7000-8000-000000000002"]
+  ["~@/team/policy", "cwp://01940000-0000-7000-8000-000000000003"],
+  ["~@/review", "cwp://01940000-0000-7000-8000-000000000002"]
 ]
 ```
 
@@ -1400,8 +1419,8 @@ record. Here are selected fields for a mention.
 
 ```rbel
 (("graph_ref" "cwp://01940000-0000-7000-8000-000000000001")
- ("conversation_ref" "cwp://01940000-0000-7000-8000-000000000001/conversations/01940000-0000-7000-8000-000000000002")
- ("message_ref" "cwp://01940000-0000-7000-8000-000000000001/messages/01940000-0000-7000-8000-000000000003")
+ ("conversation_ref" "cwp://01940000-0000-7000-8000-000000000002")
+ ("message_ref" "cwp://01940000-0000-7000-8000-000000000003")
  ("coworker" "reviewer") ("trigger" "mention"))
 ```
 

@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { UuidRefs } from "./uuid_refs.ts";
-import { readCall } from "./wire.ts";
+import { type Project, projectView } from "./project_view.ts";
+import { readCall, storeCommand } from "./wire.ts";
 
 const project = import.meta.dirname!;
 const root = Deno.makeTempDirSync();
@@ -102,6 +103,74 @@ try {
   assert.equal(replay.ref("invocations", 6), invocation);
   console.log(
     "PASS legacy inventory, relocation, restart, one job, unchanged log, stable retry refs and changed-input conflict",
+  );
+  // The host alone holds the store. No private room invitation goes to Dan.
+  const members = new Map([["dan", "participate" as const]]);
+  const project: Project = {
+    graphRef: "cwp://01940000-0000-7000-8000-000000000001",
+    conversations: new Set([branch]),
+    members,
+  };
+  function postRow(row: unknown) {
+    assert(Array.isArray(row));
+    const [author, text, , ref] = row;
+    assert(
+      typeof author === "string" && typeof text === "string" &&
+        ref[1] === "message",
+    );
+    return { author, text, id: Number(ref[2]) };
+  }
+  async function history(member: string, conversation: number) {
+    const [result] = await store(
+      storeCommand(["history", { member, conversation }]),
+    );
+    assert.equal(result[0], "messages");
+    return result.slice(1).map(postRow);
+  }
+  const dan = projectView(replay, () => project, "dan", {
+    history,
+    async send(member, conversation, text) {
+      const [result] = await store(
+        storeCommand(["send", member, "project-reply", text, conversation, 4]),
+      );
+      assert.equal(result[0], "send");
+      const delivery = result.slice(1).find((row) =>
+        Array.isArray(row) && row[0] === member
+      );
+      assert(Array.isArray(delivery));
+      return postRow(delivery[1]);
+    },
+  });
+  assert.deepEqual(dan.list(), [branch]);
+  assert.equal(await dan.resolve(graph), undefined);
+  assert.equal(await dan.resolve(replay.ref("conversations", 1)), undefined);
+  assert.equal(await dan.resolve(post), undefined);
+  assert.deepEqual(await dan.resolve(source), {
+    author: "randall",
+    text: "@assistant check",
+    conversationRef: branch,
+    messageRef: source,
+  });
+  const reply = await dan.send(branch, "Reviewed");
+  assert(reply);
+  members.delete("dan");
+  assert.equal(await dan.resolve(source), undefined);
+  assert.equal(await dan.resolve(branch), undefined);
+  assert.equal(await dan.send(branch, "Denied"), undefined);
+  const ownerRoom = replay.lookup("conversations", branch);
+  assert(typeof ownerRoom === "number");
+  const ownerRows = await history("randall", ownerRoom);
+  assert.deepEqual(
+    ownerRows.map(
+      (row) => [row.author, row.text, replay.ref("messages", row.id)],
+    ),
+    [
+      ["randall", "@assistant check", source],
+      ["dan", "Reviewed", reply.messageRef],
+    ],
+  );
+  console.log(
+    "PASS shared project read and reply, private parent hidden, revocation and owner bookmarks",
   );
 } finally {
   Deno.removeSync(root, { recursive: true });

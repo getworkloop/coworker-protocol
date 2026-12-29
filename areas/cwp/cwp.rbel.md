@@ -37,9 +37,13 @@ someone edits the plan after a decision.
 | Which wording did the organizer accept? | A citation to the specific revision they saw |
 | Which other records were visible together then? | A graph checkpoint and permission to read those records |
 
-A shared message ref has the form `cwp://<graph-uuid>/messages/<message-uuid>`.
-A citation includes the whole ref so it identifies both the graph and
-the message. The hosted intent tools currently read the latest state and
+A conversation or message bookmark has the form `cwp://<uuid>`.
+A graph also has its own UUID. A reader checks the resource type against
+the durable claim in an authorized context. Adding a conversation to a
+project preserves its identity and the identities of its messages.
+Older links such as `cwp://<graph-uuid>/messages/<message-uuid>` still
+resolve within the named graph. Possession of a link grants no access.
+The hosted intent tools currently read the latest state and
 reject historical links. In the examples, `@calendar` has the local ref `calendar`.
 
 ### How does the graph change?
