@@ -95,10 +95,48 @@ It also posts through an open connection to the second room while the
 first is stopped, restarts the manager and checks both message histories.
 It removes its temporary state when finished.
 
-## Before using this from Desktop
+## Manage disposable graphs from Desktop
 
-Wire these actions into an authenticated management connection and its
-private reply UI. The demo only exercises the room protocol. The stock
+Use the matching Desktop branch with a local, assistant-free management
+host. In the same clean environment as above, choose free loopback ports
+and run from the repository root.
+
+```sh
+private=$(mktemp -d /tmp/graph-chat.XXXXXXXX)
+mkdir -m 700 "$private/manager"
+cat > "$private/manager/grants.json" <<'JSON'
+{"randall":["@graph_server--create--graph","@graph_server--list--graphs","@graph_server--start--graph","@graph_server--stop--graph"],"dan":["@graph_server--list--graphs"]}
+JSON
+TEAMWORKLOOP_GRAPH_SERVER_DIR="$private/manager" \
+TEAMWORKLOOP_GRAPH_SERVER_PORT=24101 TEAMWORKLOOP_INVITE_HOST=127.0.0.1 \
+deno run -A projects/teamworkloop/io.ts chat host "$private/chat" --bind 127.0.0.1 --port 24100
+```
+
+In another terminal make a private copy of `$private/chat/randall.invite`
+as `Management.workloopgraph` inside the same private directory.
+Choose **File → Connect to a Graph** in Desktop on the same machine.
+In an existing conversation select **@graph_server** as the only recipient.
+Send `create Playground`, then `list`. Use the private reply's file path
+to open Playground in Desktop. Back in management, send `stop <graph ID>`
+and `start <graph ID>` with the full cwp:// ID. Reopen the same file.
+Keep both invitations private. Remove Desktop's local copies as well as
+the disposable host directory after stopping the host.
+
+The host advertises `graph-server-v1` on authenticated Desktop v2 connections.
+Requests carry only `[requestId, "graph-server-v1", [selector, value]]`.
+List uses an empty string. The chat router passes the authenticated member
+to [the adapter](chat.ts). Ownership includes the management graph UUID.
+The host reads grants.json on each check. Replace the file atomically.
+Missing grants deny access. Only the requesting TLS connection receives
+the result. No command or reply is appended to chat. Retry a lost create
+with its original request ID to recover delivery.
+
+Run `deno run -A areas/cwr/graph-server/chat_test.ts` for the two-member
+TLS protocol test. It does not drive the Desktop GUI.
+
+## Limitations
+
+The stock
 chat roster still has randall and dan. Only randall's invitation goes
 to the creator. There is no per-person enrollment, revocation or
 certificate renewal. Management grant removal stops future delivery but

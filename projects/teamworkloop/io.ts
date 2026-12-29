@@ -117,6 +117,12 @@ if (
     "Set TEAMWORKLOOP_CODEX_HOME to an absolute path for the shared Codex account",
   );
 }
+// Consume before spawning children. Managed rooms must never inherit management.
+const graphDirectory = hosting && Deno.env.get("TEAMWORKLOOP_GRAPH_SERVER_DIR");
+Deno.env.delete("TEAMWORKLOOP_GRAPH_SERVER_DIR");
+let graphChat:
+  | import("../../areas/cwr/graph-server/chat.ts").GraphChat
+  | undefined;
 const bin = resolve(here, "../rbel-log/target/debug/rbel-log");
 const app = spawn(bin, [":memory:", here + "/" + prog + ".rbel.md"], {
   cwd: resolve(here, "../.."),
@@ -136,6 +142,10 @@ function temp() {
   temps.add(dir);
   return dir;
 }
+let closing: Promise<void> | undefined;
+function closeGraphs() {
+  return closing ??= graphChat?.close();
+}
 function cleanup() {
   uuidRefs?.close();
   uuidRefs = undefined;
@@ -144,7 +154,8 @@ function cleanup() {
   for (const dir of temps) Deno.removeSync(dir, { recursive: true });
 }
 for (const sig of ["SIGTERM", "SIGINT"] as const) {
-  Deno.addSignalListener(sig, () => {
+  Deno.addSignalListener(sig, async () => {
+    await closeGraphs();
     cleanup();
     Deno.exit();
   });
@@ -969,6 +980,20 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
     }
     case "valid-request-id":
       return validRequestId(a);
+    case "graph-operation": {
+      const conn = connections.get(a);
+      if (!graphChat || !conn?.desktop || conn.rbel) {
+        return await call("frame", a, ["graph-server-v1", c, null]);
+      }
+      // Only RBel supplies the authenticated name. Never send the result
+      // through the store, resume window or interpreter.
+      void graphChat.request(b, c, d, e).catch(() => null).then((reply) => {
+        if (connections.get(a) === conn && sockets.has(a)) {
+          return call("frame", a, ["graph-server-v1", c, reply]);
+        }
+      }).catch(() => sockets.get(a)?.destroy());
+      return;
+    }
     case "customer-operator":
       return !connections.get(a)?.rbel && setupOperator(b);
     case "customer-operation": {
@@ -1087,6 +1112,20 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
           conversation,
           summary: summary ?? "",
           revision: revision ?? -1,
+        };
+      }
+      if (r[1] === "graph-server-v1" && Array.isArray(r[2])) {
+        if (
+          r.length !== 3 || r[2].length !== 2 ||
+          !r[2].every((v: unknown) =>
+            typeof v === "string" && /^[a-zA-Z0-9@._:/-]{0,100}$/.test(v)
+          )
+        ) return null;
+        return {
+          receipt: r[0],
+          operation: r[1],
+          action: r[2][0],
+          value: r[2][1],
         };
       }
       if (r[1] === "customers-v1" && r.length === 3 && Array.isArray(r[2])) {
@@ -1547,6 +1586,18 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
           uuidRefs.configureNames(JSON.parse(Deno.readTextFileSync(names)));
         }
       }
+      if (graphDirectory) {
+        if (!uuidRefs) throw Error("Graph Server requires UUID refs");
+        const { GraphChat } = await import(
+          "../../areas/cwr/graph-server/chat.ts"
+        );
+        graphChat = new GraphChat(
+          graphDirectory,
+          Number(Deno.env.get("TEAMWORKLOOP_GRAPH_SERVER_PORT")),
+          uuidRefs.graphRef,
+        );
+        await graphChat.restore();
+      }
       checkedStore = b;
       return managed?.position ?? 0;
     case "probe":
@@ -1555,6 +1606,7 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       const decision = reportStatus!.transition(a, b, c, d);
       if (decision === "exit") {
         await reportStatus!.acknowledgeExit(a);
+        await closeGraphs();
         cleanup();
         Deno.exit();
       }
@@ -1677,7 +1729,12 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         publicBase && !connection?.rbel && b[0] === "desktop-v2" &&
         b.length === 11 && b[10] === "typing-v1"
       ) b = [...b, publicBase];
-      if (connection?.desktop && !connection.rbel) desktopRefs(b);
+      if (connection?.desktop && !connection.rbel) {
+        if (graphChat && b[0] === "desktop-v2" && Array.isArray(b[9])) {
+          b[9].push("graph-server-v1");
+        }
+        desktopRefs(b);
+      }
       return await call(
         "write",
         a,
@@ -1757,6 +1814,7 @@ try {
       app.once("exit", (code) => ok(code ?? 1))
     );
 } finally {
+  await closeGraphs();
   cleanup();
 }
 Deno.exit(Deno.exitCode);
