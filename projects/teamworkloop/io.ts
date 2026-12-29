@@ -366,8 +366,7 @@ async function desktopHistory(
   if (batch && !socket.destroyed) writeSocket(socket, batch);
 }
 
-async function sendHistoryPage(
-  socket: TLSSocket,
+async function readHistoryPage(
   history: DesktopHistory,
   contended: boolean,
   store = watched,
@@ -408,6 +407,7 @@ async function sendHistoryPage(
     pending.some((room, i) => room !== conversations[i + consumed])
   ) throw Error("Invalid history continuation");
   let remaining = 32;
+  const pages: [number, unknown[]][] = [];
   for (const [i, page] of batch.entries()) {
     if (!Array.isArray(page)) throw Error("Invalid history page");
     const [room, next, ...rows] = page;
@@ -420,18 +420,19 @@ async function sendHistoryPage(
     ) {
       throw Error("Invalid history cursor");
     }
-    await desktopHistory(socket, room, rows);
-    if (socket.destroyed) return;
+    pages.push([room, rows]);
     if (!next) history.rooms.delete(room);
   }
   history.offset = offset;
   if (pending.length) history.tasks[0] = pending;
   else history.tasks.shift();
+  return pages;
 }
 
-// One warm, read-only RBel host per graph. Until it is ready, and while
-// another connection owns it, keep using the normal fair page queue.
-let availableReader: number | undefined;
+// One warm evaluator by default. Each additional evaluator owns a full
+// graph, so never derive the limit from the number of available CPUs.
+const availableReaders: number[] = [];
+const readerCount = Deno.env.get("TEAMWORKLOOP_SNAPSHOT_READERS") ?? "1";
 
 async function warmReader(store: number) {
   const args = children.get(store)!.spawnargs;
@@ -443,7 +444,7 @@ async function warmReader(store: number) {
   );
   try {
     if (await read(id) !== "(ready)") throw Error("Reader unavailable");
-    availableReader = id;
+    availableReaders.push(id);
   } catch {
     await stop(id);
     console.error("Snapshot reader unavailable; using serial history");
@@ -452,66 +453,93 @@ async function warmReader(store: number) {
 
 // Called between host events. No send can be admitted between the writer
 // position check and the reader's pin. Reject a different log prefix.
-async function pinReader() {
-  const id = availableReader;
-  if (id === undefined) return;
-  availableReader = undefined;
+async function pinReaders(count: number) {
+  if (!availableReaders.length) return [];
+  const ids = availableReaders.splice(0, count);
   await call("write", watched, "(log-position)", "log-position");
   const [op, position] = readCall(await call("read", watched));
   if (op !== "log-position" || !Number.isSafeInteger(position)) {
     throw Error("Invalid writer position");
   }
-  try {
-    await call("write", id, "(pin)");
-    const [kind, pinned] = readCall(await read(id, 5000) ?? "");
-    if (kind === "pin" && position === pinned) return id;
-  } catch {
-    // Only fall back before sending any history from this snapshot.
-  }
-  void stop(id);
+  const pins = await Promise.all(ids.map(async (id) => {
+    try {
+      await call("write", id, "(pin)");
+      const [kind, pinned] = readCall(await read(id, 5000) ?? "");
+      if (kind === "pin" && position === pinned) return id;
+    } catch {
+      // A stale or dead reader cannot contribute even one page.
+    }
+    void stop(id);
+  }));
+  return pins.filter((id): id is number => id !== undefined);
 }
 
 async function replaySnapshot(
-  id: number,
+  ids: number[],
   peer: number,
   history: DesktopHistory,
 ) {
   const socket = sockets.get(peer);
   try {
     if (!socket) return;
-    // Keep the connection's full room set for deferring post-pin broadcasts.
-    // Only the private cursor removes rooms as it reads them.
-    const cursor = {
-      ...history,
-      rooms: new Set(history.rooms),
-      tasks: [...history.tasks],
-    };
-    while (cursor.rooms.size) {
-      if (socket.destroyed) return;
-      if (socket.writableNeedDrain) {
-        await new Promise<void>((resolve) => {
-          const done = () => {
-            clearTimeout(timeout);
-            socket.off("drain", done);
-            socket.off("close", done);
-            resolve();
-          };
-          const timeout = setTimeout(() => socket.destroy(), 30000);
-          socket.once("drain", done);
-          socket.once("close", done);
-        });
+    // One in-flight page per evaluator. A later task can compute ahead but
+    // may never publish before its predecessor. Keep the original room set
+    // intact so broadcasts stay deferred for the entire snapshot.
+    const tasks = history.tasks.values();
+    function launch(id: number) {
+      const task = tasks.next();
+      if (task.done) return;
+      const cursor = {
+        ...history,
+        rooms: new Set(task.value),
+        tasks: [task.value],
+      };
+      const first = readHistoryPage(cursor, false, id);
+      // Handle rejection immediately even while an earlier room is draining.
+      void first.catch(() => socket?.destroy());
+      return { id, cursor, first };
+    }
+    const pending = ids.map(launch);
+    while (pending.length) {
+      const slot = pending.shift();
+      if (!slot) continue;
+      const { id, cursor, first } = slot;
+      let page = await first;
+      while (!socket.destroyed) {
+        if (socket.writableNeedDrain) {
+          await new Promise<void>((resolve) => {
+            const done = () => {
+              clearTimeout(timeout);
+              socket.off("drain", done);
+              socket.off("close", done);
+              resolve();
+            };
+            const timeout = setTimeout(() => socket.destroy(), 30000);
+            socket.once("drain", done);
+            socket.once("close", done);
+          });
+        }
+        if (socket.destroyed) break;
+        for (const [room, rows] of page) {
+          await desktopHistory(socket, room, rows);
+        }
+        if (socket.destroyed || !cursor.tasks.length) break;
+        page = await readHistoryPage(cursor, false, id);
       }
-      if (socket.destroyed) return;
-      await sendHistoryPage(socket, cursor, false, id);
+      // On disconnect consume the outstanding replies before recycling
+      // these pipes. A peer closing normally must not disable the pool.
+      if (!socket.destroyed) pending.push(launch(id));
     }
     if (!socket.destroyed) emit("snapshot-ready", peer);
   } catch {
-    // Never combine a partially delivered snapshot with a newer prefix.
+    // Discard in-flight pipes on failure. Never recycle a partially read response.
     socket?.destroy();
-    await stop(id);
+    await Promise.all(ids.map(stop));
     return;
   } finally {
-    if (children.get(id)?.exitCode === null) availableReader = id;
+    for (const id of ids) {
+      if (children.get(id)?.exitCode === null) availableReaders.push(id);
+    }
   }
 }
 
@@ -567,7 +595,9 @@ async function nextEvent(): Promise<unknown[]> {
       socket.once("drain", () => emit("history-page", peer));
       continue;
     }
-    await sendHistoryPage(socket, history, contended);
+    for (const [room, rows] of await readHistoryPage(history, contended)) {
+      await desktopHistory(socket, room, rows);
+    }
     if (socket.destroyed) continue;
     if (history.rooms.size) {
       emit("history-page", peer);
@@ -1779,7 +1809,10 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       watched = a;
       if (children.get(a)?.exitCode !== null) emit("exit", a);
       else if (hosting && Deno.env.get("TEAMWORKLOOP_SNAPSHOT_READS") === "1") {
-        void warmReader(a);
+        if (!/^[1-4]$/.test(readerCount)) {
+          throw Error("Expected 1-4 snapshot readers");
+        }
+        for (let i = 0; i < Number(readerCount); ++i) void warmReader(a);
       }
       return;
     case "resume-login": {
@@ -1844,8 +1877,8 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
           resume: e,
           lines: [],
         };
-        const reader = await pinReader();
-        if (reader === undefined) emit("history-page", b);
+        const reader = await pinReaders(d.length);
+        if (!reader.length) emit("history-page", b);
         else {
           connection.history.deferred = [];
           void replaySnapshot(reader, b, connection.history);

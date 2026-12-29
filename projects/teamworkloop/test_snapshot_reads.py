@@ -9,9 +9,10 @@ import subprocess
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 from store_wire import command, read_call
-from test_coworkers import APP, client, store_session
+from test_coworkers import APP, client, running, store_session
 
 BIN = APP.parent / "rbel-log/target/debug/rbel-log"
 
@@ -99,24 +100,33 @@ class SnapshotReads(unittest.TestCase):
             fake.write_text("#!/bin/sh\nexec deno run -A " +
                             shlex.quote(str(APP / "fake_codex.ts")) + ' "$@"\n')
             fake.chmod(0o700)
+            with patch.dict(os.environ, PATH=tmp + os.pathsep + os.environ["PATH"]):
+                with running(folder):
+                    pass
+            with store_session(folder / "launch.sqlite", "coordinate-assistant") as seed:
+                for i in range(8):
+                    last = seed("create-channel", "dan", str(i), f"#room-{i}", 0, 0)[1]
+                seed("send", "dan", "tail", "last task", last, 1)
             source = (APP / "io.ts").read_text()
             hook = 'const reply = await call("read", store);'
             self.assertIn(hook, source)
             source = source.replace(hook, """
               if (store !== watched && history.member === "randall") {
-                Deno.writeTextFileSync("held", "");
+                Deno.writeTextFileSync("held-" + store, "");
                 while (!(await Deno.stat("release").catch(() => null))) {
                   await new Promise(resolve => setTimeout(resolve, 10));
                 }
               }
             """ + hook)
-            source = source.replace("availableReader = id;", 'availableReader = id; Deno.writeTextFileSync("warm", "");', 1)
+            source = source.replace("availableReaders.push(id);",
+                                    'availableReaders.push(id); if (availableReaders.length === 2) '
+                                    'Deno.writeTextFileSync("warm", "");', 1)
             script.write(source)
             script.flush()
 
             def wait_for(file):
                 deadline = time.monotonic() + 90
-                while not (root / file).exists():
+                while len(list(root.glob(file))) < (2 if file == "held-*" else 1):
                     self.assertLess(time.monotonic(), deadline, file)
                     time.sleep(0.05)
 
@@ -129,7 +139,7 @@ class SnapshotReads(unittest.TestCase):
                     cwd=root, stdout=subprocess.PIPE, text=True,
                     env={**os.environ, "PATH": tmp + os.pathsep + os.environ["PATH"],
                          "TEAMWORKLOOP_CODEX_HOME": tmp,
-                         "TEAMWORKLOOP_SNAPSHOT_READS": "1"}) as host:
+                         "TEAMWORKLOOP_SNAPSHOT_READS": "1", "TEAMWORKLOOP_SNAPSHOT_READERS": "2"}) as host:
                 try:
                     self.assertTrue(select.select([host.stdout], [], [], 120)[0])
                     port = int(host.stdout.readline().split()[-1])
@@ -138,11 +148,11 @@ class SnapshotReads(unittest.TestCase):
                         wait_for("warm")
                         result = pool.submit(replay)
                         try:
-                            wait_for("held")
+                            wait_for("held-*")
                             self.assertEqual(send(["two", "during", 1])[0], "message")
                         finally:
                             (root / "release").touch()
-                        self.assertEqual(result.result(timeout=30), ["before", "during"])
+                        self.assertEqual(result.result(timeout=30), ["before", "last task", "during"])
                 finally:
                     host.terminate()
 
