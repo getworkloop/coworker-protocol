@@ -357,6 +357,13 @@ export class GraphServer {
             return (data as string[][]).map(([name, id]) => ({ name, id }));
           } else throw Error("Unexpected management reply");
         }
+      } catch (error) {
+        // On host refusal the one-shot executor may still be waiting for a
+        // result. End it before closing stdin so it cannot parse EOF as data.
+        try {
+          child.kill();
+        } catch { /* already exited */ }
+        throw error;
       } finally {
         await writer.close().catch(() => {});
         await child.status;
