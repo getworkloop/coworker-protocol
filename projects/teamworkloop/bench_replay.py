@@ -31,8 +31,9 @@ def replay(reader, member, rooms):
     calls = 0
     offset = 0
     while rooms:
-        batch = request(reader, "history-pages", dict(
-            member=member, conversations=rooms[:8], offset=offset, limit=32))
+        task, later = rooms[:8], rooms[8:]
+        continuation, *batch = request(reader, "history-turn", dict(
+            member=member, conversations=task, offset=offset, mode="normal"))
         calls += 1
         if not batch:
             raise RuntimeError("empty batch")
@@ -44,6 +45,8 @@ def replay(reader, member, rooms):
             if not offset:
                 rows.append([room])
                 rooms = rooms[1:]
+        if continuation != [rooms[:len(rooms)-len(later)], offset]:
+            raise RuntimeError("wrong task continuation")
     return rows, calls
 
 

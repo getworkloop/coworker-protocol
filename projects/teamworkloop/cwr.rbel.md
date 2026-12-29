@@ -348,6 +348,18 @@ in an observation can omit the version because the enclosing reply has it.
         (set rooms (rest rooms))))
     (reverse pages)))
 
+; A task owns up to eight adjacent rooms. The continuation names only
+; the unconsumed suffix of this task. No evaluation or cursor is shared
+; with another task. Each turn reuses the normal checkpoint access checks.
+(define-function history-turn (member rooms offset mode)
+  (with (busy (= mode "busy")
+         pages (history-pages member (if busy (take rooms 2) rooms) offset (if busy 8 32))
+         pending rooms next 0)
+    (map pages (function (page)
+      (set next (second page))
+      (unless (> next 0) (set pending (rest pending)))))
+    (prepend pages (list (or pending 'empty-list) next))))
+
 (define-function message-history (name target)
   (with (session (member-session name member-sessions)
          (actor graph) (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
@@ -1904,6 +1916,7 @@ Reject missing or extra fields before looking up a session or writing.
   '((history member conversation)
     (history-page member conversation offset)
     (history-pages member conversations offset limit)
+    (history-turn member conversations offset mode)
     (read-position member conversation)
     (read-through member conversation message)
     (stop member conversation message receipt)))
@@ -1911,6 +1924,7 @@ Reject missing or extra fields before looking up a session or writing.
 (define-function valid-command-field? ((key value))
   (if (contains? '(member receipt) key) (and (string? value) value)
       (contains? '(conversation message) key) (and (integer? value) (> value 0))
+      (identical? key 'mode) (contains? '("normal" "busy") value)
       (identical? key 'limit) (and (integer? value) (> value 0) (<= value 32))
       (identical? key 'conversations)
       (and (pair? value) (<= (length value) 8)
@@ -1926,7 +1940,10 @@ Reject missing or extra fields before looking up a session or writing.
       (with (member (record/get fields 'member)
              conversation (record/get fields 'conversation)
              message (record/get fields 'message))
-        (if (identical? op 'history-pages)
+        (if (identical? op 'history-turn)
+            (history-turn member (record/get fields 'conversations)
+                          (record/get fields 'offset) (record/get fields 'mode))
+            (identical? op 'history-pages)
             (history-pages member (record/get fields 'conversations)
                            (record/get fields 'offset) (record/get fields 'limit))
             (identical? op 'history-page)
@@ -2428,7 +2445,7 @@ before it announces that the graph is ready.
     (when line
       (let command (read--command line)
         (if (= command '("pin")) (write--reply "pin" (list (sync)))
-            (contains? '("history-page" "history-pages") (first command))
+            (contains? '("history-page" "history-pages" "history-turn") (first command))
             (write--reply (first command) (handle--request command nil))
             (error 'invalid-reader-command)))
       t)))

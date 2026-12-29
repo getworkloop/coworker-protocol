@@ -4,6 +4,7 @@ from contextlib import contextmanager
 import os
 from pathlib import Path
 import select
+import shlex
 import subprocess
 import tempfile
 import time
@@ -47,6 +48,8 @@ class SnapshotReads(unittest.TestCase):
                     original = writer(*page)
                     pinned = writer(*batch)
                     self.assertEqual(read(*batch), pinned)
+                    turn = dict(member="dan", conversations=[empty, 1], offset=0, mode="normal")
+                    self.assertEqual(read("history-turn", turn), ["history-turn", [[], 0], *pinned[1:]])
                     self.assertEqual(read(*page), original)
                     writer("send", "dan", "two", "second", 1, 2)
                     self.assertEqual(read(*page), original)
@@ -61,6 +64,30 @@ class SnapshotReads(unittest.TestCase):
                         read("send", "dan", "bad", "forbidden", 1, 3)
                 self.assertEqual(writer(*page)[-1][1], "second")
 
+    def test_sibling_turns_share_a_position_and_keep_private_cursors(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "room.sqlite"
+            with store_session(db, "coordinate-assistant") as writer:
+                empty = writer("create-channel", "dan", "empty", "#empty", 0, 0)[1]
+                for i in range(9):
+                    writer("send", "dan", str(i), str(i), 1, i + 1)
+                with reader(db) as left, reader(db) as right:
+                    position = writer("log-position")[1]
+                    for worker in (left, right):
+                        self.assertEqual(worker("pin")[1], position)
+                    task = dict(member="dan", conversations=[1, empty], offset=0, mode="busy")
+                    _, cursor, first = left("history-turn", task)
+                    self.assertEqual(cursor, [[1, empty], 8])
+                    self.assertEqual(len(first[2:]), 8)
+                    writer("send", "dan", "later", "later", empty, 10)
+                    sibling = dict(task, conversations=[empty], mode="normal")
+                    self.assertEqual(right("history-turn", sibling),
+                                     ["history-turn", [[], 0], [empty, 0]])
+                    _, cursor, last, end = left("history-turn", dict(task, offset=8))
+                    self.assertEqual(cursor, [[], 0])
+                    self.assertEqual(last[2][1], "8")
+                    self.assertEqual(end, [empty, 0])
+
     def test_send_during_pinned_replay(self):
         # Hold Randall's page after dispatch. The host must acknowledge Dan
         # before release, then deliver the new post once before ready.
@@ -68,6 +95,10 @@ class SnapshotReads(unittest.TestCase):
                 dir=APP, suffix=".ts", mode="w") as script:
             root = Path(tmp)
             folder = root / "room"
+            fake = root / "codex"
+            fake.write_text("#!/bin/sh\nexec deno run -A " +
+                            shlex.quote(str(APP / "fake_codex.ts")) + ' "$@"\n')
+            fake.chmod(0o700)
             source = (APP / "io.ts").read_text()
             hook = 'const reply = await call("read", store);'
             self.assertIn(hook, source)
@@ -96,7 +127,8 @@ class SnapshotReads(unittest.TestCase):
             with subprocess.Popen(
                     ["deno", "run", "-A", script.name, "chat", "host", folder, "--port", "0", "--assistant"],
                     cwd=root, stdout=subprocess.PIPE, text=True,
-                    env={**os.environ, "TEAMWORKLOOP_CODEX_HOME": tmp,
+                    env={**os.environ, "PATH": tmp + os.pathsep + os.environ["PATH"],
+                         "TEAMWORKLOOP_CODEX_HOME": tmp,
                          "TEAMWORKLOOP_SNAPSHOT_READS": "1"}) as host:
                 try:
                     self.assertTrue(select.select([host.stdout], [], [], 120)[0])
