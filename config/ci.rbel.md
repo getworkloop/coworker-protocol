@@ -6,7 +6,7 @@ for developers first, correctness second, and runtime performance third.
 
 Edit this file to change the workflows, who reviews a change, or which
 checks GitHub requires before merge. Run `rbel config/ci.rbel.md --check`
-from the repository root to compare all seven outputs. Omit `--check` to
+from the repository root to compare all eight outputs. Omit `--check` to
 regenerate them. The [shared generator](generate.rbel.md) handles both modes.
 
 RBel puts the function first. Here `(require "generate.rbel.md")` loads
@@ -685,6 +685,36 @@ The link workflow needs write access to update pull requests.
     (list "jobs" (list (list "link" ci/link-job)))))
 ```
 
+## TeamWorkloop package verification
+
+Use a disposable Linux runner for builds, fresh rooms and the private
+listener test. Keep generated invitations off the artifact service.
+
+```rbel code=packages
+(define-function ci/packages ()
+  (list
+    '("name" "TeamWorkloop packages")
+    '("on" (("pull_request"
+              (("paths" ("areas/cwr/**" "areas/cwp/**" "areas/rbel/**"
+                         "projects/teamworkloop/**" "projects/rbel-log/**"
+                         "projects/cwp-launch/examples/document-edit/trace.rbel.md"
+                         "coworkers/rbel-host/**" "coworkers/rbel-bootstrap/**"
+                         "flake.lock" ".github/workflows/teamworkloop.yml"))))))
+    '("permissions" (("contents" "read")))
+    '("concurrency" (("group" "teamworkloop-${{ github.event.pull_request.number }}")
+                     ("cancel-in-progress" t)))
+    (list "jobs" (list (list "packages" (list
+      '("name" "Build and restart native and OCI graphs")
+      '("runs-on" "ubuntu-24.04")
+      '("timeout-minutes" 45)
+      (list "steps" (list
+        (ci/checkout 1)
+        '(("uses" "cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c"))
+        (ci/step "Ensure Podman is installed"
+                 "command -v podman || (sudo apt-get update && sudo apt-get install -y podman)")
+        (ci/step "Verify both Nix outputs" "bash areas/cwr/infrastructure/verify.sh")))))))))
+```
+
 ## Code owner review
 
 GitHub uses [CODEOWNERS](../.github/CODEOWNERS) to choose reviewers.
@@ -918,7 +948,7 @@ python3 config/time_suite.py report >> \"$GITHUB_STEP_SUMMARY\"")))))))))
 ## Generate or check
 
 Validate names and IDs before rendering any files. The [shared generator](generate.rbel.md)
-compares all seven files in check mode or stages them for replacement with rollback.
+compares all eight files in check mode or stages them for replacement with rollback.
 
 ```rbel code=outputs
 (define-function ci/render (workflow)
@@ -936,6 +966,8 @@ compares all seven files in check mode or stages them for replacement with rollb
               (ci/render (ci/link-stack)))
         (list ".github/workflows/rbel-timing.yml"
               (ci/render (ci/timing)))
+        (list ".github/workflows/teamworkloop.yml"
+              (ci/render (ci/packages)))
         (list ".github/CODEOWNERS" (ci/codeowners))
         (list "infra/github/rulesets.tf.json"
               (append (ci/encode-rulesets (ci/rulesets)) (list \lf)))))
@@ -943,7 +975,7 @@ compares all seven files in check mode or stages them for replacement with rollb
 (set ci/result (config/document "config/ci.rbel.md" ci/outputs))
 ```
 
-From the repository root, build the CLI without PGO and regenerate all seven files.
+From the repository root, build the CLI without PGO and regenerate all eight files.
 
 ```sh
 mkdir -p tmp

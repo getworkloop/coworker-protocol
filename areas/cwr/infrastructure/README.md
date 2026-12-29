@@ -29,6 +29,13 @@ git diff -- areas/cwr/infrastructure
 
 ## Build and verify
 
+The [verification workflow](../../../.github/workflows/teamworkloop.yml)
+runs [verify.sh](verify.sh) on relevant PRs using a disposable Linux
+runner. It tests both artifacts on loopback and then assigns a temporary
+private address to the runner's loopback device to test the private
+listener. It checks the Desktop copy without uploading any room files.
+Actual IAP routing and Desktop login require a separate guest and laptop.
+
 Use a separate build host with modern Nix, Python 3.10+ and rootless
 Podman. Run from a checkout containing the packaging commit. Export the
 pinned tree so local files cannot enter the build. Keep the output links
