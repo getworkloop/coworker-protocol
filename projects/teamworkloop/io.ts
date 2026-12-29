@@ -993,6 +993,12 @@ async function respond(delivery: Delivery) {
     emit("result", thread, null);
   }
 }
+function projectRoom(ref: string, status: string) {
+  return ["conversation", [1, "Shared conversation", 0, 0, status, 0, [
+    "CHANNEL",
+  ], ref], null];
+}
+
 // The local program supplies one RBel call. Each client adapter owns its external format.
 // deno-lint-ignore no-explicit-any
 async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
@@ -1118,12 +1124,38 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       return validRequestId(a);
     case "account-members":
       return projects?.members() ?? null;
+    case "project-status": {
+      if (!projects) return;
+      for (const [peer, session] of projects.peers) {
+        if (session.n !== a[0] || !projects.active(session)) continue;
+        const socket = sockets.get(peer);
+        if (socket) {
+          writeSocket(
+            socket,
+            JSON.stringify(projectRoom(session.conversation, a[4])) + "\n",
+          );
+        }
+      }
+      return;
+    }
     case "project-login": {
       const socket = sockets.get(a);
       if (!socket || !projects || connections.get(a)?.rbel) return false;
       const session = projects.login(b, c === true);
       if (!session) return false;
       const { guest, conversation, n, id } = session;
+      await call(
+        "write",
+        watched,
+        storeCommand(["catalog-read", guest]),
+        "catalog-read",
+      );
+      const [catalog, ...rooms] = readCall(await call("read", watched));
+      const room = rooms.find((row) => Array.isArray(row) && row[0] === n);
+      if (
+        catalog !== "conversations" || !Array.isArray(room) ||
+        typeof room[4] !== "string"
+      ) return false;
       const request = storeCommand(["history", {
         member: guest,
         conversation: n,
@@ -1151,9 +1183,7 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         id,
       ]);
       if (c) send(["sync", "reset"]);
-      send(["conversation", [1, "Shared conversation", 0, 0, "open", 0, [
-        "CHANNEL",
-      ], conversation], null]);
+      send(projectRoom(conversation, room[4]));
       for (const row of rows) {
         if (!Array.isArray(row)) throw Error("Invalid project history");
         send(projects.message(session, row, null));

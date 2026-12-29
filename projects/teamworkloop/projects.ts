@@ -134,6 +134,7 @@ export class Projects {
       if (saved && (saved.selector !== selector || saved.value !== value)) {
         return null;
       }
+      let original = saved?.project;
       if (!saved) {
         if (sharing) {
           db.prepare(
@@ -144,6 +145,7 @@ export class Projects {
         const row = db.prepare(
           "SELECT id FROM projects WHERE owner=? AND guest=? AND conversation=? AND revoked=0",
         ).get(member, guest, conversation);
+        original = row?.id;
         if (sharing && !row) return null;
         if (!sharing && row) {
           db.prepare("UPDATE projects SET revoked=1,token=NULL WHERE id=?").run(
@@ -162,7 +164,23 @@ export class Projects {
         "SELECT id FROM projects JOIN changes ON project=id WHERE changes.owner=? AND request=? AND revoked=0",
       ).get(member, request);
       db.exec("COMMIT");
-      if (!sharing) return { summary: "Access removed for " + guest + "." };
+      if (!sharing) {
+        const current = db.prepare(
+          "SELECT id FROM projects WHERE owner=? AND guest=? AND conversation=? AND revoked=0",
+        ).get(member, guest, conversation);
+        if (current) {
+          return {
+            summary: "A newer invitation exists. Retry with a new request.",
+          };
+        }
+        if (!original) {
+          return {
+            summary: "No active invitation for " + guest +
+              " in this conversation.",
+          };
+        }
+        return { summary: "Access removed for " + guest + "." };
+      }
       return row
         ? { summary: "Invited " + guest + ". Project " + row.id }
         : null;

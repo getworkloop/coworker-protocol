@@ -216,6 +216,7 @@ that requested the change gets its receipt or learns of a conflict.
 ```rbel code
 (define-function share-room (peer receipt row)
   (typing-room row)
+  (when (pair? personal) (io "project-status" row))
   (map clients (function ((socket person mode))
     (when (identical? mode 'v2)
       (let visible (if (> (third (rest row)) 0) (store/query store "member-row" person row) row)
