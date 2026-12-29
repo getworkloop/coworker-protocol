@@ -151,6 +151,15 @@ disable resume because their membership or history can change.
   (send-event peer "ready")
   (io "ready" peer))
 
+; Partition only the visible catalog, preserving order. Each task is
+; bounded independently of the number of rooms or available readers.
+(define-function history-plan (rooms)
+  (let tasks nil
+    (while rooms
+      (set tasks (prepend tasks (take rooms 8)))
+      (set rooms (drop rooms 8)))
+    (reverse tasks)))
+
 (define-function replay--desktop (peer name resume)
   (with (live (= admission "running")
          catalog (store/query store (if live "desktop-catalog" "catalog-read") name)
@@ -170,7 +179,7 @@ disable resume because their membership or history can change.
         (send-event peer "conversation" row 'null)
         (unless paged (io "desktop-history" store peer name (first row)))))
       (if (and paged conversations (not delta))
-          (io "queue-history" store peer name (map conversations first) (if resume t 'false))
+          (io "queue-history" store peer name (history-plan (map conversations first)) (if resume t 'false))
           (finish--desktop peer name resume)))))
 ```
 

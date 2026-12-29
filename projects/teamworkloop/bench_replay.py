@@ -30,23 +30,28 @@ def replay(reader, member, rooms):
     rows = []
     calls = 0
     offset = 0
-    while rooms:
-        task, later = rooms[:8], rooms[8:]
+    tasks = [rooms[i:i+8] for i in range(0, len(rooms), 8)]
+    while tasks:
+        task = tasks[0]
         continuation, *batch = request(reader, "history-turn", dict(
             member=member, conversations=task, offset=offset, mode="normal"))
         calls += 1
         if not batch:
             raise RuntimeError("empty batch")
         for room, next_offset, *messages in batch:
-            if room != rooms[0] or (next_offset and next_offset != offset + len(messages)):
+            if room != task[0] or (next_offset and next_offset != offset + len(messages)):
                 raise RuntimeError("bad cursor")
             rows.extend([room, row] for row in messages)
             offset = next_offset
             if not offset:
                 rows.append([room])
-                rooms = rooms[1:]
-        if continuation != [rooms[:len(rooms)-len(later)], offset]:
+                task = task[1:]
+        if continuation != [task, offset]:
             raise RuntimeError("wrong task continuation")
+        if task:
+            tasks[0] = task
+        else:
+            tasks.pop(0)
     return rows, calls
 
 

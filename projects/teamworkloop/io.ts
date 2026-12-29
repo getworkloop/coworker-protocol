@@ -182,6 +182,7 @@ type Stage = "invitation" | "history" | "ready" | "rejected";
 type DesktopHistory = {
   member: string;
   rooms: Set<number>;
+  tasks: number[][];
   offset: number;
   resume: boolean;
   lines: unknown[][];
@@ -371,19 +372,12 @@ async function sendHistoryPage(
   contended: boolean,
   store = watched,
 ) {
-  // Share store setup across short rooms, but shorten the next turn when
-  // alternating with foreground work or another reader.
-  const conversations: number[] = [];
-  for (const room of history.rooms) {
-    conversations.push(room);
-    if (conversations.length === (contended ? 2 : 8)) break;
-  }
-  const limit = contended ? 8 : 32;
-  const request = storeCommand(["history-pages", {
+  const conversations = history.tasks[0];
+  const request = storeCommand(["history-turn", {
     member: history.member,
     conversations,
     offset: history.offset,
-    limit,
+    mode: contended ? "busy" : "normal",
   }]);
   const start = performance.now();
   await call("write", store, request, "history-pages");
@@ -399,30 +393,40 @@ async function sendHistoryPage(
     }));
   }
   if (!reply) throw Error("History unavailable");
-  const [kind, ...batch] = readCall(reply);
+  const [kind, cursor, ...batch] = readCall(reply);
   if (
-    kind !== "history-pages" || !batch.length ||
+    kind !== "history-turn" || !Array.isArray(cursor) || !batch.length ||
     batch.length > conversations.length
   ) {
     throw Error("Invalid history batch");
   }
-  let remaining = limit;
+  const [pending, offset] = cursor;
+  const consumed = batch.length - (offset ? 1 : 0);
+  if (
+    !Array.isArray(pending) ||
+    pending.length !== conversations.length - consumed ||
+    pending.some((room, i) => room !== conversations[i + consumed])
+  ) throw Error("Invalid history continuation");
+  let remaining = 32;
   for (const [i, page] of batch.entries()) {
     if (!Array.isArray(page)) throw Error("Invalid history page");
     const [room, next, ...rows] = page;
     remaining -= rows.length;
     if (
       room !== conversations[i] || remaining < 0 ||
+      (i === batch.length - 1 && next !== offset) ||
       (next !== 0 && (i !== batch.length - 1 || !rows.length ||
-        next !== history.offset + rows.length))
+        next !== (i ? 0 : history.offset) + rows.length))
     ) {
       throw Error("Invalid history cursor");
     }
     await desktopHistory(socket, room, rows);
     if (socket.destroyed) return;
-    history.offset = next;
     if (!next) history.rooms.delete(room);
   }
+  history.offset = offset;
+  if (pending.length) history.tasks[0] = pending;
+  else history.tasks.shift();
 }
 
 // One warm, read-only RBel host per graph. Until it is ready, and while
@@ -477,7 +481,11 @@ async function replaySnapshot(
     if (!socket) return;
     // Keep the connection's full room set for deferring post-pin broadcasts.
     // Only the private cursor removes rooms as it reads them.
-    const cursor = { ...history, rooms: new Set(history.rooms) };
+    const cursor = {
+      ...history,
+      rooms: new Set(history.rooms),
+      tasks: [...history.tasks],
+    };
     while (cursor.rooms.size) {
       if (socket.destroyed) return;
       if (socket.writableNeedDrain) {
@@ -1830,7 +1838,8 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       if (connection) {
         connection.history = {
           member: c,
-          rooms: new Set(d),
+          rooms: new Set<number>(d.flat()),
+          tasks: d,
           offset: 0,
           resume: e,
           lines: [],
