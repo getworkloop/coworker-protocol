@@ -50,7 +50,9 @@ a table of contents six months from now. What words would they look for?
 
 Before the first definition, answer four questions in a few sentences.
 
-- What is this?
+- What is this? Tell someone new to the subject what it does and who
+  it helps before describing how the file works, which tools use it or
+  what they generate.
 - Why does it exist?
 - When goals compete, what takes priority, and in what order?
 - How does a person or program use it?
@@ -58,7 +60,8 @@ Before the first definition, answer four questions in a few sentences.
 Name the decision the priorities guide. For example, a coworker deciding
 when to run a new check could use this opening for **RBel CI**.
 
-> RBel CI helps developers catch problems while a change is still fresh.
+> RBel CI runs checks on proposed changes and tells developers which
+> checks failed so they can fix problems while the change is still fresh.
 > When choosing which checks to run and when, we prioritize fast feedback
 > for developers first, correctness second, and runtime performance third.
 >
