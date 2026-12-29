@@ -102,6 +102,25 @@ still point to the old port.
     "desktopPort" "18401"))
 ```
 
+## How does the host manage several graphs?
+
+With `--manage`, [start.ts](start.ts) uses the `manager` directory
+under the state directory for the graph registry. Changing `manager`
+changes where the host looks for registered graphs. The first child
+graph’s listener starts at `firstChildPort`.
+
+With both `--manage` and `--private`, the router listens on
+`privatePort` and forwards management traffic to `managementPort`
+on loopback. See [Run Graph Server](management.md) for setup.
+
+```rbel code
+(set manager-fields
+  (record/create
+    "manager" "manager"
+    "managementPort" "24100"
+    "firstChildPort" "24101"))
+```
+
 ## Generating the manifest
 
 After changing these settings, [regenerate the manifest](README.md#change-the-service-or-package).
@@ -112,7 +131,7 @@ the full manifest for `start.ts`. Editing the JSON alone fails the check.
 `append` joins the groups of settings into one list of pairs.
 
 ```rbel code
-(set service (append storage-fields startup-fields network-fields))
+(set service (append storage-fields startup-fields network-fields manager-fields))
 ```
 
 The [JSON encoder](../../rbel/stdlib/json-aliases.rbel.md) needs a

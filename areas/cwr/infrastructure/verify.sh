@@ -29,3 +29,5 @@ sudo ip address add "$address/32" dev lo
 trap 'sudo ip address del "$address/32" dev lo' EXIT
 python3 "$infra/smoke.py" "$native" "$address"
 python3 "$infra/smoke.py" "podman:$image" "$address"
+python3 "$infra/management.py" "$native" "$address"
+python3 "$infra/management.py" "podman:$image" "$address"
