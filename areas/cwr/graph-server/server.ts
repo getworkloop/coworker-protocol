@@ -3,12 +3,27 @@ import { join, resolve } from "node:path";
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
 import { startHost } from "../../../projects/teamworkloop/graph_manager.ts";
 import { printValue, readCall } from "../../../projects/teamworkloop/wire.ts";
+import {
+  bundle,
+  ownedBackup,
+  recover,
+  type Registration,
+  save,
+} from "./recovery.ts";
 
 export const create = "@graph_server--create--graph";
 export const list = "@graph_server--list--graphs";
 export const start = "@graph_server--start--graph";
 export const stop = "@graph_server--stop--graph";
-type Action = typeof create | typeof list | typeof start | typeof stop;
+export const snapshot = "@graph_server--snapshot--graph";
+export const restore = "@graph_server--restore--graph";
+type Action =
+  | typeof snapshot
+  | typeof restore
+  | typeof create
+  | typeof list
+  | typeof start
+  | typeof stop;
 type Request = {
   action: Action;
   requestId: string;
@@ -84,7 +99,12 @@ export class GraphServer {
     return join(this.root, "room-" + row.slot);
   }
 
+  private files(slot: number) {
+    return join(this.root, "files-" + slot);
+  }
+
   private async start(row: Row) {
+    Deno.mkdirSync(this.files(row.slot), { recursive: true, mode: 0o700 });
     const room = this.room(row);
     const pin = join(room, "uuid-graph");
     if (row.id && Deno.readTextFileSync(pin) !== row.id) {
@@ -100,6 +120,7 @@ export class GraphServer {
         String(row.port),
       ], {
         TEAMWORKLOOP_INVITE_HOST: bind,
+        TEAMWORKLOOP_CODEX_WORKSPACE: this.files(row.slot),
         TEAMWORKLOOP_UUID_REFS: "1",
       });
       this.hosts.set(row.slot, host);
@@ -133,6 +154,56 @@ export class GraphServer {
       .run(row.slot, action, requestId);
   }
 
+  private snapshot(row: Row, key: string) {
+    const lifecycle = this.db.prepare(
+      "SELECT action,request FROM lifecycle WHERE slot=? ORDER BY seq",
+    ).all(row.slot) as Registration["lifecycle"];
+    if (this.hosts.has(row.slot) || lifecycle.at(-1)?.action !== stop) {
+      throw Error("Stop graph before snapshot");
+    }
+    const { id, owner, port, request } = row;
+    save(
+      bundle(this.root, id!, key),
+      this.room(row),
+      this.files(row.slot),
+      key,
+      { id: id!, owner, port, request, lifecycle },
+    );
+  }
+
+  private importGraph(
+    path: string,
+    backup: NonNullable<ReturnType<typeof ownedBackup>>,
+  ) {
+    if (this.db.prepare("SELECT 1 FROM rooms LIMIT 1").get()) {
+      throw Error("Restore requires an empty registry");
+    }
+    const { owner, request, port, id, lifecycle } = backup.registration;
+    const row = { slot: 1, owner, request, port, id };
+    recover(path, this.room(row), this.files(row.slot), backup, () => {
+      if (lifecycle.at(-1)?.action !== stop) {
+        throw Error("Expected stopped graph");
+      }
+      this.db.exec("BEGIN");
+      try {
+        this.db.prepare(
+          "INSERT INTO rooms(slot,owner,request,port,id) VALUES (?,?,?,?,?)",
+        )
+          .run(row.slot, owner, request, port, id);
+        const receipt = this.db.prepare(
+          "INSERT INTO lifecycle(slot,action,request) VALUES (?,?,?)",
+        );
+        for (const item of lifecycle) {
+          receipt.run(row.slot, item.action, item.request);
+        }
+        this.db.exec("COMMIT");
+      } catch (e) {
+        this.db.exec("ROLLBACK");
+        throw e;
+      }
+    });
+  }
+
   private serialize<T>(work: () => Promise<T>) {
     if (this.closed) return Promise.reject(Error("Manager closed"));
     const result = this.tail.then(work);
@@ -162,8 +233,11 @@ export class GraphServer {
         ![principal, requestId].every((x) =>
           typeof x === "string" && /^[a-zA-Z0-9._:/-]{1,200}$/.test(x)
         ) ||
-        ![create, list, start, stop].includes(action) ||
-        ((action === start || action === stop)
+        ![create, list, start, stop, snapshot, restore].includes(action) ||
+        ((action === snapshot || action === restore) &&
+          !/^[a-zA-Z0-9_-]{1,100}$/.test(requestId)) ||
+        ((action === start || action === stop || action === snapshot ||
+            action === restore)
           ? (name !== undefined || typeof graphRef !== "string" ||
             !/^cwp:\/\/[0-9a-f-]{36}$/.test(graphRef))
           : graphRef !== undefined) ||
@@ -176,6 +250,12 @@ export class GraphServer {
           .get(principal, graphRef) as Row | undefined
         : undefined;
       const grants = session.grants();
+      const path = action === restore
+        ? bundle(this.root, graphRef!, requestId)
+        : undefined;
+      const backup = path && grants.includes(restore)
+        ? ownedBackup(path, graphRef!, requestId, principal)
+        : undefined;
       const child = new Deno.Command(
         join(repo, "projects/rbel-log/target/debug/rbel-log"),
         {
@@ -198,6 +278,8 @@ export class GraphServer {
           Number(grants.includes(list)),
           Number(!!target && grants.includes(start)),
           Number(!!target && grants.includes(stop)),
+          Number(!!target && grants.includes(snapshot)),
+          Number(!!backup),
           action,
           requestId,
           graphRef ?? name ?? [],
@@ -210,11 +292,19 @@ export class GraphServer {
             throw Error("Denied");
           }
           if (
-            ((op === "start" && action === start) ||
+            op === "restore" && action === restore && principal === data &&
+            backup && path && key === backup.registration.id
+          ) {
+            this.importGraph(path, backup);
+            await send(["Playground", graphRef]);
+          } else if (
+            ((op === "snapshot" && action === snapshot) ||
+              (op === "start" && action === start) ||
               (op === "stop" && action === stop)) &&
             principal === data && target && key === target.id
           ) {
-            await this.change(target, action, requestId);
+            if (action === snapshot) this.snapshot(target, requestId);
+            else await this.change(target, action, requestId);
             await send(["Playground", graphRef]);
           } else if (op === "registry" && action === list) {
             const rows = this.db.prepare(
@@ -230,6 +320,21 @@ export class GraphServer {
               "SELECT * FROM rooms WHERE owner=? AND request=?",
             ).get(principal, requestId);
             if (!row) {
+              // Never adopt files left by an interrupted import as a new owner's room.
+              const slot = Number(
+                this.db.prepare(
+                  "SELECT coalesce(max(slot),0)+1 AS next FROM rooms",
+                ).get()!.next,
+              );
+              for (const name of ["room-" + slot, "files-" + slot]) {
+                try {
+                  Deno.lstatSync(join(this.root, name));
+                } catch (e) {
+                  if (e instanceof Deno.errors.NotFound) continue;
+                  throw e;
+                }
+                throw Error("Room path already exists");
+              }
               row = this.db.prepare(`INSERT INTO rooms(owner,request,port)
                 SELECT ?,?,coalesce(max(port)+1,?) FROM rooms RETURNING *`).get(
                 principal,

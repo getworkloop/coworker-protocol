@@ -81,6 +81,78 @@ after process control succeeds. If interrupted between those steps, retry
 the command before issuing a different one. Keep the manager and hosts
 in one supervised process group for crash recovery.
 
+## Move a stopped Playground to a clean root
+
+Use disposable graphs and trusted operators only. Both actions return the
+same name and ID as stop. Neither delivers credentials or accepts a path.
+Snapshot needs the owning principal and its own grant. Restore needs the
+same authenticated principal on the destination and a separate restore grant.
+The host must supply current grants there. Keep the principal namespace
+consistent across hosts.
+
+1. Drain work, stop all workspace writers and disable automatic restart
+   and incoming start requests on the source. Use a fresh stop request ID.
+   Check that the source listener is down. Snapshot requires the recorded
+   stop and takes the same local `host.lock` as the room process.
+2. Snapshot and shut down the source manager in this single-graph example.
+   On a shared manager, keep the selected graph fenced independently.
+   Use a fresh backup key of 1–100 ASCII letters, digits, underscores or
+   hyphens. The same key selects the backup on restore.
+
+   ```ts
+   await source.invoke(session, {
+     action: "@graph_server--stop--graph", graphRef: id, requestId: "stop-42",
+   });
+   const backup = { graphRef: id, requestId: "move-42" };
+   await source.invoke(session, { ...backup, action: "@graph_server--snapshot--graph" });
+   await source.close();
+   ```
+
+3. Transfer only `backup-<UUID>-move-42/` from the private source root
+   to a new operator-owned directory (0700). Omit the `cwp://` prefix.
+   Keep the entire bundle private, including in transit and at rest.
+   It contains TLS keys, bearer invitations, the SQLite store, workspace
+   (`files-<slot>/` on the source), and a registration with owner, original
+   create key, port and lifecycle receipts. Protect worker credentials,
+   state and grant policy separately. Use an authenticated transfer from
+   the trusted source. The SHA-256 checksum detects accidental changes.
+   Anyone who can replace the backup can also replace its checksum.
+4. Verify the original loopback port is free. Use the same software revision.
+   Keep assistants, tools and other external actions disabled. Import with
+   an empty manager registry. Restore verifies the copied trees and
+   registration, checks SQLite and UUID identity and registers a stopped
+   room. The manager's existing `restore()` method only resumes rooms
+   previously left running.
+
+   ```ts
+   const destination = new GraphServer(cleanRoot, port);
+   await destination.invoke(session, { ...backup, action: "@graph_server--restore--graph" });
+   // Confirm the source is still fenced before this separate, authorized start.
+   await destination.invoke(session, {
+     action: "@graph_server--start--graph", graphRef: id, requestId: "start-42",
+   });
+   ```
+
+5. Reconnect with the original invitation. Check ID, history, workspace
+   files and access denials. Post a reply, restart the destination and
+   check the reply. Reconcile pending work before enabling external actions.
+   For rollback, fence and stop the destination first and reconcile all
+   new writes before resuming the source. Local locks cannot exclude a
+   second writer on a different copy or host.
+
+Snapshot refuses an existing bundle. Restore refuses an occupied registry,
+room or workspace, including on retries. After an interrupted operation or
+lost reply, inspect the private root and catalog before proceeding. Use a
+fresh key or clean destination for another attempt. Filesystem copies and
+registry commits are separate. Keep the original backup until verified.
+
+This synchronous prototype targets small stock UUID Playgrounds using
+`launch.sqlite`. It copies regular files and directories, rejects links
+and special files, and resets permissions to 0600/0700. Keep writers out
+during copies. Existing rooms from before workspace support need a start
+and stop to initialize their workspace. No worker, remote routing, file
+viewer, cross-host fencing or automatic failover is provided.
+
 ## Verify with disposable rooms
 
 ```sh
@@ -93,7 +165,10 @@ from another room and a manager restart. It compares the Desktop v2
 greeting ID with the catalog over TLS and reuses the original invitation.
 It also posts through an open connection to the second room while the
 first is stopped, restarts the manager and checks both message histories.
-It removes its temporary state when finished.
+It moves a private snapshot to a clean root with the source manager
+closed. It tests owner and grant denials, lock contention, truncated SQLite
+data, overwrite refusal, workspace contents and a post-migration reply
+across restart. It removes its temporary state when finished.
 
 ## Before using this from Desktop
 
