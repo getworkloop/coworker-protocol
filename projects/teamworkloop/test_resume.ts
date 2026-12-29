@@ -66,13 +66,17 @@ type Snapshot = {
   reads: Map<number, number>;
   cursor: string;
   before?: number;
+  boundaries: Map<number, number>;
 };
 function apply(state: Snapshot, frame: unknown[]) {
   const [kind, id, value] = frame;
   if (kind === "message") state.messages.set(JSON.stringify(id), frame);
   if (kind === "conversation") state.catalog.set((id as number[])[0], id);
   if (kind === "read-position") state.reads.set(id as number, value as number);
-  if (kind === "history-before") state.before = value as number;
+  if (kind === "history-before") {
+    state.before = value as number;
+    state.boundaries.set(id as number, value as number);
+  }
   if (kind === "cursor") state.cursor = id as string;
 }
 async function join(
@@ -90,6 +94,7 @@ async function join(
     catalog: new Map(),
     reads: new Map(),
     cursor: "",
+    boundaries: new Map(),
   };
   while (true) {
     const frame = await client.next();
@@ -171,6 +176,22 @@ try {
     assert.equal(multi.state.before, undefined);
     compare(multi.state, reference.state);
     multi.client.close();
+    const bounded = await join(port, "recent-v2-0-0");
+    assert.equal(bounded.state.boundaries.get(1), 69);
+    assert.equal(bounded.state.boundaries.get(thread.ref[2]), 0);
+    assert.equal(bounded.state.messages.size, 33);
+    bounded.client.close();
+    const earlier = await join(port, "recent-v2-1-70");
+    assert.deepEqual([...earlier.state.boundaries], [[1, 38]]);
+    assert.deepEqual(
+      [...earlier.state.messages],
+      [...full.state.messages].slice(38, 70),
+    );
+    earlier.client.close();
+    const invisible = await dial(port, "randall", "recent-v2-999999-1");
+    await assert.rejects(async () => {
+      while (true) assert.notEqual((await invisible.next())[0], "message");
+    }, /closed|reset/i);
     console.log({ twoMissed: { full: reference.stats, resume: retry.stats } });
     reference.client.close();
     await retry.client.send(JSON.stringify(["proof", "back online", 1]));

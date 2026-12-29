@@ -204,6 +204,7 @@ const connections = new Map<
     terminal?: boolean;
     replay?: string[];
     recent?: number;
+    recentRoom?: number;
     history?: DesktopHistory;
     following?: string;
   }
@@ -407,6 +408,7 @@ async function readHistoryPage(
   }
   const [pending, offset] = cursor;
   if (recent !== undefined) {
+    if (!Array.isArray(batch[0])) throw Error("Invalid recent history");
     const [room, next, ...rows] = batch[0];
     if (
       cursor.length !== 2 || !Array.isArray(pending) || pending.length ||
@@ -2009,6 +2011,18 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       // A reserved reset cursor. Older servers already respond with a full reset.
       const recent = /^recent-v1-(0|[1-9][0-9]{0,7})$/.exec(c);
       if (recent) connection.recent = Number(recent[1]);
+      // A v2 reset pages the catalog. Continuations select one authorized
+      // room, with one overlapping row at a member-visible offset.
+      const multi = /^recent-v2-(0|[1-9][0-9]{0,15})-(0|[1-9][0-9]{0,7})$/.exec(
+        c,
+      );
+      if (
+        multi && Number.isSafeInteger(Number(multi[1])) &&
+        (multi[1] === "0") === (multi[2] === "0")
+      ) {
+        connection.recentRoom = Number(multi[1]);
+        connection.recent = Number(multi[2]);
+      }
       const lines = window.since(c);
       writeSocket(
         socket,
@@ -2053,17 +2067,27 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       if (a !== watched || !children.has(a)) throw Error("Expected store");
       const connection = connections.get(b);
       if (connection) {
+        const target = connection.recentRoom;
+        const visible: number[] = d.flatMap(([rooms]: HistoryTask) => rooms);
+        if (target && !visible.includes(target)) {
+          sockets.get(b)?.destroy();
+          return;
+        }
+        const selected = target ? [target] : visible;
+        const tasks: HistoryTask[] = target === undefined
+          ? d
+          : selected.map((room) => [[room], 0]);
         connection.history = {
           member: c,
-          rooms: new Set<number>(d.flatMap(([rooms]: HistoryTask) => rooms)),
-          tasks: d,
-          recent: d.length === 1 && d[0][0].length === 1
+          rooms: new Set(selected),
+          tasks,
+          recent: target !== undefined || visible.length === 1
             ? connection.recent
             : undefined,
           resume: e,
           lines: [],
         };
-        const reader = await pinReaders(d.length);
+        const reader = await pinReaders(tasks.length);
         if (!reader.length) emit("history-page", b);
         else {
           connection.history.deferred = [];
