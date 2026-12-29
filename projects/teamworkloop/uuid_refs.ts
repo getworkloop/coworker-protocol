@@ -40,7 +40,7 @@ const kinds = new Set([
 const legacy =
   /^cwp:\/\/(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\/graphs\/[a-z0-9][a-z0-9_-]{0,127}$/;
 
-function fresh() {
+export function fresh() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   let ms = Date.now();
   for (let i = 5; i >= 0; i--) {

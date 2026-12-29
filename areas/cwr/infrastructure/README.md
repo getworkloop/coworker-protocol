@@ -11,6 +11,54 @@ The [launcher](launcher) runs Deno with full permissions and a clean
 environment. Use a dedicated unprivileged account, a private state
 directory per graph and a writable temporary directory.
 
+## Share one conversation on loopback
+
+Use a disposable, operator-owned state directory. The local launcher
+supports the two human author names in the launch-v2 store. Register
+each independently with a distinct free port. Keep both processes running.
+
+```sh
+state=$(mktemp -d)
+app=$PWD/native/bin/teamworkloop
+"$app" "$state" --register randall 24301
+"$app" "$state" --register dan 24302
+"$app" "$state" --account randall &
+"$app" "$state" --account dan &
+```
+
+Use Connect Graph in separate Desktop profiles. Give each profile only
+its own `$state/<name>/Personal.workloopgraph`. Keep the registry, room
+directories and every connection file private. The operator can read
+both accounts. Only use synthetic local data.
+
+1. In Randall's existing branch, select `@graph_server` and send
+   `share dan`. The private reply identifies a project.
+2. In Dan's personal graph, select `@graph_server` and send
+   `invitations`, then `accept cwp://<project UUID>`. Open the file
+   from the private reply with Connect Graph. Dan can read the shared
+   history and post text. The server omits parent links, file access,
+   private source IDs and room commands.
+3. In the original branch, Randall sends `revoke dan` to
+   `@graph_server`. This also withdraws a pending invitation. A fresh
+   share creates a new project. Already delivered text can have been copied.
+
+Restart with the same two `--account` commands. Preserve the entire state
+directory. [The registry](../../../projects/teamworkloop/projects.ts)
+stores the account credentials, project UUID, conversation bookmark,
+guest, accepted bearer token, revocation and retry records in
+`accounts.sqlite`. Each personal host admits its registered owner and
+accepted project connections. The store's bootstrap room files do not
+authenticate in this mode.
+
+Run the cross-repository test from the Desktop checkout with an absolute
+path to the packaged launcher. The test registers its own accounts, opens
+two private graphs and a project over TLS and removes its state afterward.
+
+```sh
+cd apps/workloop-desktop
+deno run -A test_project_sharing.ts /absolute/path/to/native/bin/teamworkloop
+```
+
 ## Change the service or package
 
 - Edit [service.rbel.md](service.rbel.md) to change storage, startup,

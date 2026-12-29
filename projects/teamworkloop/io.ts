@@ -2,6 +2,7 @@ import { sections, validBullets } from "./intent.ts";
 import { managerRequest, setupOperator } from "./customer_setup.ts";
 import { existingGraph } from "./existing_graph.ts";
 import { bindPage, resolveFields } from "./hosted_refs.ts";
+import { Projects } from "./projects.ts";
 import { UuidRefs } from "./uuid_refs.ts";
 import { graphBase } from "./graph_base.ts";
 import { dialRoom } from "./room_host.ts";
@@ -96,6 +97,7 @@ if (
   throw Error("Managed startup requires assistant and control");
 }
 let publicBase: string | undefined;
+let projects: Projects | undefined;
 let uuidRefs: UuidRefs | undefined;
 let graphId: string;
 let lockedRoom: string | undefined;
@@ -147,6 +149,7 @@ function closeGraphs() {
   return closing ??= graphChat?.close();
 }
 function cleanup() {
+  projects?.close();
   uuidRefs?.close();
   uuidRefs = undefined;
   for (const child of children.values()) child.kill();
@@ -1113,8 +1116,84 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
     }
     case "valid-request-id":
       return validRequestId(a);
+    case "account-members":
+      return projects?.members() ?? null;
+    case "project-login": {
+      const socket = sockets.get(a);
+      if (!socket || !projects || connections.get(a)?.rbel) return false;
+      const session = projects.login(b, c === true);
+      if (!session) return false;
+      const { guest, conversation, n, id } = session;
+      const request = storeCommand(["history", {
+        member: guest,
+        conversation: n,
+      }]);
+      await call("write", watched, request, "history");
+      const [kind, ...rows] = readCall(await call("read", watched));
+      if (kind !== "messages" || !projects.active(session)) return false;
+      projects.peers.set(a, session);
+      await call("authenticated", a, true);
+      const send = (frame: unknown[]) =>
+        writeSocket(socket, JSON.stringify(frame) + "\n");
+      send([
+        "desktop-v2",
+        guest,
+        [projects.owner, guest],
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        ["capabilities-v1", "project-v1"],
+        null,
+        null,
+        id,
+      ]);
+      if (c) send(["sync", "reset"]);
+      send(["conversation", [1, "Shared conversation", 0, 0, "open", 0, [
+        "CHANNEL",
+      ], conversation], null]);
+      for (const row of rows) {
+        if (!Array.isArray(row)) throw Error("Invalid project history");
+        send(projects.message(session, row, null));
+      }
+      if (c) send(["cursor", crypto.randomUUID()]);
+      send(["ready"]);
+      await call("ready", a);
+      return true;
+    }
+    case "project-broadcast": {
+      if (!projects) return;
+      for (const [peer, session] of projects.peers) {
+        if (session.n !== b || !projects.active(session)) continue;
+        const delivery = a.find(([name]: [string]) => name === session.guest);
+        const socket = sockets.get(peer);
+        if (!delivery || !socket) continue;
+        const frame = projects.message(
+          session,
+          delivery[1],
+          peer === c ? d : null,
+        );
+        writeSocket(
+          socket,
+          JSON.stringify(frame) + "\n" +
+            (session.resume
+              ? JSON.stringify(["cursor", crypto.randomUUID()]) + "\n"
+              : ""),
+        );
+      }
+      return;
+    }
     case "graph-operation": {
       const conn = connections.get(a);
+      if (projects && conn?.desktop && !conn.rbel) {
+        const result = projects.request(b, c, d, e);
+        for (const [peer, session] of projects.peers) {
+          if (!projects.active(session)) sockets.get(peer)?.destroy();
+        }
+        return await call("frame", a, ["graph-server-v1", c, result]);
+      }
       if (!graphChat || !conn?.desktop || conn.rbel) {
         return await call("frame", a, ["graph-server-v1", c, null]);
       }
@@ -1583,6 +1662,7 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       });
       const addr = server.address();
       if (!addr || typeof addr === "string") throw Error("No port");
+      projects?.listen(a, addr.port, cert);
       graphChat?.listen(a, addr.port, lockedRoom!);
       return String(addr.port);
     }
@@ -1633,13 +1713,39 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       // messages on this side of the pipe until it requests the parsed row.
       requestLine = undefined;
       // Earlier lines still need their negotiated format after the socket closes.
-      if (row[0] === "closed") connections.delete(Number(row[1]));
+      if (row[0] === "closed") {
+        projects?.peers.delete(Number(row[1]));
+        connections.delete(Number(row[1]));
+      }
       if (row[0] === "line") {
         const peer = Number(row[1]);
         sockets.get(peer)?.emit("consumed");
         const state = connections.get(peer);
         if (state?.firstLine === "queued") state.firstLine = "dispatched";
         const line = row[2];
+        // Project sockets never join the room client list or command parser.
+        const session = projects?.peers.get(peer);
+        if (projects && session) {
+          let input;
+          try {
+            input = JSON.parse(String(line));
+          } catch { /* reject */ }
+          if (
+            projects.active(session) && Array.isArray(input) &&
+            input.length === 3 &&
+            validRequestId(input[0]) && typeof input[1] === "string" &&
+            input[2] === 1
+          ) {
+            return ["project-post", peer, [
+              session.guest,
+              session.n,
+              input[0],
+              input[1],
+            ]];
+          }
+          sockets.get(peer)?.destroy();
+          return ["ignored", peer];
+        }
         if (
           state?.stage === "invitation" && typeof line === "string" &&
           line.startsWith("cwr-rbel-v1 ")
@@ -1726,6 +1832,13 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         if (names !== undefined) {
           uuidRefs.configureNames(JSON.parse(Deno.readTextFileSync(names)));
         }
+      }
+      const owner = Deno.env.get("TEAMWORKLOOP_ACCOUNT");
+      if (owner) {
+        if (
+          !uuidRefs || graphDirectory || lockedRoom !== resolve(owner, "room")
+        ) throw Error("Invalid personal host");
+        projects = new Projects(owner, uuidRefs);
       }
       if (graphDirectory) {
         if (!uuidRefs) throw Error("Graph Server requires UUID refs");
@@ -1870,6 +1983,16 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
     }
     case "frame": {
       const connection = connections.get(a);
+      const session = projects?.peers.get(a);
+      if (session) {
+        // Only send receipts reach this path. Never expose the source key.
+        if (b[0] === "replay") {
+          const key = session.messages.get(b[2][2]);
+          b = key
+            ? ["replay", b[1], ["launch", "message", key]]
+            : ["conflict", b[1]];
+        } else if (b[0] !== "conflict") return;
+      }
       // Terminal messages can start with an author named like an event.
       if (connection?.desktop) {
         // Pending conversations still include new posts in their next
@@ -1905,7 +2028,10 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         b.length === 11 && b[10] === "typing-v1"
       ) b = [...b, publicBase];
       if (connection?.desktop && !connection.rbel) {
-        if (graphChat && b[0] === "desktop-v2" && Array.isArray(b[9])) {
+        if (
+          (projects || graphChat) && b[0] === "desktop-v2" &&
+          Array.isArray(b[9])
+        ) {
           b[9].push("graph-server-v1");
         }
         desktopRefs(b);

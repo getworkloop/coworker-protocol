@@ -68,7 +68,15 @@ transport keys still order and route records. Earlier links such as
 remain valid in that graph. The UUID claim supplies the type. No log
 rewrite or new UUID is needed.
 
-### Share one conversation in a project fixture
+### Share one conversation
+
+For persistent membership and the two-account Desktop test, follow
+[Share one conversation on loopback](../../areas/cwr/infrastructure/README.md#share-one-conversation-on-loopback).
+The host reads and writes the original conversation through the serial
+chat loop. The project has its own connection and never joins the room
+broadcast roster.
+
+### Project policy fixture
 
 [Project view](project_view.ts) takes a verified member, a current project
 policy and a trusted store. The project has its own graph ref and a set of
@@ -82,7 +90,7 @@ Run `deno test -A projects/teamworkloop/project_view_test.ts` for the grant
 fixture and `deno run -A projects/teamworkloop/test_uuid_storage.ts` after
 building rbel-log for the durable example. The fixture supplies membership
 in memory. The room invitation still opens the room and must stay private.
-The project view has no network endpoint or invitation UI.
+The fixture runs independently of the Desktop transport.
 
 An old published name such as `TEAMWORKLOOP_GRAPH_BASE=cwp://com.example/graphs/g7`
 binds old copied links to this graph. The first binding persists. A different
