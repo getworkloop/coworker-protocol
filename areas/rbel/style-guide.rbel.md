@@ -48,30 +48,30 @@ a table of contents six months from now. What words would they look for?
 
 ## Start with a preamble
 
-Before the first definition, answer four questions in a few sentences.
+Introduce the subject to someone new to it. Explain what it does, who
+needs it and why. If the file is a configuration, explain what it describes
+before showing how to edit it or generate outputs.
 
-- What is this?
-- Why does it exist?
-- When goals compete, what takes priority, and in what order?
-- How does a person or program use it?
+Show readers how to get started. For example, this opening for
+**RBel CI** helps a developer rename a job.
 
-Name the decision the priorities guide. For example, a coworker deciding
-when to run a new check could use this opening for **RBel CI**.
-
-> RBel CI helps developers catch problems while a change is still fresh.
-> When choosing which checks to run and when, we prioritize fast feedback
-> for developers first, correctness second, and runtime performance third.
+> RBel CI runs checks on proposed changes and tells developers which
+> checks failed so they can fix problems while the change is still fresh.
+> This configuration describes which checks GitHub Actions runs and
+> what names developers see in the results.
 >
-> Edit the names below to keep GitHub Actions, the merge rules and the
-> performance runner in sync.
+> To rename a job, edit its display name below. From the
+> repository root, run `rbel config/ci.rbel.md --check` to see which
+> generated files need updating.
 
-Leave the details for the prose, code and examples that follow.
+Include priorities in the opening only when they help readers make a
+decision about the work as a whole. Explain implementation tradeoffs
+beside the code they affect.
 
 ## Explain how the program works
 
-Most RBel prose explains what the program does and why. In the preamble,
-that includes how the design resolves a tradeoff. Beside a definition,
-it often means explaining what a caller can count on.
+Most RBel prose explains what the program does and why. Beside a
+definition, explain what a caller can count on.
 
 For example, “Put the newest line first” asks the reader to do the work.
 “The transcript stores the newest line first, so the prompt can show the
@@ -80,16 +80,17 @@ latest entry with a single lookup” explains the choice and its consequence.
 Use instructions when the reader has a step to perform. For example, “Run
 `coworkers/bin/rbel test transcript-order` to check which line comes first.”
 
-## Introduce concepts in dependency order
+## Build on what the reader understands
 
-After the preamble, begin with the building blocks that have no dependencies
-on other concepts introduced in the document. Explain and define each one
-before introducing concepts that use it. Continue building on those
-definitions until the reader can follow the full example.
+Build the outline around what the reader needs to understand next.
+Start with the problem the preamble describes. Before introducing a
+helper, explain what the reader still needs to do and why the steps so
+far leave that work unfinished.
 
-For each concept, introduce its purpose, show its definition, and illustrate
-its behavior with a small example. End with a full example that brings the
-pieces together to do the work described in the preamble.
+Keep executable definitions before their first use. You can describe an
+operation in prose before defining the helpers it calls. Once the helpers
+are in place, show the operation and use a full example to solve the
+original problem.
 
 ## Break code at meaningful boundaries
 
@@ -168,8 +169,22 @@ The question mark is part of the name. The function defines the test.
 ## Name constructors with `create`
 
 Use `create` for a function that builds a value from its parts. The prefix
-names the kind of value it returns. For example, `(record/create 'minutes 30)`
-builds a record with one field.
+names the kind of value it returns.
+
+## Build records with `record/create`
+
+Prefer [`record/create`](stdlib/record.rbel.md#create-a-record) for named
+fields, especially when mixing literal and computed values. Each key sits
+next to its value, so you can see which field uses the calculation.
+
+```rbel example=meeting-record
+(record/create 'room 'office 'minutes (+ 30 15))
+=> ((room office) (minutes 45))
+```
+
+`record/create` rejects duplicate keys and a final key without a value.
+It doesn't check field types. For an ordinary list of rooms, use
+`(list 'office 'studio)`.
 
 ## Put the data first
 
@@ -284,11 +299,11 @@ After adding a line, `rest` gives us the previous transcript.
 
 ## Keep the document readable and runnable
 
-A reader should be able to skim the prose to understand the design, then
-follow the fences to see the behavior in detail. As you split an existing
-block, preserve the order of definitions and the directives that control when
-they run. Keep setup close to its first use and put examples after the
-definitions they exercise.
+When splitting a code block, preserve the order of definitions and the
+directives that control when they run. Keep setup close to its first use
+and put examples after the definitions they exercise.
 
-See the [CWP and RBel writing style](../../memos/policies/writing-style.md)
-for guidance on prose, walkthroughs, and worked examples.
+During [review](../../memos/policies/writing-style.md#judging-a-draft),
+read the headings in order and explain why each section follows the last.
+Then skim the prose alone. Where does the explanation skip a step, leave
+two ideas unconnected, or start an example it never finishes?
