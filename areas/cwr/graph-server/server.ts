@@ -233,6 +233,7 @@ export class GraphServer {
           const { value } = await lines.read();
           if (!value) throw Error("Missing management reply");
           const [op, data, key, resources] = readCall(value);
+          if (op === "conflict") throw Error("Conflicting create request");
           if (op === "denied" || !session.grants().includes(action)) {
             throw Error("Denied");
           }
@@ -263,7 +264,8 @@ export class GraphServer {
               existing && (this.organizations.name(existing.slot) !== name ||
                 JSON.stringify(saved) !== JSON.stringify(organization))
             ) {
-              throw Error("Conflicting create request");
+              await send("conflict");
+              continue;
             }
             created = existing ??
               this.organizations.reserve(

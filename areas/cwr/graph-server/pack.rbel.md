@@ -100,13 +100,15 @@ marker. Return only a validated, completed outcome to the adapter.
                 (cwr/get--session-grants caller))
          admitted (safe (cwr/receive--invocation worker work grants)))
     (if admitted
-        (with (rows (execute principal (record/get admitted 'action) key (record/get admitted 'input) ids)
-               receipt (cwr/submit--result worker work
-                         (record/create 'submission_id key 'result
-                           (record/create 'graphs (or rows 'empty-list))) grants)
-               outcome (cwr/read--resource caller (record/get receipt 'outcome_ref)))
-          (unless (= 200 (record/get outcome 'status_code)) (error 'invalid-result))
-          (emit "ok" (record/get (record/get outcome 'result) 'graphs)))
+        (let rows (execute principal (record/get admitted 'action) key (record/get admitted 'input) ids)
+          (if (= rows '("conflict"))
+              (emit "conflict")
+              (with (receipt (cwr/submit--result worker work
+                               (record/create 'submission_id key 'result
+                                 (record/create 'graphs (or rows 'empty-list))) grants)
+                     outcome (cwr/read--resource caller (record/get receipt 'outcome_ref)))
+                (unless (= 200 (record/get outcome 'status_code)) (error 'invalid-result))
+                (emit "ok" (record/get (record/get outcome 'result) 'graphs)))))
         (emit "denied"))))
 (apply dispatch (read-value))
 ```
