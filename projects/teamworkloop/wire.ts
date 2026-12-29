@@ -201,7 +201,14 @@ export function storeCommand([op, ...args]: unknown[]): string {
     throw Error("Invalid store operation");
   }
   if (
-    ["history", "history-page", "read-position", "read-through", "stop"]
+    [
+      "history",
+      "history-page",
+      "history-pages",
+      "read-position",
+      "read-through",
+      "stop",
+    ]
       .includes(op)
   ) {
     const [fields] = args;

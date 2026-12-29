@@ -39,14 +39,22 @@ class SnapshotReads(unittest.TestCase):
             page = ("history-page", dict(member="dan", conversation=1, offset=0))
             with store_session(db, "coordinate-assistant") as writer:
                 writer("send", "dan", "one", "first", 1, 1)
+                empty = writer("create-channel", "dan", "empty", "#empty", 0, 0)[1]
+                batch = ("history-pages", dict(member="dan", conversations=[empty, 1],
+                                               offset=0, limit=32))
                 with reader(db) as read:
                     self.assertEqual(read("pin")[1], writer("log-position")[1])
                     original = writer(*page)
+                    pinned = writer(*batch)
+                    self.assertEqual(read(*batch), pinned)
                     self.assertEqual(read(*page), original)
                     writer("send", "dan", "two", "second", 1, 2)
                     self.assertEqual(read(*page), original)
+                    self.assertEqual(read(*batch), pinned)
                     self.assertEqual(read("pin")[1], writer("log-position")[1])
                     self.assertEqual(read(*page), writer(*page))
+                    self.assertEqual(read(*batch), writer(*batch))
+                    self.assertNotEqual(read(*batch), pinned)
                     self.assertEqual(read(*page)[-1][1], "second")
                 with self.assertRaises(ValueError):
                     with reader(db) as read:
@@ -64,7 +72,7 @@ class SnapshotReads(unittest.TestCase):
             hook = 'const reply = await call("read", store);'
             self.assertIn(hook, source)
             source = source.replace(hook, """
-              if (store !== watched && member === "randall") {
+              if (store !== watched && history.member === "randall") {
                 Deno.writeTextFileSync("held", "");
                 while (!(await Deno.stat("release").catch(() => null))) {
                   await new Promise(resolve => setTimeout(resolve, 10));

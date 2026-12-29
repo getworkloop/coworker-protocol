@@ -1311,14 +1311,17 @@ from an upgraded conversation, a restart and a late join.
 
 Set `TEAMWORKLOOP_SNAPSHOT_READS=1` on the chat host to start one extra
 read-only RBel process after the writer opens. Leave it unset to keep
-serial replay. Deploy the matching `rbel-log` binary and project documents
+serial replay with bounded multi-room batches. Deploy the matching `rbel-log` binary and project documents
 together. Allow memory for a second graph and CPU for its initial replay.
 The extra process used about 3 GiB on a 628-entry graph in one test.
 Measure with your graph before enabling it on a shared host.
 
 Only one full Desktop replay at a time uses this reader. Other connections
 use the usual page queue while the reader starts or is occupied. The
-catalog, writes, reactions and positions still use the main store. Between
+catalog, writes, reactions and positions still use the main store. A
+snapshot turn can read up to eight rooms and 32 messages. It has a
+dedicated process, so only the serial fallback shortens its turns to
+two rooms and eight messages when competing for the writer. Between
 host events, the reader catches up and must confirm the writer's log
 position within five seconds. It then serves all history pages at that
 position with the member's existing access checks. A new pin refreshes

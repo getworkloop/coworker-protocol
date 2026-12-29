@@ -138,6 +138,35 @@ def run_file(source, welcome, request):
 
 
 class Discovery(unittest.TestCase):
+    def test_history_turns(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "room"
+            with running(folder):  # Initialize the host certificate and invitations.
+                pass
+            with store_session(folder / "launch.sqlite", "coordinate-assistant") as store:
+                empty = store("create-channel", "dan", "empty", "#empty", 0, 0)[1]
+                other = store("create-channel", "dan", "other", "#other", 0, 0)[1]
+                for i in range(5):
+                    store("send", "dan", str(i), f"message {i}", 1 if i < 2 else other, i + 1)
+
+                def batch(rooms, offset, limit):
+                    return store("history-pages", dict(member="dan", conversations=rooms,
+                                                       offset=offset, limit=limit))[1:]
+
+                def history(room):
+                    return store("history", dict(member="dan", conversation=room))[1:]
+
+                first, last = history(1), history(other)
+                self.assertEqual(batch([1, empty, other], 0, 3),
+                                 [[1, 0, *first], [empty, 0], [other, 1, last[0]]])
+                self.assertEqual(batch([other], 1, 2), [[other, 0, *last[1:]]])
+                self.assertEqual(batch([1, other], 1, 1), [[1, 0, first[1]]])
+                self.assertEqual(store("history-page", dict(member="dan", conversation=other, offset=1)),
+                                 ["history-page", 0, *last[1:]])
+            with running(folder) as port, client(folder, port, "dan") as (_, _, frames, _):
+                self.assertEqual([(row[6], row[3]) for row in frames if row[0] == "message"],
+                                 [(1 if i < 2 else other, f"message {i}") for i in range(5)])
+
     def test_edit_replay_after_restart(self):
         with tempfile.TemporaryDirectory() as tmp:
             db = Path(tmp) / "room.sqlite"

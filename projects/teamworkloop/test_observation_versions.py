@@ -90,6 +90,11 @@ with tempfile.TemporaryDirectory() as root:
         assert row[0] == "reaction-error" and row[2] == "denied"
     hidden, visible = run(history, ["reaction-history", "randall"])
     assert not any(hidden) and visible == rooms
+    joined, original = run(*(
+        ["history-pages", dict(member=name, conversations=[1], offset=0, limit=8)]
+        for name in ("jose", "randall")))
+    assert joined == [[1, 0]]
+    assert original[0][:2] == [1, 0] and original[0][2][1] == "Edited"
     # Randall still sees the conversation but loses access to the message.
     revise("message", lambda r: r[3].remove(symbol("randall")))
     for row in run([read[0], "randall", *read[2:]], [save[0], "randall", *save[2:]]):
