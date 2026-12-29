@@ -1128,7 +1128,9 @@ optional field cannot disappear from a request.
 ```rbel code=call-fields
 (define-function call-fields (keys input (optional failure 'invalid-input))
   (unless (record? input) (error failure))
-  (map input (function ((name value))
+  ; Keep field order and validation, without a scheduled map inspection
+  ; of the callback's lexical environment on every store request.
+  (replay-rows input (function ((name value))
     (let key (find keys (function (field) (= name (symbol-to-text field))))
       (unless key (error failure))
       (list key value)))))
