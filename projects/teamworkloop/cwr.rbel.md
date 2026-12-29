@@ -63,13 +63,14 @@ messages after the join point recorded in the conversation.
 (define-function member-session (name sessions)
   (or (find sessions (function (s) (= name (session-name s)))) (error 'unknown-person)))
 
-(define-function session-messages (session target)
-  (with (name (session-name session)
-          thread (cwr/read--resource session target)
-          refs (record/get thread 'message_refs)
+(define-function thread-messages (name thread)
+  (with (refs (record/get thread 'message_refs)
           since (if (= name "justin") (record/get thread 'justin-joined)
                     (= name "jose") (record/get thread 'jose-joined)))
     (if since (filter refs (function (ref) (> (third ref) since))) refs)))
+
+(define-function session-messages (session target)
+  (thread-messages (session-name session) (cwr/read--resource session target)))
 
 (define-function visible-messages (name target)
   (session-messages (member-session name member-sessions) target))
@@ -226,15 +227,18 @@ so their changes can commit together. Create the first conversation only
 when the log is empty.
 
 ```rbel code=open-sessions
-(define-function open--sessions (enabled (optional cache))
-  (with (graph (create--graph enabled)
-          draft (list (first graph) (list (cwr/get--graph-state graph)))
-          revision (if (= room-members '(dan jose)) "protocol-prod-v1"
+(define-function log-revision (enabled)
+  (let revision (if (= room-members '(dan jose)) "protocol-prod-v1"
                        (= room-members '(randall jose)) "protocol-eng-v1"
                        (contains? room-members 'jose) "launch-v4"
                        (contains? room-members 'justin) "launch-v3"
                        enabled "launch-v2" "launch-v1")
-          shared (graph-log/shared graph draft "log" (if coordination-enabled (append revision "-coordination-v1") revision) cache))
+    (if coordination-enabled (append revision "-coordination-v1") revision)))
+
+(define-function open--sessions (enabled (optional cache))
+  (with (graph (create--graph enabled)
+          draft (list (first graph) (list (cwr/get--graph-state graph)))
+          shared (graph-log/shared graph draft "log" (log-revision enabled) cache))
     (set draft-graph draft instance graph
          sync (first shared) edit (third shared)
          first-conversation (cwr/create--ref graph 'conversation 1)
@@ -321,22 +325,36 @@ in an observation can omit the version because the enclosing reply has it.
       (let row (read-row ref)
         (desktop-message (read-with read-data ref (first (drop row 3)) (second row))))))))
 
-; A history request runs synchronously at one checkpoint. Resolve the
-; operation grant once, then check each message and quoted source's readers.
-; Desktop reads append-only conversations in pages. The offset counts
-; visible references only. Recheck access at the start of every page.
-(define-function message-history (name target (optional offset))
+; Plan one bounded read at one checkpoint. Adjacent short rooms share
+; authorization and a 32-message budget. Recheck each conversation, message
+; and quoted source, and carry an offset only for the last unfinished room.
+(define-function history-pages (name rooms offset budget)
   (with (session (member-session name member-sessions)
-          refs (session-messages session target)
-          access (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
-          checkpoint (first (cwr/get--graph-state (second access))))
-    (unless (identical? (second access) instance) (error 'invalid-session))
-    (if offset
-        (with (remaining (drop refs offset)
-               page (take remaining 32)
-               next (if (drop remaining 32) (+ offset 32) 0))
-          (prepend (desktop-history page (first access) checkpoint) next))
-        (desktop-history refs (first access) checkpoint))))
+         (actor graph) (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
+         checkpoint (first (cwr/get--graph-state graph))
+         pages nil)
+    (unless (identical? graph instance) (error 'invalid-session))
+    (while (and rooms (> budget 0))
+      (with (n (first rooms)
+             target (cwr/create--ref graph 'conversation n)
+             thread (third (rest (cwr/read--record graph actor target checkpoint)))
+             refs (thread-messages (session-name session) thread)
+             remaining (drop refs offset)
+             page (take remaining budget)
+             next (if (drop remaining budget) (+ offset budget) 0))
+        (set pages (prepend pages (append (list n next) (desktop-history page actor checkpoint))))
+        (set budget (if (> next 0) 0 (- budget (length page))))
+        (set offset 0)
+        (set rooms (rest rooms))))
+    (reverse pages)))
+
+(define-function message-history (name target)
+  (with (session (member-session name member-sessions)
+         (actor graph) (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
+         checkpoint (first (cwr/get--graph-state graph)))
+    (unless (identical? graph instance) (error 'invalid-session))
+    (let thread (third (rest (cwr/read--record graph actor target checkpoint)))
+      (desktop-history (thread-messages (session-name session) thread) actor checkpoint))))
 
 (define-function deliver (ref)
   (map member-sessions
@@ -1110,7 +1128,9 @@ optional field cannot disappear from a request.
 ```rbel code=call-fields
 (define-function call-fields (keys input (optional failure 'invalid-input))
   (unless (record? input) (error failure))
-  (map input (function ((name value))
+  ; Keep field order and validation, without a scheduled map inspection
+  ; of the callback's lexical environment on every store request.
+  (replay-rows input (function ((name value))
     (let key (find keys (function (field) (= name (symbol-to-text field))))
       (unless key (error failure))
       (list key value)))))
@@ -1883,6 +1903,7 @@ Reject missing or extra fields before looking up a session or writing.
 (set named-commands
   '((history member conversation)
     (history-page member conversation offset)
+    (history-pages member conversations offset limit)
     (read-position member conversation)
     (read-through member conversation message)
     (stop member conversation message receipt)))
@@ -1890,6 +1911,10 @@ Reject missing or extra fields before looking up a session or writing.
 (define-function valid-command-field? ((key value))
   (if (contains? '(member receipt) key) (and (string? value) value)
       (contains? '(conversation message) key) (and (integer? value) (> value 0))
+      (identical? key 'limit) (and (integer? value) (> value 0) (<= value 32))
+      (identical? key 'conversations)
+      (and (pair? value) (<= (length value) 8)
+           (all? value (function (n) (and (integer? n) (> n 0)))))
       (identical? key 'offset) (nonnegative-integer? value)))
 
 (define-function named-command ((op . keys) args)
@@ -1901,9 +1926,13 @@ Reject missing or extra fields before looking up a session or writing.
       (with (member (record/get fields 'member)
              conversation (record/get fields 'conversation)
              message (record/get fields 'message))
-        (if (contains? '(history history-page) op)
-            (message-history member (cwr/create--ref instance 'conversation conversation)
-                             (record/get fields 'offset))
+        (if (identical? op 'history-pages)
+            (history-pages member (record/get fields 'conversations)
+                           (record/get fields 'offset) (record/get fields 'limit))
+            (identical? op 'history-page)
+            (rest (first (history-pages member (list conversation) (record/get fields 'offset) 32)))
+            (identical? op 'history)
+            (message-history member (cwr/create--ref instance 'conversation conversation))
             (identical? op 'stop)
             (stop member (cwr/create--ref instance 'conversation conversation) message (record/get fields 'receipt))
             (list (read-position member conversation message)))))))
@@ -2367,7 +2396,7 @@ respond. When enabled, the host recovers pending and stopped requests
 before it announces that the graph is ready.
 
 ```rbel code=startup
-(define-function open ((optional role nil) (optional cache))
+(define-function configure-room (role)
   (set coordination-enabled (and role (starts-with? (symbol-to-text role) "coordinate-")))
   (when coordination-enabled (set role (text-to-symbol (drop (symbol-to-text role) 11))))
   (set room-members (if (identical? role 'protocol-prod) '(dan jose)
@@ -2379,6 +2408,34 @@ before it announces that the graph is ready.
     (let header (second (log/read "log" 0))
       (when (and enabled header)
         (set coordination-enabled (starts-with? (reverse (third header)) (reverse "-coordination-v1")))))
+    enabled))
+
+; A separate host follows committed rows only. Never initialize an empty
+; graph, run recovery, or install writers and executors on this path.
+(define-function open-reader ((optional role nil))
+  (let enabled (configure-room role)
+    (set instance (create--graph enabled)
+       sync (graph-log/reader instance "log" (log-revision enabled))
+       member-sessions (map room-members (function (name) (cwr/open--session instance name)))))
+  (write--reply "ready" nil)
+  nil)
+(export open-reader)
+
+; Refresh only between replays. Every page until the next pin reads the
+; same in-memory state without holding a SQLite transaction open.
+(define-function read-turn ()
+  (let line (rbel/read-line rbel/stdin)
+    (when line
+      (let command (read--command line)
+        (if (= command '("pin")) (write--reply "pin" (list (sync)))
+            (contains? '("history-page" "history-pages") (first command))
+            (write--reply (first command) (handle--request command nil))
+            (error 'invalid-reader-command)))
+      t)))
+(export read-turn)
+
+(define-function open ((optional role nil) (optional cache))
+  (let enabled (configure-room role)
     (open--sessions enabled cache)
     (set pending-work nil timers nil)
     (when enabled (recover))

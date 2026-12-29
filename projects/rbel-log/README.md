@@ -58,6 +58,17 @@ document REPL. Piped input accepts one expression per line and exits on
 the first error. The project has the full authority of the local user.
 Use a dedicated SQLite file for each trusted project.
 
+## Scheduled project reader
+
+`rbel-log --project-reader DIR DATABASE [ROLE]` opens an existing SQLite
+log read-only, calls the trusted project's `project/open-reader` once,
+then runs `(project/read-turn)` with the RBel turn API. The handler reads
+one data request from stdin and returns `t` to continue. EOF ends the
+reader. The scheduler yields after 32,768 outer dispatches. That budget
+does not limit the wall time of individual callbacks or blocking I/O.
+The project owns the snapshot boundary, access checks and reply order.
+Use trusted documents only. SQLite read-only mode is not a sandbox.
+
 ## Using the log
 
 - `(log/append "log" 0 'hello)` commits only if the current position is zero.

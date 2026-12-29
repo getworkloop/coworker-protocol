@@ -133,6 +133,7 @@ fn records(db: &Connection, input: Value) -> Result<Value> {
 
 fn main() -> Result<()> {
     let args: Vec<_> = env::args_os().collect();
+    let reader = args.get(1).is_some_and(|arg| arg == "--project-reader");
     let graph_cli = args.get(1).is_some_and(|arg| arg == "--graph");
     let json_output = graph_cli && args.get(3).is_some_and(|arg| arg == "--json");
     let rbel_output = graph_cli && args.get(3).is_some_and(|arg| arg == "--rbel");
@@ -151,14 +152,15 @@ fn main() -> Result<()> {
             RbelHost::benchmark(file.to_str().ok_or("expected UTF-8 benchmark path")?)?;
             return Ok(());
         }
-        [_, flag, directory, database, args @ ..] if flag == "--project" && args.len() <= 1 => {
-            let mut startup = "(project/open)".to_owned();
+        [_, flag, directory, database, args @ ..] if (flag == "--project" || reader) && args.len() <= 1 => {
+            let entry = if reader { "project/open-reader" } else { "project/open" };
+            let mut startup = format!("({entry})");
             if let Some(arg) = args.first() {
                 let role = arg.to_str().ok_or("invalid role")?;
                 if role.is_empty() || !role.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
                     return Err("expected a role name".into());
                 }
-                startup = format!("(project/open (text-to-symbol \"{role}\"))");
+                startup = format!("({entry} (text-to-symbol \"{role}\"))");
             }
             let root = Path::new(directory);
             if !root.join("cwr.rbel.md").is_file() {
@@ -168,10 +170,18 @@ fn main() -> Result<()> {
             env::set_current_dir(root)?;
             (db, None, startup)
         }
-        [_, database, document] => (database.into(), Some(Path::new(document)), String::new()),
-        _ => return Err("usage: rbel-log --benchmark FILE | rbel-log DATABASE DOCUMENT.rbel.md | --project DIR DATABASE [ROLE]".into()),
+        [_, database, document] if !reader => (database.into(), Some(Path::new(document)), String::new()),
+        _ => return Err("usage: rbel-log --benchmark FILE | --project-reader DIR DATABASE [ROLE] | rbel-log DATABASE DOCUMENT.rbel.md | --project DIR DATABASE [ROLE]".into()),
     };
     timing::install();
+    if reader {
+        // No schema setup, write lock, recovery or interactive expression input.
+        let db = Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+        db.busy_timeout(Duration::from_secs(5))?;
+        let mut host = RbelHost::new()?;
+        initialize(&mut host, db, None, &startup)?;
+        return read_turns(host);
+    }
     let db = Connection::open(path)?;
     db.busy_timeout(Duration::from_secs(5))?;
     db.execute_batch(
@@ -229,16 +239,40 @@ fn main() -> Result<()> {
     Ok(())
 }
 
+// Each turn enters a fixed project handler. Only the project decodes pipe
+// data. Suspensions keep the reader's graph private to this evaluation.
+fn read_turns(mut host: RbelHost) -> Result<()> {
+    use rbel_host::Turn;
+    let budget = std::num::NonZeroUsize::new(32_768).unwrap();
+    loop {
+        let mut task = host.start_evaluation("(project/read-turn)")?;
+        loop {
+            match task.resume(budget)? {
+                Turn::Suspended(next) => {
+                    task = next;
+                    thread::yield_now();
+                }
+                Turn::Complete(reader, result) => {
+                    if result.as_symbol() != Some("t") { return Ok(()); }
+                    host = *reader;
+                    break;
+                }
+            }
+        }
+    }
+}
+
 fn initialize(
     host: &mut RbelHost,
     db: Connection,
     document: Option<&Path>,
     startup: &str,
 ) -> std::result::Result<(), String> {
+    let read_only = db.is_readonly(rusqlite::MAIN_DB).map_err(|e| e.to_string())?;
     let db = std::rc::Rc::new(db);
     wire::bind(host);
     room::bind(host);
-    if document.is_none() {
+    if document.is_none() && !read_only {
         let store = db.clone();
         host.bind_value("records", move |input| {
             records(&store, input).map_err(|e| e.to_string())
@@ -260,7 +294,7 @@ fn initialize(
         include_str!("../../../areas/cwr/adapters/graph-log.rbel.md"),
     )?;
     host.load_document_source(Path::new("runner.rbel.md"), include_str!("../runner.rbel.md"))?;
-    if let Some(program) = env::var_os("RBEL_MODEL") {
+    if let Some(program) = env::var_os("RBEL_MODEL").filter(|_| !read_only) {
         if !Path::new(&program).is_absolute() {
             return Err("RBEL_MODEL requires an absolute executable path".into());
         }

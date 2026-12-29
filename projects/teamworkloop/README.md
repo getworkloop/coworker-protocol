@@ -1307,6 +1307,36 @@ Run `deno run -A projects/teamworkloop/test_tool_upgrade.ts` after building
 the host. It exercises both old formats, a failed first attempt, a citation
 from an upgraded conversation, a restart and a late join.
 
+## Schedule Desktop history independently
+
+Set `TEAMWORKLOOP_SNAPSHOT_READS=1` on the chat host to start one extra
+read-only RBel process after the writer opens. Leave it unset to keep
+serial replay with bounded multi-room batches. Deploy the matching `rbel-log` binary and project documents
+together. Allow memory for a second graph and CPU for its initial replay.
+The extra process used about 3 GiB on a 628-entry graph in one test.
+Measure with your graph before enabling it on a shared host.
+
+Only one full Desktop replay at a time uses this reader. Other connections
+use the usual page queue while the reader starts or is occupied. The
+catalog, writes, reactions and positions still use the main store. A
+snapshot turn can read up to eight rooms and 32 messages. It has a
+dedicated process, so only the serial fallback shortens its turns to
+two rooms and eight messages when competing for the writer. Between
+host events, the reader catches up and must confirm the writer's log
+position within five seconds. It then serves all history pages at that
+position with the member's existing access checks. A new pin refreshes
+the graph. No SQLite transaction spans the network replay.
+
+The host holds later broadcasts for the replayed rooms until the pages
+finish, then sends them before the cursor and ready frame. A stalled
+socket, a failed page or an overflow of the deferred queue (128 frames or
+8 Mi UTF-16 code units) disconnects the reader's client. It can reconnect
+for a fresh replay. A failed reader process or pin disables the extra
+reader until restart. Unset the flag and restart to reclaim its memory.
+
+Run `python3 projects/teamworkloop/test_snapshot_reads.py -v` with the
+debug store built. The tests use temporary graphs and a loopback TLS host.
+
 ## Check replay and thread isolation
 
 After building the log host, run `deno run -A projects/teamworkloop/test_replay.ts`

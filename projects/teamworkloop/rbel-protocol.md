@@ -174,11 +174,26 @@ the next offset, or zero for the final page. The remaining fields are
 up to 32 ordinary message rows. Offsets count visible messages in one
 append-only conversation for the same member.
 
+Desktop replay uses a bounded turn across adjacent conversations.
+For example, `(history-pages (member "dan") (conversations (1 2)) (offset 0) (limit 8))`
+can return `(history-pages (1 0) (2 0))` for two empty rooms. Each group
+starts with the conversation ID and next visible offset, followed by its
+message rows. Only the first requested room uses the supplied offset. A
+positive next offset ends the turn. Continue there, or at the first room
+without a group when all returned groups are complete.
+
+One turn can request one to eight rooms and one to 32 messages in total.
+On the writer, the host shortens a turn to two rooms and eight messages
+when alternating with other work. Each turn checks access at a single
+checkpoint. With the optional snapshot reader, the host first compares
+the reader's `(pin)` reply with the writer's log position. Batches on
+that reader share the pinned checkpoint for the whole replay.
+
 The host takes the member from the authenticated connection. After
 message 9 appears in conversation 2, the host can send
 `(read-through (member "dan") (conversation 2) (message 9))`.
 The store returns `(read-position 9)` if it advances to 9. Field order
-does not matter for `history`, `history-page`, `read-position`, `read-through` and `stop`.
+does not matter for `history`, `history-page`, `history-pages`, `read-position`, `read-through` and `stop`.
 Other commands such as `send` still take positional arguments.
 
 Older releases greeted direct tools with `["ready"]` or `(array "ready")`.
