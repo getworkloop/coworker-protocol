@@ -36,8 +36,9 @@ joins over TLS, posts a message, stops the host and starts a second
 instance. It verifies the graph pin and reads the message with the original
 invitation. Expect two PASS lines per target. Temporary rooms are removed.
 Podman uses the Linux host network so the test can reach loopback. It
-mounts private state at /state, runs with the caller's UID and uses a
-read-only root with temporary /tmp. No port publishing is needed.
+mounts private state at /state and uses a read-only root with temporary
+/tmp. Explicitly select the caller's UID and GID in the keep-id mapping
+so the image user can access the 0700 bind mount. No port publishing is needed.
 
 ## Operate a disposable instance
 
@@ -68,7 +69,7 @@ the status and log commands. Restart with the same mount.
 
 ```sh
 state=$(mktemp -d)
-podman run -d --name twl-demo --network=host --userns=keep-id \
+podman run -d --name twl-demo --network=host --userns=keep-id --user "$(id -u):$(id -g)" \
   --read-only --tmpfs=/tmp -v "$state:/state" "$image" 18142
 podman logs twl-demo
 podman exec twl-demo /bin/teamworkloop /state status

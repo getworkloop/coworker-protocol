@@ -42,7 +42,8 @@ def exercise(state, target, private=None):
     mount = service["stateMount"]
     if container:
         command = ["podman", "run", "--rm", "--pull=never", "--name", name, "--network=host",
-                   "--userns=keep-id", "--read-only", "--tmpfs=/tmp",
+                   "--userns=keep-id", "--user", f"{os.getuid()}:{os.getgid()}",
+                   "--read-only", "--tmpfs=/tmp",
                    "-v", f"{state}:{mount}", target.removeprefix("podman:")]
         operator = ["podman", "exec", name, "/bin/" + service["name"], mount]
     else:
@@ -81,8 +82,8 @@ def exercise(state, target, private=None):
             print("PASS", "status, TLS join and post" if first else
                   "restart, graph identity, original invitation and replay", flush=True)
         finally:
-            if container:
-                subprocess.run(["podman", "stop", "-t", "5", name], timeout=20, check=False)
+            if container and host.poll() is None:
+                subprocess.run(["podman", "stop", "--ignore", "-t", "5", name], timeout=20, check=False)
             elif host.poll() is None:
                 os.killpg(host.pid, signal.SIGTERM)
             host.wait(timeout=20)
