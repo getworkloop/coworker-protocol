@@ -16,6 +16,11 @@ fn validate(value: &Value, depth: usize) -> Result<(), String> {
     if depth > super::json::MAX_DEPTH + 8 {
         return Err("log entry too deep".into());
     }
+    // A still deferred number cannot contain a cycle or improper tail.
+    // Near the depth bound walk its ordinary shape to preserve error order.
+    if depth < super::json::MAX_DEPTH && deferred_number(value).is_some() {
+        return Ok(());
+    }
     let mut seen = HashSet::new();
     let mut cursor = value.clone();
     while let Value::Pair(cell) = cursor {
@@ -41,12 +46,31 @@ pub(super) fn encode(value: &Value) -> Result<Value, String> {
     Ok(text_value(&out))
 }
 
+fn deferred_number(value: &Value) -> Option<i16> {
+    let Value::Pair(cell) = value else { return None };
+    match &*cell.parts.borrow() {
+        super::PairParts::Small(n) => Some(*n),
+        _ => None,
+    }
+}
+
 fn write(value: &Value, out: &mut String, depth: usize) -> Result<(), String> {
     if depth >= super::json::MAX_DEPTH {
         return Err("log entry too deep".into());
     }
     if matches!(value, Value::Nil) {
         out.push_str("null");
+        return Ok(());
+    }
+    // Appending a reference re-encodes earlier IDs. Encoding alone should
+    // never force their unary spines. Any alias edit has already forced one.
+    if let Some(n) = deferred_number(value) {
+        if depth + 1 >= super::json::MAX_DEPTH {
+            return Err("log entry too deep".into());
+        }
+        out.push_str(r#"["integer","#);
+        write_string(&n.to_string(), out);
+        out.push(']');
         return Ok(());
     }
     if let Value::Pair(cell) = value {
@@ -281,6 +305,19 @@ mod tests {
             );
             assert_eq!(bel_text(encode(&b).unwrap()).unwrap(), raw);
         }
+    }
+
+    #[test]
+    fn encoding_reused_numbers_keeps_them_deferred_until_a_real_access() {
+        let raw = r#"["integer","999"]"#;
+        let number = decode(&text_value(raw)).unwrap();
+        let row = list([symbol("ref"), number.clone()]);
+        let original = bel_text(encode(&row).unwrap()).unwrap();
+        let Value::Pair(cell) = &number else { unreachable!() };
+        assert_eq!(deferred_number(&number), Some(999));
+        cell.borrow_mut().0 = symbol("changed");
+        assert_eq!(deferred_number(&number), None);
+        assert_ne!(bel_text(encode(&row).unwrap()).unwrap(), original);
     }
 
     fn references(n: usize) -> String {
