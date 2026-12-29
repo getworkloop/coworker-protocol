@@ -20,6 +20,7 @@ editorial brief. Keep the brief open and check each pass against it.
    Where a connection is missing, [compare a new idea with a familiar one](writing-techniques.md#comparison)
    or [work through an example](writing-techniques.md#prose-and-executable-examples).
    Explain why the result matters.
+   For executable documents, [build on what the reader understands](../../areas/rbel/style-guide.rbel.md#build-on-what-the-reader-understands).
 5. **Prose.** Read for [tone and voice](writing-style.md#tone-and-voice).
    Name who does what, [put conditions close to the actions they govern](writing-techniques.md#active-voice-and-sentence-order),
    and cut words that add no meaning.
