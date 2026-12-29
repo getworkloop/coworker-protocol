@@ -11,7 +11,8 @@ editorial brief. Keep the brief open and check each pass against it.
    and what the document should leave out.
 2. **Content selection.** For each point, ask what the reader would lose
    if you cut it. Keep the [context behind decisions](writing-style.md#welcome-someone-who-missed-the-conversation)
-   the reader needs, fill gaps, and cut detours.
+   the reader needs, fill gaps, and cut detours. Which [implementation terms](writing-style.md#name-the-component-doing-the-work)
+   does the reader need to learn?
 3. **Structure.** Set the draft aside. Outline the reader’s questions
    in the order they arise. [Choose a structure](writing-style.md#choose-a-structure-that-serves-the-reader)
    to match, then compare your outline with the existing headings.

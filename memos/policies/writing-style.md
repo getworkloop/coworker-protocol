@@ -32,6 +32,14 @@ In an AI prompt, use “you” to address the coworker responsible for the
 task. Direct address also works in instructions when the reader actually
 performs the step.
 
+### Name the component doing the work
+
+TeamWorkloop is the company. Workloop is the app. CWR is the coworker
+runtime. Name the component that performs each action. For example,
+“Workloop displays the conversation. CWR records who said what.”
+
+Keep names in code and file paths exactly as written.
+
 ### Be candid about what happened
 
 State what happened, the evidence for it, and what remains uncertain. Keep a
