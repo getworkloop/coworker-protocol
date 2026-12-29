@@ -24,7 +24,9 @@ editorial brief. Keep the brief open and check each pass against it.
 4. **Explanation.** At each step, ask what the reader knows so far.
    Where a connection is missing, [compare a new idea with a familiar one](writing-techniques.md#comparison)
    or [work through an example](writing-techniques.md#prose-and-executable-examples).
-   Explain why the result matters.
+   Explain why the result matters. When explaining a design, name the
+   constraint and show how it shapes the design. Give maintenance
+   instructions only when the reader has a step to perform.
    For executable documents, [build on what the reader understands](../../areas/rbel/style-guide.rbel.md#build-on-what-the-reader-understands).
 5. **Prose.** Read for [tone and voice](writing-style.md#tone-and-voice).
    Name who does what, [put conditions close to the actions they govern](writing-techniques.md#active-voice-and-sentence-order),
