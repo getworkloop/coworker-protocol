@@ -1316,8 +1316,13 @@ together. Allow memory for a second graph and CPU for its initial replay.
 The extra process used about 3 GiB on a 628-entry graph in one test.
 Measure with your graph before enabling it on a shared host.
 
-Only one full Desktop replay at a time uses this reader. Other connections
-use the usual page queue while the reader starts or is occupied. The
+Set `TEAMWORKLOOP_SNAPSHOT_READERS` to 1 (default) through 4 to bound
+the number of warm evaluators. **Each holds a separate in-memory graph.**
+One replay can lease multiple evaluators. Each must confirm the same
+writer log position before the first page. A busy or unavailable pool
+falls back to the usual queue. Each evaluator can compute one page ahead.
+The host emits pages in catalog order and drains outstanding reads before
+reusing a pipe on disconnect. The
 catalog, writes, reactions and positions still use the main store. A
 snapshot turn can read up to eight rooms and 32 messages. It has a
 dedicated process, so only the serial fallback shortens its turns to

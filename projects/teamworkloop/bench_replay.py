@@ -26,32 +26,45 @@ def request(proc, *args):
     return answer[1:]
 
 
-def replay(reader, member, rooms):
+def replay(readers, member, rooms):
+    """Mirror the bounded Desktop window. Only the head requests continuations."""
     rows = []
     calls = 0
-    offset = 0
-    tasks = [rooms[i:i+8] for i in range(0, len(rooms), 8)]
-    while tasks:
-        task = tasks[0]
-        continuation, *batch = request(reader, "history-turn", dict(
-            member=member, conversations=task, offset=offset, mode="normal"))
-        calls += 1
-        if not batch:
-            raise RuntimeError("empty batch")
-        for room, next_offset, *messages in batch:
-            if room != task[0] or (next_offset and next_offset != offset + len(messages)):
-                raise RuntimeError("bad cursor")
-            rows.extend([room, row] for row in messages)
-            offset = next_offset
-            if not offset:
-                rows.append([room])
-                task = task[1:]
-        if continuation != [task, offset]:
-            raise RuntimeError("wrong task continuation")
-        if task:
-            tasks[0] = task
-        else:
-            tasks.pop(0)
+    tasks = iter(rooms[i:i+8] for i in range(0, len(rooms), 8))
+    with ThreadPoolExecutor(len(readers)) as pool:
+        pending = []
+
+        def launch(reader):
+            task = next(tasks, None)
+            if task:
+                fields = dict(member=member, conversations=task, offset=0, mode="normal")
+                pending.append((reader, task, pool.submit(request, reader, "history-turn", fields)))
+
+        for reader in readers:
+            launch(reader)
+        while pending:
+            reader, task, first = pending.pop(0)
+            offset = 0
+            reply = first.result()
+            while task:
+                continuation, *batch = reply
+                calls += 1
+                if not batch:
+                    raise RuntimeError("empty batch")
+                for room, next_offset, *messages in batch:
+                    if room != task[0] or (next_offset and next_offset != offset + len(messages)):
+                        raise RuntimeError("bad cursor")
+                    rows.extend([room, row] for row in messages)
+                    offset = next_offset
+                    if not offset:
+                        rows.append([room])
+                        task = task[1:]
+                if continuation != [task, offset]:
+                    raise RuntimeError("wrong task continuation")
+                if task:
+                    reply = request(reader, "history-turn", dict(
+                        member=member, conversations=task, offset=offset, mode="normal"))
+            launch(reader)
     return rows, calls
 
 
@@ -61,6 +74,7 @@ def main():
     parser.add_argument("role")
     parser.add_argument("member")
     parser.add_argument("--binary", type=Path, default=APP.parent / "rbel-log/target/debug/rbel-log")
+    parser.add_argument("--readers", type=int, choices=range(1, 5), default=1)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
         db = Path(tmp) / "copy.sqlite"
@@ -74,8 +88,8 @@ def main():
             return child
 
         writer = start("--project")
-        reader = start("--project-reader")
-        for child in (writer, reader):
+        readers = [start("--project-reader") for _ in range(args.readers)]
+        for child in (writer, *readers):
             if read_call(child.stdout.readline()) != ["ready"]:
                 raise RuntimeError("startup failed")
         print("stores ready", flush=True)
@@ -83,11 +97,11 @@ def main():
         catalog = request(writer, "desktop-catalog", args.member)[1]
         rooms = [row[0] for row in catalog]
         position = request(writer, "log-position")
-        if request(reader, "pin") != position:
+        if any(request(reader, "pin") != position for reader in readers):
             raise RuntimeError("pin mismatch")
         pinned = monotonic()
         with ThreadPoolExecutor(1) as pool:
-            result = pool.submit(replay, reader, args.member, rooms)
+            result = pool.submit(replay, readers, args.member, rooms)
             sent = monotonic()
             ack_rows = request(writer, "send", args.member, "bench-replay", "isolated write", rooms[0], 1)
             if not ack_rows or not isinstance(ack_rows[0], list):
@@ -95,7 +109,7 @@ def main():
             ack = monotonic()
             rows, calls = result.result()
         end = monotonic()
-        rss = sum(int(line.split()[1]) for p in (writer, reader)
+        rss = sum(int(line.split()[1]) for p in (writer, *readers)
                   for line in Path(f"/proc/{p.pid}/status").read_text().splitlines()
                   if line.startswith("VmRSS:"))
         print(json.dumps(dict(rooms=len(rooms), messages=len(rows)-len(rooms),
@@ -103,7 +117,7 @@ def main():
                               replay=round(end-pinned, 3), send=round(ack-sent, 3),
                               total=round(end-begin, 3), rss_mib=rss//1024,
                               digest=hashlib.sha256(json.dumps([catalog, rows]).encode()).hexdigest())))
-        for child in (writer, reader):
+        for child in (writer, *readers):
             child.stdin.close()
             child.wait(timeout=60)
 
