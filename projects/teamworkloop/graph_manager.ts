@@ -77,7 +77,7 @@ function launch(
   });
 }
 
-async function startHost(
+export async function startHost(
   bind: string,
   port: number,
   args: string[],
