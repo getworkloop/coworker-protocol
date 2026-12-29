@@ -1,3 +1,4 @@
+import { listenRoutes } from "./route.ts";
 import {
   create,
   GraphServer,
@@ -20,7 +21,49 @@ export class GraphChat {
   restore() {
     return this.server.restore();
   }
+  private stopRouting?: () => void;
+  private endpoint?: { host: string; port: number };
+
+  private routed(invitation: string, route: string) {
+    if (!this.endpoint) return invitation;
+    return JSON.stringify({
+      ...JSON.parse(invitation),
+      ...this.endpoint,
+      route,
+    });
+  }
+
+  listen(bind: string, port: number, room: string) {
+    const host = Deno.env.get("TEAMWORKLOOP_ROUTE_HOST");
+    if (host === undefined) return;
+    const external = Number(Deno.env.get("TEAMWORKLOOP_ROUTE_PORT") ?? 18400);
+    const advertised = Number(
+      Deno.env.get("TEAMWORKLOOP_ROUTE_INVITE_PORT") ?? external,
+    );
+    if (
+      !Number.isInteger(advertised) || advertised < 1 || advertised > 65535 ||
+      bind !== "127.0.0.1" || !/^[a-zA-Z0-9.:-]{1,253}$/.test(host) ||
+      !Number.isInteger(external) || external < 1024 || external > 65535
+    ) {
+      throw Error("Expected loopback management and a valid Desktop endpoint");
+    }
+    this.endpoint = { host, port: advertised };
+    const invite = this.routed(
+      Deno.readTextFileSync(room + "/randall.invite"),
+      this.graph,
+    );
+    this.stopRouting = listenRoutes(
+      Deno.env.get("TEAMWORKLOOP_ROUTE_BIND") ?? "127.0.0.1",
+      external,
+      (id) => id === this.graph ? port : this.server.activePort(id),
+    );
+    const temp = Deno.makeTempFileSync({ dir: this.root });
+    Deno.writeTextFileSync(temp, invite);
+    Deno.renameSync(temp, this.root + "/Management.workloopgraph");
+  }
+
   close() {
+    this.stopRouting?.();
     return this.server.close();
   }
 
@@ -57,12 +100,18 @@ export class GraphChat {
       requestId,
       action,
       ...(action === create
-        ? { name: value }
+        ? {
+          name: value,
+          pack: value === "Playground" ? "playground" : "coworker-labs",
+        }
         : action === list
         ? {}
         : { graphRef: value }),
     });
     if (!session.grants().includes(action)) throw Error("Denied");
-    return { rows, invitation };
+    return {
+      rows,
+      invitation: invitation && this.routed(invitation, rows[0].id),
+    };
   }
 }
