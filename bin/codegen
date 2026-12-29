@@ -29,7 +29,9 @@ CONFIG = (
 )
 
 # Each document writes one complete file to standard output.
-STDOUT_GENERATORS = ()
+STDOUT_GENERATORS = (
+    ("areas/cwr/infrastructure/service.rbel.md", "areas/cwr/infrastructure/service.generated.json"),
+)
 
 
 def main(args):

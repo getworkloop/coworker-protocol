@@ -182,7 +182,8 @@ RBEL_BUILD_MODE=no-pgo nix develop -c ./coworkers/bin/rbel areas/cwr/scenarios/o
 
 ## Regenerate committed files
 
-After editing [repository configuration](config/README.md), run
+After editing [repository configuration](config/README.md) or the
+[CWR chat host manifest](areas/cwr/infrastructure/README.md), run
 `bin/codegen` from the repository root with Python 3 and `rbel` on your
 `PATH`. Review the diff and commit the generated files with their sources.
 
