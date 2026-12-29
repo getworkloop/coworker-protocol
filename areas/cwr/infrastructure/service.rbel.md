@@ -37,11 +37,14 @@ module is pinned separately so launch works with an empty cache.
     (documents "areas/cwp" '("cwp" "declarations" "grants" "pack-composition"))
     (documents "areas/cwr" '("runtime" "builtin" "discovery" "adapters/software" "adapters/graph-log"))
     (documents log-project '("log" "runner"))))
+(set manager "areas/cwr/graph-server")
 (set runtime-files
   (append (list terminal)
+    (documents manager '("pack" "organization"))
+    (paths manager '("server" "chat" "organizations" "recovery") ".ts")
     (documents app '("chat" "common" "coordination-input" "worker" "cwr"
                      "pack" "assistant" "directory" "intent"))
-    (paths app '("io" "intent" "customer_setup" "wire" "existing_graph" "hosted_refs"
+    (paths app '("graph_manager" "io" "intent" "customer_setup" "wire" "existing_graph" "hosted_refs"
                  "uuid_refs" "graph_ref" "worker_transport" "action_refs" "codex_checkpoint"
                  "attachments" "latency" "graph_base" "room_host" "graph_protocol" "slow_store"
                  "activity" "resume" "restart" "status") ".ts")))
@@ -64,7 +67,9 @@ endpoint belongs to the laptop, separate from the server listener.
     '("belSources" "areas/rbel")
     (list "buildFiles" build-files) (list "runtimeFiles" runtime-files)
     '("dependencies" ("deno" "openssl" "coreutils"))
-    (list "importer" (append app "/customer_setup.ts"))
+    (list "importers" (list (append app "/customer_setup.ts")
+                            (append app "/graph_manager.ts") (append manager "/server.ts")))
+    '("manager" "manager") '("firstChildPort" "24100")
     '("module" "jsr:@std/streams@1/text-line-stream")
     '("moduleURL" "https://jsr.io/@std/streams/1.2.0/text_line_stream.ts")
     '("moduleHash" "e2c277bfd3f5b5a9506711f11cf3d0850fd3e84bd3c3f5acbe6c807674f205e1")

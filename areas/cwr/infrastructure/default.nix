@@ -38,9 +38,11 @@ let
     chmod -R u+w "$root"
     cp service.json "$root/"
     cp ${./start.ts} "$root/start.ts"
-    cp "$vendor" "$root/$(dirname ${service.importer})/${service.moduleFile}"
-    substituteInPlace "$root/${service.importer}" \
-      --replace-fail '${service.module}' './${service.moduleFile}'
+    for importer in ${pkgs.lib.escapeShellArgs service.importers}; do
+      cp "$vendor" "$root/$(dirname "$importer")/${service.moduleFile}"
+      substituteInPlace "$root/$importer" \
+        --replace-fail '${service.module}' './${service.moduleFile}'
+    done
     ln -s "$log" "$root/${service.binaryPath}"
     substitute ${./launcher} "$out/bin/${service.name}" \
       --replace-fail '@shell@' '${pkgs.runtimeShell}' --replace-fail '@path@' "$runtimePath" \
