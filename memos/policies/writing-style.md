@@ -1,6 +1,7 @@
 # CWP and RBel writing style
 
 This guide explains how we write and review CWP and RBel documentation.
+For a step-by-step revision, follow the [editing runbook](editing.md).
 
 Picture one reader. What brought them here? What will they be able to
 understand, decide, or do after reading that they couldn’t before?
