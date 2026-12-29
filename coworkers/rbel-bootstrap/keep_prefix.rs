@@ -66,8 +66,10 @@ impl Evaluator {
         if !guard.matches(globe, stack) { return None; }
         let mut suffix = items.clone();
         let mut skipped = 0;
+        let mut seen = closure_regions::Spine::default();
         while let Value::Pair(link) = &suffix {
             if skipped == 512 || guard.is_table(&suffix) { break; }
+            seen.advance(link)?;
             let (mut row, next) = link.borrow().clone();
             for _ in 0..depth {
                 if guard.is_table(&row) { return None; }
@@ -95,6 +97,38 @@ mod tests {
 
     fn eval(e: &mut Evaluator, source: &str) -> Value {
         e.evaluate_bel(crate::Reader::new(source).read_one().unwrap()).unwrap()
+    }
+
+    #[test]
+    fn keep_prefix_rechecks_live_rows_across_chunks_and_declines_cycles() {
+        if !planner::enabled() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let op = eval(&mut e, "bel/keep");
+        let globe = e.globals["globe"].clone();
+        let pred = eval(&mut e, "(let limit (bel/litnum (list '+ bel/i2 bel/i1) bel/srzero) (fn (row) (and (> (third row) limit) t)))");
+        let row = |n| list([symbol("a"), symbol("b"), crate::eval::integer_value(n)]);
+        let call = |e: &mut Evaluator, xs: &Value| {
+            e.keep_prefix(&op, &list([pred.clone(), xs.clone()]), &Value::Nil, &globe)
+        };
+        let suffix = list([row(1), row(4)]);
+        let rows = (0..512).fold(suffix.clone(), |xs, _| Value::pair(row(2), xs));
+        let [_, args] = fields(&call(&mut e, &rows).unwrap()).unwrap();
+        let [_, live] = fields(&args).unwrap();
+        assert!(identical(&live, &suffix));
+        assert!(call(&mut e, &live).is_some());
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        peer.runtime_call("xar", vec![suffix.clone(), row(3)]).unwrap();
+        assert!(call(&mut e, &live).is_none());
+        let dotted = Value::pair(row(1), symbol("bad"));
+        assert!(call(&mut e, &dotted).is_none());
+        let cycle = list([row(1), row(2), row(1)]);
+        let Value::Pair(start) = &cycle else { panic!() };
+        let Value::Pair(mid) = start.borrow().1.clone() else { panic!() };
+        let Value::Pair(last) = mid.borrow().1.clone() else { panic!() };
+        last.borrow_mut().1 = cycle.clone();
+        let result = call(&mut e, &cycle);
+        last.borrow_mut().1 = Value::Nil;
+        assert!(result.is_none());
     }
 
     #[test]
