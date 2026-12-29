@@ -256,7 +256,7 @@ impl<'a> Input<'a> {
                 };
                 return Ok(Node::Pair(Rc::new(Pair {
                     restored: true,
-                    parts: RefCell::new((Value::Nil, Value::Nil)),
+                    parts: RefCell::new(crate::PairParts::Ready((Value::Nil, Value::Nil))),
                     compiled_syntax: Cell::new(compiled),
                     private_source: Cell::new(false),
                     public_syntax: Cell::new(false),
@@ -409,7 +409,7 @@ impl Evaluator {
         // Link every pair before reconstructing plans that inspect syntax.
         for node in &nodes {
             if let Node::Pair(pair, head, tail, _) = node {
-                pair.parts.replace((decoder.value(*head)?, decoder.value(*tail)?));
+                pair.parts.replace(crate::PairParts::Ready((decoder.value(*head)?, decoder.value(*tail)?)));
             }
         }
         for (index, node) in nodes.iter().enumerate() {

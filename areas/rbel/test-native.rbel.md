@@ -6057,10 +6057,24 @@ Bad entries do not become data.
 => t
 ```
 
+Checkpoints share only immutable chunks.
+
+```rbel example=native-checkpoints-share-only-immutable-chunks
+(rust/test "log_entry::tests::checkpoints_share_only_immutable_chunks")
+=> t
+```
+
 Cyclic input is rejected before text or number conversion.
 
 ```rbel example=native-cyclic-input-is-rejected-before-text-or-number-conversion
 (rust/test "log_entry::tests::cyclic_input_is_rejected_before_text_or_number_conversion")
+=> t
+```
+
+Deferred numbers preserve identity and mutation.
+
+```rbel example=native-deferred-numbers-preserve-identity-and-mutation
+(rust/test "log_entry::tests::deferred_numbers_preserve_identity_and_mutation")
 => t
 ```
 
@@ -6071,10 +6085,24 @@ Depth includes the saved tag.
 => t
 ```
 
+Encoding reused numbers keeps them deferred until a real access.
+
+```rbel example=native-encoding-reused-numbers-keeps-them-deferred-until-a-real-access
+(rust/test "log_entry::tests::encoding_reused_numbers_keeps_them_deferred_until_a_real_access")
+=> t
+```
+
 Existing entries round trip byte for byte.
 
 ```rbel example=native-existing-entries-round-trip-byte-for-byte
 (rust/test "log_entry::tests::existing_entries_round_trip_byte_for_byte")
+=> t
+```
+
+Packed root can be mutated before read and bad ids still fail.
+
+```rbel example=native-packed-root-can-be-mutated-before-read-and-bad-ids-still-fail
+(rust/test "log_entry::tests::packed_root_can_be_mutated_before_read_and_bad_ids_still_fail")
 => t
 ```
 
