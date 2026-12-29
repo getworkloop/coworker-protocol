@@ -130,3 +130,19 @@ Use these samples to investigate individual delays. Counts and percentiles
 do not represent the full population. A background writer drains a 64-entry
 queue. Setup failure, overload, write failure or exit can lose samples.
 Rotate the file at restart. Unset the variable and restart to disable.
+
+### Profile a Desktop replay
+
+On Linux, build the host as above. Use a private offline SQLite backup
+and the role and member already present in the fixture.
+
+    RBEL_PLANNER_STATS=1 python3 ../teamworkloop/bench_replay.py BACKUP ROLE MEMBER
+
+The benchmark starts the writer and pinned reader against a disposable
+copy. It times the store portion of a full Desktop load after startup,
+including one isolated foreground send, and hashes catalog and ordered
+history together. It never starts an assistant or opens a network listener.
+Compare the digest only on the same fixture. RSS sums the processes at the
+end of replay. It is neither peak memory nor unique physical memory.
+The opt-in counters include startup. Scan cells count version walks before
+selection, probe cells include any unindexed suffix after selection.
