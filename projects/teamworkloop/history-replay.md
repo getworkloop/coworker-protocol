@@ -262,6 +262,13 @@ message ID and prepend only earlier rows. Never use a continuation as
 authority. Every request resolves the member and rechecks visibility at
 the new checkpoint. A concurrent append leaves earlier positions intact.
 
+Use recent-v2-0-0 for the newest 32 visible messages in each conversation.
+Each room gets its own history-before marker, including zero for complete
+rooms. Use recent-v2-R-N for one older page in room R ending at position N
+with the same overlap check. The host rejects a selector outside the
+member's catalog. Read these pages on separate connections and retain
+the main connection's cursor for live updates.
+
 The absence of the marker means full replay on reset. This covers older
-servers and multi-room catalogs. Delta reconnects retain the client's
-existing boundary. Ordinary Desktop and maintenance clients are unchanged.
+servers and multi-room catalogs with v1. Delta reconnects retain the client's
+per-room boundaries. Ordinary Desktop and maintenance clients are unchanged.
