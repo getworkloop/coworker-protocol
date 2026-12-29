@@ -40,6 +40,7 @@ module is pinned separately so launch works with an empty cache.
 (set manager "areas/cwr/graph-server")
 (set runtime-files
   (append (list terminal)
+    (documents "areas/cwr" '("runtime"))
     (documents manager '("pack" "organization"))
     (paths manager '("server" "chat" "route" "organizations" "recovery") ".ts")
     (documents app '("chat" "common" "coordination-input" "worker" "cwr"
