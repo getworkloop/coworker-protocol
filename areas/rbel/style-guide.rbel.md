@@ -169,8 +169,22 @@ The question mark is part of the name. The function defines the test.
 ## Name constructors with `create`
 
 Use `create` for a function that builds a value from its parts. The prefix
-names the kind of value it returns. For example, `(record/create 'minutes 30)`
-builds a record with one field.
+names the kind of value it returns.
+
+## Build records with `record/create`
+
+Prefer [`record/create`](stdlib/record.rbel.md#create-a-record) for named
+fields, especially when mixing literal and computed values. Each key sits
+next to its value, so you can see which field uses the calculation.
+
+```rbel example=meeting-record
+(record/create 'room 'office 'minutes (+ 30 15))
+=> ((room office) (minutes 45))
+```
+
+`record/create` rejects duplicate keys and a final key without a value.
+It doesn't check field types. For an ordinary list of rooms, use
+`(list 'office 'studio)`.
 
 ## Put the data first
 
