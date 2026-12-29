@@ -173,6 +173,7 @@ fn main() -> Result<()> {
         [_, database, document] if !reader => (database.into(), Some(Path::new(document)), String::new()),
         _ => return Err("usage: rbel-log --benchmark FILE | --project-reader DIR DATABASE [ROLE] | rbel-log DATABASE DOCUMENT.rbel.md | --project DIR DATABASE [ROLE]".into()),
     };
+    let _report = RbelHost::planner_report();
     timing::install();
     if reader {
         // No schema setup, write lock, recovery or interactive expression input.

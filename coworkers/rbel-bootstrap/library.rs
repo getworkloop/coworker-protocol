@@ -1367,6 +1367,14 @@ impl Evaluator {
         let mut checkpoint = None;
         let mut scanned = 0usize;
         let record = |index: &mut row_index::Index, cells| {
+            if let Some(mut stats) = planner_stats::collect() {
+                if observing {
+                    stats.row_scan_cells += cells;
+                } else if planner::enabled() {
+                    stats.row_probe_cells += cells;
+                }
+                stats.row_longest = stats.row_longest.max(cells);
+            }
             if observing {
                 index.policy.record_scan(cells);
             } else if planner::enabled() {

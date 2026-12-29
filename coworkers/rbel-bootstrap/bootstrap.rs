@@ -17,6 +17,13 @@ pub struct RbelHost {
 }
 
 impl RbelHost {
+    /// Report aggregate counters on drop when RBEL_PLANNER_STATS is enabled.
+    /// Install once per process, outside individual evaluations.
+    #[cfg(rbel_startup_images)]
+    pub fn planner_report() -> impl Drop {
+        eval::planner_stats::Report
+    }
+
     /// Run the same checked benchmark document used by the standalone CLI.
     pub fn benchmark(path: &str) -> Result<(), String> {
         benchmark::run(path)
