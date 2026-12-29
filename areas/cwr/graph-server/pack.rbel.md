@@ -8,12 +8,13 @@ passes through the invocation, result or registry.
 ```rbel code
 (namespace nil)
 (require "~@/areas/cwr/runtime.rbel.md")
+(require "~@/areas/cwr/graph-server/organization.rbel.md")
 
 (define-function contract (action)
   (cwp/define--action-contract action
     (function (input)
       (if (identical? action 'create--graph)
-          (= input '((name "Playground")))
+          (or (= input '((name "Playground"))) (labs/valid? input))
           (identical? action 'list--graphs) (= input nil)
           (and (record? input) (record/get input 'graph_ref))))
     (function (input result)
@@ -64,9 +65,12 @@ marker. Return only a validated, completed outcome to the adapter.
   (rbel/write-text (rbel/capability "write-call" parts) rbel/stdout)
   (rbel/write-text (list \lf) rbel/stdout))
 
-(define-function execute (principal action key input)
+(define-function execute (principal action key input ids)
   (if (identical? action 'create--graph)
-      (do (emit "ensure" principal key) (list (read-value)))
+      (do (if (record/get input 'pack)
+              (emit "ensure" principal key (labs/instantiate input ids))
+              (emit "ensure" principal key))
+          (list (read-value)))
       (contains? '(start--graph stop--graph) action)
       (do (emit (if (identical? action 'start--graph) "start" "stop")
                 principal (record/get input 'graph_ref))
@@ -76,7 +80,7 @@ marker. Return only a validated, completed outcome to the adapter.
             (unless (identical? rows 'empty-list)
               (map (filter rows (function (row) (= principal (first row)))) rest))))))
 
-(define-function dispatch (principal create listable start stop operation key input)
+(define-function dispatch (principal create listable start stop operation key input selection ids)
   (with (graph (management create listable start stop)
          caller (cwr/open--session graph 'requester)
          worker (cwr/open--session graph 'graph_server)
@@ -88,13 +92,15 @@ marker. Return only a validated, completed outcome to the adapter.
                     (error 'unknown-action))
          work (cwr/request--invocation caller 'graph_server action
                 (record/create 'request_id key 'input
-                  (unless (identical? input 'empty-list)
-                    (record/create (if (contains? '(start--graph stop--graph) action)
-                                       'graph_ref 'name) input)))
+                  (if (identical? action 'create--graph)
+                      (if (= selection "playground") (record/create 'name input)
+                          (record/create 'name input 'pack selection))
+                      (unless (identical? input 'empty-list)
+                        (record/create 'graph_ref input))))
                 (cwr/get--session-grants caller))
          admitted (safe (cwr/receive--invocation worker work grants)))
     (if admitted
-        (with (rows (execute principal (record/get admitted 'action) key (record/get admitted 'input))
+        (with (rows (execute principal (record/get admitted 'action) key (record/get admitted 'input) ids)
                receipt (cwr/submit--result worker work
                          (record/create 'submission_id key 'result
                            (record/create 'graphs (or rows 'empty-list))) grants)

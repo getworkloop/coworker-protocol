@@ -18,6 +18,9 @@ as the room's first member. Use the same command with the same directory
 and port to reopen the room. Run on an isolated machine with a free
 loopback port. Stop with Enter before removing the disposable directory.
 
+To create a directory and two independently owned divisions, see
+[Create Coworker Labs](organizations.md).
+
 ## What the host must supply
 
 [GraphServer](server.ts) takes a trusted session and a separate request.
