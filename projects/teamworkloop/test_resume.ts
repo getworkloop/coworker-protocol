@@ -65,12 +65,14 @@ type Snapshot = {
   catalog: Map<number, unknown>;
   reads: Map<number, number>;
   cursor: string;
+  before?: number;
 };
 function apply(state: Snapshot, frame: unknown[]) {
   const [kind, id, value] = frame;
   if (kind === "message") state.messages.set(JSON.stringify(id), frame);
   if (kind === "conversation") state.catalog.set((id as number[])[0], id);
   if (kind === "read-position") state.reads.set(id as number, value as number);
+  if (kind === "history-before") state.before = value as number;
   if (kind === "cursor") state.cursor = id as string;
 }
 async function join(
@@ -131,6 +133,15 @@ try {
     const full = await join(port);
     compare(fast.state, full.state);
     full.client.close();
+    for (const [end, start] of [[0, 68], [69, 37], [7, 0]]) {
+      const recent = await join(port, "recent-v1-" + end);
+      assert.equal(recent.state.before, start);
+      assert.deepEqual(
+        [...recent.state.messages],
+        [...full.state.messages].slice(start, end || 100),
+      );
+      recent.client.close();
+    }
     console.log({ unchanged: { full: full.stats, resume: fast.stats } });
     const first = await channel.sendMessage("while away");
     await a.conversations[0].readThrough!(first.messageRef[2]);
@@ -156,6 +167,10 @@ try {
     saved = retry.state.cursor;
     const reference = await join(port);
     compare(retry.state, reference.state);
+    const multi = await join(port, "recent-v1-0");
+    assert.equal(multi.state.before, undefined);
+    compare(multi.state, reference.state);
+    multi.client.close();
     console.log({ twoMissed: { full: reference.stats, resume: retry.stats } });
     reference.client.close();
     await retry.client.send(JSON.stringify(["proof", "back online", 1]));

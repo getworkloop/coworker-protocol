@@ -895,6 +895,37 @@ impl Evaluator {
             vec![Value::Symbol(name.clone()), first, second]).ok()
     }
 
+    // Symbol-keyed records need only the keys and spine. Recheck every
+    // call so an alias can change the first match. Never inspect payloads.
+    #[cfg(rbel_startup_images)]
+    fn plan_symbol_entry(&mut self, args: &Value, stack: &Value, globe: &Value) -> Option<Value> {
+        let [Value::Symbol(key), mut rows] = base::fields(args)? else { return None };
+        if !self.stable_embedded_printer_spelling() || !self.library_definitions_current()
+            || !identical(globe, self.globals.get("globe")?) || !self.library.matches(globe)
+            || base::function_observer::active()
+            || base::aot::no_location(stack, self.globals.get("smark")?) != Some(true)
+        { return None; }
+        region_stack(stack.clone(), self.globals.get("smark")?, self.globals.get("rbel/source-mark")?)?;
+        self.library.all.expected.get("forms")?;
+        let guard = self.character_guard.as_ref()?;
+        if !guard.matches(globe, stack) { return None; }
+        let mut found = Value::Nil;
+        for _ in 0..128 {
+            if matches!(rows, Value::Nil) { break; }
+            let Value::Pair(link) = &rows else { return None };
+            if guard.is_table(&rows) { return None; }
+            let (row, next) = link.borrow().clone();
+            if matches!(found, Value::Nil) {
+                let Value::Pair(cell) = &row else { return None };
+                if guard.is_table(&row) { return None; }
+                let Value::Symbol(field) = &cell.borrow().0 else { return None };
+                if *field == key { found = row.clone(); }
+            }
+            rows = next;
+        }
+        matches!(rows, Value::Nil).then(|| list([found]))
+    }
+
     // Composite default keys can be compared without touching row values.
     // Check the spine for cycles and bound each component. Reject literal tags,
     // unary numbers and virtual tables, even in a shared suffix.
@@ -1923,6 +1954,12 @@ impl Evaluator {
                 return Ok(list([value]));
             }
         }
+        #[cfg(rbel_startup_images)]
+        if planner::enabled() && target.as_ref().is_some_and(|(name, _)| name.as_ref() == "get") {
+            if let Some(answer) = self.plan_symbol_entry(args, stack, globe) {
+                return Ok(answer);
+            }
+        }
         let compact_candidate = checked_root.is_none() && inspect_compact && !callback_safe &&
             (if map_scan { self.library.map_compact.check(args) }
              else if full_scan { super::base::contains_compact_candidate_for_full_traversal(args) }
@@ -2873,6 +2910,20 @@ mod tests {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
         let get = evaluate(&mut e, "get");
+        if planner::enabled() {
+            let first = list([symbol("field"), text_value(&"x".repeat(600))]);
+            let second = list([symbol("field"), Value::Nil]);
+            let args = list([symbol("field"), list([first.clone(), second.clone()])]);
+            let lookup = |e: &mut Evaluator| {
+                let globe = e.globals["globe"].clone();
+                let answer = e.plan_symbol_entry(&args, &Value::Nil, &globe).unwrap();
+                let [row] = base::fields(&answer).unwrap();
+                row
+            };
+            assert!(identical(&lookup(&mut e), &first));
+            e.runtime_call("xar", vec![first, symbol("changed")]).unwrap();
+            assert!(identical(&lookup(&mut e), &second));
+        }
         let key = text_value("name");
         let payload = text_value(&"x".repeat(600));
         let first = list([key.clone(), payload]);

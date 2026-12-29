@@ -249,3 +249,19 @@ store harness on both builds. Main took 9.842, 9.311 and 9.372 seconds.
 The planner took 7.410, 7.556 and 8.020 seconds. The median dropped
 from 9.372 to 7.556 seconds (19%). All six digests matched. This last
 comparison measures store replay only.
+
+## Opt-in recent history
+
+An authenticated resume-v1 greeting can use recent-v1-0 in place of a
+UUID cursor to request a reset with the last 32 visible messages. With
+one visible room the server sends ["history-before",room,count] before
+that page. Count is the number of earlier messages visible to this
+member. A positive recent-v1-N requests the page ending at visible
+position N inclusive (one based). Ask for count + 1, check the overlapping
+message ID and prepend only earlier rows. Never use a continuation as
+authority. Every request resolves the member and rechecks visibility at
+the new checkpoint. A concurrent append leaves earlier positions intact.
+
+The absence of the marker means full replay on reset. This covers older
+servers and multi-room catalogs. Delta reconnects retain the client's
+existing boundary. Ordinary Desktop and maintenance clients are unchanged.
