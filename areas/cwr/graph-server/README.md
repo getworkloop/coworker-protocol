@@ -18,6 +18,9 @@ as the room's first member. Use the same command with the same directory
 and port to reopen the room. Run on an isolated machine with a free
 loopback port. Stop with Enter before removing the disposable directory.
 
+To create a directory and two independently owned divisions, see
+[Create Coworker Labs](organizations.md).
+
 ## What the host must supply
 
 [GraphServer](server.ts) takes a trusted session and a separate request.
@@ -113,7 +116,10 @@ consistent across hosts.
    Keep the entire bundle private, including in transit and at rest.
    It contains TLS keys, bearer invitations, the SQLite store, workspace
    (`files-<slot>/` on the source), and a registration with owner, original
-   create key, port and lifecycle receipts. Protect worker credentials,
+   create key, port and lifecycle receipts. Organization backups use version
+   2 and include the name and initial resources in the checksum. Restore
+   attaches them to the destination slot in the registration transaction.
+   Playground backups retain version 1. Protect worker credentials,
    state and grant policy separately. Use an authenticated transfer from
    the trusted source. The SHA-256 checksum detects accidental changes.
    Anyone who can replace the backup can also replace its checksum.
@@ -146,7 +152,7 @@ lost reply, inspect the private root and catalog before proceeding. Use a
 fresh key or clean destination for another attempt. Filesystem copies and
 registry commits are separate. Keep the original backup until verified.
 
-This synchronous prototype targets small stock UUID Playgrounds using
+This synchronous prototype targets small UUID rooms using
 `launch.sqlite`. It copies regular files and directories, rejects links
 and special files, and resets permissions to 0600/0700. Keep writers out
 during copies. Existing rooms from before workspace support need a start
@@ -157,6 +163,7 @@ viewer, cross-host fencing or automatic failover is provided.
 
 ```sh
 deno run -A areas/cwr/graph-server/test.ts
+deno run -A areas/cwr/graph-server/organizations_test.ts
 ```
 
 [The test](test.ts) exercises missing grants, invalid input, lost delivery,
@@ -170,10 +177,9 @@ closed. It tests owner and grant denials, lock contention, truncated SQLite
 data, overwrite refusal, workspace contents and a post-migration reply
 across restart. It removes its temporary state when finished.
 
-## Before using this from Desktop
+## Limitations
 
-Wire these actions into an authenticated management connection and its
-private reply UI. The demo only exercises the room protocol. The stock
+The stock
 chat roster still has randall and dan. Only randall's invitation goes
 to the creator. There is no per-person enrollment, revocation or
 certificate renewal. Management grant removal stops future delivery but

@@ -1,3 +1,4 @@
+import { type Organization, Organizations } from "./organizations.ts";
 import { DatabaseSync } from "node:sqlite";
 import { join, resolve } from "node:path";
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
@@ -28,6 +29,7 @@ type Request = {
   action: Action;
   requestId: string;
   name?: string;
+  pack?: string;
   graphRef?: string;
 };
 type Row = {
@@ -51,6 +53,7 @@ export type Session = {
 
 export class GraphServer {
   private db: DatabaseSync;
+  private organizations: Organizations;
   private lock: Deno.FsFile;
   private hosts = new Map<number, Host>();
   private tail = Promise.resolve();
@@ -89,6 +92,7 @@ export class GraphServer {
         CREATE TABLE IF NOT EXISTS lifecycle (
           seq INTEGER PRIMARY KEY, slot INTEGER NOT NULL, action TEXT NOT NULL,
           request TEXT NOT NULL, UNIQUE(slot, action, request))`);
+      this.organizations = new Organizations(this.db);
     } catch (e) {
       this.lock.close();
       throw e;
@@ -167,7 +171,16 @@ export class GraphServer {
       this.room(row),
       this.files(row.slot),
       key,
-      { id: id!, owner, port, request, lifecycle },
+      {
+        id: id!,
+        owner,
+        port,
+        request,
+        lifecycle,
+        organization: this.db.prepare(
+          "SELECT name,resources FROM organizations WHERE slot=?",
+        ).get(row.slot) as Registration["organization"],
+      },
     );
   }
 
@@ -190,6 +203,13 @@ export class GraphServer {
           "INSERT INTO rooms(slot,owner,request,port,id) VALUES (?,?,?,?,?)",
         )
           .run(row.slot, owner, request, port, id);
+        const org = backup.registration.organization;
+        if (org) {
+          this.db.prepare(
+            "INSERT INTO organizations(slot,name,resources) VALUES (?,?,?)",
+          )
+            .run(row.slot, org.name, org.resources);
+        }
         const receipt = this.db.prepare(
           "INSERT INTO lifecycle(slot,action,request) VALUES (?,?,?)",
         );
@@ -228,7 +248,11 @@ export class GraphServer {
   invoke(session: Session, request: Request) {
     return this.serialize(async () => {
       const { principal } = session;
-      const { action, requestId, name, graphRef } = request;
+      const { action, requestId, graphRef } = request;
+      const pack = request.pack === undefined ? "playground" : request.pack;
+      const name = action === create && request.name === undefined
+        ? (pack === "playground" ? "Playground" : "Coworker Labs, PBC")
+        : request.name;
       if (
         ![principal, requestId].every((x) =>
           typeof x === "string" && /^[a-zA-Z0-9._:/-]{1,200}$/.test(x)
@@ -236,6 +260,13 @@ export class GraphServer {
         ![create, list, start, stop, snapshot, restore].includes(action) ||
         ((action === snapshot || action === restore) &&
           !/^[a-zA-Z0-9_-]{1,100}$/.test(requestId)) ||
+        (action !== create && request.pack !== undefined) ||
+        (action === create &&
+          (Object.keys(request).some((k) =>
+            !["action", "requestId", "pack", "name"].includes(k)
+          ) ||
+            !["playground", "coworker-labs"].includes(pack) ||
+            typeof name !== "string" || !/^[a-zA-Z., ]{1,64}$/.test(name))) ||
         ((action === start || action === stop || action === snapshot ||
             action === restore)
           ? (name !== undefined || typeof graphRef !== "string" ||
@@ -256,6 +287,12 @@ export class GraphServer {
       const backup = path && grants.includes(restore)
         ? ownedBackup(path, graphRef!, requestId, principal)
         : undefined;
+      const existing = action === create
+        ? this.db.prepare(
+          "SELECT * FROM rooms WHERE owner=? AND request=?",
+        ).get(principal, requestId) as Row | undefined
+        : undefined;
+      const saved = existing && this.organizations.resources(existing.slot);
       const child = new Deno.Command(
         join(repo, "projects/rbel-log/target/debug/rbel-log"),
         {
@@ -271,6 +308,7 @@ export class GraphServer {
       const send = (value: unknown) =>
         writer.write(new TextEncoder().encode(printValue(value) + "\n"));
       let created: Row | undefined;
+      let organization: Organization | undefined;
       try {
         await send([
           principal,
@@ -283,11 +321,17 @@ export class GraphServer {
           action,
           requestId,
           graphRef ?? name ?? [],
+          pack,
+          pack === "coworker-labs"
+            ? saved?.map(([id]) => id) ??
+              Array.from({ length: 3 }, () => crypto.randomUUID())
+            : [],
         ]);
         while (true) {
           const { value } = await lines.read();
           if (!value) throw Error("Missing management reply");
-          const [op, data, key] = readCall(value);
+          const [op, data, key, resources] = readCall(value);
+          if (op === "conflict") throw Error("Conflicting create request");
           if (op === "denied" || !session.grants().includes(action)) {
             throw Error("Denied");
           }
@@ -296,7 +340,10 @@ export class GraphServer {
             backup && path && key === backup.registration.id
           ) {
             this.importGraph(path, backup);
-            await send(["Playground", graphRef]);
+            await send([
+              backup.registration.organization?.name ?? "Playground",
+              graphRef,
+            ]);
           } else if (
             ((op === "snapshot" && action === snapshot) ||
               (op === "start" && action === start) ||
@@ -305,21 +352,31 @@ export class GraphServer {
           ) {
             if (action === snapshot) this.snapshot(target, requestId);
             else await this.change(target, action, requestId);
-            await send(["Playground", graphRef]);
+            await send([this.organizations.name(target.slot), graphRef]);
           } else if (op === "registry" && action === list) {
             const rows = this.db.prepare(
-              "SELECT owner,id FROM rooms WHERE id IS NOT NULL ORDER BY slot",
-            ).all();
-            await send(rows.map((row) => [row.owner, "Playground", row.id]));
+              `SELECT owner,coalesce(name,'Playground') AS name,id
+               FROM rooms LEFT JOIN organizations USING(slot)
+               WHERE id IS NOT NULL AND owner=? ORDER BY slot`,
+            ).all(principal);
+            await send(rows.map(({ owner, name, id }) => [owner, name, id]));
           } else if (
             op === "ensure" && action === create && principal === data &&
             requestId === key
           ) {
-            // Reserve before starting. Interrupted starts retry on the same path and port.
-            let row = this.db.prepare(
-              "SELECT * FROM rooms WHERE owner=? AND request=?",
-            ).get(principal, requestId);
-            if (!row) {
+            // Only the admitted RBel pack can supply initial resources.
+            if ((pack === "coworker-labs") !== Array.isArray(resources)) {
+              throw Error("Denied");
+            }
+            organization = resources as Organization | undefined;
+            if (
+              existing && (this.organizations.name(existing.slot) !== name ||
+                JSON.stringify(saved) !== JSON.stringify(organization))
+            ) {
+              await send("conflict");
+              continue;
+            }
+            if (!existing) {
               // Never adopt files left by an interrupted import as a new owner's room.
               const slot = Number(
                 this.db.prepare(
@@ -335,16 +392,17 @@ export class GraphServer {
                 }
                 throw Error("Room path already exists");
               }
-              row = this.db.prepare(`INSERT INTO rooms(owner,request,port)
-                SELECT ?,?,coalesce(max(port)+1,?) FROM rooms RETURNING *`).get(
+            }
+            created = existing ??
+              this.organizations.reserve(
                 principal,
                 requestId,
                 this.firstPort,
-              );
-            }
-            created = row as Row;
+                name!,
+                organization,
+              ) as Row;
             created.id ??= await this.start(created);
-            await send(["Playground", created.id]);
+            await send([name, created.id]);
           } else if (op === "ok" && Array.isArray(data)) {
             if (action === create) {
               if (
@@ -354,7 +412,11 @@ export class GraphServer {
                 Deno.readFileSync(join(this.room(created), "randall.invite")),
               );
             }
-            return (data as string[][]).map(([name, id]) => ({ name, id }));
+            return (data as string[][]).map(([name, id]) => ({
+              name,
+              id,
+              ...(organization ? { organization } : {}),
+            }));
           } else throw Error("Unexpected management reply");
         }
       } catch (error) {

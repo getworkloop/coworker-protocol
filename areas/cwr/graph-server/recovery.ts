@@ -7,6 +7,7 @@ export type Registration = {
   owner: string;
   request: string;
   port: number;
+  organization?: { name: string; resources: string };
   lifecycle: { action: string; request: string }[];
 };
 
@@ -104,7 +105,11 @@ export function save(
   if (!writer.tryLockSync(true)) throw Error("Room still hosted");
   Deno.mkdirSync(path, { mode: 0o700 });
   try {
-    const header = JSON.stringify({ version: 1, key, ...registration });
+    const header = JSON.stringify({
+      version: registration.organization ? 2 : 1,
+      key,
+      ...registration,
+    });
     const hash = createHash("sha256").update(header);
     for (const [name, source] of [["room", room], ["files", files]]) {
       const dest = join(path, name);
@@ -136,7 +141,8 @@ export function ownedBackup(
     const { header, sha256 } = JSON.parse(Deno.readTextFileSync(meta));
     const registration = JSON.parse(header);
     if (
-      registration.version === 1 && registration.key === key &&
+      registration.version === (registration.organization ? 2 : 1) &&
+      registration.key === key &&
       registration.id === id && registration.owner === owner
     ) {
       return {
