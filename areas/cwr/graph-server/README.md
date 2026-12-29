@@ -116,7 +116,10 @@ consistent across hosts.
    Keep the entire bundle private, including in transit and at rest.
    It contains TLS keys, bearer invitations, the SQLite store, workspace
    (`files-<slot>/` on the source), and a registration with owner, original
-   create key, port and lifecycle receipts. Protect worker credentials,
+   create key, port and lifecycle receipts. Organization backups use version
+   2 and include the name and initial resources in the checksum. Restore
+   attaches them to the destination slot in the registration transaction.
+   Playground backups retain version 1. Protect worker credentials,
    state and grant policy separately. Use an authenticated transfer from
    the trusted source. The SHA-256 checksum detects accidental changes.
    Anyone who can replace the backup can also replace its checksum.
@@ -149,7 +152,7 @@ lost reply, inspect the private root and catalog before proceeding. Use a
 fresh key or clean destination for another attempt. Filesystem copies and
 registry commits are separate. Keep the original backup until verified.
 
-This synchronous prototype targets small stock UUID Playgrounds using
+This synchronous prototype targets small UUID rooms using
 `launch.sqlite`. It copies regular files and directories, rejects links
 and special files, and resets permissions to 0600/0700. Keep writers out
 during copies. Existing rooms from before workspace support need a start
@@ -160,6 +163,7 @@ viewer, cross-host fencing or automatic failover is provided.
 
 ```sh
 deno run -A areas/cwr/graph-server/test.ts
+deno run -A areas/cwr/graph-server/organizations_test.ts
 ```
 
 [The test](test.ts) exercises missing grants, invalid input, lost delivery,
@@ -175,7 +179,7 @@ across restart. It removes its temporary state when finished.
 
 ## Manage disposable graphs from Desktop
 
-Use the matching Desktop branch with a local, assistant-free management
+Use [Desktop #1948](https://github.com/getworkloop/wlp-mono/pull/1948) with a local, assistant-free management
 host. In the same clean environment as above, choose free loopback ports
 and run from the repository root.
 
@@ -210,7 +214,9 @@ the result. No command or reply is appended to chat. Retry a lost create
 with its original request ID to recover delivery.
 
 Run `deno run -A areas/cwr/graph-server/chat_test.ts` for the two-member
-TLS protocol test. It does not drive the Desktop GUI.
+TLS protocol test. It does not drive the Desktop GUI. The adapter exposes
+Playground creation, list, start and stop. Organization creation and offline
+recovery use the trusted host API.
 
 ## Limitations
 

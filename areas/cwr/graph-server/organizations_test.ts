@@ -1,7 +1,20 @@
 import assert from "node:assert/strict";
-import { create, GraphServer, list, type Session, stop } from "./server.ts";
+import { bundle } from "./recovery.ts";
+import {
+  create,
+  GraphServer,
+  list,
+  restore,
+  type Session,
+  snapshot,
+  stop,
+} from "./server.ts";
 
 const root = Deno.makeTempDirSync({ dir: "/tmp", prefix: "labs-" });
+const destination = Deno.makeTempDirSync({
+  dir: "/tmp",
+  prefix: "labs-restore-",
+});
 const probe = Deno.listen({ hostname: "127.0.0.1", port: 0 });
 const port = probe.addr.port;
 probe.close();
@@ -121,7 +134,39 @@ try {
   console.log(
     "Restart, identity, owner visibility, grant removal and conflicting retries passed",
   );
+
+  // Move the third room into the first slot on a clean manager.
+  const graphRef = engineer.id;
+  const operator: Session = { ...workloop, grants: () => [snapshot, restore] };
+  const entry = [{ name: product.name, id: graphRef }];
+  const take = { action: snapshot, graphRef, requestId: "backup" } as const;
+  assert.deepEqual(
+    await server.invoke(workloop, {
+      action: stop,
+      graphRef,
+      requestId: "offline",
+    }),
+    entry,
+  );
+  assert.deepEqual(await server.invoke(operator, take), entry);
+  await server.close();
+  Deno.renameSync(
+    bundle(root, graphRef, take.requestId),
+    bundle(destination, graphRef, take.requestId),
+  );
+  server = new GraphServer(destination, port);
+  assert.deepEqual(
+    await server.invoke(operator, { ...take, action: restore }),
+    entry,
+  );
+  assert.deepEqual(await server.invoke(directory, browse), []);
+  assert.deepEqual(await server.invoke(workloop, browse), entry);
+  assert.deepEqual(await server.invoke(workloop, product), [engineer]);
+  console.log(
+    "Restored organization retained its owner, name, resources and invitation",
+  );
 } finally {
   await server.close();
+  Deno.removeSync(destination, { recursive: true });
   Deno.removeSync(root, { recursive: true });
 }
