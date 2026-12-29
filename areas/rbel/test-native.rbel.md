@@ -4671,6 +4671,27 @@ Tagged alias resumes at unchecked row and rechecks helpers.
 => t
 ```
 
+Keep prefix observes effects in original order.
+
+```rbel example=native-keep-prefix-observes-effects-in-original-order
+(rust/test "eval::library::keep_prefix::tests::keep_prefix_observes_effects_in_original_order")
+=> t
+```
+
+Keep prefix rechecks live rows across chunks and declines cycles.
+
+```rbel example=native-keep-prefix-rechecks-live-rows-across-chunks-and-declines-cycles
+(rust/test "eval::library::keep_prefix::tests::keep_prefix_rechecks_live_rows_across_chunks_and_declines_cycles")
+=> t
+```
+
+Keep prefix resumes before effects and rechecks bounds.
+
+```rbel example=native-keep-prefix-resumes-before-effects-and-rechecks-bounds
+(rust/test "eval::library::keep_prefix::tests::keep_prefix_resumes_before_effects_and_rechecks_bounds")
+=> t
+```
+
 Tagged prefix rechecks inputs and operator shadowing.
 
 ```rbel example=native-tagged-prefix-rechecks-inputs-and-operator-shadowing

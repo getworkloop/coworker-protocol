@@ -16,7 +16,7 @@ fn quoted(expr: &Value) -> Option<Value> {
 }
 
 // Accept only a closed unary helper with a single application as its body.
-fn unary_helper(value: &Value) -> Option<(Rc<str>, Rc<str>, Value)> {
+pub(super) fn unary_helper(value: &Value) -> Option<(Rc<str>, Rc<str>, Value)> {
     let [tag, kind, Value::Nil, params, body] = fields(value)? else { return None };
     if !identical(&tag, &symbol("lit")) || !identical(&kind, &symbol("clo")) { return None; }
     let [Value::Symbol(param)] = fields(&params)? else { return None };
