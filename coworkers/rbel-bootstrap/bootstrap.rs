@@ -237,9 +237,25 @@ thread_local! {
     static PROGRAM_WRITES: Cell<u64> = const { Cell::new(0) };
 }
 
+// Keep a fresh identity even for a number that has never been inspected.
+// No remembered numeric value survives the first observation of either field.
+enum PairParts {
+    Ready((Value, Value)),
+    Small(i16),
+}
+
+impl PairParts {
+    fn take_tail(&mut self) -> Value {
+        match self {
+            Self::Ready(parts) => std::mem::replace(&mut parts.1, Value::Nil),
+            _ => Value::Nil,
+        }
+    }
+}
+
 struct Pair {
     restored: bool,
-    parts: RefCell<(Value, Value)>,
+    parts: RefCell<PairParts>,
     compiled_syntax: Cell<bool>,
     private_source: Cell<bool>,
     public_syntax: Cell<bool>,
@@ -257,18 +273,34 @@ struct Pair {
 impl Drop for Pair {
     fn drop(&mut self) {
         // Release a uniquely owned list spine without recursing once per cell.
-        let mut tail = std::mem::replace(&mut self.parts.get_mut().1, Value::Nil);
+        let mut tail = self.parts.get_mut().take_tail();
         while let Value::Pair(pair) = tail {
             let Ok(mut pair) = Rc::try_unwrap(pair) else { break };
-            tail = std::mem::replace(&mut pair.parts.get_mut().1, Value::Nil);
+            tail = pair.parts.get_mut().take_tail();
         }
     }
 }
 
 impl Pair {
+    #[cold]
+    fn materialize(&self) {
+        let value = match &*self.parts.borrow() {
+            PairParts::Small(n) => eval::integer_value(i64::from(*n)),
+            PairParts::Ready(_) => return,
+        };
+        let Value::Pair(root) = value else { unreachable!() };
+        self.parts.replace(PairParts::Ready(root.borrow().clone()));
+    }
+
     #[inline]
     fn borrow(&self) -> std::cell::Ref<'_, (Value, Value)> {
-        self.parts.borrow()
+        if !matches!(*self.parts.borrow(), PairParts::Ready(_)) {
+            self.materialize();
+        }
+        std::cell::Ref::map(self.parts.borrow(), |parts| match parts {
+            PairParts::Ready(pair) => pair,
+            _ => unreachable!(),
+        })
     }
 
     // All live pair edits, including writes through aliases and other
@@ -291,7 +323,13 @@ impl Pair {
             eval::note_private_source_write(self);
         }
         eval::stack::invalidate();
-        self.parts.borrow_mut()
+        if !matches!(*self.parts.borrow(), PairParts::Ready(_)) {
+            self.materialize();
+        }
+        std::cell::RefMut::map(self.parts.borrow_mut(), |parts| match parts {
+            PairParts::Ready(pair) => pair,
+            _ => unreachable!(),
+        })
     }
 
     #[cfg(test)]
@@ -347,7 +385,11 @@ impl Value {
     }
 
     fn pair_at(car: Self, cdr: Self, source: Option<Rc<source::SourceSite>>) -> Self {
-        Self::Pair(Rc::new(Pair { restored: false, parts: RefCell::new((car, cdr)), compiled_syntax: Cell::new(false), private_source: Cell::new(false), public_syntax: Cell::new(false), library_binding_fields: Cell::new(0), compact_seen: Cell::new(false), character_watch: Cell::new(0), character_revision: Cell::new(0), host_expansion: RefCell::new(None), stable_expansion_shape: Cell::new(false), source: source.map(std::cell::OnceCell::from).unwrap_or_default() }))
+        Self::from_parts(PairParts::Ready((car, cdr)), source)
+    }
+
+    fn from_parts(parts: PairParts, source: Option<Rc<source::SourceSite>>) -> Self {
+        Self::Pair(Rc::new(Pair { restored: false, parts: RefCell::new(parts), compiled_syntax: Cell::new(false), private_source: Cell::new(false), public_syntax: Cell::new(false), library_binding_fields: Cell::new(0), compact_seen: Cell::new(false), character_watch: Cell::new(0), character_revision: Cell::new(0), host_expansion: RefCell::new(None), stable_expansion_shape: Cell::new(false), source: source.map(std::cell::OnceCell::from).unwrap_or_default() }))
     }
 
     fn list(items: impl DoubleEndedIterator<Item = Self>, tail: Self) -> Self {

@@ -143,6 +143,9 @@ fn unpack(value: Value) -> Result<Value, String> {
             {
                 return Err("invalid log integer".into());
             }
+            if let Ok(n @ -999..=999) = digits.parse::<i16>() {
+                return Ok(Value::from_parts(super::PairParts::Small(n), None));
+            }
             Ok(integer_from_digits(&digits))
         }
         _ => Err("invalid log record".into()),
@@ -152,6 +155,24 @@ fn unpack(value: Value) -> Result<Value, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn deferred_numbers_preserve_identity_and_mutation() {
+        use super::super::{eval::identical, PairParts};
+        for n in [-999, -1, 0, 1, 999] {
+            let raw = format!(r#"["integer","{n}"]"#);
+            let a = decode(&text_value(&raw)).unwrap();
+            let b = decode(&text_value(&raw)).unwrap();
+            let alias = a.clone();
+            assert!(identical(&a, &alias));
+            assert!(!identical(&a, &b));
+            let Value::Pair(cell) = &a else { unreachable!() };
+            assert!(matches!(*cell.parts.borrow(), PairParts::Small(_)));
+            cell.borrow_mut().0 = symbol("changed");
+            assert_eq!(RbelValue(alias).items().unwrap()[0].as_symbol(), Some("changed"));
+            assert_eq!(bel_text(encode(&b).unwrap()).unwrap(), raw);
+        }
+    }
+
     #[test]
     fn existing_entries_round_trip_byte_for_byte() {
         for entry in [
