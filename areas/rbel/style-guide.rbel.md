@@ -80,16 +80,17 @@ latest entry with a single lookup” explains the choice and its consequence.
 Use instructions when the reader has a step to perform. For example, “Run
 `coworkers/bin/rbel test transcript-order` to check which line comes first.”
 
-## Introduce concepts in dependency order
+## Build on what the reader understands
 
-After the preamble, begin with the building blocks that have no dependencies
-on other concepts introduced in the document. Explain and define each one
-before introducing concepts that use it. Continue building on those
-definitions until the reader can follow the full example.
+Build the outline around what the reader needs to understand next.
+Start with the problem the preamble describes. Before introducing a
+helper, explain what the reader still needs to do and why the steps so
+far leave that work unfinished.
 
-For each concept, introduce its purpose, show its definition, and illustrate
-its behavior with a small example. End with a full example that brings the
-pieces together to do the work described in the preamble.
+Keep executable definitions before their first use. You can describe an
+operation in prose before defining the helpers it calls. Once the helpers
+are in place, show the operation and use a full example to solve the
+original problem.
 
 ## Break code at meaningful boundaries
 
@@ -284,11 +285,11 @@ After adding a line, `rest` gives us the previous transcript.
 
 ## Keep the document readable and runnable
 
-A reader should be able to skim the prose to understand the design, then
-follow the fences to see the behavior in detail. As you split an existing
-block, preserve the order of definitions and the directives that control when
-they run. Keep setup close to its first use and put examples after the
-definitions they exercise.
+When splitting a code block, preserve the order of definitions and the
+directives that control when they run. Keep setup close to its first use
+and put examples after the definitions they exercise.
 
-Use the [editorial review](../../memos/policies/writing-style.md#judging-a-draft)
-to spot places where the prose assumes too much.
+During [review](../../memos/policies/writing-style.md#judging-a-draft),
+read the headings in order and explain why each section follows the last.
+Then skim the prose alone. Where does the explanation skip a step, leave
+two ideas unconnected, or start an example it never finishes?

@@ -125,6 +125,10 @@ themselves.
 ## Judging a draft
 
 Reread the draft as someone encountering the subject for the first time.
+Read the headings in order. Why does each section follow the previous
+one? Then skim the prose alone for leaps in reasoning, missing connections,
+and examples the draft introduces and never returns to.
+
 At each sentence, use only what the reader has learned so far.
 
 - **Instructions.** What should I do, and when? If “Keep private room
