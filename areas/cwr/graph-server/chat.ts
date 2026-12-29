@@ -1,3 +1,4 @@
+import { printData } from "../../../projects/teamworkloop/wire.ts";
 import { listenRoutes } from "./route.ts";
 import {
   create,
@@ -25,11 +26,12 @@ export class GraphChat {
   private endpoint?: { host: string; port: number };
 
   private routed(invitation: string, route: string) {
-    if (!this.endpoint) return invitation;
-    return JSON.stringify({
-      ...JSON.parse(invitation),
-      ...this.endpoint,
-      route,
+    const { cert, token, host, port } = JSON.parse(invitation);
+    return printData({
+      ...(this.endpoint ?? { host, port }),
+      route: this.endpoint ? route : undefined,
+      cert,
+      token,
     });
   }
 

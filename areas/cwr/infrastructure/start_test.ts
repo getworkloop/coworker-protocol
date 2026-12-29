@@ -1,4 +1,4 @@
-import { endpoint } from "./start.ts";
+import { advertised, endpoint } from "./start.ts";
 
 Deno.test("loopback defaults, ephemeral ports and the IAP contract", () => {
   for (
@@ -50,5 +50,29 @@ Deno.test("reject wildcard, public, unassigned, malformed and ambiguous endpoint
       continue;
     }
     throw Error("accepted " + args.join(" "));
+  }
+});
+
+Deno.test("advertise overrides only the invitation endpoint", () => {
+  const base = ["--private", "10.1.2.3"];
+  if (
+    advertised(base).join() !== "127.0.0.1,18401" ||
+    advertised([...base, "--advertise", "lab.example", "443"]).join() !==
+      "lab.example,443"
+  ) throw Error("Wrong endpoint");
+  for (
+    const extra of [
+      ["--advertise", "bad/path", "443"],
+      ["--advertise", "host", "65536"],
+      ["--advertise", "host"],
+      ["--other", "host", "443"],
+    ]
+  ) {
+    try {
+      advertised([...base, ...extra]);
+    } catch {
+      continue;
+    }
+    throw Error("Invalid endpoint accepted");
   }
 });

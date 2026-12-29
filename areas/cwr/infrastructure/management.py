@@ -13,14 +13,16 @@ import smoke
 from smoke import check, service
 
 
+expected_endpoint = (service["loopback"], int(service["desktopPort"]))
+
+
 @contextmanager
 def connect(address, ticket):
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     context.load_verify_locations(cadata=ticket["cert"])
     with socket.create_connection((address, int(service["privatePort"])), timeout=60) as tcp:
         if "route" in ticket:
-            check(ticket["host"] == service["loopback"] and
-                  ticket["port"] == int(service["desktopPort"]), "wrong tunnel endpoint")
+            check((ticket["host"], ticket["port"]) == expected_endpoint, "wrong Desktop endpoint")
             tcp.sendall(("CWR1 " + ticket["route"].removeprefix("cwp://") + "\n").encode())
         with context.wrap_socket(tcp, server_hostname="launch.local") as tls:
             with tls.makefile("rb") as events:
@@ -44,7 +46,7 @@ def exercise(state, address, replay, original):
     manager = state / service["manager"]
     invitation = manager / "Management.workloopgraph"
     check(invitation.stat().st_mode & 0o077 == 0, "invitation permissions")
-    ticket = json.loads(invitation.read_text())
+    ticket = smoke.desktop_ticket(invitation.read_text())
     check(ticket.get("route"), "missing management route")
     check(ticket == original.setdefault("management", ticket), "management invitation changed")
     with connect(address, ticket) as (hello, history, send):
@@ -66,7 +68,7 @@ def exercise(state, address, replay, original):
             row, = result["rows"]
             check(row["name"] == name and len(row["organization"]) == 3, "missing pack")
             ids.add(row["id"])
-            child = json.loads(result["invitation"])
+            child = smoke.desktop_ticket(result["invitation"])
             check(child.get("route") == row["id"], "wrong route")
             check(child == original.setdefault(name, child), "child invitation changed")
             with connect(address, child) as (greeting, messages, post):

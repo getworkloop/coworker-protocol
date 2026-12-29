@@ -1,6 +1,7 @@
 """Exercise the native launcher or a loaded Podman image on Linux."""
 import json
 import os
+import re
 from pathlib import Path
 import selectors
 import signal
@@ -18,6 +19,22 @@ service = json.loads(Path(__file__).with_name("service.generated.json").read_tex
 def check(condition, message):
     if not condition:
         raise RuntimeError(message)
+
+
+def desktop_ticket(text):
+    """Check the canonical printData subset used by the Desktop exporter."""
+    match = re.fullmatch(
+        r'\(object \("host" "([A-Za-z0-9.:-]+)"\) \("port" \(number "([0-9]+)"\)\)'
+        r'(?: \("route" "(cwp://[0-9a-f-]+)"\))?'
+        r' \("cert" \(text ("[A-Za-z0-9+/= -]*"(?: lf "[A-Za-z0-9+/= -]*")*)\)\)'
+        r' \("token" "([0-9a-f]{64})"\)\)', text)
+    check(match, "expected a data-only RBel invitation")
+    host, port, route, cert, token = match.groups()
+    ticket = dict(host=host, port=int(port), token=token,
+                  cert=cert[1:-1].replace('" lf "', '\n'))
+    if route:
+        ticket["route"] = route
+    return ticket
 
 
 def chat(ticket, address, port, first):
@@ -91,7 +108,7 @@ def exercise(state, target, private=None, management=None):
                 copy = state / "randall.desktop.invite"
                 check(copy.stat().st_mode & 0o777 == 0o600, "invitation permissions")
                 expected = dict(ticket, host="127.0.0.1", port=18401)
-                check(json.loads(copy.read_text()) == expected, "bad Desktop endpoint or credentials")
+                check(desktop_ticket(copy.read_text()) == expected, "bad Desktop endpoint or credentials")
                 check(json.loads((room / "randall.invite").read_text()) == ticket, "original changed")
             else:
                 check(report["instance"] != instance, "same host instance")
