@@ -72,3 +72,34 @@ Use the same offline backup, role and member throughout. The harness
 copies the backup before opening it. Use private local temporary storage.
 Leave the stats flag unset for main. Append `--readers 4` or `--readers 2`
 for the pool measurements. The counters include process startup.
+
+## Isolating Desktop catalog time
+
+Append `--catalog-only 5` to measure five calls on one writer after startup.
+The harness verifies that the log position and complete response stay
+stable. Compare digests across builds on the same graph, role and member.
+The first call includes any index construction. Each call still executes
+the catalog and checks visibility.
+
+The comparison below uses main at `ea60aaae`, then each planner change in
+order. The 113-room fixture was reconstructed from the first 1,731 log
+entries. Its catalog and ordered replay of 956 messages reproduced the
+original digest. The second fixture was a newer copy of the same graph.
+All three builds returned matching catalog digests on each fixture.
+
+| Catalog seconds | Main | Version index fix | Both fixes | First call with both |
+| --- | ---: | ---: | ---: | ---: |
+| 113 rooms, median of 5 | 4.883 | 3.812 | 1.334 | 2.237 |
+| 130 rooms, median of 3 | 7.087 | 5.738 | 1.563 | 2.465 |
+
+The writer could exhaust its one index attempt on a non-ordinal lookup.
+Allowing the ordinal plan to run later cut version cells examined across
+the five calls from 4,232,319 to 11,714, including initial scans and probes.
+The next cost was matching branch announcements against previous sends.
+The second index accelerates default `get` on repeated symbol and text
+tuples. Both plans preserve row order and invalidate on watched edits.
+
+These are low-priority store measurements on a shared VM with planner
+counters enabled. Some runs overlapped. They exclude network time, the
+Desktop UI and history replay. A write can invalidate an index, so use
+the first call as well as the median when assessing a busy graph.
