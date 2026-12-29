@@ -205,6 +205,7 @@ export function storeCommand([op, ...args]: unknown[]): string {
       "history",
       "history-page",
       "history-pages",
+      "history-turn",
       "read-position",
       "read-through",
       "stop",
