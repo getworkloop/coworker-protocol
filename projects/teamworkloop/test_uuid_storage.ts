@@ -111,7 +111,7 @@ try {
     conversations: new Set([branch]),
     members,
   };
-  function postRow(row: unknown) {
+  const postRow = (row: unknown) => {
     assert(Array.isArray(row));
     const [author, text, , ref] = row;
     assert(
@@ -119,14 +119,14 @@ try {
         ref[1] === "message",
     );
     return { author, text, id: Number(ref[2]) };
-  }
-  async function history(member: string, conversation: number) {
+  };
+  const history = async (member: string, conversation: number) => {
     const [result] = await store(
       storeCommand(["history", { member, conversation }]),
     );
     assert.equal(result[0], "messages");
     return result.slice(1).map(postRow);
-  }
+  };
   const dan = projectView(replay, () => project, "dan", {
     history,
     async send(member, conversation, text) {
