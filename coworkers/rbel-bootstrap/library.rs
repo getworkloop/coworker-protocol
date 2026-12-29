@@ -1888,6 +1888,11 @@ impl Evaluator {
         #[cfg(rbel_startup_images)]
         let inspect_compact = inspect_compact && printer_count.is_none();
         let map_scan = target.as_ref().is_some_and(|(name, _)| name.as_ref() == "map");
+        if !callback_safe && target.as_ref().is_some_and(|(name, _)| name.as_ref() == "keep")
+            && planner::decline_keep_capture(args)
+        {
+            return Ok(Value::Nil);
+        }
         let full_scan = target.as_ref().is_some_and(|(name, _)| matches!(name.as_ref(), "keep" | "reduce"));
         // A single-list map can keep ordered local assignments private
         // until every callback succeeds. Its proof checks the operands
