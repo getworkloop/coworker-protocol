@@ -6,8 +6,15 @@ import { printValue, readCall } from "../../../projects/teamworkloop/wire.ts";
 
 export const create = "@graph_server--create--graph";
 export const list = "@graph_server--list--graphs";
-type Action = typeof create | typeof list;
-type Request = { action: Action; requestId: string; name?: string };
+export const start = "@graph_server--start--graph";
+export const stop = "@graph_server--stop--graph";
+type Action = typeof create | typeof list | typeof start | typeof stop;
+type Request = {
+  action: Action;
+  requestId: string;
+  name?: string;
+  graphRef?: string;
+};
 type Row = {
   slot: number;
   owner: string;
@@ -63,7 +70,10 @@ export class GraphServer {
       this.db.exec(`CREATE TABLE IF NOT EXISTS rooms (
         slot INTEGER PRIMARY KEY, owner TEXT NOT NULL, request TEXT NOT NULL,
         port INTEGER UNIQUE NOT NULL CHECK(port BETWEEN 1024 AND 65535),
-        id TEXT UNIQUE, UNIQUE(owner, request))`);
+        id TEXT UNIQUE, UNIQUE(owner, request));
+        CREATE TABLE IF NOT EXISTS lifecycle (
+          seq INTEGER PRIMARY KEY, slot INTEGER NOT NULL, action TEXT NOT NULL,
+          request TEXT NOT NULL, UNIQUE(slot, action, request))`);
     } catch (e) {
       this.lock.close();
       throw e;
@@ -103,6 +113,26 @@ export class GraphServer {
     return id;
   }
 
+  private async change(
+    row: Row,
+    action: typeof start | typeof stop,
+    requestId: string,
+  ) {
+    // A delayed retry must not undo a later command, even after manager restart.
+    if (
+      this.db.prepare(
+        "SELECT 1 FROM lifecycle WHERE slot=? AND action=? AND request=?",
+      ).get(row.slot, action, requestId)
+    ) return;
+    if (action === start) {
+      await this.start(row);
+    } else {
+      await this.hosts.get(row.slot)?.stop();
+    }
+    this.db.prepare("INSERT INTO lifecycle(slot,action,request) VALUES (?,?,?)")
+      .run(row.slot, action, requestId);
+  }
+
   private serialize<T>(work: () => Promise<T>) {
     if (this.closed) return Promise.reject(Error("Manager closed"));
     const result = this.tail.then(work);
@@ -113,8 +143,11 @@ export class GraphServer {
   restore() {
     return this.serialize(async () => {
       for (
-        const row of this.db.prepare("SELECT * FROM rooms WHERE id IS NOT NULL")
-          .all()
+        const row of this.db.prepare(
+          `SELECT * FROM rooms WHERE id IS NOT NULL AND
+          coalesce((SELECT action FROM lifecycle WHERE lifecycle.slot=rooms.slot
+                    ORDER BY seq DESC LIMIT 1),'') <> ?`,
+        ).all(stop)
       ) {
         await this.start(row as Row);
       }
@@ -124,14 +157,24 @@ export class GraphServer {
   invoke(session: Session, request: Request) {
     return this.serialize(async () => {
       const { principal } = session;
-      const { action, requestId, name } = request;
+      const { action, requestId, name, graphRef } = request;
       if (
         ![principal, requestId].every((x) =>
           typeof x === "string" && /^[a-zA-Z0-9._:/-]{1,200}$/.test(x)
         ) ||
-        ![create, list].includes(action) ||
+        ![create, list, start, stop].includes(action) ||
+        ((action === start || action === stop)
+          ? (name !== undefined || typeof graphRef !== "string" ||
+            !/^cwp:\/\/[0-9a-f-]{36}$/.test(graphRef))
+          : graphRef !== undefined) ||
         (name !== undefined && typeof name !== "string")
       ) throw Error("Invalid request");
+      // Issue lifecycle grants only for a room owned by this principal.
+      // The serialized call keeps the selected row stable through execution.
+      const target = graphRef
+        ? this.db.prepare("SELECT * FROM rooms WHERE owner=? AND id=?")
+          .get(principal, graphRef) as Row | undefined
+        : undefined;
       const grants = session.grants();
       const child = new Deno.Command(
         join(repo, "projects/rbel-log/target/debug/rbel-log"),
@@ -153,9 +196,11 @@ export class GraphServer {
           principal,
           Number(grants.includes(create)),
           Number(grants.includes(list)),
+          Number(!!target && grants.includes(start)),
+          Number(!!target && grants.includes(stop)),
           action,
           requestId,
-          name ?? [],
+          graphRef ?? name ?? [],
         ]);
         while (true) {
           const { value } = await lines.read();
@@ -164,7 +209,14 @@ export class GraphServer {
           if (op === "denied" || !session.grants().includes(action)) {
             throw Error("Denied");
           }
-          if (op === "registry" && action === list) {
+          if (
+            ((op === "start" && action === start) ||
+              (op === "stop" && action === stop)) &&
+            principal === data && target && key === target.id
+          ) {
+            await this.change(target, action, requestId);
+            await send(["Playground", graphRef]);
+          } else if (op === "registry" && action === list) {
             const rows = this.db.prepare(
               "SELECT owner,id FROM rooms WHERE id IS NOT NULL ORDER BY slot",
             ).all();
@@ -186,7 +238,7 @@ export class GraphServer {
               );
             }
             created = row as Row;
-            created.id = await this.start(created);
+            created.id ??= await this.start(created);
             await send(["Playground", created.id]);
           } else if (op === "ok" && Array.isArray(data)) {
             if (action === create) {

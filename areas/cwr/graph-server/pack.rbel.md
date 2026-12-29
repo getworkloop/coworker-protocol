@@ -14,7 +14,8 @@ passes through the invocation, result or registry.
     (function (input)
       (if (identical? action 'create--graph)
           (= input '((name "Playground")))
-          (= input nil)))
+          (identical? action 'list--graphs) (= input nil)
+          (and (record? input) (record/get input 'graph_ref))))
     (function (input result)
       (and (record? result) (record/get result 'graphs)))))
 
@@ -23,6 +24,8 @@ passes through the invocation, result or registry.
     (record/create 'ref 'graph_server 'integrations '((manager rbel-session session))
       'default_integration 'manager
       'actions (record/create 'create--graph (contract 'create--graph)
+                              'start--graph (contract 'start--graph)
+                              'stop--graph (contract 'stop--graph)
                               'list--graphs (contract 'list--graphs)))))
 (set requester
   (cwp/define--coworker
@@ -31,16 +34,18 @@ passes through the invocation, result or registry.
 (set pack
   (cwp/define--pack
     (record/create 'ref 'management 'parameters nil 'resources nil
-      'capabilities '(create--graph list--graphs read-resource execute--invocation complete--invocation)
+      'capabilities '(create--graph list--graphs start--graph stop--graph read-resource execute--invocation complete--invocation)
       'coworkers (list server requester))))
 
-(define-function management (create listable)
+(define-function management (create listable start stop)
   (cwr/create--graph pack 'graph_server
     (record/create 'ref 'management 'runtime_ref 'local 'parameters nil
       'grants (list '(execute graph_server (execute--invocation complete--invocation))
                    (list 'access 'requester
                      (append '(read-resource)
                        (when (= create 1) '(create--graph))
+                       (when (= start 1) '(start--graph))
+                       (when (= stop 1) '(stop--graph))
                        (when (= listable 1) '(list--graphs)))))
       'execution_grants '(((graph_server manager) (execute))))
     '((rbel-session session nil))))
@@ -59,29 +64,37 @@ marker. Return only a validated, completed outcome to the adapter.
   (rbel/write-text (rbel/capability "write-call" parts) rbel/stdout)
   (rbel/write-text (list \lf) rbel/stdout))
 
-(define-function execute (principal action key)
+(define-function execute (principal action key input)
   (if (identical? action 'create--graph)
       (do (emit "ensure" principal key) (list (read-value)))
+      (contains? '(start--graph stop--graph) action)
+      (do (emit (if (identical? action 'start--graph) "start" "stop")
+                principal (record/get input 'graph_ref))
+          (list (read-value)))
       (do (emit "registry")
           (let rows (read-value)
             (unless (identical? rows 'empty-list)
               (map (filter rows (function (row) (= principal (first row)))) rest))))))
 
-(define-function dispatch (principal create listable operation key input)
-  (with (graph (management create listable)
+(define-function dispatch (principal create listable start stop operation key input)
+  (with (graph (management create listable start stop)
          caller (cwr/open--session graph 'requester)
          worker (cwr/open--session graph 'graph_server)
          grants (cwr/get--session-grants worker)
          action (if (= operation "@graph_server--create--graph") 'create--graph
                     (= operation "@graph_server--list--graphs") 'list--graphs
+                    (= operation "@graph_server--start--graph") 'start--graph
+                    (= operation "@graph_server--stop--graph") 'stop--graph
                     (error 'unknown-action))
          work (cwr/request--invocation caller 'graph_server action
                 (record/create 'request_id key 'input
-                  (unless (identical? input 'empty-list) (record/create 'name input)))
+                  (unless (identical? input 'empty-list)
+                    (record/create (if (contains? '(start--graph stop--graph) action)
+                                       'graph_ref 'name) input)))
                 (cwr/get--session-grants caller))
          admitted (safe (cwr/receive--invocation worker work grants)))
     (if admitted
-        (with (rows (execute principal (record/get admitted 'action) key)
+        (with (rows (execute principal (record/get admitted 'action) key (record/get admitted 'input))
                receipt (cwr/submit--result worker work
                          (record/create 'submission_id key 'result
                            (record/create 'graphs (or rows 'empty-list))) grants)
