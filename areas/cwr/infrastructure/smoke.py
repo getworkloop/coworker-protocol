@@ -34,9 +34,20 @@ def chat(ticket, address, port, first):
                       "missing post or replay")
 
 
-def exercise(state, target, private=None):
+def exercise(state, target, private=None, management=None):
     address = private or service["loopback"]
     args = ["--private", private] if private else ["0"]
+    if management:
+        check(private, "management test requires private interface")
+        args.insert(0, "--manage")
+        manager = state / service["manager"]
+        manager.mkdir(mode=0o700)
+        actions = ["create--graph", "list--graphs", "stop--graph", "start--graph"]
+        (manager / "grants.json").write_text(json.dumps({
+            "randall": ["@graph_server--" + action for action in actions],
+            "dan": ["@graph_server--list--graphs"],
+        }))
+        original = {}
     name = "twl-test-" + uuid.uuid4().hex
     container = target.startswith("podman:")
     mount = service["stateMount"]
@@ -58,6 +69,11 @@ def exercise(state, target, private=None):
                 selector.register(host.stdout, selectors.EVENT_READ)
                 check(selector.select(120), "startup timed out")
             line = host.stdout.readline().decode().split()
+            if management:
+                check(line[:4] == ["Listening", "on", service["loopback"], service["managementPort"]],
+                      "wrong management listener")
+                management(state, address, not first, original)
+                continue
             check(line[:3] == ["Listening", "on", address], "wrong listener")
             if private:
                 check(line[3] == service["privatePort"], "wrong VM port")

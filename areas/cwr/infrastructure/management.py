@@ -5,7 +5,10 @@ from pathlib import Path
 import socket
 import ssl
 import sys
+import tempfile
 import uuid
+
+import smoke
 
 from smoke import check, service
 
@@ -37,12 +40,13 @@ def connect(address, ticket):
                 yield greeting, history, send
 
 
-def exercise(state, address, replay):
+def exercise(state, address, replay, original):
     manager = state / service["manager"]
     invitation = manager / "Management.workloopgraph"
     check(invitation.stat().st_mode & 0o077 == 0, "invitation permissions")
     ticket = json.loads(invitation.read_text())
     check(ticket.get("route"), "missing management route")
+    check(ticket == original.setdefault("management", ticket), "management invitation changed")
     with connect(address, ticket) as (hello, history, send):
         check("graph-server-v1" in hello[9], "missing management capability")
         check(not history, "unexpected management history")
@@ -64,6 +68,7 @@ def exercise(state, address, replay):
             ids.add(row["id"])
             child = json.loads(result["invitation"])
             check(child.get("route") == row["id"], "wrong route")
+            check(child == original.setdefault(name, child), "child invitation changed")
             with connect(address, child) as (greeting, messages, post):
                 check(greeting[12] == row["id"] and "graph-server-v1" not in greeting[9],
                       "wrong child identity or authority")
@@ -74,8 +79,20 @@ def exercise(state, address, replay):
                     check(post([str(uuid.uuid4()), marker, 1])[3] == marker, "post failed")
         check(len(ids) == 3 and {r["id"] for r in request("list--graphs")["rows"]} == ids,
               "catalog mismatch")
+        if not replay:
+            first = original["coworkerprotocol.org"]
+            request("stop--graph", first["route"])
+            try:
+                with connect(address, first):
+                    raise RuntimeError("stopped child reachable")
+            except (ConnectionError, ssl.SSLEOFError):
+                pass
+            with connect(address, original["Workloop"]) as (_, messages, _):
+                check(messages == ["synthetic 2"], "neighbor interrupted")
+            request("start--graph", first["route"])
         print("PASS management chat, private delivery, three Labs graphs, catalog and routed TLS")
 
 
 if __name__ == "__main__":
-    exercise(Path(sys.argv[1]), sys.argv[2], sys.argv[3:] == ["replay"])
+    with tempfile.TemporaryDirectory(dir="/tmp") as directory:
+        smoke.exercise(Path(directory), sys.argv[1], sys.argv[2], management=exercise)
