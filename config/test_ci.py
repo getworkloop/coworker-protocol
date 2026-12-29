@@ -17,7 +17,8 @@ LINK = Path(".github/workflows/link-stack.yml")
 OWNERS = Path(".github/CODEOWNERS")
 RULES = Path("infra/github/rulesets.tf.json")
 TIMING = Path(".github/workflows/rbel-timing.yml")
-OUTPUTS = (NAMES, NATIVE, JEV, LINK, TIMING, OWNERS, RULES)
+PACKAGES = Path(".github/workflows/teamworkloop.yml")
+OUTPUTS = (NAMES, NATIVE, JEV, LINK, TIMING, PACKAGES, OWNERS, RULES)
 
 
 class DocumentArguments(unittest.TestCase):
@@ -375,6 +376,7 @@ echo 'test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
         (self.root / JEV).write_bytes(b"stale")
         (self.root / LINK).unlink()
         (self.root / TIMING).unlink()
+        (self.root / PACKAGES).unlink()
         (self.root / OWNERS).unlink()
         (self.root / RULES).write_bytes(b"stale")
         stale.write_bytes(b"stale")
