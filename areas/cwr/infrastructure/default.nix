@@ -21,6 +21,7 @@ let
     buildAndTestSubdir = service.cargoRoot;
     cargoLock.lockFile = path "${service.cargoRoot}/Cargo.lock";
     nativeBuildInputs = dependencies service.buildInputs;
+    buildInputs = dependencies service.libraries;
     doCheck = false;
   };
   package = pkgs.runCommand service.name {

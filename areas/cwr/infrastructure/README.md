@@ -1,7 +1,7 @@
 # Package one TeamWorkloop graph
 
 Run the existing [chat host](../../../projects/teamworkloop/chat.rbel.md)
-on x86_64 Linux. This slice uses the default two-person room on loopback by default.
+on x86_64 Linux. The two-person room listens on loopback by default.
 It enables read-only status and leaves the assistant, management actions,
 and viewer disabled. Use disposable data only.
 
@@ -145,7 +145,7 @@ Actual IAP routing and Desktop login require a separate guest and laptop.
 
 - [Nix](default.nix) reads the repository flake.lock for nixpkgs. Rust,
   Cargo, a C toolchain and Python build rbel-log with its Cargo.lock,
-  bundled SQLite, rbel-host and the bootstrap sources. The Rust host
+  Nixpkgs SQLite, rbel-host and the bootstrap sources. The Rust host
   embeds RBel, CWP and CWR documents. The build selects source files
   independently of any graph-server checkout.
 - Nix consumes the generated record to select inputs, install files and
