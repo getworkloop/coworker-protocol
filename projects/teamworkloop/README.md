@@ -1411,3 +1411,31 @@ The rehearsal handles one queued text mention. Run
 host, including silent deliveries, images, cancellation and concurrent
 turns. Do not switch a graph with CWR tool threads back to a text-only
 worker.
+
+## Trace a conversation to an objective
+
+Set `TEAMWORKLOOP_INTENTS=1` on a test host with UUID refs and Assistant
+coordination enabled. New tools appear on Assistant turns. Only a direct
+request by the graph owner can write. The host takes the audience from
+the current conversation. Everyone who will receive the answer must be
+able to read the returned records.
+
+1. Call `cwr_create_intent` with text and a request_id. Save the returned
+   intent_ref and revision. To group another objective under it, supply
+   both parent_ref and revision when creating the child.
+2. Call `cwr_link_intent` with the child's intent_ref and revision,
+   an earlier message_ref from this conversation and a fresh request_id.
+   This records a contribution and the post that supports it. Reuse a
+   request_id only to retry the same write in the same conversation.
+3. Call `cwr_trace_intent` with the parent ref in `ref`. Follow each child
+   one hop at a time and open a contribution's message_ref with
+   `cwr_resolve_ref`. From a post, trace its conversation's contributions.
+   Each result identifies its own supporting post, which may differ from
+   the starting post. Follow parent_ref for the broader objective.
+
+The first version creates immutable records. It scans local history and
+returns all visible neighbors. It has no editing, pagination or global
+objective directory. Existing conversation intent bullets remain separate.
+
+Run `deno run -A test_objectives.ts` here with the debug rbel-log binary
+built. It uses a scripted provider and a disposable hosted graph.

@@ -29,6 +29,9 @@ function expectedTools(coordinator: boolean) {
     "cwr_search_conversations",
     "cwr_browse_conversation",
     "cwr_resolve_ref",
+    ...(coordinator && Deno.args.includes("--intents")
+      ? ["cwr_create_intent", "cwr_link_intent", "cwr_trace_intent"]
+      : []),
   ];
 }
 
@@ -553,6 +556,14 @@ for await (
           input: Object.fromEntries(fields),
         });
       } else tool(60, "cwr_list_actions", {});
+      continue;
+    }
+    if (body.startsWith("@assistant objective ")) {
+      discoveryThread = threadId;
+      const [name, args] = JSON.parse(
+        body.slice("@assistant objective ".length),
+      );
+      tool(57, name, args);
       continue;
     }
     if (body.startsWith("@assistant resolve ")) {

@@ -130,7 +130,9 @@ CWR to read only if the conversation still has the same active request.
   (let job (get thread active)
     (io "discovered" thread
       (if (and (second job) (= source (third job)))
-          (first (store/query store "discover" (second job) name args thread))
+          (first (store/query store
+            (if (contains? '("cwr_create_intent" "cwr_link_intent" "cwr_trace_intent") name)
+                "intent-graph" "discover") (second job) name args thread))
           'null))))
 (export discover)
 ```

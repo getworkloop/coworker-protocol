@@ -216,6 +216,8 @@ a failed tool call to Codex.
   (if (contains? '("cwr_permissions" "cwr_send_message" "cwr_stop_invocation" "cwr_create_branch"
                    "cwr_rename_branch" "cwr_archive_branch" "cwr_restore_branch") name)
       (emit "coordinate" name call)
+      (and uuid (contains? '("cwr_create_intent" "cwr_link_intent" "cwr_trace_intent") name))
+      (emit "discover" name call)
       (if (= name "cwr_resolve_ref")
           (and (= (length args) 1) (string? (record/get args "ref")) (record/get args "ref"))
           (and (contains? '("cwr_list_conversations" "cwr_search_conversations"

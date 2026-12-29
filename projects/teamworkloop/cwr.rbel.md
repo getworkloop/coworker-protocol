@@ -1577,6 +1577,132 @@ be pending in the conversation where the question arrived.
 
 ```
 
+## Independent objectives and contributions
+
+Only the active Assistant can use this route. The UUID host opts in before
+forwarding calls. A direct request from the graph owner can create immutable
+records for the current audience. Parentage is fixed at creation, so its
+target always predates the child. A contribution cites one earlier post in
+the current conversation. Never infer a contribution from membership.
+
+```rbel code=objectives
+(define-function objective-post (origin source key audience)
+  (when (provider-history? 'assistant key audience)
+    (let page (safe (cwr/discover--teamworkloop-conversations assistant-reader
+                      origin source (map (room-directory) (function (row) (take row 5)))
+                      'resolve (record/create 'message_id (third key))))
+      (first (record/get page 'results)))))
+
+(define-function objective-row (ref data audience relation)
+  (let parent (record/get data 'parent_ref)
+    (append (record/create 'relation relation 'intent_id (third ref)
+                           'text (record/get data 'text) 'revision (record/get data 'revision))
+            (when (and parent (shared-data 'assistant parent audience))
+              (record/create 'parent_id (third parent))))))
+
+(define-function contribution-fields (ref objective goal room post audience)
+  (append (objective-row objective goal audience "advances")
+          (record/create 'advance_id (third ref) 'conversation_id (third room)
+                         'message_id (third post))))
+
+(define-function contribution-row (ref data origin source audience)
+  (with (objective (record/get data 'intent_ref)
+         goal (shared-data 'assistant objective audience)
+         room (record/get data 'conversation_ref)
+         post (record/get data 'message_ref))
+    (when (and goal (shared-data 'assistant room audience)
+               (= (third room) (record/get (objective-post origin source post audience) 'conversation_id)))
+      (contribution-fields ref objective goal room post audience))))
+
+(define-function trace-objective (fields rows origin source audience)
+  (with (id (record/get fields "intent_id")
+         key (when id (cwr/create--ref instance 'objective id))
+         goal (when key (shared-data 'assistant key audience))
+         message (record/get fields "message_id")
+         room (if message (record/get (objective-post origin source
+                  (cwr/create--ref instance 'message message) audience) 'conversation_id)
+                  (record/get fields "conversation_id"))
+         results nil)
+    (unless (and (= 1 (length fields))
+                 (or goal (and room (shared-data 'assistant
+                       (cwr/create--ref instance 'conversation room) audience))))
+      (error 'unavailable))
+    (when goal (bel/push (objective-row key goal audience "self") results))
+    (each (ref version readers data) rows
+      (when (and (contains? readers 'assistant)
+                 (all? audience (function (actor) (contains? readers actor))))
+        (if (and key (identical? 'objective (second ref)) (= key (record/get data 'parent_ref)))
+            (bel/push (objective-row ref data audience "child") results)
+            (and (identical? 'advance (second ref))
+                 (if key (= key (record/get data 'intent_ref))
+                     (= room (third (record/get data 'conversation_ref)))))
+            (let row (contribution-row ref data origin source audience)
+              (when row (bel/push row results))))))
+    (reverse results)))
+
+(define-function write-objective (fields rows origin source audience create)
+  (with (request (record/get fields "request_id")
+         id (record/get fields (if create "parent_id" "intent_id"))
+         target (when id (cwr/create--ref instance 'objective id))
+         goal (when target (shared-data 'assistant target audience))
+         text (record/get fields "text")
+         message (record/get fields "message_id")
+         post (when message (cwr/create--ref instance 'message message))
+         kind (if create 'objective 'advance)
+         receipt (list origin request)
+         old (find rows (function (row) (= receipt (record/get (first (drop row 3)) 'receipt))))
+         original (when old (first (drop old 3)))
+         data (append (record/create 'receipt receipt 'revision 1
+                       'source_ref (if old (record/get original 'source_ref) source))
+                (if create (record/create 'text text 'parent_ref target)
+                    (record/create 'intent_ref target 'conversation_ref origin 'message_ref post))))
+    (unless (and (string? request) request (<= (length request) 64)
+                 (or (not id) (and goal (= (record/get fields "revision") (record/get goal 'revision))))
+                 (if create (and (= (length fields) (if id 4 2)) (string? text) text (<= (length text) 512))
+                     (and (= (length fields) 4) goal post
+                          (= (third origin) (record/get (objective-post origin source post audience) 'conversation_id))))
+                 (or (not old) (and (identical? kind (second (first old)))
+                                    (= data original)
+                                    (shared-data 'assistant (first old) audience))))
+      (error 'unavailable))
+    (let ref (first (or old (room-store/append--objective draft-graph kind audience data)))
+      (list (if create (objective-row ref data audience "self")
+                (contribution-fields ref target goal origin post audience))))))
+
+; Newest first in the log. Never expose an older, wider audience.
+(define-function objective-records ()
+  (with (seen nil rows nil)
+    (each row (second (cwr/get--graph-state instance))
+      (let ref (first row)
+        (when (and (pair? ref) (contains? '(objective advance) (second ref))
+                   (not (contains? seen ref)))
+          (bel/push ref seen)
+          (bel/push row rows))))
+    rows))
+
+(define-function objective-command (job name fields origin)
+  (with (work (find pending-work (function (ref) (= job (to-text ref))))
+         turn (cwr/read--resource assistant-reader work)
+         source (record/get turn 'source_message_ref)
+         audience (turn-audience (cwr/read--resource assistant-reader origin))
+         input (shared-data 'assistant source audience))
+    (unless (and coordination-enabled (identical? 'assistant (record/get turn 'executor_ref))
+                 (identical? 'pending (record/get turn 'state))
+                 (= origin (record/get turn 'conversation_ref))
+                 (= origin (record/get input 'conversation_ref))
+                 (contains? audience 'assistant) (provider-history? 'assistant source audience)
+                 (= "open" (first (drop (get (third origin) (room-directory)) 4))))
+      (error 'unavailable))
+    (record/create 'results
+      (if (= name "cwr_trace_intent") (trace-objective fields (objective-records) origin source audience)
+          (and (contains? '("cwr_create_intent" "cwr_link_intent") name)
+               (not (record/get input 'schedule_ref))
+               (identical? (first room-members) (record/get input 'author_ref)))
+          (write-objective fields (objective-records) origin source audience (= name "cwr_create_intent"))
+          (error 'unavailable))
+      'next nil)))
+```
+
 ## Coordinate under a live conversation grant
 
 Only the private worker pipe supplies the active job and operator policy.
@@ -1951,6 +2077,8 @@ value selects the conversation and defaults to room 1.
         (= op "rename") (desktop-row (update--branch n text nil))
         (= op "archive") (desktop-row (update--branch n nil "archived"))
         (= op "restore") (desktop-row (update--branch n nil "open"))
+        (and enabled coordination-enabled (= op "intent-graph"))
+        (safe (edit (function () (objective-command name key (read--list-field text) target))))
         (and enabled (= op "discover"))
         (safe (discover name key (read--list-field text) target))
         (and enabled (= op "undelivered"))
@@ -2216,7 +2344,7 @@ the same writer the host uses.
       (and (= operation "reactions") (= (first result) "reactions"))
       (list "reactions" (second result) (or (third result) 'empty-list))
       (= operation "reaction-history") (map result (function (room) (or room 'empty-list)))
-      (= operation "discover") (list (discovery-reply result))
+      (contains? '("discover" "intent-graph") operation) (list (discovery-reply result))
       (= operation "coordinate") (coordination-reply result)
       (schedule-command? operation) (schedule-reply result)
       (= operation "next-time") (list (or result 'null))
