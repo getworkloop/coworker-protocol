@@ -180,6 +180,16 @@ cd coworker-protocol
 RBEL_BUILD_MODE=no-pgo nix develop -c ./coworkers/bin/rbel areas/cwr/scenarios/office/delegation.rbel.md
 ```
 
+## Regenerate committed files
+
+After editing [repository configuration](config/README.md), run
+`bin/codegen` from the repository root with Python 3 and `rbel` on your
+`PATH`. Review the diff and commit the generated files with their sources.
+
+Run `bin/codegen --check` to catch stale or missing files without writing.
+`bin/codegen --paths` lists the registered sources and outputs, one path
+per line, so you can see which changes need a check.
+
 ## FAQ
 
 ### What's with all the parentheses?

@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Regenerate committed files, check their contents or list their paths."""
+
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parent.parent
+
+# The config document validates and publishes its own outputs together.
+CONFIG = (
+    "config/all.rbel.md",
+    "config/generate.rbel.md",
+    "config/ci.rbel.md",
+    "infra/github/ci.json",
+    ".github/workflows/rbel-tests.yml",
+    ".github/workflows/jev-shadow.yml",
+    ".github/workflows/link-stack.yml",
+    ".github/workflows/rbel-timing.yml",
+    ".github/CODEOWNERS",
+    "infra/github/rulesets.tf.json",
+    "config/wrangler.rbel.md",
+    "experiments/async-host/wrangler.toml",
+    "site/site.rbel.md",
+    "site/site.json",
+    "areas/rbel/integrations/typescript/build-wasm.rbel.md",
+    "areas/rbel/integrations/typescript/build-wasm.sh",
+)
+
+# Each document writes one complete file to standard output.
+STDOUT_GENERATORS = ()
+
+
+def main(args):
+    if args == ["--paths"]:
+        print(*CONFIG, sep="\n")
+        for source, output in STDOUT_GENERATORS:
+            print(source, output, sep="\n")
+        return 0
+    if args and args != ["--check"]:
+        print("Usage: bin/codegen [--check|--paths]", file=sys.stderr)
+        return 2
+
+    os.chdir(ROOT)
+    print(f"Running {CONFIG[0]}", file=sys.stderr)
+    subprocess.run(["rbel", CONFIG[0], *args], check=True)
+
+    stale = False
+    for source, output in STDOUT_GENERATORS:
+        print(f"Running {source}", file=sys.stderr)
+        content = subprocess.check_output(["rbel", source])
+        path = Path(output)
+        if path.is_symlink() or (path.exists() and not path.is_file()):
+            sys.exit(f"Expected a regular file at {output}")
+        if not args:
+            path.write_bytes(content)
+        elif not path.exists() or path.read_bytes() != content:
+            print(f"Stale or missing: {output}. Run bin/codegen", file=sys.stderr)
+            stale = True
+    return int(stale)
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except subprocess.CalledProcessError as error:
+        sys.exit(error.returncode)
+    except OSError as error:
+        sys.exit(str(error))
