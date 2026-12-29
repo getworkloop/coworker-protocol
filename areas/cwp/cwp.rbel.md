@@ -1,8 +1,8 @@
 # The Coworker Protocol
 
-The Coworker Protocol (CWP) gives people, AI and software a common way
-to delegate work. It lets a team trace a result back to the request,
-the coworker who acted and the authority they had.
+The Coworker Protocol (CWP) gives people, organizations, AI and
+software a common way to delegate work. A team can trace a result back
+to the request, the coworker who acted and the authority they had.
 
 A coworker’s goal guides their choices. Their authority limits which
 actions they can take. An assistant can choose which meeting times to
@@ -42,6 +42,74 @@ A citation includes the whole ref so it identifies both the graph and
 the message. The hosted intent tools currently read the latest state and
 reject historical links. In the examples, `@calendar` has the local ref `calendar`.
 
+### How does the graph change?
+
+A **commit** records one immutable transition from a parent graph state.
+The graph's **mainline** is the accepted sequence of commits. An edit to
+the meeting duration creates a new version of the plan under the same
+ref. A commit can change several entities together. Its ref identifies
+the transition, while a checkpoint tells a reader where to read the
+resulting state.
+
+**Implemented today.** The Coworker Runtime (CWR) records resources
+and invocations, checks grants and supports checkpoint reads. Its local
+SQLite log checks the expected position before appending a batch.
+A log position can cover multiple checkpoints. The hosted intent tools
+below are optional. The calendar walkthrough uses the in-memory runtime.
+
+**Experimental.** The following model generalizes these operations to
+typed entities, reusable relationship definitions, local commits and
+governed publication. The small examples use symbolic refs in one
+graph. Their record shapes illustrate the model and may change.
+
+The executable definitions share the CWP module namespace. To check
+all examples in order, start `coworkers/bin/rbel` from the repository
+root and enter `(require "~@/areas/cwp/cwp.rbel.md")` in an example fence.
+
+```rbel code
+(namespace cwp)
+```
+
+### What does a version mean?
+
+A **type** defines valid content, relationships and available actions.
+A type is itself a versioned entity. A host can start with one trusted
+definition for describing types. Each entity version pins the type
+revision that explains its **content**, stored as RBel data. Reading a
+note that looks like a program leaves it as text. A host must explicitly
+select an evaluator to run a rule.
+
+Here a plan at revision 4 uses the first definition of a meeting plan.
+That definition allows 30 or 60 minutes. Revision 2 drops the shorter
+option. The old plan still means exactly what it meant when saved.
+
+```rbel example=plan-definition
+(do (set meeting/plan '((ref sync) (revision 4) (type (plan 1))
+                        (content ((minutes 30)))))
+    (set meeting/v1 '((pin (plan 1)) (durations (30 60))))
+    (define-function meeting/valid-plan? (row definition)
+      (and (= (record/get row 'type) (record/get definition 'pin))
+           (contains? (record/get definition 'durations)
+                      (record/get (record/get row 'content) 'minutes))))
+    (meeting/valid-plan? meeting/plan meeting/v1))
+=> t
+
+(meeting/valid-plan? meeting/plan '((pin (plan 2)) (durations (60))))
+=> nil
+```
+
+Migrating the plan requires a new entity version with content that
+passes the new definition. A **namespace** gives a short name to a ref.
+In the proposed graph lookup, `~@/types/plan` starts at the graph's root
+namespace. Resolve each segment at one checkpoint, checking access to
+each namespace and the target. Save the resolved identity and revision.
+If the binding changes before publication, resolve again or report a
+conflict. Later renames cannot rewrite the pin.
+
+RBel's `require` already resolves `~@/` from the host's source root.
+Graph lookup loads no code. A missing module never falls back to a graph
+search. Hosted UUID refs still work independently of friendly names.
+
 ## Why are we working?
 
 Suppose our team wants everyone to take part in planning. The only hour
@@ -71,6 +139,38 @@ an intent with an optional parent, then link a conversation to it by
 citing an earlier post. The child stores its parent ref. Each contribution
 has its own ref and readers. The host creates immutable objectives.
 Intent-to-intent contributions remain an experiment.
+
+### Can two kinds of work advance the same intent?
+
+A **relationship type** defines a direction, allowed endpoint types
+and how many links are allowed. Declare it once and reuse it. Here both
+conversations and invocations can advance many intents. Each assertion
+names the same definition. Reverse lookup reads that assertion backward.
+
+```rbel example=reusable-relationship
+(do (set meeting/advances '((pin (advances 1))
+                            (from (conversation invocation))
+                            (to intent) (limit many)))
+    (define-function meeting/connect (kind source target)
+      (if (and (contains? (record/get kind 'from) (first source))
+               (= (record/get kind 'to) (first target)))
+          (list (record/get kind 'pin) (second source) (second target))))
+    (meeting/connect meeting/advances '(conversation planning) '(intent include-all)))
+=> ((advances 1) planning include-all)
+
+(meeting/connect meeting/advances '(invocation search) '(intent include-all))
+=> ((advances 1) search include-all)
+
+(meeting/connect meeting/advances '(intent include-all) '(conversation planning))
+=> nil
+```
+
+This example checks direction and endpoint kinds using supplied labels.
+A host must resolve real endpoints and check cardinality across the
+resulting graph. A parent ref can live in the child's content when it
+shares the child's lifetime and readers. Give a contribution its own
+ref when it needs independent evidence, access, revision or revocation.
+Keep the message that expressed an intent separately addressable.
 
 ## How do we coordinate?
 
@@ -131,13 +231,11 @@ without running the scheduling example.
 
 ### CWP Coworker
 
-A coworker is a person, AI or software participant that can request work
-and perform actions. A reference identifies the coworker within the graph.
+A **coworker** can be a person, an organization, an AI or a software
+service. A coworker can request work and perform actions. When a person
+acts for an organization, the record should identify both and show
+what the organization authorized. Each has its own ref in the graph.
 Here is the smallest declaration for `@calendar`.
-
-```rbel code
-(namespace cwp)
-```
 
 ```rbel example=calendar-identity
 (record/get '((ref calendar)) 'ref)
@@ -184,6 +282,13 @@ An action names work a coworker offers. You supply the target, `@calendar`,
 separately from the action, `find--time`. The action contract names the
 capability you need and checks the request and the answer.
 
+In the model, a **type declares** the action and its contract. A
+**coworker implements** it through an integration. Two calendars can
+implement the same scheduling contract using different search strategies.
+Today the pack places contracts directly on coworker declarations.
+The example below shares one contract explicitly. General lookup through
+a versioned type remains experimental.
+
 `cwp/define--action-contract` pairs the required capability with
 two predicates. The first checks the input. The second receives both
 the input and the proposed answer so it can check that they agree.
@@ -219,6 +324,9 @@ Here’s the contract that both the organizer and `@calendar` rely on.
            (= (record/get input 'minutes) (record/get result 'minutes))))
     (set meeting/contract
       (cwp/define--action-contract 'find--time meeting/input-valid meeting/output-valid))
+    (set meeting/calendar-type
+      (record/create 'pin '(calendar-type 1)
+                     'actions (record/create 'find--time meeting/contract)))
     (record/get meeting/contract 'capability))
 => find--time
 ```
@@ -293,7 +401,7 @@ call `meeting/suggest` when it selects the `automatic` integration.
 (do (set meeting/calendar
       (cwp/define--coworker
         (list '(ref calendar)
-              (list 'actions (list (list 'find--time meeting/contract)))
+              (list 'actions (record/get meeting/calendar-type 'actions))
               '(integrations ((by-hand rbel-session session)
                               (automatic cwr/adapters/software action)))
               '(default_integration automatic)
@@ -515,6 +623,218 @@ The planning post and its intent explain why half an hour mattered.
 That slot lets everyone attend during the workday. The scheduling
 example runs the search and checks authority. The separate planning
 example shows how the post connects to the team’s objective.
+
+## What can we try locally?
+
+Suppose the organizer drafts a 60-minute plan and then marks it ready.
+A **mutation** is a deterministic change to graph data. Given the same
+parent, pinned rules and recorded inputs, replay must yield the same
+change or conflict. An **effect** reaches outside the graph, like sending
+an invitation. Record a coworker's choice or a service response as input
+so replay never asks the coworker again or sends another invitation.
+
+In the experimental model the organizer sees a permitted snapshot B
+plus local commits E and F. F depends on E. Other readers still see B.
+While the organizer works, another writer publishes C. Replay E's request
+on C, then F's on the accepted replacement for E. These new commits
+preserve the original requests and identify the drafts they supersede.
+
+```rbel example=duration-draft
+(do (define-function meeting/edit (current expected replacement)
+      (if (= current expected) replacement 'conflict))
+    (set meeting/minutes (record/get (record/get meeting/plan 'content) 'minutes))
+    (meeting/edit meeting/minutes 30 60))
+=> 60
+
+(meeting/edit 45 30 60)
+=> conflict
+
+(record/get (record/get meeting/plan 'content) 'minutes)
+=> 30
+```
+
+The example tests one precondition. In a graph, matching content alone
+cannot prove ancestry. Stop on a missing dependency, conflicting edit
+or lost grant. If F fails after E was published, E remains on mainline.
+An exact retry returns the earlier receipt. Reusing its request ID for
+different input fails.
+
+One invocation can span commits for request, progress and outcome. Each
+mutation traces back to the invocation responsible for it. Delegated
+work and independent approvals have their own linked invocations.
+Publish pending effect requests with the accepted changes. Only then
+may an authorized executor send an invite and record success or failure.
+Delivery retries need a stable key and cooperation from the receiver.
+
+## Who can lower a quorum from five to three?
+
+This experiment computes a decision in memory. It writes no policy.
+
+Suppose the team wants faster reviews of scheduling rules. That intent
+explains the proposal. A **policy** sets conditions for acting. A
+**grant** gives a particular coworker authority within a scope. A vote
+records consent. The publisher needs both sufficient consent and a grant.
+
+**Five distinct eligible reviewers must approve the change.** The rule
+at the actual parent governs publication. A proposal cannot authorize
+itself by changing the rule or granting its author permission.
+
+| Event | What the team can do |
+| --- | --- |
+| Open proposal P at Base | Revision R pins Base, policy Q5, the edit from 5 to 3 and the unchanged group and counting rules. |
+| A, B and C approve R, then A repeats | Three count. Each approval can advance mainline under its own recording grant. |
+| D approves | Four still fall short. Review stays open. |
+| E approves | At parent H5, Pat can publish if all five remain eligible and Pat still holds the publication grant. |
+| Publish commit K | The decision, installation of Q3 and closure of P become visible together. |
+| Open a fresh proposal | Three eligible approvals of that proposal now meet the threshold. |
+
+The example assumes authenticated votes and a roster listing each
+eligible member once. Counting each roster member once excludes
+repeats, outsiders and votes for another revision. The caller supplies
+the parent's rule and Pat's authority separately.
+
+```rbel example=quorum-change
+(do (define-function meeting/check-publication (rule revision roster votes authorized)
+      (let counted
+        (filter roster (function (who) (contains? votes (list who revision))))
+        (if (and authorized (>= (length counted) (second rule)))
+            (list 'accepted rule revision counted)
+            'pending)))
+    (set meeting/roster '(a b c d e)
+         meeting/four '((a r) (b r) (c r) (a r) (outsider r) (d r) (e other))
+         meeting/five (append meeting/four '((e r))))
+    (meeting/check-publication '(q5 5) 'r meeting/roster meeting/four t))
+=> pending
+
+(meeting/check-publication '(q5 5) 'r meeting/roster (take meeting/four 3) t)
+=> pending
+
+(meeting/check-publication '(q5 5) 'r '(a b c d) meeting/five t)
+=> pending
+
+(meeting/check-publication '(q5 5) 'r meeting/roster meeting/five nil)
+=> pending
+
+(meeting/check-publication '(q5 5) 'r meeting/roster meeting/five t)
+=> (accepted (q5 5) r (a b c d e))
+
+(meeting/check-publication '(q3 3) 'next meeting/roster '((a next) (b next) (c next)) t)
+=> (accepted (q3 3) next (a b c))
+```
+
+### What if mainline moves?
+
+Reconstruct the candidate on the latest parent. Recheck authority,
+eligibility and policy there. Check content, endpoint types and required
+relationships in the resulting state. Publish the whole batch only if
+the parent is still current. Otherwise repeat the checks. No transaction
+stays open while reviewers deliberate.
+
+Approval records and unrelated edits can move the tip without changing
+R. Compare the reviewed edit, preconditions and material assumptions.
+Changing the minimum to two or replacing the group definition needs a
+new revision and fresh votes. If equivalence is uncertain, reopen review.
+If E simply loses eligibility under the same rule, the example counts
+four. Revoking Pat's grant blocks publication even with five votes.
+
+### How can we verify K later?
+
+Follow K to its actual parent H5 and the decision identifying R. Recover
+the original base and edit, Q5's content, type and evaluator versions,
+each vote and recording commit, identities, membership, grants and
+revocations. Check authority when each vote was recorded and again for
+publication. Recompute the five names and exclusions at H5, including
+A's repeat. Compare the accepted mutations, publisher, invocation and
+outcome with the reviewed change. Today's roster and Q3 cannot explain
+K. If required history is missing, report **unverified**.
+
+**Undecided.** Which dependencies make a review stale? Should other
+pending Q5 proposals restart or finish under five? How should withdrawal,
+self-approval and multiple identities count? The local log can reject a
+stale append. How should hosts bind every governance check to that
+operation, retain old evaluators and handle delivery retries?
+
+## Can two teams decide independently?
+
+**Proposed federation.** One Infra graph offers the same `deploy--service`
+v2 release to Eng and Prod. Each team sees an interface scoped to its
+session. Eng can discover `preview--deploy` and Prod can discover
+`read--release`. Neither sees Infra’s internal routing.
+
+| Question | Who decides? |
+| --- | --- |
+| **Exposure** — What can I discover? | Infra chooses what to list for each audience. Hiding a listing leaves existing grants intact. |
+| **Authority** — May I call it? | Infra checks the caller’s grant even for a known version. A service calling as itself needs its own grant. |
+| **Trust** — Whose evidence counts? | Each recipient sets its own rules for accepting a claim about an exact version. |
+
+Eng accepts Infra’s claim that it tested this exact v2 and adopts it.
+Prod has no matching trust rule, records a decline and keeps v1.
+Each team’s owner commits the decision in that team’s graph. Infra
+cannot commit for either team, and neither team can commit for the
+other. Adoption alone grants no permission to deploy.
+
+To explain Eng’s choice later, replay the received offer and claim
+against Eng’s policy at the decision’s parent. Check the actor and
+resulting version against the saved decision. In the experiment,
+withdrawing trust changes the evaluation of a pending offer and leaves
+the earlier decision and installed version intact.
+
+**Experiment limits.** The identity example identifies v2 by resource
+revision 1 and `build-42`. The trust and proposal examples use source
+checkpoint 23 for v2 and 11 for v1. These are fixture labels, separate
+from SQLite log positions. The examples agree on who adopted or declined
+which release. They establish no mapping between version identifiers.
+Only the proposal example reopens separate logs and verifies decisions
+after restart. The examples assume identities, simulate delivery and
+exercise no network authentication, concurrent publication or deployment.
+
+### Whose evidence does Labs trust?
+
+**Proposed trust model.** Labs records a private assessment of a subject
+for a particular scope. Labs trusting a contractor for supplier review
+says nothing about the reverse direction or another scope. An introduction
+can move Labs from no record to 0 (aware and undecided).
+
+| Assessment | Meaning | How Labs decides |
+| --- | --- | --- |
+| ±1, ±2, ±3 | Trust (+) or distrust (−) in evidence, domain knowledge or judgment, respectively | Grades on outcomes may inform these assessments. |
+| +4, −4 | Authorized representative or opponent | The owner explicitly decides who represents or opposes Labs. |
+| +5, −5 | Own credential or impersonator | The owner explicitly decides the identity relationship. |
+
+No accumulation of grades establishes representation or identity.
+Even +5 cannot authenticate a caller or grant permission to act.
+
+**Superblock.** Labs marks X as an impersonator (−5). If the contractor
+positively trusts X in that scope, Labs denies the request even with
+valid Infra eligibility. This checks one hop from the contractor to X.
+Trust from X to the contractor does not match. With permission, a verifier
+returns only the result. Hidden or missing evidence, missing permission
+or an unverified withdrawal means unknown and sends the case to review.
+A verified withdrawal clears this match. With the trusted introduction
+and valid eligibility, Labs can then accept. Submitting a bid still
+requires a separate Labs grant.
+
+### How does Labs recognize Infra?
+
+Labs independently confirms Infra’s stable graph ref and initial public
+key, checks current key control and explicitly records the binding.
+Labs separately decides who may sign eligibility claims and who may
+rotate keys. An authenticated signature identifies the signer. Labs
+still decides whether to rely on that claim.
+
+For planned rotation, the authorized current key signs the graph ref
+and old and new keys. The successor signs the same change to prove
+possession. Labs keeps the graph ref and rejects newly presented receipts
+under the retired key. To replay an earlier decision, Labs checks the
+saved receipt against the binding then in force and uses the policy and
+evidence available then. A successor’s revocation of that claim sends
+the current case back to review without rewriting the earlier acceptance.
+
+**What runs today.** Separate local experiments simulate private screening
+and policy decisions, and verify signatures, rotation and replay after
+restart with a preconfirmed binding. First contact and live federation
+remain proposals. The executable outcome grades and grants here are
+unchanged.
 
 ## Further reading
 
