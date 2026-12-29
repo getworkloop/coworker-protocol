@@ -37,13 +37,17 @@ export class GraphChat {
     const host = Deno.env.get("TEAMWORKLOOP_ROUTE_HOST");
     if (host === undefined) return;
     const external = Number(Deno.env.get("TEAMWORKLOOP_ROUTE_PORT") ?? 18400);
+    const advertised = Number(
+      Deno.env.get("TEAMWORKLOOP_ROUTE_INVITE_PORT") ?? external,
+    );
     if (
+      !Number.isInteger(advertised) || advertised < 1 || advertised > 65535 ||
       bind !== "127.0.0.1" || !/^[a-zA-Z0-9.:-]{1,253}$/.test(host) ||
       !Number.isInteger(external) || external < 1024 || external > 65535
     ) {
       throw Error("Expected loopback management and a valid Desktop endpoint");
     }
-    this.endpoint = { host, port: external };
+    this.endpoint = { host, port: advertised };
     const invite = this.routed(
       Deno.readTextFileSync(room + "/randall.invite"),
       this.graph,

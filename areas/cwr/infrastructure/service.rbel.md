@@ -41,7 +41,7 @@ module is pinned separately so launch works with an empty cache.
 (set runtime-files
   (append (list terminal)
     (documents manager '("pack" "organization"))
-    (paths manager '("server" "chat" "organizations" "recovery") ".ts")
+    (paths manager '("server" "chat" "route" "organizations" "recovery") ".ts")
     (documents app '("chat" "common" "coordination-input" "worker" "cwr"
                      "pack" "assistant" "directory" "intent"))
     (paths app '("graph_manager" "io" "intent" "customer_setup" "wire" "existing_graph" "hosted_refs"
@@ -69,7 +69,7 @@ endpoint belongs to the laptop, separate from the server listener.
     '("dependencies" ("deno" "openssl" "coreutils"))
     (list "importers" (list (append app "/customer_setup.ts")
                             (append app "/graph_manager.ts") (append manager "/server.ts")))
-    '("manager" "manager") '("firstChildPort" "24100")
+    '("manager" "manager") '("managementPort" "24100") '("firstChildPort" "24101")
     '("module" "jsr:@std/streams@1/text-line-stream")
     '("moduleURL" "https://jsr.io/@std/streams/1.2.0/text_line_stream.ts")
     '("moduleHash" "e2c277bfd3f5b5a9506711f11cf3d0850fd3e84bd3c3f5acbe6c807674f205e1")
