@@ -22,7 +22,7 @@ asks the adapter to create the room directory.
 (set nl (list \lf) clients nil observers nil observer-token nil
      observation-peers nil observation-watches nil
      reaction-peers nil typing-peers nil typing-rooms nil
-     read-peers nil stop-peers nil schedule-peers nil)
+     personal nil read-peers nil stop-peers nil schedule-peers nil)
 (define-function initialize ()
   (io "mkdir" folder)
   (when (and enabled (not (contains? arguments "--coordination")))
@@ -68,6 +68,7 @@ reference and a receipt only on the connection that posted the message.
         (when (and delivery (or (= n 1) (identical? desktop 'v2)))
           (send-message peer (second delivery) desktop (when (= peer sender) receipt) n)))))
   ; Advance live cursors only after sending the corresponding message.
+  (when (pair? personal) (io "project-broadcast" deliveries n sender receipt))
   (when resumable (resume-post deliveries n)))
 ```
 
@@ -201,6 +202,8 @@ yielding so it also receives changes to the catalog during replay.
             (send-event peer "observations-v1" "assistant")
             (io "ready" peer)
             (set observers (prepend observers peer)))
+        (and (pair? personal) (not name) (identical? desktop 'v2)
+             (identical? t (io "project-login" peer token (if resume t 'false)))) nil
         (not name) (do (io "rejected" peer) (io "stop" peer))
       (do
         (io "authenticated" peer (if (identical? desktop 'v2) t 'false))
@@ -222,6 +225,7 @@ that requested the change gets its receipt or learns of a conflict.
 ```rbel code
 (define-function share-room (peer receipt row)
   (typing-room row)
+  (when (pair? personal) (io "project-status" row))
   (map clients (function ((socket person mode))
     (when (identical? mode 'v2)
       (let visible (if (> (third (rest row)) 0) (store/query store "member-row" person row) row)
@@ -667,6 +671,11 @@ above.
            schedule-peers (filter schedule-peers (function (row) (not (= peer (first row)))))
            stop-peers (filter stop-peers (function (p) (not (= p peer))))
            clients (filter clients (function (c) (not (= peer (first c))))))
+      (= kind "project-post")
+      (let (name n receipt text) line
+        (if (= admission "running")
+            (post-message peer name 'v2 receipt n text nil)
+            (send-event peer "conflict" receipt "maintenance")))
       (= kind "action")
       (handle--worker-action peer line)
       (= kind "history-ready") (finish--desktop peer line (identical? (first extra) t))
@@ -710,9 +719,10 @@ can slip between them.
     (let profile (and enabled (or (contains? arguments "--coordination")
                                   (path/exists? (path "coordination.rbel.md"))))
       (io "coordination" (if profile 1 0))
-      (set people (fourth room)
-           members (map people (function (name)
-             (list (record/get (read-invitation (invite name)) "token") name)))
+      (set personal (io "account-members")
+           people (if (pair? personal) (map personal second) (fourth room))
+           members (if (pair? personal) personal (map people (function (name)
+             (list (record/get (read-invitation (invite name)) "token") name))))
            store (store/open (path (third room)) (when enabled
              (if profile (append "coordinate-" (first room)) (first room)))))))
   ; This optional invitation authorizes observations only. Never join the

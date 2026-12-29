@@ -64,7 +64,44 @@ export function advertised(args: string[]) {
 }
 
 if (import.meta.main) {
-  if (Deno.args.length === 2 && Deno.args[0] === "desktop-invite") {
+  if (Deno.args[0] === "--register" || Deno.args[0] === "--account") {
+    const [op, name, port] = Deno.args;
+    const state = Deno.statSync(".");
+    if (state.uid !== Deno.uid() || (state.mode! & 0o077)) {
+      throw Error("Expected private account directory");
+    }
+    const { register, account } = await import(
+      new URL("projects.ts", new URL(service.entry, import.meta.url)).href
+    );
+    if (op === "--register") {
+      register(name, Number(port));
+    } else {
+      const bound = account(name);
+      Deno.mkdirSync(name, { recursive: true, mode: 0o700 });
+      Deno.env.set("TEAMWORKLOOP_ACCOUNT", name);
+      try {
+        Deno.statSync(name + "/room/graph-base");
+      } catch (error) {
+        if (!(error instanceof Deno.errors.NotFound)) throw error;
+        Deno.env.set(
+          "TEAMWORKLOOP_GRAPH_BASE",
+          "cwp://local.workloop/graphs/" + crypto.randomUUID(),
+        );
+      }
+      Deno.args.splice(
+        0,
+        Deno.args.length,
+        "chat",
+        "host",
+        name + "/room",
+        "--bind",
+        service.loopback,
+        "--port",
+        bound,
+      );
+      await import(new URL(service.entry, import.meta.url).href);
+    }
+  } else if (Deno.args.length === 2 && Deno.args[0] === "desktop-invite") {
     await desktopInvite(Deno.args[1]);
   } else {
     const manage = Deno.args[0] === "--manage";
