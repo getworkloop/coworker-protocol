@@ -1,0 +1,93 @@
+# Graph Server
+
+The trusted host opens a fresh management session per call. It supplies
+the authenticated principal and current grants separately from action
+input. Only the executor can ask the host to open a room. No invitation
+passes through the invocation, result or registry.
+
+```rbel code
+(namespace nil)
+(require "~@/areas/cwr/runtime.rbel.md")
+
+(define-function contract (action)
+  (cwp/define--action-contract action
+    (function (input)
+      (if (identical? action 'create--graph)
+          (= input '((name "Playground")))
+          (= input nil)))
+    (function (input result)
+      (and (record? result) (record/get result 'graphs)))))
+
+(set server
+  (cwp/define--coworker
+    (record/create 'ref 'graph_server 'integrations '((manager rbel-session session))
+      'default_integration 'manager
+      'actions (record/create 'create--graph (contract 'create--graph)
+                              'list--graphs (contract 'list--graphs)))))
+(set requester
+  (cwp/define--coworker
+    (record/create 'ref 'requester 'integrations '((client rbel-session session))
+      'default_integration 'client)))
+(set pack
+  (cwp/define--pack
+    (record/create 'ref 'management 'parameters nil 'resources nil
+      'capabilities '(create--graph list--graphs read-resource execute--invocation complete--invocation)
+      'coworkers (list server requester))))
+
+(define-function management (create listable)
+  (cwr/create--graph pack 'graph_server
+    (record/create 'ref 'management 'runtime_ref 'local 'parameters nil
+      'grants (list '(execute graph_server (execute--invocation complete--invocation))
+                   (list 'access 'requester
+                     (append '(read-resource)
+                       (when (= create 1) '(create--graph))
+                       (when (= listable 1) '(list--graphs)))))
+      'execution_grants '(((graph_server manager) (execute))))
+    '((rbel-session session nil))))
+```
+
+## Run one private call
+
+An admitted create reconciles the caller's reservation. A list projects
+only that principal's completed rooms. Empty lists use the private wire
+marker. Return only a validated, completed outcome to the adapter.
+
+```rbel code
+(define-function read-value ()
+  (rbel/capability "read-value" (rbel/read-line rbel/stdin)))
+(define-function emit parts
+  (rbel/write-text (rbel/capability "write-call" parts) rbel/stdout)
+  (rbel/write-text (list \lf) rbel/stdout))
+
+(define-function execute (principal action key)
+  (if (identical? action 'create--graph)
+      (do (emit "ensure" principal key) (list (read-value)))
+      (do (emit "registry")
+          (let rows (read-value)
+            (unless (identical? rows 'empty-list)
+              (map (filter rows (function (row) (= principal (first row)))) rest))))))
+
+(define-function dispatch (principal create listable operation key input)
+  (with (graph (management create listable)
+         caller (cwr/open--session graph 'requester)
+         worker (cwr/open--session graph 'graph_server)
+         grants (cwr/get--session-grants worker)
+         action (if (= operation "@graph_server--create--graph") 'create--graph
+                    (= operation "@graph_server--list--graphs") 'list--graphs
+                    (error 'unknown-action))
+         work (cwr/request--invocation caller 'graph_server action
+                (record/create 'request_id key 'input
+                  (unless (identical? input 'empty-list) (record/create 'name input)))
+                (cwr/get--session-grants caller))
+         admitted (safe (cwr/receive--invocation worker work grants)))
+    (if admitted
+        (with (rows (execute principal (record/get admitted 'action) key)
+               receipt (cwr/submit--result worker work
+                         (record/create 'submission_id key 'result
+                           (record/create 'graphs (or rows 'empty-list))) grants)
+               outcome (cwr/read--resource caller (record/get receipt 'outcome_ref)))
+          (unless (= 200 (record/get outcome 'status_code)) (error 'invalid-result))
+          (emit "ok" (record/get (record/get outcome 'result) 'graphs)))
+        (emit "denied"))))
+(apply dispatch (read-value))
+```
