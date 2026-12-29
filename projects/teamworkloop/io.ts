@@ -168,6 +168,13 @@ function emit(...row: unknown[]) {
 }
 // Host only. Never pass socket errors, peer addresses or wire data to stderr.
 type Stage = "invitation" | "history" | "ready" | "rejected";
+type DesktopHistory = {
+  member: string;
+  rooms: Set<number>;
+  offset: number;
+  resume: boolean;
+  lines: unknown[][];
+};
 const connections = new Map<
   number,
   {
@@ -178,13 +185,7 @@ const connections = new Map<
     rbel?: boolean;
     terminal?: boolean;
     replay?: string[];
-    history?: {
-      member: string;
-      rooms: Set<number>;
-      offset: number;
-      resume: boolean;
-      lines: unknown[][];
-    };
+    history?: DesktopHistory;
     following?: string;
   }
 >();
@@ -353,24 +354,50 @@ async function desktopHistory(
 
 async function sendHistoryPage(
   socket: TLSSocket,
-  room: number,
-  member: string,
-  offset: number,
+  history: DesktopHistory,
+  contended: boolean,
 ) {
-  const request = storeCommand(["history-page", {
-    member,
-    conversation: room,
-    offset,
+  // Share store setup across short rooms, but shorten the next turn when
+  // alternating with foreground work or another reader.
+  const conversations: number[] = [];
+  for (const room of history.rooms) {
+    conversations.push(room);
+    if (conversations.length === (contended ? 2 : 8)) break;
+  }
+  const limit = contended ? 8 : 32;
+  const request = storeCommand(["history-pages", {
+    member: history.member,
+    conversations,
+    offset: history.offset,
+    limit,
   }]);
-  await call("write", watched, request, "history-page");
+  await call("write", watched, request, "history-pages");
   const reply = await call("read", watched);
   if (!reply) throw Error("History unavailable");
-  const [kind, next, ...rows] = readCall(reply);
-  if (kind !== "history-page" || typeof next !== "number") {
-    throw Error("Invalid history page");
+  const [kind, ...batch] = readCall(reply);
+  if (
+    kind !== "history-pages" || !batch.length ||
+    batch.length > conversations.length
+  ) {
+    throw Error("Invalid history batch");
   }
-  await desktopHistory(socket, room, rows);
-  return next;
+  let remaining = limit;
+  for (const [i, page] of batch.entries()) {
+    if (!Array.isArray(page)) throw Error("Invalid history page");
+    const [room, next, ...rows] = page;
+    remaining -= rows.length;
+    if (
+      room !== conversations[i] || remaining < 0 ||
+      (next !== 0 && (i !== batch.length - 1 || !rows.length ||
+        next !== history.offset + rows.length))
+    ) {
+      throw Error("Invalid history cursor");
+    }
+    await desktopHistory(socket, room, rows);
+    if (socket.destroyed) return;
+    history.offset = next;
+    if (!next) history.rooms.delete(room);
+  }
 }
 
 // Each reader has at most one page queued. The interpreter is waiting for
@@ -404,6 +431,7 @@ async function nextEvent(): Promise<unknown[]> {
       pageDue = pages.length > 0;
       return row;
     }
+    const contended = pageDue || queue.length > 0 || pages.length > 1;
     pageDue = false;
     const peer = pages.shift()!;
     const socket = sockets.get(peer);
@@ -414,16 +442,8 @@ async function nextEvent(): Promise<unknown[]> {
       socket.once("drain", () => emit("history-page", peer));
       continue;
     }
-    const room = history.rooms.values().next().value!;
-    const next = await sendHistoryPage(
-      socket,
-      room,
-      history.member,
-      history.offset,
-    );
+    await sendHistoryPage(socket, history, contended);
     if (socket.destroyed) continue;
-    history.offset = next;
-    if (!next) history.rooms.delete(room);
     if (history.rooms.size) {
       emit("history-page", peer);
       continue;
@@ -501,6 +521,7 @@ const readOnly = new Set([
   "positions",
   "history",
   "history-page",
+  "history-pages",
   "files",
   "next",
   "pending",
