@@ -228,3 +228,40 @@ cannot invalidate an invitation already issued. Rooms bind to loopback,
 run without an assistant and share the manager's OS account. The registry
 persists lifecycle receipts and room registrations across restarts.
 The embedding host supplies policy on each request.
+
+## One Desktop endpoint
+
+Use the matching wlp-mono `cloudify/route` client. With the private
+directory and grants from the Desktop example above, run the following
+on a disposable host. Set ROUTE_HOST to the address Desktop can reach
+and ROUTE_BIND to the intended interface. Both default here to loopback.
+Expose only TCP 18400. Reserve loopback 24100 for management and 24101
+upwards for children.
+
+```sh
+TEAMWORKLOOP_ROUTE_HOST="${ROUTE_HOST:-127.0.0.1}" \
+TEAMWORKLOOP_ROUTE_BIND="${ROUTE_BIND:-127.0.0.1}" \
+TEAMWORKLOOP_GRAPH_SERVER_DIR="$private/manager" \
+TEAMWORKLOOP_GRAPH_SERVER_PORT=24101 TEAMWORKLOOP_INVITE_HOST=127.0.0.1 \
+deno run -A projects/teamworkloop/io.ts chat host "$private/chat" --bind 127.0.0.1 --port 24100
+```
+
+Use `$private/manager/Management.workloopgraph` privately for the operator.
+Create delivers routed child invitations. Existing direct files stay intact.
+Keep the same endpoint and private directories across restarts. Omit
+TEAMWORKLOOP_ROUTE_HOST to disable routing.
+
+A routed invitation adds `route` (the exact cwp:// graph root). Desktop
+writes ASCII `CWR1 <uuid>\n` before its normal TLS handshake. The UUID is
+visible on the network and grants no access. The in-process listener reads
+42 bytes within five seconds. It selects the management socket or looks
+up only the port of a registered running child. Unknown and stopped routes
+close without a fallback. The graph terminates TLS and authenticates the
+member. Desktop checks the greeting against the requested root. A manager
+restart drops connections. Reopen the original files after restore.
+
+Use `TEAMWORKLOOP_ROUTE_PORT` to override 18400 for disposable tests.
+The chat test uses a free loopback endpoint, checks two child histories,
+rejects swapped pins and tokens, and reopens both after manager restart.
+Run the paired Desktop test from wlp-mono/apps/workloop-desktop with
+`deno run -A test_graph_server.ts /absolute/path/to/coworker-protocol`.
