@@ -100,12 +100,16 @@ If either script moves, update both the list here and the path in
 [service.rbel.md](service.rbel.md).
 
 ```rbel code
+(set manager "areas/cwr/graph-server")
 (set app "projects/teamworkloop")
 (set runtime-files
   (append (list terminal)
+    (documents-for "areas/cwr" '("runtime"))
+    (documents-for manager '("pack" "organization"))
+    (paths manager '("server" "chat" "route" "organizations" "recovery") ".ts")
     (documents-for app '("chat" "common" "coordination-input" "worker" "cwr"
                      "pack" "assistant" "directory" "intent"))
-    (paths app '("io" "intent" "customer_setup" "wire" "existing_graph" "hosted_refs"
+    (paths app '("graph_manager" "io" "intent" "customer_setup" "wire" "existing_graph" "hosted_refs"
                  "uuid_refs" "graph_ref" "worker_transport" "action_refs" "codex_checkpoint"
                  "attachments" "latency" "graph_base" "room_host" "graph_protocol" "slow_store"
                  "activity" "resume" "restart" "status") ".ts")))
@@ -189,12 +193,16 @@ the package build skips Cargo tests.
 
 ## Why can the host start without downloading dependencies?
 
-The launcher runs Deno with downloads disabled, even on the first start
-with an empty cache. Yet [customer_setup.ts](../../../projects/teamworkloop/customer_setup.ts)
-imports a streams module from JSR. Nix fetches a specific version during
-the build. The installer puts it beside the importing script and rewrites
-the import to use that local file. To upgrade the module, change the
-`vendor` URL and hash together.
+The launcher runs Deno with downloads disabled, even on the first
+start with an empty cache. Three scripts import the same streams module
+from JSR. Nix fetches one version during the build. The installer
+copies it beside each script in `importers` and rewrites each import
+to use the local file.
+
+If another script imports that module, include the script in both
+`runtime-files` and `importers`. The first list ships the script and
+the second tells the installer to rewrite its import. To upgrade the
+module, change the `vendor` URL and hash together.
 
 The launcher also puts OpenSSL on the search path so the host can
 create a certificate and private key for a new room.
@@ -209,7 +217,10 @@ binary there so the same scripts work in a checkout and in the package.
   (list
     (nix/binding "name" "teamworkloop")
     (nix/binding "binaryPath" (append log-project "/target/debug/" binary))
-    (nix/binding "importer" (append app "/customer_setup.ts"))
+    (nix/binding "importers"
+      (nix/items (list (append app "/customer_setup.ts")
+                       (append app "/graph_manager.ts")
+                       (append manager "/server.ts"))))
     (nix/binding "module" "jsr:@std/streams@1/text-line-stream")
     (nix/binding "moduleFile" "text_line_stream.ts")
     (nix/binding "service"
@@ -243,9 +254,11 @@ the launcher’s health script, room and cache paths.
     "chmod -R u+w \"$root\""
     "cp service.generated.json \"$root/\""
     "cp ${./start.ts} \"$root/start.ts\""
-    "cp \"$vendor\" \"$root/$(dirname ${importer})/${moduleFile}\""
-    "substituteInPlace \"$root/${importer}\" \\"
-    "  --replace-fail '${module}' './${moduleFile}'"
+    "for importer in ${pkgs.lib.escapeShellArgs importers}; do"
+    "  cp --no-clobber \"$vendor\" \"$root/$(dirname \"$importer\")/${moduleFile}\""
+    "  substituteInPlace \"$root/$importer\" \\"
+    "    --replace-fail '${module}' './${moduleFile}'"
+    "done"
     "ln -s \"$log\" \"$root/${binaryPath}\""
     "substitute ${./launcher} \"$out/bin/${name}\" \\"
     "  --replace-fail '@shell@' '${pkgs.runtimeShell}' --replace-fail '@path@' \"$runtimePath\" \\"

@@ -49,10 +49,27 @@ if (import.meta.main) {
   if (Deno.args.length === 2 && Deno.args[0] === "desktop-invite") {
     desktopInvite(Deno.args[1]);
   } else {
+    const manage = Deno.args[0] === "--manage";
+    if (manage) {
+      Deno.args.shift();
+      Deno.env.set(
+        "TEAMWORKLOOP_GRAPH_SERVER_DIR",
+        `${Deno.cwd()}/${service.manager}`,
+      );
+      Deno.env.set("TEAMWORKLOOP_GRAPH_SERVER_PORT", service.firstChildPort);
+    }
     const addresses = Deno.args[0] === "--private"
       ? Deno.networkInterfaces().map((item) => item.address)
       : [];
-    const [bind, port] = endpoint(Deno.args, addresses);
+    let [bind, port] = endpoint(Deno.args, addresses);
+    if (manage && Deno.args[0] === "--private") {
+      Deno.env.set("TEAMWORKLOOP_ROUTE_BIND", bind);
+      Deno.env.set("TEAMWORKLOOP_ROUTE_PORT", port);
+      Deno.env.set("TEAMWORKLOOP_ROUTE_HOST", service.loopback);
+      Deno.env.set("TEAMWORKLOOP_ROUTE_INVITE_PORT", service.desktopPort);
+      bind = service.loopback;
+      port = service.managementPort;
+    }
     Deno.args.splice(
       0,
       Deno.args.length,
