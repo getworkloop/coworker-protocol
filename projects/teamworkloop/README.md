@@ -1309,12 +1309,13 @@ from an upgraded conversation, a restart and a late join.
 
 ## Schedule Desktop history independently
 
-Set `TEAMWORKLOOP_SNAPSHOT_READS=1` on the chat host to start one extra
-read-only RBel process after the writer opens. Leave it unset to keep
+Set `TEAMWORKLOOP_SNAPSHOT_READS=1` on the chat host to start a read-only
+RBel pool after the writer opens. Leave it unset to keep
 serial replay with bounded multi-room batches. Deploy the matching `rbel-log` binary and project documents
 together. Allow memory for a second graph and CPU for its initial replay.
 The extra process used about 3 GiB on a 628-entry graph in one test.
-Measure with your graph before enabling it on a shared host.
+See the [replay measurements](history-replay.md) and measure with your
+graph before enabling it on a shared host.
 
 Set `TEAMWORKLOOP_SNAPSHOT_READERS` to 1 (default) through 4 to bound
 the number of warm evaluators. **Each holds a separate in-memory graph.**
@@ -1322,8 +1323,8 @@ One replay can lease multiple evaluators. Each must confirm the same
 writer log position before the first page. A busy or unavailable pool
 falls back to the usual queue. Each evaluator can compute one page ahead.
 The host emits pages in catalog order and drains outstanding reads before
-reusing a pipe on disconnect. The
-catalog, writes, reactions and positions still use the main store. A
+reusing a pipe on disconnect. The catalog, writes, reactions and positions
+still use the main store. A
 snapshot turn can read up to eight rooms and 32 messages. It has a
 dedicated process, so only the serial fallback shortens its turns to
 two rooms and eight messages when competing for the writer. Between

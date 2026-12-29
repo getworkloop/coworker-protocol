@@ -328,13 +328,15 @@ in an observation can omit the version because the enclosing reply has it.
 ; Plan one bounded read at one checkpoint. Adjacent short rooms share
 ; authorization and a 32-message budget. Recheck each conversation, message
 ; and quoted source, and carry an offset only for the last unfinished room.
-(define-function history-pages (name rooms offset budget)
+; Return the continuation directly from the scan. Only the first room
+; inherits an offset. A partial final room heads the next turn.
+(define-function history-scan (name rooms offset budget room-budget)
   (with (session (member-session name member-sessions)
          (actor graph) (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
          checkpoint (first (cwr/get--graph-state graph))
          pages nil)
     (unless (identical? graph instance) (error 'invalid-session))
-    (while (and rooms (> budget 0))
+    (while (and rooms (> room-budget 0) (> budget 0))
       (with (n (first rooms)
              target (cwr/create--ref graph 'conversation n)
              thread (third (rest (cwr/read--record graph actor target checkpoint)))
@@ -344,21 +346,18 @@ in an observation can omit the version because the enclosing reply has it.
              next (if (drop remaining budget) (+ offset budget) 0))
         (set pages (prepend pages (append (list n next) (desktop-history page actor checkpoint))))
         (set budget (if (> next 0) 0 (- budget (length page))))
-        (set offset 0)
-        (set rooms (rest rooms))))
-    (reverse pages)))
+        (set room-budget (- room-budget 1) offset next)
+        (unless (> next 0) (set rooms (rest rooms)))))
+    (prepend (reverse pages) (list (or rooms 'empty-list) offset))))
 
-; A task owns up to eight adjacent rooms. The continuation names only
-; the unconsumed suffix of this task. No evaluation or cursor is shared
-; with another task. Each turn reuses the normal checkpoint access checks.
+; Keep the original public page protocol for store callers.
+(define-function history-pages (name rooms offset budget)
+  (rest (history-scan name rooms offset budget 8)))
+
 (define-function history-turn (member rooms offset mode)
-  (with (busy (= mode "busy")
-         pages (history-pages member (if busy (take rooms 2) rooms) offset (if busy 8 32))
-         pending rooms next 0)
-    (map pages (function (page)
-      (set next (second page))
-      (unless (> next 0) (set pending (rest pending)))))
-    (prepend pages (list (or pending 'empty-list) next))))
+  (if (= mode "busy")
+      (history-scan member rooms offset 8 2)
+      (history-scan member rooms offset 32 8)))
 
 (define-function message-history (name target)
   (with (session (member-session name member-sessions)

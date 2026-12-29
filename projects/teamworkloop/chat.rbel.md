@@ -156,7 +156,7 @@ disable resume because their membership or history can change.
 (define-function history-plan (rooms)
   (let tasks nil
     (while rooms
-      (set tasks (prepend tasks (take rooms 8)))
+      (set tasks (prepend tasks (list (take rooms 8) 0)))
       (set rooms (drop rooms 8)))
     (reverse tasks)))
 

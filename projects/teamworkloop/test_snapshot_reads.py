@@ -111,7 +111,7 @@ class SnapshotReads(unittest.TestCase):
             hook = 'const reply = await call("read", store);'
             self.assertIn(hook, source)
             source = source.replace(hook, """
-              if (store !== watched && history.member === "randall") {
+              if (store !== watched && member === "randall") {
                 Deno.writeTextFileSync("held-" + store, "");
                 while (!(await Deno.stat("release").catch(() => null))) {
                   await new Promise(resolve => setTimeout(resolve, 10));
@@ -143,9 +143,9 @@ class SnapshotReads(unittest.TestCase):
                 try:
                     self.assertTrue(select.select([host.stdout], [], [], 120)[0])
                     port = int(host.stdout.readline().split()[-1])
+                    wait_for("warm")
                     with client(folder, port, "dan") as (_, send, _, _), ThreadPoolExecutor(1) as pool:
                         self.assertEqual(send(["one", "before", 1])[0], "message")
-                        wait_for("warm")
                         result = pool.submit(replay)
                         try:
                             wait_for("held-*")
