@@ -1,5 +1,7 @@
 # Package one TeamWorkloop graph
 
+For the routed multi-graph service, see [Run Graph Server](management.md).
+
 Run the existing [chat host](../../../projects/teamworkloop/chat.rbel.md)
 on x86_64 Linux. The two-person room listens on loopback by default.
 It enables read-only status and leaves the assistant, management actions,

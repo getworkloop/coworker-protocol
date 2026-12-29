@@ -39,7 +39,7 @@ let
     cp service.json "$root/"
     cp ${./start.ts} "$root/start.ts"
     for importer in ${pkgs.lib.escapeShellArgs service.importers}; do
-      cp "$vendor" "$root/$(dirname "$importer")/${service.moduleFile}"
+      cp --no-clobber "$vendor" "$root/$(dirname "$importer")/${service.moduleFile}"
       substituteInPlace "$root/$importer" \
         --replace-fail '${service.module}' './${service.moduleFile}'
     done

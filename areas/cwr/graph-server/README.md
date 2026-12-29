@@ -215,7 +215,9 @@ with its original request ID to recover delivery.
 
 Run `deno run -A areas/cwr/graph-server/chat_test.ts` for the two-member
 TLS protocol test. It does not drive the Desktop GUI. The adapter exposes
-Playground creation, list, start and stop. Organization creation and offline
+Playground and Coworker Labs creation, list, start and stop. The exact
+Labs names are `Coworker Labs, PBC`, `coworkerprotocol.org` and `Workloop`.
+Use the [packaged protocol check](../infrastructure/management.md) to test them. Offline
 recovery use the trusted host API.
 
 ## Limitations
