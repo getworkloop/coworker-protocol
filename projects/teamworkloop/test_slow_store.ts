@@ -33,6 +33,10 @@ try {
     const events = logs.filter((line) => line.startsWith("{")).map((line) =>
       JSON.parse(line)
     );
+    const metric = events.find((row) =>
+      row.event === "store_timing" && row.operation === "send"
+    );
+    assert(metric.storeMs >= 9999 && metric.lineWaitMs >= 0);
     const slow = events.filter((row) => row.event === "slow_store");
     assert.equal(slow.length, 1);
     assert.equal(slow[0].operation, "send");

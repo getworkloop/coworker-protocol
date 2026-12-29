@@ -149,12 +149,18 @@ for (const sig of ["SIGTERM", "SIGINT"] as const) {
     Deno.exit();
   });
 }
+// Host line arrival to dispatch, including lines held during history replay.
+const arrivals = new WeakMap<unknown[], number>();
+let lineWaitMs: number | undefined;
+let storeStart: number | undefined;
+let storeKind = "";
 let queue: unknown[][] = [];
 const pages: number[] = [];
 let pageDue = false;
 let scheduleTimer: ReturnType<typeof setTimeout> | undefined;
 let wake: (() => void) | undefined;
 function emit(...row: unknown[]) {
+  if (row[0] === "line") arrivals.set(row, performance.now());
   if (row[0] === "history-page") pages.push(Number(row[1]));
   else queue.push(row);
   wake?.();
@@ -1448,7 +1454,13 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       return;
     }
     case "event": {
+      // nextEvent can read store pages independently of the previous line.
+      lineWaitMs = undefined;
       const row = await nextEvent();
+      const arrival = arrivals.get(row);
+      lineWaitMs = arrival === undefined
+        ? undefined
+        : Math.round(performance.now() - arrival);
       // The interpreter dispatches one event at a time. Keep large
       // messages on this side of the pipe until it requests the parsed row.
       requestLine = undefined;
@@ -1651,6 +1663,19 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         return reply;
       } finally {
         clearTimeout(storeTimer);
+        if (storeStart !== undefined) {
+          const storeMs = Math.round(performance.now() - storeStart);
+          storeStart = undefined;
+          if (storeMs >= 500 || storeKind === "send" || storeKind === "ask") {
+            console.error(JSON.stringify({
+              time: new Date().toISOString(),
+              event: "store_timing",
+              operation: storeKind,
+              lineWaitMs,
+              storeMs,
+            }));
+          }
+        }
         storeTimer = undefined;
       }
     }
@@ -1694,7 +1719,11 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         if (managed?.position) throw Error("Write refused during recovery");
         pendingWrites++;
       }
-      if (p?.pid && a === watched) storeTimer = watchStore(c, p.pid);
+      if (p?.pid && a === watched) {
+        storeStart = performance.now();
+        storeKind = c;
+        storeTimer = watchStore(c, p.pid);
+      }
       if (p) p.stdin.write(b + "\n");
       else {
         const s = sockets.get(a);
