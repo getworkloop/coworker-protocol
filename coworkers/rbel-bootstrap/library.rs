@@ -4,6 +4,8 @@ use super::*;
 #[cfg(rbel_startup_images)]
 #[path = "tagged_prefix.rs"]
 mod tagged_prefix;
+#[cfg(rbel_startup_images)]
+mod keep_prefix;
 use std::collections::{HashMap, HashSet};
 #[path = "closure_regions.rs"]
 pub(super) mod closure_regions;
@@ -1759,6 +1761,11 @@ impl Evaluator {
         }
         #[cfg(rbel_startup_images)]
         if let Some((name, target)) = &target {
+            if name.as_ref() == "keep" && planner::enabled() {
+                if let Some(result) = self.keep_prefix(&arguments[0], args, stack, globe) {
+                    return Ok(result);
+                }
+            }
             if matches!(name.as_ref(), "find" | "some") {
                 if let Some(result) = self.skip_mismatches(&arguments[0], args, stack, globe) {
                     return Ok(result);
