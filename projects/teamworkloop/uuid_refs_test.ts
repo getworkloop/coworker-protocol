@@ -37,7 +37,10 @@ Deno.test("fixture, verified aliases and strict non-allocating lookups", () =>
     using refs = UuidRefs.migrate(dir, base, fixture, root);
     refs.backfill(fixture);
     for (const { collection, key, ref } of fixture) {
-      assert.equal(refs.ref(collection, key), ref);
+      const canonical = "cwp://" + ref.split("/").at(-1);
+      assert.equal(refs.ref(collection, key), canonical);
+      assert.equal(refs.lookup(collection, canonical), key);
+      refs.backfill([{ collection, key, ref: canonical }]);
       assert.equal(refs.lookup(collection, ref), key);
       assert.equal(
         refs.lookup(collection, base + "/" + collection + "/" + key),

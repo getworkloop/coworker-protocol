@@ -40,7 +40,7 @@ async function observe(port: number) {
       ) {
         assert.match(
           ref,
-          new RegExp("^" + links.get("graph") + "/" + type + "/" + uuid + "$"),
+          graph,
         );
         links.set(type + "/" + id, ref);
       }

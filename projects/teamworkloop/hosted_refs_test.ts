@@ -83,7 +83,7 @@ Deno.test("UUID projection, canonical retries, opaque continuation and stop afte
     const search = "cwr_search_conversations";
     const resolve = "cwr_resolve_ref";
     const query = "refs";
-    for (const ref of [message, note]) {
+    for (const ref of [message, note, "cwp://" + note.split("/").at(-1)]) {
       assert.deepEqual(turn.fields(resolve, { ref }), { message_id: 3087 });
     }
     for (
@@ -151,8 +151,8 @@ Deno.test("UUID projection, canonical retries, opaque continuation and stop afte
     const rows = result[0];
     assert(rows[0] === "results");
     const pending = Object.fromEntries(rows[1][0]);
-    assert.equal(pending.message_ref, note);
-    assert.equal(pending.conversation_ref, room);
+    assert.equal(pending.message_ref, "cwp://" + note.split("/").at(-1));
+    assert.equal(pending.conversation_ref, "cwp://" + room.split("/").at(-1));
     refs.close();
     using reopened = UuidRefs.open(folder, base);
     const retry = new RefTurn(reopened);
@@ -193,7 +193,9 @@ Deno.test("shared graph names are exact, unambiguous and resolve-only", () => {
   const folder = Deno.makeTempDirSync();
   try {
     using refs = UuidRefs.open(folder, base);
-    const target = refs.ref("messages", 5);
+    const canonical = refs.ref("messages", 5);
+    refs.configureNames([["~@/test", canonical]]);
+    const target = refs.graphRef + "/messages/" + canonical.slice(6);
     const name = "~@/types/policy";
     const turn = new RefTurn(refs);
     const resolve = (ref: string) => turn.fields("cwr_resolve_ref", { ref });

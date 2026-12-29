@@ -8,7 +8,7 @@ const base = "cwp://com.example/graphs/g7";
 Deno.env.set("TEAMWORKLOOP_GRAPH_BASE", base);
 try {
   const pair = await startTestRoom(root, false, undefined, false);
-  let branch: string, original: string;
+  let branch: string, original: string, graphRef: string;
   try {
     const parent = await pair.a.createChannel!(
       "#coworkers",
@@ -23,6 +23,7 @@ try {
 
     const pending = JSON.parse(answer);
     branch = pending.conversation_ref;
+    graphRef = pending.invocation_ref.split("/invocations/")[0];
     for (
       let i = 0;
       i < 600 && !await Deno.stat(root + "/holding").catch(() => null);
@@ -63,7 +64,7 @@ try {
     const row = (await resolve(branch)).results[0];
     assert.equal(row.conversation_ref, branch);
     for (const name of ["~@", "~engineering"]) {
-      const local = name + branch.slice(branch.indexOf("/conversations/"));
+      const local = name + "/conversations/" + branch.slice(6);
       assert.deepEqual((await resolve(local)).results, [row]);
     }
     assert(row.parent_conversation_ref && row.source_message_ref);
@@ -87,11 +88,11 @@ try {
     const missing = await resolve(base + "/messages/999");
     assert.equal(missing.success, false);
     assert.deepEqual(
-      await resolve(branch.replace("/conversations/", "@1/conversations/")),
+      await resolve(graphRef + "@1/conversations/" + branch.slice(6)),
       missing,
     );
     assert.deepEqual(
-      await resolve(branch.replace("/conversations/", "/messages/")),
+      await resolve("~@/messages/" + branch.slice(6)),
       missing,
     );
     console.log(

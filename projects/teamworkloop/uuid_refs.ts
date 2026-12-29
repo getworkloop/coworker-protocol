@@ -9,6 +9,12 @@ type Key = number | string;
 export type Binding = { collection: string; key: Key; ref?: string };
 const uuid =
   /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+function bookmark(collection: string) {
+  return collection === "messages" || collection === "conversations";
+}
+export function isUuidRef(ref: string) {
+  return ref.startsWith("cwp://") && uuid.test(ref.slice(6));
+}
 const kinds = new Set([
   "messages",
   "conversations",
@@ -34,7 +40,7 @@ const kinds = new Set([
 const legacy =
   /^cwp:\/\/(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\/graphs\/[a-z0-9][a-z0-9_-]{0,127}$/;
 
-function fresh() {
+export function fresh() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   let ms = Date.now();
   for (let i = 5; i >= 0; i--) {
@@ -153,14 +159,12 @@ export class UuidRefs {
           throw Error("Reserved UUID path");
         }
       }
-      const parsed = typeof target === "string" && target.startsWith("cwp://")
-        ? parseGraphRef(target, this.graphRef)
-        : undefined;
       if (
-        !parsed || parsed.checkpoint ||
-        (parsed.collection !== "messages" &&
-          parsed.collection !== "conversations") ||
-        typeof this.lookup(parsed.collection, target) !== "number"
+        typeof target !== "string" || !target.startsWith("cwp://") ||
+        (!isUuidRef(target) && !parseGraphRef(target, this.graphRef)) ||
+        !["messages", "conversations"].some((kind) =>
+          typeof this.lookup(kind, target) === "number"
+        )
       ) throw Error("Expected an existing message or conversation UUID ref");
       names.set(name, target);
     }
@@ -361,6 +365,9 @@ export class UuidRefs {
   }
 
   private claim({ collection, key, ref }: Binding) {
+    if (ref && bookmark(collection) && isUuidRef(ref)) {
+      ref = this.graphRef + "/" + collection + "/" + ref.slice(6);
+    }
     const previous = this.find(collection, key);
     if (previous !== undefined) {
       if (ref !== undefined && previous !== ref) {
@@ -385,17 +392,22 @@ export class UuidRefs {
   // Only project trusted durable keys after admission. A replay never
   // consults the clock or draws randomness for an existing binding.
   ref(collection: string, key: Key): string {
-    return this.find(collection, key) ??
+    const qualified = this.find(collection, key) ??
       transaction(this.db, () => this.claim({ collection, key }));
+    return bookmark(collection)
+      ? "cwp://" + qualified.split("/").at(-1)
+      : qualified;
   }
 
   lookup(collection: string, ref: string): Key | undefined {
     if (!kinds.has(collection) || typeof ref !== "string") return;
     const parsed = parseGraphRef(ref, this.graphRef, this.localAlias);
-    if (parsed) {
+    if (parsed || (bookmark(collection) && isUuidRef(ref))) {
       // A live reader cannot satisfy a historical request.
-      if (parsed.checkpoint || parsed.collection !== collection) return;
-      const id = parsed.key;
+      if (parsed && (parsed.checkpoint || parsed.collection !== collection)) {
+        return;
+      }
+      const id = parsed?.key ?? ref.slice(6);
       const row = this.db.prepare(
         "SELECT local_key FROM uuid_claims WHERE collection=? AND id=?",
       ).get(collection, id);
