@@ -5,7 +5,8 @@ once and generate the files each tool reads. For example, changing the
 workflow name in [CI](ci.rbel.md#workflow-and-job-names) updates the native
 workflow, Jev’s replay trigger and the names Terraform reads together.
 
-[bin/codegen](../bin/codegen) regenerates the files below.
+[bin/codegen](../bin/codegen) regenerates the files below and the
+[CWR chat host manifest](../areas/cwr/infrastructure/README.md).
 Use `bin/codegen --check` to check all outputs without writing.
 
 To work on configuration alone, use [the local config coworker](../coworkers/cwr/README.md)
@@ -47,4 +48,5 @@ Include the document and its output paths in `CONFIG` in
 
 For a document that writes one file to standard output, add a
 `(source, output)` pair to `STDOUT_GENERATORS` in the same script.
+Follow the [service example](../areas/cwr/infrastructure/service.rbel.md).
 The script compares the exact bytes, including the final newline.
