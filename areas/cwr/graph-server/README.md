@@ -177,6 +177,47 @@ closed. It tests owner and grant denials, lock contention, truncated SQLite
 data, overwrite refusal, workspace contents and a post-migration reply
 across restart. It removes its temporary state when finished.
 
+## Manage disposable graphs from Desktop
+
+Use [Desktop #1948](https://github.com/getworkloop/wlp-mono/pull/1948) with a local, assistant-free management
+host. In the same clean environment as above, choose free loopback ports
+and run from the repository root.
+
+```sh
+private=$(mktemp -d /tmp/graph-chat.XXXXXXXX)
+mkdir -m 700 "$private/manager"
+cat > "$private/manager/grants.json" <<'JSON'
+{"randall":["@graph_server--create--graph","@graph_server--list--graphs","@graph_server--start--graph","@graph_server--stop--graph"],"dan":["@graph_server--list--graphs"]}
+JSON
+TEAMWORKLOOP_GRAPH_SERVER_DIR="$private/manager" \
+TEAMWORKLOOP_GRAPH_SERVER_PORT=24101 TEAMWORKLOOP_INVITE_HOST=127.0.0.1 \
+deno run -A projects/teamworkloop/io.ts chat host "$private/chat" --bind 127.0.0.1 --port 24100
+```
+
+In another terminal make a private copy of `$private/chat/randall.invite`
+as `Management.workloopgraph` inside the same private directory.
+Choose **File → Connect to a Graph** in Desktop on the same machine.
+In an existing conversation select **@graph_server** as the only recipient.
+Send `create Playground`, then `list`. Use the private reply's file path
+to open Playground in Desktop. Back in management, send `stop <graph ID>`
+and `start <graph ID>` with the full cwp:// ID. Reopen the same file.
+Keep both invitations private. Remove Desktop's local copies as well as
+the disposable host directory after stopping the host.
+
+The host advertises `graph-server-v1` on authenticated Desktop v2 connections.
+Requests carry only `[requestId, "graph-server-v1", [selector, value]]`.
+List uses an empty string. The chat router passes the authenticated member
+to [the adapter](chat.ts). Ownership includes the management graph UUID.
+The host reads grants.json on each check. Replace the file atomically.
+Missing grants deny access. Only the requesting TLS connection receives
+the result. No command or reply is appended to chat. Retry a lost create
+with its original request ID to recover delivery.
+
+Run `deno run -A areas/cwr/graph-server/chat_test.ts` for the two-member
+TLS protocol test. It does not drive the Desktop GUI. The adapter exposes
+Playground creation, list, start and stop. Organization creation and offline
+recovery use the trusted host API.
+
 ## Limitations
 
 The stock
