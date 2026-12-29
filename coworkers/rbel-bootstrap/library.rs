@@ -1749,6 +1749,40 @@ impl Evaluator {
         Some((name.clone(), root.clone()))
     }
 
+    #[cfg(rbel_startup_images)]
+    fn closed_projection(&mut self, source: &Value, args: &Value, stack: &Value, globe: &Value) -> Option<Value> {
+        let [value @ Value::Pair(_)] = base::fields(args)? else { return None };
+        let (param, op, input) = tagged_prefix::unary_helper(source)?;
+        let (name, primitive) = planner::unary_projection(&param, &op, &input)?;
+        // The first public call installs syntax watches and resolves the
+        // primitive. Never bypass that work or refresh a stale template here.
+        self.prepared_activation_helper(source, globe)?;
+        // The prepared body still resolves the quoted selector after an
+        // expansion edit. A template can outlive that resolution.
+        let quote = self.selector_guard(stack, globe)?;
+        let (revision, resolved) = &self.primitive_resolution;
+        if *revision != self.expansion_revision
+            || !matches!(resolved.get("bootstrap-expand-quote"), Some(Value::Closure(c)) if Rc::ptr_eq(c, quote))
+            || !matches!(resolved.get("cdr"), Some(Value::Primitive(Primitive::Cdr)))
+        { return None; }
+        if !self.trusted_bundled_dependencies_current() { return None; }
+        self.search_captures(Value::Nil, stack, globe, &[(name, primitive)])?;
+        let forms = self.library.all.expected.get("forms")?;
+        if !matches!(base::aot::live_association(&Value::Symbol(op), forms.clone())?, Value::Nil) {
+            return None;
+        }
+        let guard = self.character_guard.as_ref()?;
+        if !guard.matches(globe, stack) || guard.is_table(&value) { return None; }
+        // Do not look through a literal representation. Arbitrary values in
+        // ordinary list cells are returned as-is, including mutable aliases.
+        if let Value::Pair(cell) = &value {
+            if matches!(&cell.borrow().0, Value::Symbol(tag) if tag.as_ref() == "lit") { return None; }
+        }
+        let result = primitive.call(self, &[value]).ok()?;
+        if let Some(mut stats) = planner_stats::collect() { stats.projections += 1; }
+        Some(result)
+    }
+
     pub(super) fn fast_library(&mut self, arguments: &[Value]) -> Result<Value> {
         if !self.library_definitions_current() { return Ok(Value::Nil); }
         if let [Value::Symbol(op), stack, globe] = arguments {
@@ -1781,6 +1815,9 @@ impl Evaluator {
         }
         #[cfg(rbel_startup_images)]
         if target.is_none() {
+            if let Some(value) = self.closed_projection(&arguments[0], args, stack, globe) {
+                return Ok(list([value]));
+            }
             if self.library.public_mem.as_ref().is_some_and(|mem| identical(mem, &arguments[0])) {
                 if let Some(result) = self.symbol_membership(args, stack, globe) {
                     return Ok(list([result]));

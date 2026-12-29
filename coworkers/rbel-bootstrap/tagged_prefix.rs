@@ -159,6 +159,47 @@ mod tests {
     }
 
     #[test]
+    fn unary_projection_follows_live_pairs_and_rejects_shadowed_operators() {
+        if !planner::enabled() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let head = eval(&mut e, "(fn (x) (bel/car x))");
+        let tail = eval(&mut e, "(fn (x) (bel/cdr x))");
+        let globe = e.globals["globe"].clone();
+        let shared = list([symbol("a")]);
+        let row = Value::pair(shared.clone(), symbol("rest"));
+        let args = list([row.clone()]);
+        let project = |e: &mut Evaluator, op: &Value, args: &Value| {
+            e.closed_projection(op, args, &Value::Nil, &globe)
+        };
+        for op in [&head, &tail] {
+            assert!(project(&mut e, op, &args).is_none());
+            let _ = e.fast_library(&[op.clone(), args.clone(), Value::Nil, globe.clone()]).unwrap();
+        }
+        e.runtime_form(list([symbol("quote"), symbol("ready")])).unwrap();
+        let prior = e.primitive_resolution.1.remove("cdr").unwrap();
+        assert!(project(&mut e, &head, &args).is_none());
+        e.primitive_resolution.1.insert("cdr".into(), prior);
+        assert!(identical(&project(&mut e, &head, &args).unwrap(), &shared));
+        assert!(identical(&project(&mut e, &tail, &args).unwrap(), &symbol("rest")));
+        let Value::Pair(cell) = &row else { unreachable!() };
+        cell.borrow_mut().0 = symbol("changed");
+        assert!(identical(&project(&mut e, &head, &args).unwrap(), &symbol("changed")));
+        assert!(project(&mut e, &head, &list([row.clone(), row.clone()])).is_none());
+        assert!(project(&mut e, &head, &list([symbol("atom")])).is_none());
+        assert!(project(&mut e, &head, &list([list([symbol("lit"), symbol("x")])])).is_none());
+        for code in ["(fn (bel/car) (bel/car bel/car))", "(fn (x) (bel/car (bel/cdr x)))",
+                     "(let bel/car bel/cdr (fn (x) (bel/car x)))"] {
+            let op = eval(&mut e, code);
+            assert!(project(&mut e, &op, &args).is_none());
+        }
+        let Value::Pair(binding) = e.public_cell(&symbol("bel/car"), &globe).unwrap() else { panic!() };
+        crate::eval::character_guard::CharacterGuard::note_write(&binding, false);
+        notify_binding_write(&binding, false);
+        binding.borrow_mut().1 = tail;
+        assert!(project(&mut e, &head, &args).is_none());
+    }
+
+    #[test]
     fn tagged_prefix_rechecks_inputs_and_operator_shadowing() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();

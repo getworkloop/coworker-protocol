@@ -4699,6 +4699,13 @@ Tagged prefix rechecks inputs and operator shadowing.
 => t
 ```
 
+Unary projection follows live pairs and rejects shadowed operators.
+
+```rbel example=native-unary-projection-follows-live-pairs-and-rejects-shadowed-operators
+(rust/test "eval::library::tagged_prefix::tests::unary_projection_follows_live_pairs_and_rejects_shadowed_operators")
+=> t
+```
+
 Borrowed stack guards preserve shadow set and source identity.
 
 ```rbel example=native-borrowed-stack-guards-preserve-shadow-set-and-source-identity
