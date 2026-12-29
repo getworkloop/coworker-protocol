@@ -12,7 +12,9 @@ export async function startTestRoom(
   Deno.writeTextFileSync(
     root + "/codex",
     `#!/bin/sh
-exec deno run -A "${import.meta.dirname}/fake_codex.ts" "$@"
+exec deno run -A "${import.meta.dirname}/fake_codex.ts" "$@" ${
+      Deno.env.get("TEAMWORKLOOP_INTENTS") === "1" ? "--intents" : ""
+    }
 `,
     { mode: 0o700 },
   );

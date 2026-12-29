@@ -1,5 +1,5 @@
 import { actionInput, actionOutput } from "./action_refs.ts";
-import { refSchemas, RefTurn } from "./hosted_refs.ts";
+import { intentTools, refSchemas, RefTurn } from "./hosted_refs.ts";
 import type { UuidRefs } from "./uuid_refs.ts";
 import { printValue, readCall } from "./wire.ts";
 import { checkpoint, commit, toolVersion } from "./codex_checkpoint.ts";
@@ -189,6 +189,9 @@ export class WorkerTransport {
         }
         : {};
     const uuid = this.uuidRefs;
+    const intents = Boolean(
+      uuid && coordination && Deno.env.get("TEAMWORKLOOP_INTENTS") === "1",
+    );
     const turn = uuid ? new RefTurn(uuid) : undefined;
     const delivery = {
       uuid: Boolean(uuid),
@@ -268,6 +271,14 @@ export class WorkerTransport {
         case "coordinate":
         case "discover":
         case "action": {
+          if (
+            intentTools.includes(value) &&
+            (!intents || op !== "discover" || source <= 0)
+          ) {
+            providerLine = undefined;
+            this.input(printValue(null));
+            break;
+          }
           const fields = toolArguments(providerLine, value, args[0]);
           providerLine = undefined;
           // Only flat text and integer fields can cross this pipe without
@@ -317,7 +328,7 @@ export class WorkerTransport {
           break;
         }
         case "write": {
-          let outbound = turn ? refSchemas(value) : value;
+          let outbound = turn ? refSchemas(value, intents) : value;
           if (actionText !== undefined) {
             const reply = JSON.parse(outbound);
             const item = reply.result?.contentItems?.[0];

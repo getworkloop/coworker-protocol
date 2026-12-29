@@ -39,7 +39,8 @@ someone edits the plan after a decision.
 
 A shared message ref has the form `cwp://<graph-uuid>/messages/<message-uuid>`.
 A citation includes the whole ref so it identifies both the graph and
-the message. In the examples, `@calendar` has the local ref `calendar`.
+the message. The hosted intent tools currently read the latest state and
+reject historical links. In the examples, `@calendar` has the local ref `calendar`.
 
 ## Why are we working?
 
@@ -64,6 +65,12 @@ moving the scheduling intent under a different parent leaves the link
 from #planning intact. Hosted intents keep the parent set at creation.
 A conversation can advance several intents. Knowing where a discussion
 belongs still leaves open whether the work succeeded.
+
+In the opt-in TeamWorkloop host, an owner can ask Assistant to create
+an intent with an optional parent, then link a conversation to it by
+citing an earlier post. The child stores its parent ref. Each contribution
+has its own ref and readers. The host creates immutable objectives.
+Intent-to-intent contributions remain an experiment.
 
 ## How do we coordinate?
 
@@ -513,6 +520,8 @@ example shows how the post connects to the team’s objective.
 
 - [The planning example](entity.rbel.md) runs a graph traversal in both
   directions and checks which paths the audience may see.
+- [Hosted intent tools](../../projects/teamworkloop/README.md#trace-a-conversation-to-an-objective)
+  shows how to create and follow links across a restart.
 - Randall Bennett’s [Why Coworker Protocol](../../memos/why-coworker-protocol.md)
   explains why coworkers need room to exercise judgment.
 

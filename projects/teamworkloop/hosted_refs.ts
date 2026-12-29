@@ -24,6 +24,9 @@ export function resolveFields(
 }
 
 const paths = new Map([
+  ["intent_id", "intents"],
+  ["parent_id", "intents"],
+  ["advance_id", "advances"],
   ["message_id", "messages"],
   ["conversation_id", "conversations"],
   ["source_message_id", "messages"],
@@ -52,6 +55,8 @@ export function bindPage(base: string | undefined, page: DiscoveryPage | null) {
 type Args = Record<string, unknown>;
 type Row = [string, string | number][];
 const collections = new Map([
+  ["intent_ref", "intents"],
+  ["parent_ref", "intents"],
   ["conversation_ref", "conversations"],
   ["message_ref", "messages"],
   ["branch_ref", "conversations"],
@@ -61,6 +66,21 @@ const collections = new Map([
 // One definition for the advertised fields and the provider JSON check.
 // Coordination grants, membership, replay and mention rules stay in CWR.
 const tools = new Map<string, [string[], string[], string]>([
+  ["cwr_create_intent", [
+    ["text", "request_id"],
+    ["parent_ref", "revision"],
+    "Create a shared objective for this audience. For grouping supply parent_ref and its revision. Requires a direct graph owner request.",
+  ]],
+  ["cwr_link_intent", [
+    ["intent_ref", "revision", "message_ref", "request_id"],
+    [],
+    "Record that this conversation advances the objective at revision, citing an earlier post here. Requires a direct graph owner request.",
+  ]],
+  ["cwr_trace_intent", [
+    ["ref"],
+    [],
+    "Follow explicit links from an intent, conversation or message. Follow child intent_ref for contributions. Resolve message_ref for the cited post.",
+  ]],
   ["cwr_list_conversations", [
     [],
     ["conversation_ref", "cursor"],
@@ -123,9 +143,26 @@ const tools = new Map<string, [string[], string[], string]>([
   ]],
 ]);
 
-export function refSchemas(line: string) {
+export const intentTools = [
+  "cwr_create_intent",
+  "cwr_link_intent",
+  "cwr_trace_intent",
+];
+export function refSchemas(line: string, intents = false) {
   const request = JSON.parse(line);
   if (request.method !== "thread/start") return line;
+  if (intents) {
+    for (const name of intentTools) {
+      request.params.dynamicTools.push({
+        name,
+        inputSchema: {
+          type: "object",
+          additionalProperties: false,
+          properties: { revision: { type: "integer", minimum: 1 } },
+        },
+      });
+    }
+  }
   for (const tool of request.params.dynamicTools) {
     if (tool.name === "cwr_invoke_action") {
       tool.description =
@@ -172,14 +209,30 @@ export class RefTurn {
     if (!spec) return;
     const [required, optional] = spec;
     if (required.some((k) => !Object.hasOwn(args, k))) return;
+    if (intentTools.includes(name)) {
+      if (
+        name === "cwr_create_intent" &&
+        (("parent_ref" in args) !== ("revision" in args))
+      ) return;
+      if (
+        "request_id" in args &&
+        (typeof args.request_id !== "string" ||
+          !/^[a-zA-Z0-9_-]{1,64}$/.test(args.request_id))
+      ) return;
+      if (
+        "text" in args &&
+        (typeof args.text !== "string" || !args.text.trim() ||
+          Array.from(args.text).length > 512)
+      ) return;
+    }
     const fields: Args = {};
     for (const [key, value] of Object.entries(args)) {
       if (!required.includes(key) && !optional.includes(key)) return;
-      if (key === "offset") {
+      if (key === "offset" || key === "revision") {
         if (
           typeof value !== "number" || !Number.isSafeInteger(value) || value < 1
         ) return;
-        fields.offset = value;
+        fields[key] = value;
         continue;
       }
       if (typeof value !== "string" || !value) return;
@@ -196,6 +249,10 @@ export class RefTurn {
       if (key === "ref") {
         if (Object.keys(args).length !== 1) return;
         const ref = this.refs.expandName(value);
+        if (name === "cwr_trace_intent") {
+          const intent = this.lookup("intents", ref);
+          if (intent) return { intent_id: intent };
+        }
         const message = this.lookup("messages", ref);
         const room = this.lookup("conversations", ref);
         if (Boolean(message) === Boolean(room)) return;

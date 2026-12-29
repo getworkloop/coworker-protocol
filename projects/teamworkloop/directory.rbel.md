@@ -59,6 +59,17 @@ Updating the shared directory keeps its existing readers.
           (if receipts (record/with data 'branch_receipts receipts) data)))) (third state))))
 (export save--directory)
 
+; Immutable objectives and assertions use the creation checkpoint as a local key.
+(define-function append--objective (graph kind readers data)
+  (with (state (cwr/get--graph-state graph)
+         next (+ 1 (first state))
+         ref (cwr/create--ref graph kind next)
+         row (list ref next readers data))
+    (when (cwr/find--record graph ref next) (error 'duplicate-resource-ref))
+    (commit--checkpoint graph next (list row) (third state))
+    row))
+(export append--objective)
+
 ```
 
 Summary belongs to the conversation. Keep its readers, message references
