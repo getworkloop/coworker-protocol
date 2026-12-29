@@ -1449,6 +1449,7 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       });
       const addr = server.address();
       if (!addr || typeof addr === "string") throw Error("No port");
+      graphChat?.listen(a, addr.port, lockedRoom!);
       return String(addr.port);
     }
     case "connect": {
