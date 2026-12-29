@@ -179,11 +179,11 @@ function emit(...row: unknown[]) {
 }
 // Host only. Never pass socket errors, peer addresses or wire data to stderr.
 type Stage = "invitation" | "history" | "ready" | "rejected";
+type HistoryTask = [rooms: number[], offset: number];
 type DesktopHistory = {
   member: string;
   rooms: Set<number>;
-  tasks: number[][];
-  offset: number;
+  tasks: HistoryTask[];
   resume: boolean;
   lines: unknown[][];
   deferred?: unknown[][];
@@ -367,15 +367,15 @@ async function desktopHistory(
 }
 
 async function readHistoryPage(
-  history: DesktopHistory,
+  member: string,
+  [conversations, startOffset]: HistoryTask,
   contended: boolean,
   store = watched,
 ) {
-  const conversations = history.tasks[0];
   const request = storeCommand(["history-turn", {
-    member: history.member,
+    member,
     conversations,
-    offset: history.offset,
+    offset: startOffset,
     mode: contended ? "busy" : "normal",
   }]);
   const start = performance.now();
@@ -402,7 +402,8 @@ async function readHistoryPage(
   const [pending, offset] = cursor;
   const consumed = batch.length - (offset ? 1 : 0);
   if (
-    !Array.isArray(pending) ||
+    cursor.length !== 2 || !Array.isArray(pending) ||
+    !Number.isSafeInteger(offset) || offset < 0 ||
     pending.length !== conversations.length - consumed ||
     pending.some((room, i) => room !== conversations[i + consumed])
   ) throw Error("Invalid history continuation");
@@ -416,17 +417,13 @@ async function readHistoryPage(
       room !== conversations[i] || remaining < 0 ||
       (i === batch.length - 1 && next !== offset) ||
       (next !== 0 && (i !== batch.length - 1 || !rows.length ||
-        next !== (i ? 0 : history.offset) + rows.length))
+        next !== (i ? 0 : startOffset) + rows.length))
     ) {
       throw Error("Invalid history cursor");
     }
     pages.push([room, rows]);
-    if (!next) history.rooms.delete(room);
   }
-  history.offset = offset;
-  if (pending.length) history.tasks[0] = pending;
-  else history.tasks.shift();
-  return pages;
+  return { pages, next: pending.length ? cursor as HistoryTask : undefined };
 }
 
 // One warm evaluator by default. Each additional evaluator owns a full
@@ -486,24 +483,19 @@ async function replaySnapshot(
     // may never publish before its predecessor. Keep the original room set
     // intact so broadcasts stay deferred for the entire snapshot.
     const tasks = history.tasks.values();
-    function launch(id: number) {
+    const launch = (id: number) => {
       const task = tasks.next();
       if (task.done) return;
-      const cursor = {
-        ...history,
-        rooms: new Set(task.value),
-        tasks: [task.value],
-      };
-      const first = readHistoryPage(cursor, false, id);
-      // Handle rejection immediately even while an earlier room is draining.
-      void first.catch(() => socket?.destroy());
-      return { id, cursor, first };
-    }
+      const first = readHistoryPage(history.member, task.value, false, id);
+      // Observe failures even while an earlier room is draining.
+      void first.catch(() => socket.destroy());
+      return { id, first };
+    };
     const pending = ids.map(launch);
     while (pending.length) {
       const slot = pending.shift();
       if (!slot) continue;
-      const { id, cursor, first } = slot;
+      const { id, first } = slot;
       let page = await first;
       while (!socket.destroyed) {
         if (socket.writableNeedDrain) {
@@ -520,11 +512,11 @@ async function replaySnapshot(
           });
         }
         if (socket.destroyed) break;
-        for (const [room, rows] of page) {
+        for (const [room, rows] of page.pages) {
           await desktopHistory(socket, room, rows);
         }
-        if (socket.destroyed || !cursor.tasks.length) break;
-        page = await readHistoryPage(cursor, false, id);
+        if (socket.destroyed || !page.next) break;
+        page = await readHistoryPage(history.member, page.next, false, id);
       }
       // On disconnect consume the outstanding replies before recycling
       // these pipes. A peer closing normally must not disable the pool.
@@ -595,9 +587,14 @@ async function nextEvent(): Promise<unknown[]> {
       socket.once("drain", () => emit("history-page", peer));
       continue;
     }
-    for (const [room, rows] of await readHistoryPage(history, contended)) {
+    const task = history.tasks[0];
+    const page = await readHistoryPage(history.member, task, contended);
+    for (const [room, rows] of page.pages) {
       await desktopHistory(socket, room, rows);
+      if (room !== page.next?.[0][0]) history.rooms.delete(room);
     }
+    if (page.next) history.tasks[0] = page.next;
+    else history.tasks.shift();
     if (socket.destroyed) continue;
     if (history.rooms.size) {
       emit("history-page", peer);
@@ -1871,9 +1868,8 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       if (connection) {
         connection.history = {
           member: c,
-          rooms: new Set<number>(d.flat()),
+          rooms: new Set<number>(d.flatMap(([rooms]: HistoryTask) => rooms)),
           tasks: d,
-          offset: 0,
           resume: e,
           lines: [],
         };
