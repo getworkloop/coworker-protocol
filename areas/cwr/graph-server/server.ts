@@ -99,6 +99,15 @@ export class GraphServer {
     }
   }
 
+  // Only expose registered, currently supervised loopback listeners.
+  activePort(id: string) {
+    if (this.closed) return;
+    const row = this.db.prepare("SELECT slot, port FROM rooms WHERE id=?").get(
+      id,
+    );
+    if (row && this.hosts.has(Number(row.slot))) return Number(row.port);
+  }
+
   private room(row: Row) {
     return join(this.root, "room-" + row.slot);
   }
