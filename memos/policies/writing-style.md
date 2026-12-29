@@ -131,17 +131,16 @@ At each sentence, use only what the reader has learned so far.
   data on the host” describes what the software already does, cut the
   command. Say “The host stores private room data locally.”
 - **Qualifications.** What would I lose by cutting “trusted” from
-  “trusted checkout”? If the command runs local code, keep the warning
-  and explain it. “This command runs code from the checkout. Run it
-  only if you trust that code.”
-- **Distinctions.** Which settings belong in each group? If only hosts
-  can see private settings, say so. Replace “For public settings” with
-  “For settings everyone can see”. If the rule covers both, cut the phrase.
+  “trusted checkout”? If it adds no guidance, cut it. If a review
+  matters, say “Review a contributor’s changes before running their code.”
+- **Distinctions.** Which settings belong in each group? If only the
+  Worker name matters, drop “For public settings” and say “Edit
+  `name` in `config/wrangler.rbel.md` to rename the Worker.”
 - **Tradeoffs.** What decision does “even though that means keeping two
-  files in sync” help me make? Cut it from setup instructions. When
-  explaining the design, name the benefit and cost. “Separate files let
-  us publish the defaults alone, but we must update both when a key
-  changes.”
+  files in sync” explain? Cut it from setup instructions. Where readers
+  decide whether to check in the manifest, explain why. “On a clean
+  build, Nix can read the checked-in manifest before building its
+  generator. When you change the source, regenerate the manifest.”
 - **Placement.** Do I need this detail yet? Move the warning about
   running local code from the introduction to just before the first
   command that runs it.
