@@ -5,8 +5,12 @@ once and generate the files each tool reads. For example, changing the
 workflow name in [CI](ci.rbel.md#workflow-and-job-names) updates the native
 workflow, Jev’s replay trigger and the names Terraform reads together.
 
-From the repository root, use [the local config coworker](../coworkers/cwr/README.md)
-to check or regenerate the files. `cwr config check` is read-only and
+[bin/codegen](../bin/codegen) regenerates the files below.
+Use `bin/codegen --check` to check all outputs without writing.
+
+To work on configuration alone, use [the local config coworker](../coworkers/cwr/README.md)
+to check or regenerate the files from the repository root.
+`cwr config check` is read-only and
 `cwr config generate` updates the files listed below. Add `--target ci` to the
 check command to limit it to the workflows, CODEOWNERS and GitHub Terraform outputs.
 
@@ -37,3 +41,10 @@ Return the output paths and contents from a function that validates the
 settings without writing files. Pass it to [`config/document`](generate.rbel.md).
 Load the document in [all.rbel.md](all.rbel.md) and include its outputs in
 `config/outputs` so CI checks them too.
+
+Include the document and its output paths in `CONFIG` in
+[bin/codegen](../bin/codegen) so `--paths` lists both sides of a change.
+
+For a document that writes one file to standard output, add a
+`(source, output)` pair to `STDOUT_GENERATORS` in the same script.
+The script compares the exact bytes, including the final newline.
