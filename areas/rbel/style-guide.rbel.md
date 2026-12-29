@@ -48,33 +48,30 @@ a table of contents six months from now. What words would they look for?
 
 ## Start with a preamble
 
-Before the first definition, answer four questions in a few sentences.
+Introduce the subject to someone new to it. Explain what it does, who
+needs it and why. If the file is a configuration, explain what it describes
+before showing how to edit it or generate outputs.
 
-- What is this? Tell someone new to the subject what it does and who
-  it helps before describing how the file works, which tools use it or
-  what they generate.
-- Why does it exist?
-- When goals compete, what takes priority, and in what order?
-- How does a person or program use it?
-
-Name the decision the priorities guide. For example, a coworker deciding
-when to run a new check could use this opening for **RBel CI**.
+Show readers how to get started. For example, this opening for
+**RBel CI** helps a developer rename a job.
 
 > RBel CI runs checks on proposed changes and tells developers which
 > checks failed so they can fix problems while the change is still fresh.
-> When choosing which checks to run and when, we prioritize fast feedback
-> for developers first, correctness second, and runtime performance third.
+> This configuration describes which checks GitHub Actions runs and
+> what names developers see in the results.
 >
-> Edit the names below to keep GitHub Actions, the merge rules and the
-> performance runner in sync.
+> To rename a job, edit its display name below. From the
+> repository root, run `rbel config/ci.rbel.md --check` to see which
+> generated files need updating.
 
-Leave the details for the prose, code and examples that follow.
+Include priorities in the opening only when they help readers make a
+decision about the work as a whole. Explain implementation tradeoffs
+beside the code they affect.
 
 ## Explain how the program works
 
-Most RBel prose explains what the program does and why. In the preamble,
-that includes how the design resolves a tradeoff. Beside a definition,
-it often means explaining what a caller can count on.
+Most RBel prose explains what the program does and why. Beside a
+definition, explain what a caller can count on.
 
 For example, “Put the newest line first” asks the reader to do the work.
 “The transcript stores the newest line first, so the prompt can show the
@@ -293,5 +290,5 @@ block, preserve the order of definitions and the directives that control when
 they run. Keep setup close to its first use and put examples after the
 definitions they exercise.
 
-See the [CWP and RBel writing style](../../memos/policies/writing-style.md)
-for guidance on prose, walkthroughs, and worked examples.
+Use the [editorial review](../../memos/policies/writing-style.md#judging-a-draft)
+to spot places where the prose assumes too much.

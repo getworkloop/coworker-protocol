@@ -124,9 +124,27 @@ themselves.
 
 ## Judging a draft
 
-Read just the title and preamble. Could a coworker make a reasonable
-decision about how to change the work? If two goals compete, could they
-tell which one takes priority?
+Reread the draft as someone encountering the subject for the first time.
+At each sentence, use only what the reader has learned so far.
+
+- **Instructions.** What should I do, and when? If “Keep private room
+  data on the host” describes what the software already does, cut the
+  command. Say “The host stores private room data locally.”
+- **Qualifications.** What would I lose by cutting “trusted” from
+  “trusted checkout”? If the command runs local code, keep the warning
+  and explain it. “This command runs code from the checkout. Run it
+  only if you trust that code.”
+- **Distinctions.** Which settings belong in each group? If only hosts
+  can see private settings, say so. Replace “For public settings” with
+  “For settings everyone can see”. If the rule covers both, cut the phrase.
+- **Tradeoffs.** What decision does “even though that means keeping two
+  files in sync” help me make? Cut it from setup instructions. When
+  explaining the design, name the benefit and cost. “Separate files let
+  us publish the defaults alone, but we must update both when a key
+  changes.”
+- **Placement.** Do I need this detail yet? Move the warning about
+  running local code from the introduction to just before the first
+  command that runs it.
 
 Return to the reader’s original question. What can they do now? Watch
 someone try to use the draft. Where they hesitate, what they misunderstand,
