@@ -144,3 +144,25 @@ cannot invalidate an invitation already issued. Rooms bind to loopback,
 run without an assistant and share the manager's OS account. The registry
 persists lifecycle receipts and room registrations across restarts.
 The embedding host supplies policy on each request.
+
+## One Desktop endpoint
+
+Use the matching wlp-mono `cloudify/route` client. With the private
+directory and grants from the Desktop example above, run the following
+on a disposable host. Set ROUTE_HOST to the address Desktop can reach
+and ROUTE_BIND to the intended interface. Both default here to loopback.
+Expose only TCP 18400. Reserve loopback 24100 for management and 24101
+upwards for children.
+
+```sh
+TEAMWORKLOOP_ROUTE_HOST="${ROUTE_HOST:-127.0.0.1}" \
+TEAMWORKLOOP_ROUTE_BIND="${ROUTE_BIND:-127.0.0.1}" \
+TEAMWORKLOOP_GRAPH_SERVER_DIR="$private/manager" \
+TEAMWORKLOOP_GRAPH_SERVER_PORT=24101 TEAMWORKLOOP_INVITE_HOST=127.0.0.1 \
+deno run -A projects/teamworkloop/io.ts chat host "$private/chat" --bind 127.0.0.1 --port 24100
+```
+
+Use `$private/manager/Management.workloopgraph` privately for the operator.
+Create delivers routed child invitations. Existing direct files stay intact.
+Keep the same endpoint and private directories across restarts. Omit
+TEAMWORKLOOP_ROUTE_HOST to disable routing.
