@@ -7,7 +7,7 @@ adapter with an in-memory log so the example can reopen the graph.
 ```rbel example=planning-pins
 (do
   (require "team.rbel.md")
-  (require "~@/areas/cwr/entity-query.rbel.md")
+  (require "~@/areas/cwr/live-query.rbel.md")
   (require "~@/areas/cwr/adapters/graph-log.rbel.md")
   (require "~@/projects/teamworkloop/i2/planning/operations.rbel.md")
   (set entries nil
@@ -41,7 +41,11 @@ adapter with an in-memory log so the example can reopen the graph.
 => ((backlog (((status ready) (summary "Build")))) (name "Release"))
 
 (do
-  (set publication (team/expand--task))
+  (set publication (team/expand--task) notifications nil
+       cancel (cwr/subscribe--entity-query (cwr/open--session graph 'sam) '(see)
+                planning-i2/query '((id 1))
+                (function (status checkpoint value)
+                  (bel/push (list status checkpoint value) notifications))))
   (cwr/define--entities lee publication '(define))
   (set latest (resolve graph '~task))
   (cwr/write--entities lee
@@ -70,6 +74,17 @@ adapter with an in-memory log so the example can reopen the graph.
 => (stale-entity-binding wrong-graph-log)
 
 (do
+  (cwr/write--entities lee
+    '(((alpha task 9) ((summary "Build") (status ready) (project_ref (alpha project 1))) (lee)))
+    '(edit))
+  (cancel)
+  (reverse notifications))
+=> ((ok 1 ((backlog (((status ready) (summary "Build")))) (name "Release"))) (ok 4 ((backlog nil) (name "Release"))))
+
+(do
+  (cwr/write--entities lee
+    '(((alpha task 9) ((summary "Build") (status ready) (project_ref (alpha project 1))) (lee sam)))
+    '(edit))
   (set recovered (reopen) sam (cwr/open--session recovered 'sam)
        writer (cwr/open--session recovered 'lee)
        view (cwr/open--entity-index writer '(inspect)))

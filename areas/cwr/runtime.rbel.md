@@ -318,8 +318,27 @@ its actor and request ID as the path.
 
 (define-function get--graph-state (instance)
   (first (second instance)))
+```
 
-(define-function commit--checkpoint (instance checkpoint records sends (optional trusted) (optional revisions))
+## Deliver committed changes
+
+The graph can carry a third, process-local cell for live queries. Its
+first slot holds subscriptions and its second marks synchronous delivery.
+Finish the append and install both the index and configuration before
+calling readers. A callback can cancel another subscription in this
+batch. Reject nested commits during fan-out so every reader sees the
+same checkpoint. A failed listener cannot undo the write.
+
+```rbel code
+(define-function publish--changes (listeners records)
+  (bel/xar (rest listeners) t)
+  (each slot (first listeners)
+    (when (first slot) (safe ((first slot) listeners slot records))))
+  (bel/xar (rest listeners) nil))
+
+(define-function commit--checkpoint (instance checkpoint records sends
+                                     (optional trusted) (optional configuration) (optional revisions))
+  (when (second (third instance)) (error 'delivery-in-progress))
   (unless trusted
     (let types (first (entity-plan (get--graph-state instance)))
       (when types
@@ -335,7 +354,10 @@ its actor and request ID as the path.
           after (index--changes space before
                   (list checkpoint (append pinned (second before)) sends)))
     (when (bel/cdr cell) ((second cell) checkpoint pinned sends (third before)))
-    (bel/xar cell after)))
+    (bel/xar cell after)
+    (when configuration (bel/xar instance configuration))
+    (when (first (third instance)) (publish--changes (third instance) pinned))
+    after))
 
 (define-function action-code (setup action)
   (if (identical? action 'respond_to--message) (list cwp/respond-to-message-action)
@@ -650,7 +672,7 @@ log and the published state alone.
       (let (ref data readers) (bel/pop rows)
         (unless (indexed-reference? ref space plan) (error 'unknown-entity-type))
         (bel/push (list ref next readers data) changes)))
-    (commit--checkpoint graph next (reverse changes) (third state) t revisions)
+    (commit--checkpoint graph next (reverse changes) (third state) t nil revisions)
     next))
 (export commit--entities)
 ```
@@ -2348,7 +2370,7 @@ handles continue to refer to that graph. No adapter runs during extension.
     (let additions (cwp/compile--coworkers additions)
     (if (not (identical? actor (record/get (first graph) 'owner_ref)))
         (error 'graph-owner-required))
-    (if (or (rest (second graph)) (not (= 0 (first (get--graph-state graph)))))
+    (if (or (first (third graph)) (rest (second graph)) (not (= 0 (first (get--graph-state graph)))))
         (error 'graph-already-started))
     (if (not (and (assembly-record? additions)
                  (assembly-record? setup-additions)
@@ -2570,8 +2592,7 @@ original receipt without taking another copy or overwriting a newer edit.
                    updated (install-definition configuration data)
                    row (list name next (coworker-readers configuration name) data))
               (commit--checkpoint graph next (list row)
-                (if key (prepend requests (list key input name)) requests))
-              (bel/xar graph updated)
+                (if key (prepend requests (list key input name)) requests) nil updated)
               name))))))
 
 (define-function duplicate--coworker (session name source (optional request-id nil))
