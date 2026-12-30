@@ -2086,7 +2086,8 @@ impl Evaluator {
                 }
             }
             if !opaque && self.character_guard.as_ref().is_some_and(|guard|
-                !guard.region_avoids_lookup(&Value::Pair(pair.clone()), args, &self.globals)) {
+                !guard.callback_retry.check(&arguments[0], ||
+                    guard.region_avoids_lookup(&arguments[0], args, &self.globals))) {
                 return Ok(Value::Nil);
             }
             return Ok(match self.call(target, region_args, &Scope::default(), 0) {
