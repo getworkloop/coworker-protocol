@@ -581,9 +581,10 @@ async function replaySnapshot(
 
 // Each reader has at most one page queued. The interpreter is waiting for
 // its next event here, so the page has exclusive use of the store pipe.
-async function nextEvent(): Promise<unknown[]> {
+async function nextEvent(poll = false): Promise<unknown[]> {
   while (true) {
     if (!queue.length && !pages.length) {
+      if (poll) return ["idle"];
       await new Promise<void>((ok) => wake = ok);
     }
     // Alternate normal work and pages under contention. An arriving send
@@ -1888,7 +1889,7 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
     case "event": {
       // nextEvent can read store pages independently of the previous line.
       lineWaitMs = undefined;
-      const row = await nextEvent();
+      const row = await nextEvent(a === "poll");
       const arrival = arrivals.get(row);
       lineWaitMs = arrival === undefined
         ? undefined
