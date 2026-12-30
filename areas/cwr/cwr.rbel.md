@@ -17,7 +17,9 @@ Randall owns the graph and can read Chief’s confirmation. The exchanges
 between Chief and the guest calendars remain private.
 
 See [what a graph remembers](memos/graph-persistence.md) for how coworkers
-can continue work after a restart.
+can continue work after a restart. The proposed
+[graph query architecture](memos/graph-query-architecture.md) shows how
+CWR can derive indexes from CWP definitions and rebuild them after replay.
 
 [Build a feature](memos/build-a-feature.md) walks through an action from discovery to a verified result.
 
