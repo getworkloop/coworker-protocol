@@ -315,16 +315,21 @@ list shares the token. A change to a member that leaves its keys alone
 keeps its position and is tracked by the usual reference dependency.
 
 ```rbel code
+; Capture the ref alone. Bringing the tree into the predicate makes
+; speculative closure inspection depend on unrelated graph data.
+(define-function other-member (ref)
+  (function (key) (not (= key ref))))
+
 (define-function move--posting (tree ref old new)
-  ; Each owner occurs once per posting. Stop at the owner and share
-  ; the remaining immutable suffix with the previous checkpoint.
+  ; A ref occurs once per posting. Reuse the tail on a head removal.
+  ; Keep the bulk filter for deeper removals instead of walking the
+  ; prefix twice with an interpreted loop.
   (when old
-    (let remaining (second (find--entry tree old))
-      (with (prefix nil)
-        (while (and remaining (not (= (first remaining) ref)))
-          (bel/push (bel/pop remaining) prefix))
-        (when remaining (set remaining (rest remaining)))
-        (while prefix (bel/push (bel/pop prefix) remaining)))
+    (with (refs (second (find--entry tree old))
+           remaining (if (not refs) nil
+                         (= (first refs) ref) (rest refs)
+                         (prepend (filter (rest refs) (other-member ref))
+                                  (first refs))))
       (set tree (with-entry tree old (when remaining (list (list t) remaining))))))
   (when new
     (let refs (second (find--entry tree new))
