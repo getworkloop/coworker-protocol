@@ -20,9 +20,8 @@ decision IDs. The examples use Motherboard and Metal to test the same rules.
 
 ## Packs and graph customization
 
-- **Q38 · What does installing a pack do?** Register versioned declarations and
-    show requested grants separately. Require approval before activating
-    external effects or standing work.
+Q38 on pack installation is resolved by [decision 51](design-decisions.md#applications-packs-and-execution-placement).
+
 - **Q39 · How should packs upgrade populated graphs?** Preview schema and policy
     changes, validate migrations and define recovery before switching revisions.
 - **Q40 · Who can override a pack's default view?** Let authorized graph authors

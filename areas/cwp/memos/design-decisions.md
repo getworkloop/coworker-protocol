@@ -1,6 +1,6 @@
 # CWP decisions on views, authority, execution and graph identity
 
-Design record · December 30, 2026 · Decisions 1–46, including 8a and 8b
+Design record · December 30, 2026 · Decisions 1–56, including 8a and 8b
 
 These decisions guide pack authors and runtime implementers. They describe
 agreed behavior. Some features still need implementation and tests. The
@@ -281,6 +281,53 @@ project from its first render through Back and Forward.
     results or permissions. On return, restore presentation state against
     current authorized data, respecting any explicit revision pin. Remove
     inaccessible state and prevent stale content from flashing on screen.
+
+## Applications, packs and execution placement
+
+47. **Build Workloop as a CWP pack.** Use the same entities, views,
+    policies, mutations and capabilities available to other pack authors.
+    Workloop can compose reusable packs for conversations, teams and tasks.
+48. **The client is a generic CWP browser.** An entrypoint tells it what
+    to open. The pack supplies all branding, navigation, onboarding and
+    application behavior. The browser controls credential handling, trusted
+    consent prompts and recovery when the entrypoint is unavailable.
+49. **An application is an entity people can open.** It identifies a root
+    view and presentation configuration. Different applications can
+    present the same graph data. A graph can author its own application
+    using definitions from multiple packs.
+50. **A pack is an entity people can distribute and reuse.** Each immutable
+    published revision identifies definitions, pinned dependencies and
+    publisher attestations. A pack can supply several applications or
+    have no user interface at all.
+51. **Installation and activation are separate.** Installing a pack makes
+    definitions available. The graph decides what can run and grants
+    access separately. A visitor can open an application whose hosting
+    graph already has its dependencies without installing anything locally.
+52. **Anonymous access is an ordinary graph context.** A root view can
+    present a public experience or offer sign-in. Authentication changes
+    the session's identity and effective permissions. Reevaluate access
+    when that context changes. The pack chooses when to request sign-in.
+53. **Separate publication, data residency and execution placement.**
+    An application can compose authorized projections from personal and
+    organizational graphs. Each source retains authority over its data.
+    A local graph with the pack, dependencies and a local model available
+    can run offline. Publishing the application confers no access to data
+    held by people using it.
+54. **Make packs and applications auditable by default.** Expose definitions,
+    dependencies, executable logic, requested capabilities and disclosure
+    requirements for inspection. Keep proprietary data and implementation
+    details on a separate graph behind an authorized capability. Describe
+    what crosses that boundary and what the caller can expect in return.
+55. **External communication requires an explicit grant.** Deny network
+    access by default for pack execution. Route graph-to-graph calls,
+    remote inference and telemetry through granted capabilities. Check
+    whether the source permits disclosure to the recipient for that use.
+56. **The graph resolves execution placement and provider selection.**
+    Applications declare functional requirements. Apply the graph's
+    intent resolution policies and every source's hard constraints before
+    ranking eligible providers, as in decisions 11–12. If a local-only
+    summarizer loses its model, report the unmet requirement or escalate.
+    Never send the conversation to a remote model on that basis.
 
 ## Examples to keep testing
 
