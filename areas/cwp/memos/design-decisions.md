@@ -1,6 +1,6 @@
 # CWP decisions on views, disclosure, capabilities, intents and grants
 
-Design record · December 30, 2026 · Decisions 1–23, including 8a and 8b
+Design record · December 30, 2026 · Decisions 1–24, including 8a and 8b
 
 These decisions guide pack authors and runtime implementers. They describe
 agreed behavior. Some features still need implementation and tests. The
@@ -151,6 +151,16 @@ See [intents, roles and grading](intents-roles-and-grading.md).
     $500 grants do not implicitly authorize a $1,000 purchase. Read access and
     a general send grant do not together authorize confidential disclosure.
 
+## External operations
+
+24. **Record uncertain outcomes explicitly.** An invocation can be pending,
+    running, succeeded, failed, unknown or cancelled. Use unknown when an
+    effect may have occurred but confirmation is missing. Reserve cancelled
+    for work stopped before the effect occurred. Preserve confirmed facts
+    separately, such as a settled payment with no inference result received.
+    Reconcile the original invocation before retrying. A grant to investigate
+    its outcome does not authorize repeating the operation.
+
 ## Examples to keep testing
 
 - **Motherboard.** Authenticate the Sendblue sender, read authorized Gmail
@@ -162,7 +172,7 @@ See [intents, roles and grading](intents-roles-and-grading.md).
 
 ## Still open
 
-- How should providers report and reconcile a send with an unknown outcome?
+- What evidence makes an automatic retry safe after reconciliation?
 - How should i2 represent authorized picker options and match live changes
   to pending actions? Who can replace a graph's default view?
 - How should CWR represent a coworker's identity across multiple processes,
