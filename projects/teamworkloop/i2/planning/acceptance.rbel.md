@@ -20,7 +20,7 @@ grants but a separate empty index.
 (require "~@/projects/teamworkloop/i2/planning/operations.rbel.md")
 
 (define-function check (step actual expected)
-  (unless (= actual expected) (error (list step actual expected))))
+  (unless (= actual expected) (error step)))
 
 (set existing (log/read "log" 0)
      graph (graph-log/open (team/create--graph 'alpha t t) "log" "managed-release-v1")
@@ -124,8 +124,8 @@ on a different project key should never get a second delivery.
 
 ## Withdraw access
 
-Sam loses the task at checkpoint four. Assign the second task to Lee
-afterwards. This changes the selected fields for Lee while Sam must see
+Sam loses the task at checkpoint four. Lee edits its private summary
+and then assigns the second task to Lee. This changes the selected fields for Lee while Sam must see
 nothing new. A denied call must leave both the view and the log alone.
 
 ```rbel code
@@ -145,9 +145,10 @@ nothing new. A denied call must leave both the view and the log alone.
 (define-function withdraw ()
   (cwr/mutate--entity lee task 'revoke nil manage)
   (check-access)
+  (cwr/mutate--entity lee task 'rename '((summary "Private")) manage)
   (change lee manage assign '((id 2) (recipient lee)))
   (expect 'manager (list (list 'ok 1 initial) (list 'ok 2 assigned) (list 'ok 3 done)
-                         (list 'ok 4 closed) (list 'ok 5 final-view)))
+                         (list 'ok 4 closed) (list 'ok 6 final-view)))
   (expect 'worker (list (list 'ok 1 empty) (list 'ok 2 (mine 'assigned))
                         (list 'ok 3 (mine 'done)) (list 'ok 4 empty)))
   (expect 'detail '((ok 1 nil) (ok 2 ((assignee sam) (status assigned)))
@@ -161,7 +162,7 @@ nothing new. A denied call must leave both the view and the log alone.
 ## Recover and extend the graph
 
 Reopen the index through each session. The first task last changed at
-four even though the graph advanced to five. A second process must see
+five even though the graph advanced to six. A second process must see
 the same versions, order and permissions before it can extend the schema.
 
 ```rbel code
@@ -174,7 +175,8 @@ the same versions, order and permissions before it can extend the schema.
          limited (cwr/open--entity-index sam work)
          row (view 'read task))
     (check 'checkpoint (record/get row 'checkpoint_ref) checkpoint)
-    (check 'version (record/get row 'version_ref) 4)
+    (check 'version (record/get row 'version_ref) 5)
+    (check 'private-summary (record/get (record/get row 'data) 'summary) "Private")
     (check 'order (view 'outgoing project 'tracks) '((alpha task 9) (alpha task 2)))
     (check 'parent (view 'incoming task 'tracks) project)
     (check 'page (view 'latest project 'tracks 1) '((alpha task 2)))
@@ -187,23 +189,23 @@ the same versions, order and permissions before it can extend the schema.
   (check 'no-extra-entry (log/read "log" (+ 1 checkpoint)) nil))
 
 (define-function extend ()
-  (check 'define (cwr/define--entities lee (team/describe--type 'checklist 'label 'text) '(define)) 6)
-  (check 'write (cwr/write--entities lee '(((alpha checklist 1) ((label "Verify")) (lee))) '(edit)) 7)
+  (check 'define (cwr/define--entities lee (team/describe--type 'checklist 'label 'text) '(define)) 7)
+  (check 'write (cwr/write--entities lee '(((alpha checklist 1) ((label "Verify")) (lee))) '(edit)) 8)
   (check 'local ((cwr/open--entity-index lee manage) 'read '(alpha checklist 1))
-         '((checkpoint_ref 7) (version_ref 7) (type (checklist 20270101)) (data ((label "Verify")))))
+         '((checkpoint_ref 8) (version_ref 8) (type (checklist 20270101)) (data ((label "Verify")))))
   (check 'local-only
     (try reason (cwr/write--entities other '(((beta checklist 1) ((label "Verify")) (lee))) '(edit))
          reason 'unexpected)
     'unknown-entity-type)
-  (check-release 7))
+  (check-release 8))
 
 (if existing
-    (do (check-release 5)
+    (do (check-release 6)
         (extend)
         (rbel/write-text "recovered" rbel/stdout))
     (do (run-release)
         (withdraw)
-        (check-release 5)
+        (check-release 6)
         (rbel/write-text "committed" rbel/stdout)))
 (rbel/write-text (list \lf) rbel/stdout)
 ```
