@@ -16,11 +16,12 @@ READER = r"""```rbel code
 (define-function project/read-turn ()
   (let line (rbel/read-line rbel/stdin)
     (when line
-      (if (= line "(pin)") (reply "(pin 7)")
-          (= line "hold")
+      ; The line reader includes the terminator.
+      (if (= line (append "(pin)" (list \lf))) (reply "(pin 7)")
+          (= line (append "hold" (list \lf)))
           (do (rbel/write-text (append "parked" (list \lf)) rbel/stderr)
               (rbel/read-line rbel/stdin))
-          (reply line))
+          (rbel/write-text line rbel/stdout))
       t)))
 ```
 """
@@ -75,8 +76,12 @@ def check(binary):
                 assert not alive(second) and not alive(background)
             finally:
                 if pool.poll() is None:
-                    pool.terminate()
-                    pool.wait(timeout=5)
+                    pool.stdin.close()
+                    try:
+                        pool.wait(timeout=10)
+                    except subprocess.TimeoutExpired:
+                        pool.terminate()
+                        pool.wait(timeout=5)
         print("PASS pin mismatch, blocked sibling, cancel, reap, ID reuse and shutdown")
 
 
