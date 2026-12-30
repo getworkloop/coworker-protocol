@@ -792,6 +792,45 @@ original argument order. For example, `bel/first` takes the count first.
 => ((a . 1) (b . 2))
 ```
 
+### Namespace references and inequality
+
+In RBel files and at the prompt, a leading `~` belongs to the symbol.
+Quote a reference to keep it as data. Reading it does not resolve a name
+or load a document. A string such as `"~cwp"` remains text.
+
+```rbel example=namespace-symbols
+(map '(~task ~planning/task ~@/types/task) symbol-to-text)
+=> ("~task" "~planning/task" "~@/types/task")
+
+(second '(ref ~coworker))
+=> ~coworker
+```
+
+Use `not` to negate a predicate call, as in `(not (completed? task))`.
+When passing a negated function to another function, use
+`(compose not completed?)`. Bel sources (`.bel` and the embedded Bel
+implementation) retain their `~` shorthand.
+
+Use `=` for equality and `!=` for inequality. The latter negates the
+result of comparing all the arguments with `=`, including nested lists.
+Only the complete token `!=` means inequality. A leading `!` does not
+negate a predicate.
+
+```rbel code
+(define-function != args (not (apply = args)))
+```
+
+```rbel example=structural-inequality
+(!= '(ref ~task) (list 'ref '~task))
+=> nil
+
+(apply != '(open done))
+=> t
+
+(first '(!= status (constant done)))
+=> !=
+```
+
 ### Add an item to the front
 
 `prepend` returns a new list with one item before the original items.

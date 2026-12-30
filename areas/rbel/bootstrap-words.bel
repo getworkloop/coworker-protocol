@@ -75,14 +75,17 @@
       (let c (car cs)
         (or (id c \|) (id c \:) (id c \!) (id c \.) (rbel/word-special (cdr cs))))))
 
-; CWP address atoms have precedence over Bel's dot, colon and tilde notation
-; in RBel documents. The public Bel read function follows its own syntax.
-(def rbel/address-word (cs)
-  (or (begins cs "cwp://" id)
-      (and (id (car cs) \~) (mem \/ (cdr cs) id))))
+; Both file dialects already accept slash-qualified CWP addresses.
+; Only RBel extends this to local ~names and the complete != token.
+; The public Bel read function follows its own syntax.
+(def rbel/literal-symbol-word (cs)
+  (or (and (id (car cs) \~)
+           (or (no (rbel/repl-host 'bel-source?)) (mem \/ (cdr cs) id)))
+      (and (id (car cs) \!) (id (cadr cs) \=) (no (cddr cs))
+           (no (rbel/repl-host 'bel-source?)))))
 
 (def rbel/reader-word-value (cs)
-  (if (rbel/address-word cs) (sym cs)
+  (if (or (begins cs "cwp://" id) (rbel/literal-symbol-word cs)) (sym cs)
       (or (rbel/word-special cs) (id (car cs) \~)
           (id (car cs) \+) (id (car cs) \-) (mem (car cs) "0123456789"))
       (rbel/word-expression cs)

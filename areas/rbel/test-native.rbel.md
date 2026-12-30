@@ -107,6 +107,13 @@ Long results indent records and round trip.
 => t
 ```
 
+Namespace symbols round trip in files and the repl.
+
+```rbel example=native-namespace-symbols-round-trip-in-files-and-the-repl
+(rust/test "document_repl::tests::namespace_symbols_round_trip_in_files_and_the_repl")
+=> t
+```
+
 Nested string output round trips as a saved example.
 
 ```rbel example=native-nested-string-output-round-trips-as-a-saved-example
@@ -5504,6 +5511,13 @@ Named writes keep their first source and only suppress requested assignments.
 
 ```rbel example=native-named-writes-keep-their-first-source-and-only-suppress-requested-assignments
 (rust/test "loader_tests::named_writes_keep_their_first_source_and_only_suppress_requested_assignments")
+=> t
+```
+
+Nested loads restore bel and rbel word syntax.
+
+```rbel example=native-nested-loads-restore-bel-and-rbel-word-syntax
+(rust/test "loader_tests::nested_loads_restore_bel_and_rbel_word_syntax")
 => t
 ```
 
