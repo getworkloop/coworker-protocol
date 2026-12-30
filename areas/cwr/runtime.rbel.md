@@ -100,7 +100,10 @@ answers only the first lookup.
 
 A graph owns its definitions. A pack supplies the first ones and a
 registration adds new names at a checkpoint. Every endpoint names an
-exact revision. A change to an existing definition needs a migration.
+exact revision. A new publication leaves earlier pins intact. Runtime control
+records own their storage kinds. Compiling the schema checks those
+kinds on installation, graph-local registration and replay. Conversations
+and messages remain indexable.
 
 ```rbel code
 (define-function add--direction (directions kind link field types)
@@ -120,8 +123,15 @@ exact revision. A change to an existing definition needs a migration.
          combined (cwp/merge--entity-schemas current schema)
          types (record/get combined 'types)
          links nil outgoing nil incoming nil)
-    (unless (and types (not (any? '(entity-schema entity-invocation entity-outcome issued-grant)
-                             (function (kind) (get kind types))))) (error 'invalid-entity-schema))
+    (unless (and types
+                 (not (any? '(entity-schema entity-invocation entity-outcome issued-grant
+                              invocation outcome response response-outcome grade
+                              create-conversation create-conversation-outcome post post-outcome
+                              reply-action reply-action-outcome progress-outcome
+                              reaction read-receipt publish-read-receipt add-reaction
+                              remove-reaction message-activity-outcome)
+                        (function (kind) (get kind types)))))
+      (error 'invalid-entity-schema))
     (when (= current combined) (error 'conflicting-entity-definition))
     (each link (record/get combined 'relationships)
       (with (name (record/get link 'name)
@@ -1829,6 +1839,9 @@ context without another state change. Caller grants do not authorize completion.
 ```rbel code=receive-invocation
 (define-function get--executor-data (session invocation operation grants)
   (let (actor graph) (authorize--operation session operation grants)
+    (when (indexed-reference? invocation (record/get (first graph) 'ref)
+                              (entity-plan (get--graph-state graph)))
+      (error 'invocation-unavailable))
     (let (ref version readers data)
          (read--record graph actor invocation (first (get--graph-state graph)))
       (if (and (identical? actor (record/get data 'executor_ref))

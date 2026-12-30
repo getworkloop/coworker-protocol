@@ -29,7 +29,10 @@ and the writer position intact.
   (define-function fresh ()
     (cwr/initialize--graph
       '((ref local) (runtime_ref here) (bindings ((lee app) (sam app)))
-        (grants ((edit lee (define-entities write-entities read-resource))
+        (manual_integrations ((lee app)))
+        (execution_grants (((lee app) (edit))))
+        (actions (((lee respond_to--message) t)))
+        (grants ((edit lee (define-entities write-entities read-resource execute--invocation))
                  (inspect sam (read-resource)))))))
   (set graph (graph-log/open (fresh) "test" "one")
        lee (cwr/open--session graph 'lee) sam (cwr/open--session graph 'sam)
@@ -41,6 +44,21 @@ and the writer position intact.
         (try reason (cwr/write--entities sam rows '(edit)) reason 'unexpected)
         (identical? before (cwr/get--graph-state graph)) (length entries)))
 => (permission-denied permission-denied t 1)
+
+(do
+  (define-function blocked (kind)
+    (let declaration (record/with schema 'types
+                        (record/create kind (record/get (record/get schema 'types) 'label)))
+      (try reason (cwr/define--entities lee declaration '(edit))
+           (identical? reason 'invalid-entity-schema) nil)))
+  (list (all? '(invocation outcome response response-outcome grade issued-grant
+                entity-schema entity-invocation entity-outcome create-conversation
+                create-conversation-outcome post post-outcome reply-action reply-action-outcome
+                progress-outcome read-receipt reaction publish-read-receipt add-reaction
+                remove-reaction message-activity-outcome) blocked)
+        (identical? before (cwr/get--graph-state graph)) (length entries)
+        (cwr/next--response lee '(edit))))
+=> (t t 1 nil)
 
 (list (cwr/define--entities lee schema '(edit)) (cwr/write--entities lee rows '(edit)))
 => (1 2)
@@ -74,6 +92,16 @@ and the writer position intact.
           reason 'unexpected)
         (first (cwr/get--graph-state recovered))))
 => (stale-entity-index nil stale-graph 2)
+
+(do
+  (cwr/write--entities lee
+    '(((local label 8) ((title "Ordinary") (state pending) (action respond_to--message)
+                       (executor_ref lee) (execution_integration_ref app)) (lee))) '(edit))
+  (set saved (cwr/get--graph-state graph))
+  (list (cwr/next--response lee '(edit))
+        (try reason (cwr/receive--invocation lee '(local label 8) '(edit)) reason 'unexpected)
+        (identical? saved (cwr/get--graph-state graph)) (length entries)))
+=> (nil invocation-unavailable t 5)
 ```
 
 ## Append one link
