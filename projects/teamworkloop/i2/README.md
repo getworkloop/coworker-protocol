@@ -30,7 +30,8 @@ against the [independent pack](../../cwp-launch/examples/projects/pack.rbel.md).
 ```sh
 projects/teamworkloop/i2/build.sh
 python3 projects/teamworkloop/i2/generate.py --check
-coworkers/bin/rbel test --dir projects/teamworkloop/i2 i2-planning i2-mutations
+coworkers/bin/rbel test --dir projects/teamworkloop/i2/planning i2-planning
+coworkers/bin/rbel test --dir projects/teamworkloop/i2/managed i2-mutations
 ```
 
 [Schema derivation](schema.rbel.md) writes disposable i2 types and root
