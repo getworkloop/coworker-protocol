@@ -10,7 +10,7 @@ Run the public API tests from the repository root.
 cargo test --manifest-path coworkers/rbel-host/Cargo.toml --test scheduling --release
 ```
 
-To omit scheduling, set `default-features = false` on the `rbel-host` dependency or pass `--no-default-features` when building that crate directly. Native Rust libraries built with `coworkers/rbel-bootstrap/build.sh` also include scheduling by default. Set `RBEL_SCHEDULING=0` for that script to omit it. The CLI and Wasm builds are unchanged.
+To omit scheduling, set `default-features = false` on the `rbel-host` dependency or pass `--no-default-features` when building that crate directly. Native Rust libraries built with `coworkers/rbel-bootstrap/build.sh` also include scheduling by default. Set `RBEL_SCHEDULING=0` for that script to omit it. The TypeScript WASM embedding enables the same scheduler for disposable evaluations. The CLI keeps its existing build mode.
 
 `start_evaluation` reads the complete expression before the scheduler can accept it. A short request already in the queue will wait if the same thread prepares a large expression first. Serve that request before preparing more work when possible.
 
@@ -88,6 +88,8 @@ With startup images and the planner enabled, synchronous single-list `map` can s
 ## Taking a prefix
 
 For standard `(take items count)`, the scheduled `bel/first` call checks at most 256 unary count digits per dispatch. Each digit copies one input cell if available. The walker stops reading input when the count runs out. It checks remaining digits even after a short list ends, so an invalid count cannot return a partial result.
+
+A compact nonnegative decimal count up to 4,096 is validated in full before the walk. The walker then copies up to 256 cells per dispatch, stopping at the count or the end of the input. This also bounds cyclic input. Larger counts and malformed descriptors retain the ordinary evaluation path.
 
 The walker checks the standard typed definition and its live dependencies. It keeps the typed traversal limit of 4,096 digits. Unrecognized calls use ordinary evaluation. A malformed count or an improper tail encountered during copying returns control to Bel with the original arguments.
 

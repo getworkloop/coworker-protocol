@@ -1438,3 +1438,28 @@ fn resumed_map_stops_effects_at_the_first_error() {
     assert_eq!(value.as_symbol(), Some("stop"));
     assert_eq!(host.eval_printed("visited").unwrap(), "(b a)");
 }
+
+#[test]
+fn compact_take_preserves_prefix_bounds_and_live_definitions() {
+    let mut host = RbelHost::new().unwrap();
+    host.eval_value("(set xs '(x))").unwrap();
+    host.eval_value("(bel/xdr xs xs)").unwrap();
+    let Turn::Suspended(next) = host
+        .start_evaluation("(take xs 1000)")
+        .unwrap()
+        .resume(steps(30))
+        .unwrap()
+    else {
+        panic!("expected a yield");
+    };
+    let Turn::Complete(mut host, result) = next.resume(steps(32)).unwrap() else {
+        panic!("compact count fell back");
+    };
+    assert_eq!(result.items().unwrap().len(), 1000);
+    host.eval_value("(bel/xdr xs nil)").unwrap();
+    let (mut host, short) = finish(host.start_evaluation("(take xs 4096)").unwrap());
+    assert_eq!(short.items().unwrap().len(), 1);
+    host.eval_value("(def bel/first (n xs) 'changed)").unwrap();
+    let (_, result) = finish(host.start_evaluation("(take xs 1000)").unwrap());
+    assert_eq!(result.as_symbol(), Some("changed"));
+}
