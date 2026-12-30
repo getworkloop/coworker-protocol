@@ -27,7 +27,6 @@ fn main() {
     println!("cargo:rustc-check-cfg=cfg(rbel_compile_builder)");
     println!("cargo:rustc-env=RBEL_STARTUP_IMAGES={}", output.display());
     println!("cargo:rerun-if-changed={}", bootstrap.display());
-    println!("cargo:rerun-if-changed={}", manifest.join("../../experiments/block-tree/store.rs").display());
     println!("cargo:rerun-if-changed={}", manifest.join("../../areas/rbel").display());
     println!("cargo:rerun-if-changed={}", manifest.join("../../areas/cwp").display());
     println!("cargo:rerun-if-changed={}", manifest.join("../../areas/cwr/discovery.rbel.md").display());

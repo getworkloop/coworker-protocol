@@ -18,7 +18,7 @@ with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
     bootstrap = root / 'coworkers/rbel-bootstrap'
     shutil.copytree('coworkers/rbel-bootstrap', bootstrap)
-    for name in ('areas', 'projects', 'experiments'):
+    for name in ('areas', 'projects'):
         (root / name).symlink_to(Path(name).resolve())
     edit('bootstrap.rs', 'mod trace;', '''
 mod trace;

@@ -13,7 +13,7 @@ mod native;
 #[cfg(all(rbel_startup_images, unix))]
 extern crate self as host;
 #[cfg(all(rbel_startup_images, unix))]
-#[path = "../../experiments/block-tree/store.rs"]
+#[path = "scheduling/store.rs"]
 mod block_store;
 pub mod wire;
 pub use native::RbelValue;
