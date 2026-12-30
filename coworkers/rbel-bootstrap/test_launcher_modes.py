@@ -70,12 +70,12 @@ esac
             bootstrap = root / "coworkers/rbel-bootstrap"
             pgo = bootstrap / "pgo"
             launcher = root / "coworkers/bin/rbel"
-            for path in (launcher.parent, pgo, root / "areas/rbel",
+            for path in (launcher.parent, pgo, bootstrap / "scheduling", root / "areas/rbel",
                          root / "projects/cwp-launch/examples/document-edit"):
                 path.mkdir(parents=True, exist_ok=True)
             shutil.copy2(LAUNCHER, launcher)
             for path in (bootstrap / "compile_bel.py", bootstrap / "stub.rs",
-                         root / "areas/rbel/stub.bel",
+                         root / "areas/rbel/stub.bel", bootstrap / "scheduling/store.rs",
                          root / "projects/cwp-launch/examples/document-edit/trace.rbel.md"):
                 path.write_text("fixture\n")
             fixtures = root / "areas/rbel/benchmark-fixtures"
@@ -184,6 +184,9 @@ esac
             subprocess.run([launcher, "test", "--register-native"], cwd=root, env=env,
                            check=True, capture_output=True)
             self.assertEqual(builds.read_text().splitlines()[5:], ["--test"] * (len(cases) + 1))
+
+            (bootstrap / "scheduling/store.rs").write_text("changed")
+            check("planner", 5 + len(cases) + 2)
 
             # Project runs share the launcher cache, but use their own
             # executable, host inputs, mode and project arguments.

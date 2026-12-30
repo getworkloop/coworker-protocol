@@ -10,6 +10,11 @@ pub use queue::{Event, HostScheduler, ReplyToken, Request, RequestId};
 pub use eval::{Cleanup, Evaluation, SymbolRead, SymbolTurn, Turn};
 mod data_cache;
 mod native;
+#[cfg(all(rbel_startup_images, unix))]
+extern crate self as host;
+#[cfg(all(rbel_startup_images, unix))]
+#[path = "scheduling/store.rs"]
+mod block_store;
 pub mod wire;
 pub use native::RbelValue;
 pub use json::schema::JsonSchema;
@@ -794,6 +799,8 @@ fn evaluate_document(
 ) -> Result<eval::Evaluator, String> {
     let mut host = RbelHost { evaluator };
     wire::bind_private(&mut host);
+    #[cfg(all(rbel_startup_images, unix))]
+    eval::snapshot::bind_writer(&mut host);
     document::run_source(&mut host.evaluator, std::path::Path::new(label), document, report)?;
     Ok(host.evaluator)
 }

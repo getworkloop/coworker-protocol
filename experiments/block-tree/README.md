@@ -1,6 +1,6 @@
 # Immutable RBel blocks
 
-Local CPU prototype for one trusted process. The scheduler uses `store.rs` and `tree.rbel.md`. From this directory with Python 3, Git and rustc on PATH:
+Local CPU prototype for one trusted process. The scheduler uses [the block store](../../coworkers/rbel-bootstrap/scheduling/store.rs) and `tree.rbel.md`. From this directory with Python 3, Git and rustc on PATH:
 
 ```sh
 sh build.sh

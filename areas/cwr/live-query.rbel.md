@@ -138,3 +138,28 @@ with at most 32 unfinished jobs per evaluator, a 60 second timeout per
 running child and a 64 MiB ceiling per encoded image or response.
 The queue includes cancelled jobs until the writer pumps their replies.
 The limits do not cap scratch memory during encoding or evaluation.
+
+### Shared roots in the local CLI
+
+To use the [persistent readers](../../coworkers/rbel-bootstrap/scheduling/shared.rs)
+set `RBEL_SNAPSHOT_SHARED=1` with one to eight snapshot workers. Run from
+the repository root. Call `(cwr/start--readers graph)` once after initial
+subscriptions and before the first live write. Use one trusted graph per
+CLI. The same pump, cancellation and full-view replacement rules apply.
+With shared mode disabled this setup call does nothing.
+
+The writer stores the base once, then appends row and request prefixes
+and any replacement configuration under consecutive versions in the
+[RBel tree](../../experiments/block-tree/tree.rbel.md). Each slot keeps
+its own registration key. Each [reader](shared-reader.rbel.md) owns a
+private evaluator and index, reads the base at startup and replays missing
+commits from the requested immutable root. Reader threads share the block
+arena and cannot append to it. They can read the whole graph. Only use
+trusted query code. A thread can service multiple slots in FIFO order.
+
+The arena and worker replicas live until host teardown. History, old
+roots, registrations and cached data are retained. Use bounded experiments.
+Cancellation suppresses delivery and skips queued work. Running computations
+may finish privately. Native evaluation checks a cooperative deadline,
+which cannot interrupt blocked native calls. A panic or timeout disables
+that lane.

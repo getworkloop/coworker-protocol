@@ -469,6 +469,57 @@ receivers short and schedule subsequent writes outside commit delivery.
           (receive 'unavailable (first (first cell)) nil))
       nil)))
 
+; The first subscriber to see a new state publishes one immutable delta.
+; Keep the old tree and latest state together until the put succeeds.
+(define-function changed--prefix (rows tail)
+  (let changes nil
+    (while (not (identical? rows tail))
+      (unless rows (error 'disconnected-history))
+      (bel/push (bel/pop rows) changes))
+    (reverse changes)))
+
+(define-function pin--read (graph anchor slot)
+  (with ((old config root next) (first anchor)
+         state (cwr/get--graph-state graph)
+         version (to-text (first state))
+         spec (third (rest slot)) key (first spec))
+    ; Never recycle a registration key after cancellation.
+    (unless key
+      (set key (to-text next)
+           root (bt/bt-put root key (rbel/snapshot 'append (rest spec)))
+           next (+ next 1))
+      (bel/xar spec key)
+      (bel/xar anchor (list old config root next)))
+    (unless (identical? old state)
+      (unless (= (first state) (+ 1 (first old))) (error 'non-contiguous-commit))
+      (let block (rbel/snapshot 'append
+                   (list (first state)
+                         (changed--prefix (second state) (second old))
+                         (changed--prefix (third state) (third old))
+                         (unless (identical? config (first graph)) (first graph))))
+        (set root (bt/bt-put root (append "v" version) block))
+        (bel/xar anchor (list state (first graph) root next))))
+    (list root version key)))
+
+(define-function start--readers (graph)
+  ; Older serialized-only hosts do not recognize the shared-store probe.
+  (when (safe (rbel/snapshot 'shared nil))
+    (require "~@/experiments/block-tree/tree.rbel.md")
+    (with (listeners (third graph) state (cwr/get--graph-state graph)
+           root (bt/bt-put nil "base"
+                  (rbel/snapshot 'append (list (first graph) (list state))))
+           index 0)
+      (each slot (first listeners)
+        (with (spec (third (rest slot)) key (to-text index))
+          (bel/xar spec key)
+          (set root (bt/bt-put root key (rbel/snapshot 'append (rest spec)))
+               index (+ 1 index))))
+      (unless (rbel/snapshot 'start
+                (list "areas/cwr/shared-reader.rbel.md" "cwr/seed--reader" "cwr/read--root" root))
+        (error 'reader-start-failed))
+      (bel/xdr (rest listeners) (list (list (list state (first graph) root index)))))))
+(export start--readers)
+
 (define-function snapshot-listener (session grants query bindings receive previous graph)
   (function (listeners slot)
     (retire--read slot)
@@ -476,7 +527,8 @@ receivers short and schedule subsequent writes outside commit delivery.
     ; Denial forces synchronous refresh and terminal unavailability.
     (cwr/authorize--operation session 'read-resource grants)
     (with (state (cwr/get--graph-state graph) config (first graph)
-           actor (first (cwr/resolve--session session))
+           (actor owner integration) (cwr/get--session-binding session)
+           spec (third (rest slot))
            read (function () (cwr/execute--entity-query session grants query bindings))
            finish (function (reply)
              (when (and (first slot) (identical? state (cwr/get--graph-state graph)))
@@ -487,6 +539,7 @@ receivers short and schedule subsequent writes outside commit delivery.
                    (with ((current instance) (cwr/authorize--operation session 'read-resource grants)
                           value (first reply))
                      (unless (and reply (identical? actor current) (identical? graph instance)
+                                  (identical? integration (third (cwr/get--session-binding session)))
                                   (identical? config (first graph)))
                        (error 'unavailable))
                      ; No worker-local dependency identities enter writer caches.
@@ -497,8 +550,12 @@ receivers short and schedule subsequent writes outside commit delivery.
                        (receive 'unavailable (first state) nil))
                    nil))
                (bel/xar (rest listeners) nil))))
+      (when (third listeners)
+        (unless (and (identical? owner graph) (identical? actor (second spec))
+                     (identical? integration (third spec)))
+          (error 'changed-binding)))
       (bel/xar (rest (rest slot)) finish)
-      (list read finish))))
+      (list (if (third listeners) (pin--read graph (third listeners) slot) read) finish))))
 
 (define-function pump--read (mode)
   (let event (rbel/snapshot mode nil)
@@ -516,7 +573,8 @@ receivers short and schedule subsequent writes outside commit delivery.
     (unless (third graph) (bel/xdr (rest graph) (list (list nil nil))))
     (with (listeners (third graph) previous (list nil nil)
            slot (list (query-listener session grants query bindings receive previous (second graph) deltas)
-                      (snapshot-listener session grants query bindings receive previous graph) nil)
+                      (snapshot-listener session grants query bindings receive previous graph) nil
+                      (list nil actor (third (cwr/get--session-binding session)) grants query bindings))
            cancel (function () (forget--query listeners slot)))
       (bel/xar listeners (prepend (first listeners) slot))
       (try reason
