@@ -261,7 +261,7 @@ async function limits() {
   for (const mode of ["steps", "time", "allocate", "calls"]) {
     const start = performance.now();
     const entered = Promise.withResolvers<void>();
-    let hits = 0;
+    const hits: unknown[] = [];
     let aborted = false;
     const run = sandboxRunner(
       child,
@@ -269,11 +269,11 @@ async function limits() {
         sources: sources(path),
         receiver: "pressure/run",
         inputs: new Map([["sample", [mode] as const]]),
-        grants: new Map<string, SandboxGrant>([["entered", (_, signal) => {
-          hits++;
+        grants: new Map<string, SandboxGrant>([["entered", (value, signal) => {
+          hits.push(value);
           signal.addEventListener("abort", () => aborted = true);
           entered.resolve();
-          return mode === "allocate" ? "x".repeat(256 * 1024) : "ready";
+          return value === "allocate" ? "x".repeat(8192) : "ready";
         }]]),
       }]]),
       {
@@ -281,7 +281,7 @@ async function limits() {
         maxMemoryPages: 512,
         quantum,
         maxBytes: 64,
-        maxCalls: 1,
+        maxCalls: mode === "allocate" ? 2 : 1,
         maxSteps: mode === "steps" ? 2_000_000 : 12_000_000,
         timeoutMs: mode === "time" ? 2500 : 10000,
       },
@@ -301,7 +301,8 @@ async function limits() {
     const stop = await result;
     console.log(mode, stop, Math.round(performance.now() - start), "ms");
     assert.deepEqual(stop, ["limit", mode === "allocate" ? "memory" : mode]);
-    assert(aborted && hits === 1);
+    assert(aborted);
+    assert.deepEqual(hits, mode === "allocate" ? [mode, "expanded"] : [mode]);
     await run.close!();
     await health();
   }
