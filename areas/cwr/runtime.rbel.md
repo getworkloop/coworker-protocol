@@ -116,7 +116,7 @@ pin by kind.
     (when (or (not field) (not (symbol? field))
               (any? (record/get schema 'definitions)
                 (function ((id definition))
-                  (and (get field (record/get definition 'fields))
+                  (and (get field (cwp/entity-columns definition))
                        (= kind (cwp/definition-kind schema id)))))
               (get field others))
       (error 'invalid-relationship-field))
@@ -253,19 +253,104 @@ an edit to one endpoint never requires rewriting the other endpoint.
         (bel/push (list field (record/get data field)) inverse)))
     (list row forward inverse)))
 
+```
+
+## Find rows by declared keys
+
+Partition each posting list by owner revision and index. Resolve the
+declared keys against that exact publication. A relationship contributes
+its own revision and a scalar contributes its field name. Route values
+by printed characters to avoid scanning unrelated tuples. Compare the
+original tuple at the leaf too, since different values can print alike.
+
+```rbel code
+(define-function posting-path (pin name values) (list pin name values))
+(export posting-path)
+
+(define-function posting-digits (definition name values)
+  (with (pin (cwp/revision-ref definition)
+         keys (record/get (record/get (record/get definition 'indexes) name) 'keys)
+         columns (map keys
+                   (function (key)
+                     (or (record/get (cwp/relationship-pin definition key) 'definition_ref) key))))
+    (append (list 'postings pin name columns) (to-text values) (list values))))
+
+(define-function find--posting (state kind path)
+  (with ((pin name values) path
+         definition (cwp/pinned-definition (compiled--schema (entity-plan state)) pin))
+    (find--entry (record/get (entity-trees state) kind)
+                 (posting-digits definition name values))))
+(export find--posting)
+```
+
+A reverse posting maps an exact relationship and target to its owners.
+Maintain it even for a private direction. This lookup is for trusted
+runtime code only. Public traversal still needs a declared inverse and
+the usual authorization on both endpoints. An empty relationship has
+no reverse entry, though it can participate in an explicit nil filter.
+
+```rbel code
+(define-function reverse-digits (definition field target)
+  (let revision (record/get (cwp/relationship-pin definition field) 'definition_ref)
+    (when (and revision target)
+      (append (list 'reverse revision) (to-text target) (list target)))))
+
+(define-function reverse-posting (state kind pin field target)
+  (with (definition (cwp/pinned-definition (compiled--schema (entity-plan state)) pin)
+         path (reverse-digits definition field target))
+    (when path (second (find--entry (record/get (entity-trees state) kind) path)))))
+(export reverse-posting)
+```
+
+Each list has an identity token for live readers. A change outside the
+list shares the token. A change to a member that leaves its keys alone
+keeps its position and is tracked by the usual reference dependency.
+
+```rbel code
+(define-function move--posting (tree ref old new)
+  (unless (= old new)
+    (when old
+      (let remaining (filter (second (find--entry tree old))
+                       (function (key) (not (= key ref))))
+        (set tree (with-entry tree old (when remaining (list (list t) remaining))))))
+    (when new
+      (let refs (second (find--entry tree new))
+        (set tree (with-entry tree new (list (list t) (prepend refs ref)))))))
+  tree)
+
+(define-function row-path (definition name keys row)
+  (when row
+    (let data (third (rest row))
+      (posting-digits definition name
+        (map keys (function (key) (record/get data key)))))))
+
+(define-function index--keys (tree definition row prior)
+  (each index (record/get definition 'indexes)
+    (with ((name spec) index keys (record/get spec 'keys))
+      (set tree (move--posting tree (first row)
+                  (row-path definition name keys prior)
+                  (row-path definition name keys row)))))
+  (each publication (record/get definition 'relationship-publications)
+    (let field (first publication)
+      (set tree (move--posting tree (first row)
+                  (reverse-digits definition field (record/get (third (rest prior)) field))
+                  (reverse-digits definition field (record/get (third (rest row)) field))))))
+  tree)
+
 (define-function index--row (trees plan space checkpoint row)
   (let (ref version readers data . metadata) row
     (when (and metadata (not (indexed-reference? ref space plan))) (error 'invalid-record-pin))
     (if (and (indexed-reference? ref space plan) (<= version checkpoint))
         (with (kind (second ref) path (key-path (third ref))
-               tree (record/get trees kind) previous (find--entry tree path))
-          (row-definition plan kind row)
+               tree (record/get trees kind) previous (find--entry tree path)
+               definition (row-definition plan kind row))
           (when (and previous (or (not (= (row-pin (first previous)) (row-pin row)))
                                   (not (= (not (row-address (first previous))) (not (row-address row))))))
             (error 'invalid-record-pin))
           (if (and previous (> (second (first previous)) version)) trees
               (record/with trees kind
-                (with-entry tree path (index--entity plan space row previous)))))
+                (with-entry (index--keys tree definition row (first previous))
+                            path (index--entity plan space row previous)))))
         trees)))
 ```
 
@@ -295,24 +380,79 @@ its actor and request ID as the path.
       (let claim (list owner ref version)
         (record/with addresses owner claim revision claim)))))
 
-(define-function index--changes (space before state)
+(define-function check--targets (space bindings trees schema fields data)
+  (each field fields
+    (with ((key kind) field base (if (cwp/optional-field? kind) (second kind) kind)
+           value (record/get data key))
+      (when (and (pair? base) (identical? (first base) 'ref)
+                 (or value (not (cwp/optional-field? kind))))
+        (with (id (second base) target (cwp/pinned-definition schema id))
+          (unless (and target
+                       (if (record/get target 'participant)
+                           (and value (symbol? value) (get value bindings))
+                           (and (local-reference? value space)
+                                (identical? (second value) (cwp/definition-kind schema id))
+                                (or (integer? (third value)) (cwp/uuidv7? (third value)))
+                                (= id (row-pin (first (lookup trees value)))))))
+            (error 'invalid-entity-reference))))))
+  t)
+
+; Validate mutation inputs against the committed view.
+(define-function check--references (graph schema fields data)
+  (let config (first graph)
+    (check--targets (record/get config 'ref) (record/get config 'bindings)
+                    (entity-trees (first (second graph))) schema fields data)))
+(export check--references)
+
+; A checkpoint can introduce both ends in either order. Replay checks
+; each batch before adding the next batch to the lookup trees.
+(define-function check--typed-rows (rows space bindings trees plan)
+  (each row rows
+    (when (row-pin row)
+      (with (schema (compiled--schema plan)
+             definition (cwp/pinned-definition schema (row-pin row))
+             fields (cwp/entity-columns definition) data (third (rest row)))
+        ; Public inverses also store a single endpoint on the owner.
+        ; Include it in validation without exposing it as a scalar.
+        (each item (record/get definition 'relationship-publications)
+          (with ((key link) item target (list 'ref (record/get link 'from)))
+            (when (get 'ordered-many link)
+              (set fields (record/with fields key
+                (if (identical? 'one (record/get link 'cardinality)) target
+                    (list 'optional target)))))))
+        (each column (record/get definition 'derived)
+          (when (get (first column) data) (error 'invalid-entity-field)))
+        ; Legacy scalar-only resources retain their lazy projection checks.
+        (when (or (get 'read-policy definition)
+                  (any? fields (function ((key kind)) (not (contains? '(symbol text) kind)))))
+          (unless (record? data) (error 'invalid-entity-row))
+          (each field fields
+            (with ((key kind) field entry (get key data))
+              (unless (if entry (cwp/valid-field? kind (second entry)) (cwp/optional-field? kind))
+                (error 'invalid-entity-field))))
+          (check--targets space bindings trees schema fields data))))))
+
+(define-function index--changes (space before state (optional bindings))
   (with ((checkpoint rows requests . prior) state
          plan (entity-plan before) trees (entity-trees before)
          retries (request-tree before) addresses (entity-addresses before)
-         additions nil rebuild nil)
+         additions nil rebuild nil batch nil)
     (while (not (identical? rows (second before)))
       (unless rows (error 'missing-record-history))
       (bel/push (bel/pop rows) additions))
     (while additions
       (with (row (bel/pop additions) ref (first row))
+        (when (and batch (not (= (second (first batch)) (second row))))
+          (check--typed-rows batch space bindings trees plan)
+          (set batch nil))
         (when (row-address row)
           (set addresses (claim--revision addresses row (cwp/schema-keys (compiled--schema plan)))))
         (if (and (pair? ref) (pair? (rest ref)) (identical? (second ref) 'entity-schema)
                  (= ref (list space 'entity-schema (second row))) (> (second row) 0))
             (set plan (compile--schema plan (third (rest row))) rebuild t)
-            ; Check pins at the point of publication, even if a later
-            ; schema change will require rebuilding the trees.
-            (set trees (index--row trees plan space checkpoint row)))))
+            (do (set trees (index--row trees plan space checkpoint row))
+                (when (row-pin row) (bel/push row batch))))))
+    (check--typed-rows batch space bindings trees plan)
     ; A new direction can describe already stored rows. Only schema
     ; changes need this backfill. New posts touch just the changed prefix.
     (when rebuild
@@ -336,7 +476,8 @@ its actor and request ID as the path.
                    (function ((ref data readers)) (list ref 0 readers data)))
          initial (list 0 nil nil (when schema (compile--schema nil schema)))
          pinned (pin--rows (record/get configuration 'ref) initial records))
-    (list configuration (list (index--changes (record/get configuration 'ref) initial (list 0 pinned nil))))))
+    (list configuration (list (index--changes (record/get configuration 'ref) initial (list 0 pinned nil)
+                                      (record/get configuration 'bindings))))))
 
 (define-function get--graph-state (instance)
   (first (second instance)))
@@ -358,6 +499,10 @@ same checkpoint. A failed listener cannot undo the write.
     (when (first slot) (safe ((first slot) listeners slot records))))
   (bel/xar (rest listeners) nil))
 
+(define-function protected? (definition)
+  (or (record/get definition 'policy) (record/get definition 'read-policy)))
+(export protected?)
+
 (define-function commit--checkpoint (instance checkpoint records sends
                                      (optional trusted) (optional configuration) (optional revisions))
   (when (second (third instance)) (error 'delivery-in-progress))
@@ -367,14 +512,15 @@ same checkpoint. A failed listener cannot undo the write.
         (each change records
           (let key (first change)
             (when (and (pair? key) (pair? (rest key))
-                       (record/get (record/get types (second key)) 'policy))
+                       (protected? (record/get types (second key))))
               (error 'permission-denied)))))))
   (with (cell (second instance)
           before (bel/car cell)
           space (record/get (first instance) 'ref)
           pinned (pin--rows space before records revisions)
           after (index--changes space before
-                  (list checkpoint (append pinned (second before)) sends)))
+                  (list checkpoint (append pinned (second before)) sends)
+                  (record/get (or configuration (first instance)) 'bindings)))
     (when (bel/cdr cell) ((second cell) checkpoint pinned sends (third before)))
     (bel/xar cell after)
     (when configuration (bel/xar instance configuration))
@@ -421,6 +567,13 @@ same checkpoint. A failed listener cannot undo the write.
 ; A copied declaration keeps the same visibility as a pack declaration.
 (define-function coworker-readers (config ref)
   (unique (list (record/get config 'owner_ref) ref)))
+
+; A live read tracks every candidate before authorization, including
+; missing or hidden children of derived relationships. A later change
+; to a child can restore the value without editing its parent.
+(define-function track--dependency (dependencies ref)
+  (when dependencies (bel/xar dependencies (prepend (first dependencies) ref))))
+(export track--dependency)
 
 (define-function latest-entry (instance ref)
   (when (local-reference? ref (record/get (first instance) 'ref))
@@ -473,44 +626,142 @@ same checkpoint. A failed listener cannot undo the write.
 ; Full resource reads retain the original field names. Check both
 ; endpoints at the requested checkpoint and require continued access.
 ; Indexed pages avoid expanding these complete lists.
-; The stored audience is always the outer bound. Missing link rules
-; close that direction. Field rules further restrict the row rule.
+; Authored mutations derive the stored audience from the new role
+; values. Check the actor's current membership even on an old session.
+; Legacy policies keep the audience supplied by the host.
 (define-function admitted? (actor data rule)
   (or (identical? rule 'readers)
       (any? rule (function (key) (identical? actor (record/get data key))))))
 
-(define-function row-visible? (actor row definition (optional link))
+(define-function row-visible? (actor row definition (optional link) (optional graph))
   (and row (contains? (third row) actor)
-       (let policy (record/get definition 'policy)
+       (with (policy (protected? definition) data (third (rest row)))
          (or (not policy)
-             (let data (third (rest row))
-               (and (admitted? actor data (record/get policy 'read))
-                    (or (not link)
-                        (admitted? actor data (record/get (record/get policy 'links)
-                                               (record/get link 'name))))))))))
+             (if (record/get definition 'read-policy)
+                 (and graph (record/get (record/get (first graph) 'bindings) actor)
+                      (admitted? actor data (record/get policy 'allow))
+                      (or (not link)
+                          (let field (record/get link
+                                       (if (= (second (first row)) (record/get link 'source))
+                                           'ordered-many 'inverse-one))
+                            (admitted? actor data (record/get (record/get policy 'links) field)))))
+                 (and (admitted? actor data (record/get policy 'read))
+                      (or (not link)
+                          (admitted? actor data (record/get (record/get policy 'links)
+                                                 (record/get link 'name))))))))))
 (export row-visible?)
 (export admitted?)
 
+; A grouped rule applies to each named column, including derived ones.
+; Only the original policy format inherits the row rule by default.
+(define-function column-visible? (actor definition data current key)
+  (with (authored (record/get definition 'read-policy)
+         rules (record/get (protected? definition) 'fields)
+         rule (if (and authored (get key (record/get definition 'relationships)))
+                  (record/get (record/get authored 'links) key)
+                  authored
+                  (second (find rules (function ((names roles)) (contains? names key))))
+                  (record/get rules key)))
+    (if rule (and (admitted? actor data rule) (admitted? actor current rule))
+        (not authored))))
+(export column-visible?)
+
 (define-function select--columns (actor definition data current)
-  (let rules (record/get (record/get definition 'policy) 'fields)
-    (filter (record/get definition 'fields)
-      (function ((key kind))
-        (let rule (record/get rules key)
-          (or (not rule) (and (admitted? actor data rule) (admitted? actor current rule))))))))
+  (filter (if (record/get definition 'relationships) (cwp/entity-columns definition)
+              (record/get definition 'fields))
+    (function ((key kind)) (column-visible? actor definition data current key))))
 (export select--columns)
+
+; Apply the same historical and current column rules to derived keys.
+; Keep the original row for role checks even when role columns are private.
+(define-function derive--columns (actor definition original current visible
+                                   graph ref checkpoint dependencies (optional wanted) (optional path))
+  (with (derived (record/get definition 'derived) fields (record/get definition 'fields)
+         sources (if (record/get definition 'relationships) (cwp/entity-columns definition) fields))
+    (if (or derived (any? sources (function ((name kind))
+                                   (and (pair? kind) (= (first kind) 'optional)))))
+        (do (require "~@/areas/cwr/entity-expressions.rbel.md")
+            (let columns (select--columns actor
+                           (record/with definition 'fields (append fields derived)) original current)
+              (cwr/project--derived sources derived visible (function (key) (get key columns))
+                (function (form) (cwr/count--related graph actor ref checkpoint dependencies form path))
+                wanted)))
+        visible)))
+(export derive--columns)
+
+; The current plan names a direction. An older row can still point
+; through its own publication of that same relationship. Keep the
+; other endpoint exact and never turn a private reverse index into
+; a public direction.
+(define-function same-direction? (current saved)
+  (and saved current (record/get saved 'ordered-many)
+       (= (cwp/logical-ref current) (cwp/logical-ref saved))
+       (= (record/get current 'ordered-many) (record/get saved 'ordered-many))
+       (= (record/get current 'inverse-one) (record/get saved 'inverse-one))))
+
+(define-function resolve--direction (plan link endpoint-pin forward?)
+  (when link
+    (if (= endpoint-pin (record/get link (if forward? 'from 'to))) link
+        (unless forward?
+          (with (owner (cwp/pinned-definition (compiled--schema plan) endpoint-pin)
+                 saved (cwp/published-relationship owner (record/get link 'inverse-one)))
+            (when (and (same-direction? link saved)
+                       (= endpoint-pin (record/get saved 'to))
+                       (= (record/get link 'from) (record/get saved 'from)))
+              (record/with saved 'source (record/get link 'source)
+                                 'target (record/get link 'target))))))))
+(export resolve--direction)
+
+(define-function pinned-link (plan id)
+  (or (second (find (second plan) (function ((key item)) (= id (cwp/revision-ref item)))))
+      (when (cwp/publication-ref? id)
+        (with (schema (compiled--schema plan) saved (cwp/pinned-relationship schema id)
+               current (record/get (second plan) (record/get saved 'name)))
+          (when (and (same-direction? current saved) (= id (cwp/revision-ref saved)))
+            (record/with saved 'source (cwp/definition-kind schema (record/get saved 'from))
+                               'target (cwp/definition-kind schema (record/get saved 'to))))))))
+(export pinned-link)
 
 (define-function readable-endpoint (graph actor ref kind checkpoint link)
   (with (state (get--graph-state graph)
          entry (and (local-reference? ref (record/get (first graph) 'ref))
                     (identical? (second ref) kind) (latest-entry graph ref)))
-    (let definition (record/get (first (entity-plan state)) kind)
-      (when (and entry (= (row-pin (first entry)) (record/get link
-                          (if (= kind (record/get link 'source)) 'from 'to)))
-                 (row-visible? actor (first entry) definition link))
+    (with (plan (entity-plan state)
+           definition (when entry (row-definition plan kind (first entry)))
+           direction (when entry (resolve--direction plan link (row-pin (first entry))
+                                   (= kind (record/get link 'source)))))
+      (when (and direction (row-visible? actor (first entry) definition direction graph))
       (if (= checkpoint (first state)) entry
           (let row (find--record graph ref checkpoint)
-            (when (row-visible? actor row definition link)
+            (when (row-visible? actor row definition direction graph)
               (index--entity (entity-plan state) (record/get (first graph) 'ref) row nil))))))))
+
+; A projection may skip a private child. A count cannot, since the
+; result would describe only part of the collection. Start with the
+; original membership, register every dependency, and fail the entire
+; traversal if any endpoint is unavailable. The leading t distinguishes
+; a complete empty collection from denial. The trusted evaluator checks
+; each predicate's own dependencies against both versions of its row.
+(define-function derived-children (graph actor ref checkpoint field dependencies)
+  (with (state (get--graph-state graph) plan (entity-plan state)
+         kind (second ref) link (record/get (record/get (third plan) kind) field)
+         parent (and link (readable-endpoint graph actor ref kind checkpoint link)))
+    (when parent
+      (with (row (cwr/find--record graph ref checkpoint)
+             children (record/get (third (rest row)) field)
+             target (record/get link 'target) inverse (record/get link 'inverse-one)
+             complete t result nil)
+        (each child children
+          (cwr/track--dependency dependencies child)
+          (with (entry (readable-endpoint graph actor child target checkpoint link)
+                 latest (when entry (latest-entry graph child)))
+            (if (and entry (= ref (record/get (third entry) inverse))
+                     (= ref (record/get (third latest) inverse)))
+                (bel/push (list child (row-definition plan target (first entry))
+                                (third (rest (first entry))) (third (rest (first latest)))) result)
+                (set complete nil))))
+        (when complete (prepend (reverse result) t))))))
+(export derived-children)
 
 (define-function visible-fields (graph actor ref checkpoint data)
   (with (plan (entity-plan (get--graph-state graph)) space (record/get (first graph) 'ref))
@@ -519,13 +770,14 @@ same checkpoint. A failed listener cannot undo the write.
       (with (current (first (latest-entry graph ref))
              definition (row-definition plan (second ref) current)
              original (list ref checkpoint (list actor) data)
-             policy (record/get definition 'policy)
+             stored data
+             policy (protected? definition)
              columns (when policy (select--columns actor definition data (third (rest current))))
              allowed (function (link)
-                       (and (or (not link) (= (row-pin current) (record/get link
-                              (if (= (second ref) (record/get link 'source)) 'from 'to))))
-                            (row-visible? actor current definition link)
-                            (row-visible? actor original definition link))))
+                       (and (or (not link) (resolve--direction plan link (row-pin current)
+                              (= (second ref) (record/get link 'source))))
+                            (row-visible? actor current definition link graph)
+                            (row-visible? actor original definition link graph))))
         (unless (allowed nil) (error 'resource-unavailable))
       (each direction (record/get (third plan) (second ref))
         (with ((field link) direction pending (when (allowed link) (record/get data field))
@@ -548,7 +800,9 @@ same checkpoint. A failed listener cannot undo the write.
               (or (get key columns)
                   (let link (or (record/get (record/get (third plan) (second ref)) key)
                                 (record/get (record/get (third (rest plan)) (second ref)) key))
-                    (and link (allowed link))))))))))
+                    (and link (allowed link))))))))
+        (set data (derive--columns actor definition stored (third (rest current)) data
+                    graph ref checkpoint nil))))
     data))
 
 (define-function read--record (instance actor ref checkpoint)
@@ -557,7 +811,7 @@ same checkpoint. A failed listener cannot undo the write.
         ; The target shares the outcome, but only the caller gets grant details.
         (let (key version readers data . metadata) record
           (if (and (pair? key) (pair? (rest key))
-                   (record/get (record/get (first (entity-plan (get--graph-state instance))) (second key)) 'policy))
+                   (protected? (record/get (first (entity-plan (get--graph-state instance))) (second key))))
               (list key version readers (visible-fields instance actor key checkpoint data))
           ; Only outcome records need a version comparison. Initial keys can be dotted pairs.
           (if (and (pair? key) (pair? (rest key)) (identical? (second key) 'outcome)
@@ -653,7 +907,7 @@ returns data with the checkpoint and version for a historical or latest read.
               (list (list 'checkpoint_ref checkpoint)
                     (list 'version_ref version)
                     (list 'data (if (and (pair? ref) (pair? (rest ref))
-                                         (record/get (record/get (first (entity-plan (get--graph-state instance))) (second ref)) 'policy))
+                                         (protected? (record/get (first (entity-plan (get--graph-state instance))) (second ref))))
                                     data (visible-fields instance actor ref checkpoint data)))))
             (error 'unknown-checkpoint))))))
 (export open--session)
@@ -854,20 +1108,20 @@ The trusted publisher receives a checked replacement. Keep values out of
 the receipt so a later read cannot recover a field after revocation.
 
 ```rbel code
-(define-function publish--mutation (graph state actor ref name data readers)
+(define-function publish--mutation (graph state actor ref name data readers (optional parent) (optional revisions))
   (with (next (+ 1 (first state))
          invocation (create--ref graph 'entity-invocation next)
          outcome (create--ref graph 'entity-outcome next)
          audience (list actor))
     (unless (identical? state (get--graph-state graph)) (error 'stale-graph))
     (commit--checkpoint graph next
-      (list (list ref next readers data)
-            (list invocation next audience
+      (append (list (list ref next readers data)) (when parent (list parent))
+        (list (list invocation next audience
               (record/with (create--completed-invocation outcome)
                            'caller_ref actor 'target_ref ref 'action name))
             (list outcome next audience
-              (create--outcome 200 invocation next (record/create 'entity_ref ref))))
-      (third state) t)
+              (create--outcome 200 invocation next (record/create 'entity_ref ref)))))
+      (third state) t nil revisions)
     invocation))
 (export publish--mutation)
 ```

@@ -50,6 +50,9 @@ exercise both roles and replay the saved definition.
 For types without a policy, the `write-entities` grant allows creation
 and updates to readable rows. For a protected type the whole batch fails,
 even when the caller also holds a mutation grant.
+A parent can have a public type and an ordered collection of protected
+children. Ordinary edits must preserve that collection. Only the checked
+link effect may append a child.
 Validate the entire batch before publishing a checkpoint. A caller can
 remove their own read access. Conversations and messages use the runtime’s
 dedicated operations so a writer cannot forge an author or change delivery
@@ -69,10 +72,18 @@ routing through an entity update.
                              (cwr/row-definition plan (second ref) prior)))
         (unless definition (error 'unknown-entity-type))
         (when (or (contains? '(conversation message) (second ref))
-                  (record/get definition 'policy))
+                  (cwr/protected? definition))
           (error 'permission-denied))
+        (each field (record/get definition 'derived)
+          (when (get (first field) data) (error 'permission-denied)))
         (unless (and (record? data) (list? readers)) (error 'invalid-entity-row))
         (when (and prior (not (contains? (third prior) actor))) (error 'permission-denied))
+        (each direction (record/get (third plan) (second ref))
+          (with ((field link) direction child (record/get (first plan) (record/get link 'target)))
+            (when (record/get child 'read-policy)
+              (let previous (when prior (cwr/find--record graph ref (second prior)))
+                (unless (= (record/get data field) (record/get (third (rest previous)) field))
+                  (error 'permission-denied))))))
         (cwp/project--entity-fields data definition)))
     (cwr/commit--entities graph rows revisions)))
 
@@ -88,7 +99,12 @@ Call `(cwr/mutate--entity session ref name input grants)`. Supply
 The return value is a completed invocation reference. Resolve it with
 `cwr/await--outcome` and open a fresh view for the current projection.
 
-A contract accepts exactly the declared inputs. A participant must be
+For an authored read policy, see [mutation enforcement](entity-policy.rbel.md).
+Pass a fresh revision address after the grants for an addressable row
+and a second one for its parent on creation. Both writes and the
+receipt have the same checkpoint. A failed check writes none of them.
+
+For the original policy format a contract accepts exactly the declared inputs. A participant must be
 a bound actor in this graph and already in the audience. The output
 must still satisfy the entire field declaration.
 
@@ -119,17 +135,8 @@ declared scalar fields. The existing relationship lists and audience
 remain under host control.
 
 ```rbel code
-(define-function mutate--entity (session ref name input grants)
-  (with ((actor graph) (cwr/authorize--operation session 'write-entities grants)
-         config (first graph) state (cwr/get--graph-state graph)
-         definition (and (cwr/local-reference? ref (record/get config 'ref))
-                         (record/get (first (cwr/entity-plan state)) (second ref)))
-         policy (record/get definition 'policy)
-         spec (record/get (record/get policy 'mutations) name))
-    (cwr/authorize--operation session 'read-resource grants)
-    (unless (and spec (not (contains? '(conversation message) (second ref)))
-                 (cwr/indexed-reference? ref (record/get config 'ref) (cwr/entity-plan state)))
-      (error 'permission-denied))
+(define-function apply--legacy (session grants graph state actor ref definition spec name input)
+  (let config (first graph)
     ; Expand a stored append before copying the row. Reusing the
     ; append instruction would apply the same link a second time.
     (with (prior (cwr/find--record graph ref (first state))
@@ -156,6 +163,25 @@ remain under host control.
         (unless ((record/get contract 'output_valid) input result) (error 'invalid-action-result))
         (unless (identical? config (first graph)) (error 'stale-graph))
         (cwr/publish--mutation graph state actor ref name result readers)))))
+
+(define-function mutate--entity (session ref name input grants (optional revision) (optional parent-revision))
+  (with ((actor graph) (cwr/authorize--operation session 'write-entities grants)
+         state (cwr/get--graph-state graph) plan (cwr/entity-plan state)
+         definition (and (cwr/indexed-reference? ref (record/get (first graph) 'ref) plan)
+                         (record/get (first plan) (second ref)))
+         authored (record/get definition 'read-policy)
+         owner (if authored definition (record/get definition 'policy))
+         spec (record/get (record/get owner 'mutations) name))
+    (cwr/authorize--operation session 'read-resource grants)
+    (unless (and spec (not (contains? '(conversation message) (second ref))))
+      (error 'permission-denied))
+    (if authored
+        (do (cwr/authorize--operation session name grants)
+            (require "~@/areas/cwr/entity-policy.rbel.md")
+            (cwr/apply--mutation session grants graph state actor ref definition spec name input
+                                 revision parent-revision))
+        (do (when (or revision parent-revision) (error 'invalid-entity-revision))
+            (apply--legacy session grants graph state actor ref definition spec name input)))))
 (export mutate--entity)
 ```
 
@@ -183,16 +209,23 @@ A missing child can appear and a hidden parent can become readable.
 The dependency cell stays inside the trusted runtime.
 
 ```rbel code
-(define-function visible-entry (graph actor ref kind (optional link) (optional dependencies) (optional cached))
+(define-function visible-entry (graph actor ref kind (optional link) (optional dependencies)
+                                (optional cached) (optional named))
   (when (and (cwr/local-reference? ref (record/get (first graph) 'ref))
              (identical? (second ref) kind))
-    (when dependencies (bel/xar dependencies (prepend (first dependencies) ref)))
-    (let entry (or cached (cwr/latest-entry graph ref))
+    (cwr/track--dependency dependencies ref)
+    (with (entry (or cached (cwr/latest-entry graph ref))
+           plan (cwr/entity-plan (cwr/get--graph-state graph))
+           direction (if (and entry link named)
+                         (cwr/resolve--direction plan link (cwr/row-pin (first entry))
+                           (= kind (record/get link 'source)))
+                         link))
       (when (and entry
-                 (or (not link) (= (cwr/row-pin (first entry))
-                                   (record/get link (if (= kind (record/get link 'source)) 'from 'to))))
+                 (or (not link)
+                     (and direction (= (cwr/row-pin (first entry))
+                       (record/get direction (if (= kind (record/get direction 'source)) 'from 'to)))))
                  (cwr/row-visible? actor (first entry)
-                          (record/get (first (cwr/entity-plan (cwr/get--graph-state graph))) kind) link)) entry))))
+                   (cwr/row-definition plan kind (first entry)) direction graph)) entry))))
 
 (define-function find--parent (graph actor ref entry link dependencies)
   (when (identical? (second ref) (record/get link 'target))
@@ -207,13 +240,13 @@ An ordered page starts at the newest child. Each readable reference
 goes to the front of the answer. A hidden child consumes no page slot.
 
 ```rbel code
-(define-function collect--children (graph actor ref entry link remaining dependencies)
+(define-function collect--children (graph actor ref entry link remaining dependencies named)
   (when (identical? (second ref) (record/get link 'source))
     (with (pending (first (record/get (second entry) (record/get link 'ordered-many)))
            target (record/get link 'target) inverse (record/get link 'inverse-one)
            results nil)
       (while (and pending (or (not remaining) (> remaining 0)))
-        (with (key (bel/pop pending) child (visible-entry graph actor key target link dependencies))
+        (with (key (bel/pop pending) child (visible-entry graph actor key target link dependencies nil named))
           (when (and child (= ref (record/get (third child) inverse)))
             (bel/push key results)
             (when remaining (set remaining (- remaining 1))))))
@@ -229,21 +262,23 @@ goes to the front of the answer. A hidden child consumes no page slot.
             (let (key version readers data . metadata) (first entry)
               (record/create 'checkpoint_ref (first state) 'version_ref version
                              'definition_ref (cwp/revision-ref definition)
-                             'data (cwp/project--entity-fields data
-                                     (record/with definition 'fields
-                                       (cwr/select--columns actor definition data data)))))
-            ; A local name cannot redirect a compiled relationship pin.
-            (let link (or (second (find (second plan)
-                            (function ((key item)) (= name (cwp/revision-ref item)))))
-                          (record/get (second plan) name)
-                          (error 'unknown-relationship))
-              (when (visible-entry graph actor ref kind link nil entry)
+                             'data (cwr/derive--columns actor definition data data
+                                     (cwp/project--entity-fields data
+                                       (record/with definition 'fields
+                                         (cwr/select--columns actor definition data data)))
+                                     graph ref (first state) dependencies)))
+            ; An explicit pin never follows a name or a newer publication.
+            (with (exact (cwr/pinned-link plan name)
+                   named (and (not exact) (not (cwp/publication-ref? name))
+                              (record/get (second plan) name))
+                   link (or exact named (error 'unknown-relationship)))
+              (when (visible-entry graph actor ref kind link nil entry named)
                 (if (identical? operation 'link-visible) t
                   (identical? operation 'incoming) (find--parent graph actor ref entry link dependencies)
-                  (identical? operation 'outgoing) (collect--children graph actor ref entry link nil dependencies)
+                  (identical? operation 'outgoing) (collect--children graph actor ref entry link nil dependencies named)
                   (identical? operation 'latest)
                   (if (and (integer? limit) (>= limit 0))
-                      (collect--children graph actor ref entry link limit dependencies)
+                      (collect--children graph actor ref entry link limit dependencies named)
                       (error 'invalid-page-size))
                   (error 'unknown-index-operation)))))))))
 ```
@@ -254,6 +289,32 @@ Every operation checks the captured checkpoint, configuration, session
 and read grant before resolving a reference.
 
 ```rbel code
+(define-function matching-rows (state plan view pin keys bindings dependencies)
+  (with (schema (cwr/compiled--schema plan)
+         definition (cwp/pinned-definition schema pin)
+         kind (cwp/definition-kind schema pin)
+         index (find (record/get definition 'indexes)
+                 (function ((name spec)) (= keys (record/get spec 'keys)))))
+    (unless (and index (record? bindings) (= (length keys) (length bindings))
+                 (all? keys (function (key) (get key bindings))))
+      (error 'invalid-entity-query))
+    (let columns (cwp/entity-columns definition)
+      (cwp/project--entity-fields bindings
+        (record/create 'fields (map keys (function (key) (get key columns))))))
+    (with (values (map keys (function (key) (record/get bindings key)))
+           path (cwr/posting-path pin (first index) values)
+           posting (cwr/find--posting state kind path)
+           results nil)
+      (when dependencies
+        (bel/xar dependencies
+          (prepend (first dependencies) (list 'posting kind path (first posting)))))
+      (each ref (second posting)
+        (with (row (view 'read ref) data (record/get row 'data))
+          (when (all? bindings (function ((key value))
+                                 (and (get key data) (= (record/get data key) value))))
+            (bel/push (list ref row) results))))
+      (reverse results))))
+
 (define-function open--view (session grants dependencies)
   (with ((actor graph) (cwr/authorize--operation session 'read-resource grants)
          config (first graph) state (cwr/get--graph-state graph))
@@ -264,7 +325,11 @@ and read grant before resolving a reference.
       (let (reader instance) (cwr/authorize--operation session 'read-resource grants)
         (unless (and (identical? reader actor) (identical? instance graph))
           (error 'invalid-session))
-        (query--entity graph actor state operation ref name limit dependencies)))))
+        (if (identical? operation 'matching)
+            (matching-rows state (cwr/entity-plan state)
+              (function (op key) (query--entity graph actor state op key nil nil dependencies))
+              ref name limit dependencies)
+            (query--entity graph actor state operation ref name limit dependencies))))))
 
 (define-function open--entity-index (session grants)
   (open--view session grants nil))
@@ -279,8 +344,15 @@ link. A configuration or schema change invalidates every selection.
 Check the session grant even on an unrelated commit.
 
 ```rbel code
-(define-function affected? (dependencies records)
-  (find records (function (row) (contains? dependencies (first row)))))
+; A posting dependency has four slots. Local references have three.
+; An empty posting still needs a watch for its first insertion.
+(define-function affected? (state dependencies records)
+  (or (find records (function (row) (contains? dependencies (first row))))
+      (find dependencies
+        (function (dependency)
+          (when (= 4 (length dependency))
+            (let (tag kind path token) dependency
+              (not (identical? token (first (cwr/find--posting state kind path))))))))))
 
 (define-function refresh--query (session grants query bindings receive previous records)
   (with ((actor graph) (cwr/authorize--operation session 'read-resource grants)
@@ -289,7 +361,7 @@ Check the session grant even on an unrelated commit.
          (old-config old-plan dependencies result) (or (first previous) (list nil nil nil nil)))
     (when (or (not (identical? config old-config))
               (not (identical? plan old-plan))
-              (affected? dependencies records))
+              (affected? state dependencies records))
       (with (reads (list nil)
              project (cwr/prepare--entity-query session grants query bindings)
              value (project (open--view session grants reads))
@@ -393,20 +465,34 @@ Only declared scalar fields and the two declared link directions are
 available. A bare address returns the visible projection.
 
 ```rbel code
+; Direct participant links return identities. Only graph links with a
+; declared opposite endpoint admit another path segment.
+(define-function terminal-columns (definition)
+  (append (record/get definition 'fields) (record/get definition 'relationships)
+          (record/get definition 'derived)))
+
+; Resolve the declaration against the row's definition. A later publication
+; can have a new relationship revision with the same name.
+(define-function path-link (plan kind id field)
+  (with (forward (record/get (record/get (third plan) kind) field)
+         inverse (record/get (record/get (third (rest plan)) kind) field)
+         current (or forward inverse)
+         link (and current (cwr/resolve--direction plan current id (if forward t nil))))
+    (unless (and link (record/get link 'ordered-many)
+                 (= field (record/get link (if forward 'ordered-many 'inverse-one)))
+                 (= id (record/get link (if forward 'from 'to))))
+      (error 'unknown-entity-path))
+    (list forward link)))
+
 ; Validate the remaining selection even when a collection has no visible rows.
 (define-function check--path (plan id path)
   (when path
     (with (schema (cwr/compiled--schema plan) kind (cwp/definition-kind schema id)
-           definition (cwp/pinned-definition schema id) field (first path)
-           forward (record/get (record/get (third plan) kind) field)
-           inverse (record/get (record/get (third (rest plan)) kind) field))
-      (if (get field (record/get definition 'fields))
+           definition (cwp/pinned-definition schema id) field (first path))
+      (if (get field (terminal-columns definition))
           (when (rest path) (error 'unknown-entity-path))
-          (and forward (= id (record/get forward 'from)))
-          (check--path plan (record/get forward 'to) (rest path))
-          (and inverse (= id (record/get inverse 'to)))
-          (check--path plan (record/get inverse 'from) (rest path))
-          (error 'unknown-entity-path)))))
+          (let (forward link) (path-link plan kind id field)
+            (check--path plan (record/get link (if forward 'to 'from)) (rest path)))))))
 
 (define-function follow--path (session grants graph state checkpoint ref path)
   (with (version (cwr/read--resource-version session ref checkpoint grants)
@@ -414,7 +500,7 @@ available. A bare address returns the visible projection.
          row (cwr/find--record graph ref checkpoint)
          plan (cwr/entity-plan state) kind (second ref)
          definition (cwr/row-definition plan kind row)
-         field (first path) fields (record/get definition 'fields))
+         field (first path) fields (terminal-columns definition))
     (unless (cwr/row-address row) (error 'resource-unavailable))
     (if (not path)
         (record/create 'revision_ref (cwr/row-address row) 'definition_ref (cwr/row-pin row)
@@ -424,11 +510,7 @@ available. A bare address returns the visible projection.
         (do (when (rest path) (error 'unknown-entity-path))
             (unless (get field data) (error 'resource-unavailable))
             (record/get data field))
-        (with (forward (record/get (record/get (third plan) kind) field)
-               inverse (record/get (record/get (third (rest plan)) kind) field)
-               link (or forward inverse))
-          (unless (and link (= (cwr/row-pin row) (record/get link (if forward 'from 'to))))
-            (error 'unknown-entity-path))
+        (let (forward link) (path-link plan kind (cwr/row-pin row) field)
           (unless (get field data) (error 'resource-unavailable))
           (let visit (function (key)
                        (follow--path session grants graph state checkpoint key (rest path)))

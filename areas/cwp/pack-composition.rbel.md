@@ -192,13 +192,145 @@ same short name to different kinds.
              (all? links (function ((key rule)) (and (entity-name? key) (audience? rule fields))))
              (all? actions (function ((name spec)) (mutation? name spec fields)))))))
 
+(define-function optional-field? (kind)
+  (and (pair? kind) (identical? (first kind) 'optional)))
+(export optional-field?)
+
+(define-function field-kind? (kind)
+  (or (contains? '(text symbol boolean integer) kind)
+      (and (pair? kind) (list? kind)
+           (if (optional-field? kind)
+               (and (= 2 (length kind)) (not (optional-field? (second kind)))
+                    (field-kind? (second kind)))
+               (identical? (first kind) 'enum)
+               (and (rest kind) (all? (rest kind) entity-name?) (not (duplicates (rest kind))))
+               (and (identical? (first kind) 'ref) (= 2 (length kind))
+                    (publication-ref? (second kind)))))))
+
+; A reference also needs a graph check at the checkpoint.
+(define-function valid-field? (kind value)
+  (if (identical? kind 'text) (string? value)
+      (identical? kind 'symbol) (and value (symbol? value))
+      (identical? kind 'integer) (integer? value)
+      (identical? kind 'boolean) (or (not value) (identical? value t))
+      (optional-field? kind) (or (not value) (valid-field? (second kind) value))
+      (and (pair? kind)
+           (if (identical? (first kind) 'enum) (contains? (rest kind) value)
+               (and (identical? (first kind) 'ref) value
+                    (or (symbol? value) (and (list? value) (= 3 (length value)))))))))
+(export valid-field?)
+
+(define-function check--field-pins (fields schema)
+  (unless (record? fields) (error 'invalid-entity-schema))
+  (each entry fields
+    (with ((key kind) entry base (if (optional-field? kind) (second kind) kind))
+      (unless (and (entity-name? key) (field-kind? kind)) (error 'invalid-entity-schema))
+      (when (and (pair? base) (identical? (first base) 'ref)
+                 (not (pinned-definition schema (second base))))
+        (error 'invalid-entity-dependency)))))
+
+; A direct relationship stores one endpoint. Use its value kind for
+; checking and projecting a row while retaining the link declaration
+; for authorization and traversal.
+(define-function relationship-fields (definition)
+  (map (record/get definition 'relationships)
+    (function ((key link))
+      (let target (list 'ref (second link))
+        (list key (if (identical? 'one (first link)) target (list 'optional target)))))))
+(export relationship-fields)
+
+(define-function entity-columns (definition)
+  (append (record/get definition 'fields) (relationship-fields definition)))
+(export entity-columns)
+
+(define-function direct-links? (definition)
+  (with (links (record/get definition 'relationships) fields (record/get definition 'fields))
+    (and (record? links)
+         (all? links
+           (function ((key link))
+             (and (entity-name? key) (not (get key fields))
+                  (not (get key (record/get definition 'derived)))
+                  (list? link) (= 2 (length link)) (contains? '(one optional-one) (first link))
+                  (publication-ref? (second link))))))))
+
+(define-function published-relationship (definition key)
+  (record/get (record/get definition 'relationship-publications) key))
+(export published-relationship)
+
+(define-function relationship-pin (definition key)
+  (record/get (published-relationship definition key) 'pin))
+(export relationship-pin)
+
+(define-function published-links (schema)
+  (with (links nil)
+    (each entry (record/get schema 'definitions)
+      (each item (record/get (second entry) 'relationship-publications)
+        (bel/push (second item) links)))
+    links))
+
+(define-function pinned-relationship (schema id)
+  (find (append (record/get schema 'relationships) (published-links schema))
+    (function (link) (= id (revision-ref link)))))
+(export pinned-relationship)
+
+; Recheck persisted contracts without allocating on install or replay.
+(define-function check--relationship-publications (definition schema)
+  (with (publications (record/get definition 'relationship-publications)
+         direct (record/get definition 'relationships))
+    (unless (record? publications) (error 'invalid-entity-relationship))
+    (each item publications
+      (with ((key link) item target (record/get link 'from) kind (record/get link 'cardinality))
+        (unless (and (record? link) (entity-name? key)
+                     (entity-pin? (record/get link 'pin))
+                     (= (record/get link 'name) key) (= (record/get link 'inverse-one) key)
+                     (= (record/get link 'publisher) (record/get definition 'publisher))
+                     (= (record/get link 'to) (revision-ref definition))
+                     (pinned-definition schema target) (contains? '(one optional-one) kind)
+                     (not (get key (record/get definition 'fields)))
+                     (not (get key (record/get definition 'derived)))
+                     (if (get 'ordered-many link)
+                         (and (not (get key direct)) (contains? (record/get schema 'relationships) link))
+                         (= (list kind target) (record/get direct key))))
+          (error 'invalid-entity-relationship))))
+    (when publications
+      (each entry direct
+        (unless (get (first entry) publications) (error 'invalid-entity-relationship))))))
+
+(define-function check--declaration (definition schema)
+  (let derived (record/get definition 'derived)
+    (check--relationship-publications definition schema)
+    (check--field-pins (entity-columns definition) schema)
+    (when (get 'derived definition)
+      (require "~@/areas/cwp/entity-expressions.rbel.md")
+      (cwp/check--derived (entity-columns definition) derived schema definition))
+    (when (or (get 'read-policy definition) (get 'mutations definition))
+      (unless (and (not (get 'policy definition)) (record/get definition 'read-policy)
+                   (record? (record/get definition 'mutations)))
+        (error 'invalid-entity-schema))
+      (each action (record/get definition 'mutations)
+        (check--field-pins (record/get (second action) 'input) schema))
+      (require "~@/areas/cwp/entity-policy.rbel.md")
+      (cwp/check--entity-policy definition schema))))
+(define-function entity-indexes? (indexes fields)
+  (and (record? indexes)
+       (all? indexes
+         (function ((name spec))
+           (and (entity-name? name) (record? spec) (= 1 (length spec))
+                (let keys (record/get spec 'keys)
+                  (and keys (list? keys) (not (duplicates keys))
+                       (all? keys (function (key) (get key fields))))))))))
+
 (define-function entity-type? (name definition)
   (and (record? definition) (get 'fields definition)
        (entity-name? name) (entity-pin? (record/get definition 'pin))
        (let fields (record/get definition 'fields)
-         (and (record? fields) (entity-policy? definition fields)
+         (and (record? fields) (entity-policy? definition fields) (direct-links? definition)
+              (or (not (record/get definition 'relationships)) (not (get 'policy definition)))
+              (or (not (get 'participant definition))
+                  (and (identical? t (record/get definition 'participant)) (not fields)))
+              (entity-indexes? (record/get definition 'indexes) (entity-columns definition))
               (all? fields (function ((field kind))
-                             (and (entity-name? field) (contains? '(symbol text) kind))))))))
+                             (and (entity-name? field) (field-kind? kind))))))))
 
 (define-function entity-link? (link schema)
   (and (record? link) (entity-name? (record/get link 'name))
@@ -210,7 +342,8 @@ same short name to different kinds.
            (with (definition (pinned-definition schema (record/get link end))
                   field (record/get link direction))
              (and definition (entity-name? field)
-                  (not (get field (record/get definition 'fields)))))))))
+                  (not (get field (entity-columns definition)))
+                  (not (get field (record/get definition 'derived)))))))))
 ```
 
 ## Resolve declaration names
@@ -247,6 +380,8 @@ Only a unique match can supply a pin.
       (let name (if (and (list? value) (= 2 (length value)) (identical? 'ref (first value)))
                     (second value) value)
         (record/get (resolve--entity-name schema scope name) 'definition_ref))))
+(export default-binding)
+(export bound-pin)
 ```
 
 A registration can replace a binding only by naming the exact old
@@ -260,6 +395,32 @@ the same proposed set of names before writing the registration.
       (unless (contains? old binding) (error 'stale-entity-binding)))
     (unique (append (filter old (function (b) (not (contains? remove b))))
                     (record/get additions 'bindings)))))
+
+; A changed endpoint may advance to another revision of the same type.
+; Compare the original policy vocabulary with those pins normalized.
+(define-function logical-kind (kind)
+  (if (optional-field? kind) (list 'optional (logical-kind (second kind)))
+      (and (pair? kind) (identical? (first kind) 'ref) (publication-ref? (second kind)))
+      (list 'ref (revision-owner (second kind)))
+      kind))
+
+(define-function mutation-contracts (definition)
+  (map (record/get definition 'mutations)
+    (function ((name spec))
+      (list name (record/with spec 'input
+                   (map (record/get spec 'input)
+                     (function ((key kind)) (list key (logical-kind kind)))))))))
+
+(define-function compatible-links? (prior definition)
+  (and (all? (record/get prior 'relationship-publications)
+         (function ((key link))
+           (let next (published-relationship definition key)
+             (and next (= (logical-ref link) (logical-ref next))))))
+       (if (record/get prior 'relationship-publications)
+           (all? (relationship-fields prior)
+             (function ((key kind))
+               (= (logical-kind kind) (logical-kind (record/get (relationship-fields definition) key)))))
+           (= (record/get prior 'relationships) (record/get definition 'relationships)))))
 
 (define-function freeze--entity-schema (current additions)
   (unless (and (record? additions) (get 'types additions) (get 'relationships additions)
@@ -281,7 +442,10 @@ the same proposed set of names before writing the registration.
           (unless (and (= (logical-ref prior) (logical-ref definition))
                        (or (= (revision-ref prior) (revision-ref definition))
                            (get key replacements))
-                       (= (record/get prior 'policy) (record/get definition 'policy)))
+                       (compatible-links? prior definition)
+                       (= (mutation-contracts prior) (mutation-contracts definition))
+                       (all? '(policy read-policy participant)
+                         (function (field) (= (get field prior) (get field definition)))))
             (error 'conflicting-entity-definition)))
         (unless prior (bel/push entry fresh))
         (set types (record/with types key definition))))
@@ -325,11 +489,17 @@ An existing UUID cannot name another definition or serve as a type UUID.
 
 ```rbel code=merge-entity-schemas
 (define-function schema-keys (schema)
-  (let links (record/get schema 'relationships)
+  (with (links (filter (record/get schema 'relationships)
+                 (function (link) (not (get 'cardinality link))))
+         published (published-links schema)
+         identities (unique (map published
+           (function (link)
+             (list (revision-owner (record/get link 'to)) (record/get link 'name)
+                   (logical-ref link))))))
     (append (map (record/get schema 'types) (function ((key definition)) (logical-ref definition)))
             (map (record/get schema 'definitions) (function ((id value)) (revision-key id)))
-            (map links logical-ref)
-            (map links (function (item) (revision-key (revision-ref item)))))))
+            (map identities third) (map links logical-ref)
+            (map (append links published) (function (item) (revision-key (revision-ref item)))))))
 (export schema-keys)
 
 (define-function merge--entity-schemas (current additions)
@@ -347,13 +517,31 @@ An existing UUID cannot name another definition or serve as a type UUID.
       (each entry (record/get frozen 'types)
         (each pin (record/get (second entry) 'depends)
           (unless (pinned-definition schema pin) (error 'invalid-entity-dependency))))
+      ; Previous endpoints remain addressable on the pinned definition.
+      (set links (filter links
+        (function (link)
+          (or (not (get 'cardinality link))
+              (= (record/get link 'to)
+                 (revision-ref (record/get types (definition-kind schema (record/get link 'to)))))))))
       (each link (record/get frozen 'relationships)
-        (unless (entity-link? link schema) (error 'invalid-entity-schema))
+        (unless (and (entity-link? link schema)
+                     (or (not (get 'cardinality link))
+                         (= link (published-relationship
+                                   (record/get types (definition-kind schema (record/get link 'to)))
+                                   (record/get link 'name)))))
+          (error 'invalid-entity-schema))
         (unless (contains? links link) (set links (append links (list link)))))
       (when (or (duplicates (map links (function (link) (record/get link 'name))))
                 (duplicates (schema-keys (record/with schema 'relationships links))))
         (error 'conflicting-entity-definition))
-      (record/with schema 'relationships links))))
+      (set schema (record/with schema 'relationships links))
+      ; An inverse can introduce a dependency on a type published in
+      ; this same snapshot. Validate after both endpoints are visible.
+      (each entry types
+        (when (or (get (first entry) (record/get frozen 'types))
+                  (get 'derived (second entry)))
+          (check--declaration (second entry) schema)))
+      schema)))
 (export merge--entity-schemas)
 ```
 
