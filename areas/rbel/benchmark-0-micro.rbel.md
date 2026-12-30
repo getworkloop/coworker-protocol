@@ -83,6 +83,27 @@ without materialization; it is context, not an exact cost to subtract.
 => +
 ```
 
+## Read and increment large integers
+
+Time the source reader separately from arithmetic. The first case reads
+an eight-digit revision. The second adds one to a prepared googol and
+checks the exact result. The [1 ms suite](benchmark-1ms.rbel.md#read-a-googol)
+measures reading the googol itself.
+
+```rbel id=integer-read-revision example timing=read-one calls=100
+"20270101"
+=> (lit num foreign integer (foreign-integer "20270101"))
+```
+
+```rbel code
+(set bench/googol (rbel/integer/from-text "10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"))
+```
+
+```rbel id=integer-increment-googol example calls=100
+(+ bench/googol (lit num (+ (t) (t)) (+ nil (t))))
+=> (lit num foreign integer (foreign-integer "10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001"))
+```
+
 ## Exact integer interchange
 
 Round-trip decimal text through the public integer conversion functions. The
