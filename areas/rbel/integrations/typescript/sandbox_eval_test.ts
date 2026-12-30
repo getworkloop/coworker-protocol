@@ -37,9 +37,10 @@ async function fixture() {
 test("runtime forms use fresh evaluators, copied input and symbolic replies", async () => {
   const p = await fixture();
   try {
+    // A cold Deno cache adds worker type checking to the first deadline.
     assert.deepEqual(
       await p.evalList(
-        `(let box (sandbox/new '((memory-mb 64) (timeout-ms 1000)) nil)
+        `(let box (sandbox/new '((memory-mb 64) (timeout-ms ${limits.timeoutMs})) nil)
   (sandbox/eval box '(map '(1 2 3) (fn (x) (* x x)))))`,
       ),
       ["ok", [1, 4, 9]],
