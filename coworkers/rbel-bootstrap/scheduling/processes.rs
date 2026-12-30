@@ -8,7 +8,7 @@ use std::{
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Pid(RequestId, u64);
+pub struct Pid(RequestId);
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Delivery {
@@ -39,7 +39,6 @@ struct Process {
 pub type Factory = fn() -> Result<(RbelHost, &'static str), String>;
 
 pub struct Processes {
-    scope: u64,
     queue: HostScheduler,
     live: HashMap<Pid, Process>,
     programs: HashMap<&'static str, (&'static str, Policy)>,
@@ -50,13 +49,7 @@ pub struct Processes {
 
 impl Processes {
     pub fn new(slots: NonZeroUsize, budget: NonZeroUsize, messages: usize, bytes: usize) -> Self {
-        use std::sync::atomic::{AtomicU64, Ordering};
-        static NEXT: AtomicU64 = AtomicU64::new(0);
-        let scope = NEXT
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
-            .expect("scope IDs exhausted");
         Self {
-            scope,
             queue: HostScheduler::new(slots, budget),
             live: HashMap::new(),
             children: HashMap::new(),
@@ -165,12 +158,10 @@ impl Processes {
         policy: Option<Policy>,
     ) -> Result<Pid, String> {
         let task = Request::Expression(task);
-        let pid = Pid(
-            self.queue
-                .submit(task)
-                .map_err(|_| "process capacity exhausted")?,
-            self.scope,
-        );
+        let pid = Pid(self
+            .queue
+            .submit(task)
+            .map_err(|_| "process capacity exhausted")?);
         self.live.insert(
             pid,
             Process {
@@ -232,7 +223,7 @@ impl Processes {
     }
 
     fn cancel_one(&mut self, pid: Pid) -> bool {
-        if pid.1 != self.scope || !self.queue.cancel(pid.0) {
+        if !self.queue.cancel(pid.0) {
             return false;
         }
         let p = self.live.get_mut(&pid).unwrap();
@@ -256,7 +247,7 @@ impl Processes {
         let Some(id) = self.queue.pending(&token) else {
             return false;
         };
-        let pid = Pid(id, self.scope);
+        let pid = Pid(id);
         if !self.authorized(pid, &token) {
             self.cancel(pid);
             return false;
@@ -300,7 +291,7 @@ impl Processes {
             }
         }
         let (key, event) = self.queue.dispatch(None)?;
-        let pid = Pid(key, self.scope);
+        let pid = Pid(key);
         let event = match event {
             Event::Waiting {
                 token,

@@ -11,9 +11,9 @@ struct Waiting {
     task: Evaluation,
 }
 
-/// Unique within one scheduler. A retired ID is never reassigned.
+/// Scheduler-scoped identity. A retired ID is never reassigned.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct RequestId(u64);
+pub struct RequestId(u64, u64);
 
 impl RequestId {
     pub(crate) fn number(self) -> u64 {
@@ -55,6 +55,7 @@ pub struct HostScheduler {
     waiting: Vec<Waiting>,
     capacity: NonZeroUsize,
     budget: NonZeroUsize,
+    scope: u64,
     last_id: u64,
 }
 
@@ -62,7 +63,13 @@ impl HostScheduler {
     /// Limit outstanding jobs, including cleanup. The budget counts outer
     /// dispatches per active turn. Cleanup gets one batch per turn.
     pub fn new(capacity: NonZeroUsize, budget: NonZeroUsize) -> Self {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let scope = NEXT
+            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
+            .expect("scope IDs exhausted");
         Self {
+            scope,
             slots: VecDeque::new(),
             waiting: Vec::new(),
             capacity,
@@ -88,7 +95,7 @@ impl HostScheduler {
             return Err(request);
         };
         self.last_id = number;
-        let id = RequestId(number);
+        let id = RequestId(number, self.scope);
         self.slots.push_back((id, Work::Running(request)));
         Ok(id)
     }
