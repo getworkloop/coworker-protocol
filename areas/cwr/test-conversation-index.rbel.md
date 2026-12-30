@@ -21,7 +21,7 @@ The first message still has version 1 at checkpoint 2. Its type pin
 ```rbel example=conversation-index-posts
 (do
   (require "conversation-index.rbel.md")
-  (set graph (cwr/initialize--graph
+  (set graph (cwr/initialize--conversation-graph
     '((ref demo) (runtime_ref local) (bindings ((dan desktop)))
       (grants ((inspect dan (read-resource)) (post dan (send-message))))
       (resources (((demo conversation 0) ((message_refs nil)) (dan)))))))
@@ -36,7 +36,7 @@ The first message still has version 1 at checkpoint 2. Its type pin
 
 (do (post "two")
     (try reason (before 'read '(demo message 1)) reason 'unexpected))
-=> stale-conversation-index
+=> stale-entity-index
 
 (do (set view (cwr/open--conversation-index session '(inspect)))
     (view 'outgoing '(demo conversation 0)))
@@ -66,16 +66,17 @@ neither direction of the link can reveal the restricted message.
 ```rbel example=conversation-index-readers
 (do
   (require "conversation-index.rbel.md")
-  (set graph (cwr/initialize--graph
+  (set graph (cwr/initialize--conversation-graph
     '((ref demo) (runtime_ref local) (bindings ((lee desktop) (sam desktop)))
       (grants ((l lee (read-resource)) (s sam (read-resource))))
       (resources (((demo conversation 1) ((message_refs ((demo message 1)))) (lee sam))
                   ((demo message 1) ((conversation_ref (demo conversation 1))
                                      (author_ref lee) (text "old")) (lee sam)))))))
   (bel/xar (second graph)
-    (list 1 (prepend (second (cwr/get--graph-state graph))
+    (cwr/index--changes 'demo (cwr/get--graph-state graph)
+      (list 1 (prepend (second (cwr/get--graph-state graph))
                      '((demo message 1) 1 (sam) ((conversation_ref (demo conversation 1))
-                                                (author_ref sam) (text "new")))) nil))
+                                                (author_ref sam) (text "new")))) nil)))
   (set sam (cwr/open--conversation-index (cwr/open--session graph 'sam) '(s))
        lee (cwr/open--conversation-index (cwr/open--session graph 'lee) '(l)))
   (list (sam 'outgoing '(demo conversation 1)) (lee 'outgoing '(demo conversation 1))
@@ -94,7 +95,7 @@ so CWR refuses to open a view.
 ```rbel example=conversation-index-grants
 (do
   (require "conversation-index.rbel.md")
-  (let graph (cwr/initialize--graph
+  (let graph (cwr/initialize--conversation-graph
     '((ref demo) (runtime_ref local) (bindings ((dan desktop))) (grants ((inspect dan (read-resource))))))
     (try reason (cwr/open--conversation-index (cwr/open--session graph 'dan) nil) reason 'unexpected)))
 => permission-denied
@@ -111,7 +112,7 @@ omits the fields needed to display the message body.
 ```rbel example=conversation-index-order
 (do
   (require "conversation-index.rbel.md")
-  (set graph (cwr/initialize--graph
+  (set graph (cwr/initialize--conversation-graph
     '((ref demo) (runtime_ref local) (bindings ((dan desktop))) (grants ((inspect dan (read-resource))))
       (resources (((demo conversation 1) ((message_refs ((demo message 10) (demo message 1)
                     (demo message 10) (demo message 2) (demo message 3) (foreign message 1)))) (dan))
@@ -155,7 +156,7 @@ message, a private message, a foreign graph and invalid UUIDs.
                     (function (key) (list root 'message key))))
   (define-function post (ref author)
     (list ref (record/create 'conversation_ref room 'author_ref author 'text "Hello") (list author)))
-  (set graph (cwr/initialize--graph
+  (set graph (cwr/initialize--conversation-graph
     (record/create 'ref root 'runtime_ref 'local 'bindings '((dan desktop))
       'grants '((inspect dan (read-resource)))
       'resources (append

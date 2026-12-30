@@ -46,7 +46,7 @@ def fixture(count, use_uuid):
 (namespace nil)
 (require "areas/cwr/conversation-index.rbel.md")
 (do
-  (set graph (cwr/initialize--graph
+  (set graph (cwr/initialize--conversation-graph
     '((ref {root}) (runtime_ref local) (bindings ((dan desktop)))
       (grants ((inspect dan (read-resource)))) (resources ({" ".join(rows)}))))
        session (cwr/open--session graph 'dan)

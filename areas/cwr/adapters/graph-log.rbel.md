@@ -80,7 +80,7 @@ recovery so reading old results never calls an executor or appends records.
                          (append (second changes) (second before))
                          (append (third changes) (third before))))
         (bel/xar graph (first view))
-        (bel/xar cell state)))
+        (bel/xar cell (cwr/index--changes (record/get (first graph) 'ref) before state))))
     next))
 
 ; Cache only log-derived values. Restore setup records from the fresh pack.
@@ -120,9 +120,11 @@ recovery so reading old results never calls an executor or appends records.
                           1)
                       mode (store cap 0 header)
                       (error 'missing-graph-log))
+            initial (first cell)
             position (if (and cache header-row (identical? mode 'shared))
                        (restore-prefix cell cap start header cache)
                        (catch-up cell cap start)))
+      (bel/xar cell (cwr/index--changes ref initial (first cell)))
       (cwr/restore--coworkers graph)
       (if (identical? mode 'shared)
           (do (bel/xdr cell (list (function args (error 'read-only-graph)))) position)
@@ -169,8 +171,8 @@ participants access through CWR sessions.
 
 Recovery restores recorded state. It cannot establish whether a pending
 external action took effect before a crash. Reconcile that action with its
-executor before retrying. Replay currently reads the full history, including
-each revision of the conversation's message list.
+executor before retrying. Replay reads the full history. New posts carry one link. Older logs
+can contain a complete message list for every revision.
 
 ## Share a graph between writers
 
@@ -221,7 +223,8 @@ See the [two-client test](../../../projects/runtime-coworkers/test_shared.py).
           (unless (= next position)
             (let row (log/read cap position)
               (unless (and row (= (first row) next)) (error 'missing-graph-entry))
-              (bel/xar cell (restore (first cell) (second row)))
+              (bel/xar cell (cwr/index--changes (record/get (first graph) 'ref)
+                              (first cell) (restore (first cell) (second row))))
               (bel/xar graph (first draft))
               (set position next)))
           result)))))

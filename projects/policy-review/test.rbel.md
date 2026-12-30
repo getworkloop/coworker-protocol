@@ -156,7 +156,7 @@ five fresh approvals, Pat can no longer lower the minimum to four.
       (rbel/write-text (to-text result) rbel/stdout)
       (rbel/write-text (list \lf) rbel/stdout)))
   ; Negative tests change only the disposable recovered view.
-  (let (at rows requests) (cwr/get--graph-state recovered)
+  (let (at rows requests . indexes) (cwr/get--graph-state recovered)
     (let cell (second recovered)
       ; A synthetic late vote on the same revision cannot repair a missing vote at K.
       (let late (list (ref-at 'invocation 24) 24 '(reader)
