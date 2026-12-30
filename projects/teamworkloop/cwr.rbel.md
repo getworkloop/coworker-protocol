@@ -2601,6 +2601,7 @@ before it announces that the graph is ready.
 (define-function open-reader ((optional role nil))
   (let enabled (configure-room role)
     (set reader-enabled enabled instance (create--graph enabled)
+       sidebar-position nil sidebar-cache nil
        sync (graph-log/reader instance "log" (log-revision enabled))
        first-conversation (cwr/create--ref instance 'conversation 1)
        member-sessions (map room-members (function (name) (cwr/open--session instance name)))))
@@ -2608,15 +2609,30 @@ before it announces that the graph is ready.
   nil)
 (export open-reader)
 
+; At most one authorized result per roster member for this reader's current
+; pin. Revalidate the writer position in chat even when this lookup hits.
+(define-function pinned-sidebar (member)
+  (let hit (get member sidebar-cache)
+    (if hit (second hit)
+      (let value (i2-sidebar member reader-enabled)
+        (set sidebar-cache (prepend sidebar-cache (list member value)))
+        value))))
+
+(define-function pin-reader ()
+  (let position (sync)
+    (unless (= position sidebar-position)
+      (set sidebar-cache nil sidebar-position position))
+    position))
+
 ; Refresh only between replays. Every page until the next pin reads the
 ; same in-memory state without holding a SQLite transaction open.
 (define-function read-turn ()
   (let line (rbel/read-line rbel/stdin)
     (when line
       (let command (read--command line)
-        (if (= command '("pin")) (write--reply "pin" (list (sync)))
+        (if (= command '("pin")) (write--reply "pin" (list (pin-reader)))
             (= (first command) "i2-sidebar")
-            (write--reply "i2-sidebar" (i2-sidebar (second command) reader-enabled))
+            (write--reply "i2-sidebar" (pinned-sidebar (second command)))
             (contains? '("history-page" "history-pages" "history-turn" "history-attention" "i2-historyPage") (first command))
             (write--reply (first command) (handle--request command nil))
             (error 'invalid-reader-command)))
