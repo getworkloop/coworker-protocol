@@ -34,8 +34,9 @@ link. Keep the path local to each descent so siblings may reuse a row.
 
 ## Check row actions
 
-A button may invoke its named update with one picker per declared
-reference input. Check the argument names, sources and target revisions.
+A button may invoke its named update with a picker per reference
+input or a text box per text input. Check the argument names, sources
+and target revisions.
 These controls confer no authority. The host still needs an authorized
 row identity and must submit the update through CWR. Labels and pending
 states belong to the renderer.
@@ -54,9 +55,11 @@ states belong to the renderer.
     (each (key kind) inputs
       (let picker (record/get pickers key)
         (unless (and (= (record/get (rest call) key) (list 'input key))
-                     (list? picker) (= 2 (length picker)) (= 'picker (first picker))
-                     (= kind (list 'ref (record/get
-                          (cwp/resolve--entity-name schema scope (second picker)) 'definition_ref))))
+                     (if (= kind 'text) (= picker '(text))
+                       (and (list? picker) (= 2 (length picker)) (= 'picker (first picker))
+                            (= kind (list 'ref (record/get
+                                 (cwp/resolve--entity-name schema scope (second picker))
+                                 'definition_ref))))))
           (error 'invalid-view-input))))))
 ```
 

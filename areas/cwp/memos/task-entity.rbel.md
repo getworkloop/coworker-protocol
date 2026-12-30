@@ -385,11 +385,14 @@ identity even when Lee changes its name.
 ```
 
 ```rbel code
+(export project)
+(export item)
 (define-function write--project (lee revision name backlog)
   (with (pin (cwp/resolve--entity-name publication 'planning '~project)
          data (record/create 'name name 'backlog backlog))
     (cwr/write--entity-revisions lee
       (list (list revision (record/get pin 'definition_ref) data '(lee sam pat))) '(manage))))
+(export write--project)
 ```
 
 Sam subscribes to the two keys declared in `assigned-work`. The result
