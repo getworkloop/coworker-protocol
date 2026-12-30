@@ -25,3 +25,15 @@ uv run --offline --no-project --with eth-account==0.14.0 --with pydantic==2.14.4
 
 This checks fixture bytes and verifier behavior only. No live Mesh peer
 or production issuer was contacted.
+
+## Optional development kit vectors
+
+To check the supplied direct, one-hop and two-hop vectors, run from this
+directory after caching dependencies with the standalone test. The verifier
+recovers the signer for every typed message and compares the complete
+authorization header byte for byte. It does not use the kit account keys.
+
+```sh
+unzip -p "$HOME/Downloads/mesh-interop-dev-kit.zip" '*/vectors/golden-vectors.json' |
+  deno run --cached-only --allow-env=WS_NO_BUFFER_UTIL,WS_NO_UTF_8_VALIDATE --frozen kit_vectors.ts
+```

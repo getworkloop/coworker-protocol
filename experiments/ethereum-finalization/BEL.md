@@ -1,6 +1,6 @@
 # Direct BEL settlement for the inference runner
 
-Use Node 22+ with npm, unzip and the supplied bells-governance-references.zip
+Use Node 22+ with npm, unzip and the supplied mesh-interop-dev-kit.zip
 in Downloads. From the repository root run
 
 ```sh
@@ -50,8 +50,7 @@ Settled, consumed nonce, all token balance deltas and ETH gas expenditure.
 This harness requires one transaction per block and trusts its local node.
 It proves local inclusion only. It does not establish Arbitrum finality,
 live Mesh interop or GPU delivery. JSON lines are internal test plumbing.
-The archive omits the imported bel_settlement.eip3009 and contracts Python
-modules, so this adapter makes no claim about Payment-Signature serialization.
+The separate guard test below checks the kit payment header.
 
 ## Cross-language check
 
@@ -63,3 +62,28 @@ from a new merchant account, verifies the receipt again by hash and submits
 a replay that must revert. In the [sample](bel-external-evidence.json) the
 merchant paid 172797 local gas. The buyer spent 7 BEL. The merchant, issuer,
 acquirer and treasury received 6825000, 105000, 35000 and 35000 base units.
+
+## Shared purchase adapter check
+
+[bel_guard.py](bel_guard.py) uses the pinned kit loader in mesh-purchase.
+It imports the unchanged signing codec and guard, then submits to the local
+Anvil merchant adapter. From this directory run
+
+```sh
+uv run --no-project --with web3==8.0.0 --with fastapi --with httpx \
+  --with python-dotenv --with cryptography python bel_guard.py
+```
+
+This exercises José's unchanged guard.py and config.py against in-process
+FastAPI requests. The guard issues a 402 challenge and accepts a retry
+carrying the kit's Payment-Signature codec. The adapter
+binds the call ID, payer and price to one approved order before submission.
+The guard's direct path passes price into its verifier and does not forward
+the request call ID. The negative control supplies a valid signature for a
+different order and requires rejection before any payment. The relayer config
+string is a local marker. The real synthetic merchant signer stays inside Node.
+The [sample](bel-guard-evidence.json) matches the purchase runner's 100 BEL
+case with zero issuer. The merchant received 99 BEL and paid 147246 gas.
+The acquirer and treasury each received 0.5 BEL. This check exercises the
+settlement boundary independently of the purchase runner's PyEVM backend.
+The test does not invoke inference or a live service.

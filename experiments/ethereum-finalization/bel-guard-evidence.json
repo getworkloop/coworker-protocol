@@ -1,0 +1,46 @@
+{
+  "challenge": {
+    "call_id": "0xbe7b7d66ccc47cef935cf36c9aa5fb61af3a430b2c029e06e3bad1e1f6c7fe7b",
+    "chain": "eip155:31337",
+    "chain_id": 31337,
+    "bel_token": "0x2e1367E978643c25C72A6F4846C4FD90433d1DAD",
+    "splitter": "0x2E89374568624c81fB0345f1fEC77593d08491E2",
+    "vouch": "0x8f5CbA862FA88Cc85772b61A64d59A0AF331C087",
+    "merchant": "0xc673Dd662B68d284C4ffBC97ffF5718465f27664",
+    "acquirer": "0x438EAC3ada83ccA5BD734B55C1F5fD66C8843d73",
+    "amount": {
+      "value": "100",
+      "assetCode": "BEL",
+      "assetScale": 0
+    },
+    "accepted_modes": [
+      "on_us",
+      "off_us_eip3009",
+      "off_us_issuer_tab"
+    ]
+  },
+  "receipt": {
+    "txHash": "0x9e5fcb8bcc4ab51c55ed32879e01f1d4cc51b1951b28bf7d9a83e67d9a185d4a",
+    "blockHash": "0xf788c982732cdbac5eb8f05eb0d74feb90e2f9ee661903e5c6818cab6618a7a0",
+    "blockNumber": 4,
+    "chainId": 31337,
+    "bel": "0x2e1367E978643c25C72A6F4846C4FD90433d1DAD",
+    "splitter": "0x2E89374568624c81fB0345f1fEC77593d08491E2",
+    "callId": "0xbe7b7d66ccc47cef935cf36c9aa5fb61af3a430b2c029e06e3bad1e1f6c7fe7b",
+    "caller": "0xc7c6F6431548fDD12DBca4eAAF780fECD181A506",
+    "merchant": "0xc673Dd662B68d284C4ffBC97ffF5718465f27664",
+    "issuer": "0x0000000000000000000000000000000000000000",
+    "acquirer": "0x438EAC3ada83ccA5BD734B55C1F5fD66C8843d73",
+    "treasury": "0x5555ECd9bf3D9AF6eF3D23d3F5A6A36660AC1a7e",
+    "nonce": "0x2aeea6bdcb617b269af583f89ebb7b14ffec1545983029224d1d7775c4a98319",
+    "totalAmount": "100000000",
+    "merchantAmount": "99000000",
+    "issuerFee": "0",
+    "acquirerFee": "500000",
+    "protocolFee": "500000",
+    "gasUsed": 147246,
+    "gasWei": "248838903073728",
+    "gasPayer": "0xc673Dd662B68d284C4ffBC97ffF5718465f27664",
+    "inclusion": "local-anvil"
+  }
+}
