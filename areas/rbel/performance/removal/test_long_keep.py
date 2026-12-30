@@ -17,7 +17,9 @@ def check(name, source, rows, error=None):
                                   env=dict(os.environ, RBEL_BUILD_MODE=mode, RBEL_PLANNER_STATS='1'))
             stats = dict(re.findall(r'(keep_\w+)=(\d+)', proc.stderr))
             if error:
-                if not proc.returncode or error not in proc.stderr:
+                # Confirm the failing callback reached the batched path before fallback.
+                if (not proc.returncode or error not in proc.stderr
+                        or int(stats.get('keep_failed', '0')) < 1):
                     raise AssertionError((name, mode, proc.returncode, proc.stderr))
             elif (proc.returncode or stats.get('keep_failed') != '0'
                   or stats.get('keep_batched') != str(len(rows))
