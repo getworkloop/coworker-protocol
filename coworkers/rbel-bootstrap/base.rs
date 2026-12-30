@@ -201,6 +201,8 @@ mod equality;
 pub(super) mod map;
 
 enum Step {
+    #[cfg(feature = "scheduling")]
+    Await(Box<scheduling::Call>),
     #[cfg(all(feature = "scheduling", rbel_startup_images))]
     MapScan(Box<map::Scan>, Rc<Closure>, Vec<Value>),
     #[cfg(all(feature = "scheduling", rbel_startup_images))]
@@ -2094,7 +2096,10 @@ impl Evaluator {
             private_case: None,
             #[cfg(rbel_startup_images)]
             repl_field_bindings: None,
-            trace: None, profile_control: Default::default(), streams: Default::default(), character_guard: None, compiled_character_check: false, character_stream_context: None, capabilities: Default::default(), globals, reference_equality: None, reference_example_result: None, materialized_decimals: Default::default(), component_aliases: Default::default(), document, origin: None, document_locals: None, document_namespace: Default::default(), exports: Default::default(), block_kind: None, loaded_output: Vec::new(), formatting: false, printer_seen: None, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, private_sources: Default::default(), trusted_printer_image: false,
+            trace: None, profile_control: Default::default(), streams: Default::default(), character_guard: None, compiled_character_check: false, character_stream_context: None, capabilities: Default::default(),
+            #[cfg(feature = "scheduling")]
+            request_capabilities: Default::default(),
+            globals, reference_equality: None, reference_example_result: None, materialized_decimals: Default::default(), component_aliases: Default::default(), document, origin: None, document_locals: None, document_namespace: Default::default(), exports: Default::default(), block_kind: None, loaded_output: Vec::new(), formatting: false, printer_seen: None, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, private_sources: Default::default(), trusted_printer_image: false,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             compiled_literals: Vec::new(),
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
@@ -2277,6 +2282,10 @@ impl Evaluator {
     }
 
     fn native_step(&mut self, primitive: Primitive, arguments: &[Value]) -> Result<Step> {
+        #[cfg(feature = "scheduling")]
+        if let Some(step) = scheduling::begin_request(self, primitive, arguments) {
+            return Ok(step);
+        }
         #[cfg(feature = "scheduling")]
         if let Some(result) = symbols::begin(primitive, arguments) {
             return result;
@@ -3069,7 +3078,7 @@ impl Evaluator {
         loop {
             #[cfg(feature = "scheduling")]
             if let Some(budget) = &mut turn {
-                if budget.remaining == 0 {
+                if budget.remaining == 0 || matches!(step, Step::Await(_)) {
                     return Ok(MachineExit::Suspended(Box::new(scheduling::Pending {
                         step, machine,
                         #[cfg(rbel_startup_images)]
@@ -3110,6 +3119,8 @@ impl Evaluator {
             #[cfg(all(any(rbel_startup_images, rbel_compile_builder), not(all(feature = "scheduling", rbel_startup_images))))]
             let append_declined = false;
             step = match step {
+                #[cfg(feature = "scheduling")]
+                Step::Await(_) => return Err("request capability requires HostScheduler".into()),
                 #[cfg(all(feature = "scheduling", rbel_startup_images))]
                 Step::Append(_) | Step::MapScan(..) => unreachable!(),
                 #[cfg(feature = "scheduling")]

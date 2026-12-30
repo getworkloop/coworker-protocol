@@ -316,6 +316,8 @@ pub(super) struct Evaluator {
     character_guard: Option<character_guard::CharacterGuard>,
     compiled_character_check: bool,
     character_stream_context: Option<(Value, Value)>,
+    #[cfg(feature = "scheduling")]
+    pub(super) request_capabilities: std::collections::HashSet<String>,
     pub(super) capabilities: std::collections::HashMap<Rc<str>, Rc<dyn Fn(Value) -> Result<Value>>>,
     pub(super) document: Document,
     origin: Option<Rc<Source>>,
