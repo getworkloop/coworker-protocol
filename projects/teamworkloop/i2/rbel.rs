@@ -150,16 +150,19 @@ fn lower<P: CompilationProfile>(
          (actor graph) (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
          checkpoint (first (cwr/get--graph-state graph))
          data (function (ref) (third (rest (cwr/read--record graph actor ref checkpoint))))
-         optional-data (function (ref) (safe (data ref)))
+         optional-data (function (ref)
+           (let row (cwr/visible--record graph actor ref checkpoint)
+             (when row (third (rest row)))))
          rows (room-directory) conversations nil summaries nil)
     (while rows
-      (with (entry (first rows) room (first entry))
-        (try thread (data (cwr/create--ref graph 'conversation room))
-          (unless (identical? thread 'resource-unavailable) (error thread))
-          (set conversations (prepend conversations (catalog-row (desktop-row entry) optional-data))
-               summaries (prepend summaries
-                 (index-summary member room (thread-messages member thread) data)))))
-      (set rows (rest rows)))
+      (let batch (cwr/read--visible-batch graph actor checkpoint 'conversation (take rows 32))
+        (while batch
+          (let (entry thread) (first batch)
+            (set conversations (prepend conversations (catalog-row (desktop-row entry) optional-data))
+                 summaries (prepend summaries
+                   (index-summary member (first entry) (thread-messages member thread) data))))
+          (set batch (rest batch))))
+      (set rows (drop rows 32)))
     (let result (record/create {})
       (list (record/get result 'capabilities) (record/get result 'conversations)
             (record/get result 'historyIndex)))))"#,

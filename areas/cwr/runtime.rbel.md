@@ -102,7 +102,9 @@ becomes visible. A failed append leaves the old state in place.
                              (record/get data 'definition))))
         row)))
 
-(define-function read--record (instance actor ref checkpoint)
+; Missing and denied rows have the same optional result. Always select
+; the version before checking its readers, including in a batch.
+(define-function visible--record (instance actor ref checkpoint)
   (let record (find--record instance ref checkpoint)
     (if (and record (contains? (third record) actor))
         ; The target shares the outcome, but only the caller gets grant details.
@@ -116,7 +118,25 @@ becomes visible. A failed append leaves the old state in place.
                      (not (identical? actor (record/get (third (rest invocation)) 'caller_ref)))))
               (list key version readers (record/with data 'result '((reason permission-denied))))
               record))
-        (error 'resource-unavailable))))
+        nil)))
+
+(define-function read--record (instance actor ref checkpoint)
+  (or (visible--record instance actor ref checkpoint) (error 'resource-unavailable)))
+
+; Join an ordered batch of (id . metadata) rows against one resource kind.
+; The caller supplies the actor and graph from authorize--operation. Keep
+; duplicates and input order, and never project metadata for denied rows.
+(define-function read--visible-batch (instance actor checkpoint kind entries)
+  (with (space (record/get (first instance) 'ref) hits nil)
+    (while entries
+      (with (entry (first entries)
+             ref (list space kind (first entry))
+             row (visible--record instance actor ref checkpoint))
+        (when row (set hits (prepend hits (list entry (third (rest row)))))))
+      (set entries (rest entries)))
+    (reverse hits)))
+(export visible--record)
+(export read--visible-batch)
 (export initialize--graph)
 (export get--graph-state)
 (export find--record)

@@ -10,7 +10,7 @@ in-memory fixtures. This module resolves the same kind of reference
 against the [runtime's versioned records](runtime.rbel.md#read-a-graph-at-a-checkpoint).
 Require `~@/areas/cwr/refs.rbel.md` to use it.
 
-[Run both examples](test-refs.rbel.md) with a posting session and a
+[Run the examples](test-refs.rbel.md) with a posting session and a
 reader whose access changes.
 
 ## Select a field

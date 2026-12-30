@@ -3,7 +3,7 @@
 Run from the repository root.
 
 ```sh
-coworkers/bin/rbel test --dir areas/cwr ref-history ref-audience
+coworkers/bin/rbel test --dir areas/cwr ref-history ref-audience ref-visible-batch
 ```
 
 ## Read the discussion at checkpoint 2
@@ -109,4 +109,41 @@ a new reader. All three have the read operation.
 
 (record/get (policy 'sam 1) 'data)
 => two
+```
+
+## Batch visibility at a pinned checkpoint
+
+A new version removes Lee from one conversation. At the new checkpoint
+the batch must skip that entry, even though an earlier version was readable.
+Keep repeated requests in input order and treat missing and denied rows alike.
+
+```rbel example=ref-visible-batch
+(do
+  (require "refs.rbel.md")
+  (set graph (cwr/initialize--graph
+    '((ref demo) (runtime_ref local) (bindings ((lee desktop) (sam desktop)))
+      (grants ((l lee (read-resource)) (s sam (read-resource))))
+      (resources (((demo conversation 1) old (lee))
+                  ((demo conversation 2) common (lee sam)))))))
+  (bel/xar (second graph)
+    (list 1 (prepend (second (cwr/get--graph-state graph))
+                     '((demo conversation 1) 1 (sam) new)) nil))
+  (define-function batch (who at)
+    (with (session (cwr/open--session graph who)
+           (actor instance) (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session)))
+      (cwr/read--visible-batch instance actor at 'conversation '((2 a) (1 b) (3 missing) (2 c)))))
+  (batch 'lee 0))
+=> (((2 a) common) ((1 b) old) ((2 c) common))
+
+(batch 'lee 1)
+=> (((2 a) common) ((2 c) common))
+
+(batch 'sam 1)
+=> (((2 a) common) ((1 b) new) ((2 c) common))
+
+(try reason (cwr/read--record graph 'lee '(demo conversation 1) 1) reason 'unexpected)
+=> resource-unavailable
+
+(cwr/read--visible-batch graph 'lee 1 'conversation nil)
+=> nil
 ```

@@ -17,10 +17,13 @@ for one-shot history and the opt-in live prototype.
 
 For a fresh Desktop reset the background reader runs the parameterless
 selection in sidebar/src. The host supplies the authenticated member and the
-reader supplies its capabilities. The generated plan walks the directory
-once at the pinned position. Each authorized conversation supplies both its
-catalog row and its history summary. Parent, source, announcement and message
-reads still check the same member’s access. Only the projected fields leave
-the reader.
-The host checks that position again before publishing. Serial fallback and
+reader supplies its capabilities. The i2 plan reads up to 32 directory
+entries per batch at the pinned position. CWR selects each version before
+checking its readers. Only visible entries feed the catalog and history
+summary. A batch can produce fewer than 32 rows, so the plan advances by
+input count and assembles delivery frames separately.
+
+Parent, source and announcement reads omit unavailable data. Required
+message reads still fail on denied access. Only projected fields leave the
+reader. The host checks the position again before publishing. Serial fallback and
 attention reads retain their standalone operations.

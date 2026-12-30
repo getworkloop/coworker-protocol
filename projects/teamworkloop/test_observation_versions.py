@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from store_wire import command, replies, reply
+from store_wire import command, read_call, replies, reply
 
 app = Path(__file__).resolve().parent
 binary = app.parent / "rbel-log/target/debug/rbel-log"
@@ -114,13 +114,25 @@ with tempfile.TemporaryDirectory() as root:
     branch, = run(["create", "randall", "branch", "Restricted", 1, 0])
     run(["ask", "randall", "request", "@assistant check", branch[0], 1])
     revise("conversation", lambda row: row[3].remove(symbol("jose")))
-    for member in ("jose", "randall"):
+    # Read both projections on the same pin. The shared directory and
+    # a preceding authorized batch must not expose a denied branch.
+    members = ("randall", "jose")
+    commands = [["pin"]] + [["i2-sidebar", member] for member in members]
+    result = subprocess.run([binary, "--project-reader", app, db, "protocol-eng"],
+                            input="".join(command(row) + "\n" for row in commands),
+                            text=True, capture_output=True, check=True, timeout=300)
+    ready, pin, *sidebars = map(read_call, result.stdout.removesuffix("\n").split("\n"))
+    assert ready == ["ready"] and pin[0] == "pin"
+    for member, sidebar in zip(members, sidebars, strict=True):
         history, live, positions, reactions, pending = run(
             ["catalog-read", member], ["desktop-catalog", member],
             ["positions", member], ["reaction-history", member], ["pending", member])
         ids = [row[0] for row in history]
         assert 1 in ids and (branch[0] in ids) == (member == "randall")
         assert ids == [row[0] for row in live[1]] == [row[0] for row in positions]
+        assert sidebar[0] == "i2-sidebar" and sidebar[2] == ids
+        assert [frame[1] for batch in sidebar[4] for frame in batch] == live[1]
+        assert [frame[1][0] for batch in sidebar[5] for frame in batch] == ids
         assert len(reactions) == len(ids)
         assert [row[0] for row in pending] == ([branch[0]] if member == "randall" else [])
     print("Passed restricted branch and shared Desktop startup snapshots")
