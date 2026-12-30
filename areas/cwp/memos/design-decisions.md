@@ -1,6 +1,6 @@
 # CWP decisions on views, authority, execution and graph identity
 
-Design record · December 30, 2026 · Decisions 1–66, including 8a and 8b
+Design record · December 30, 2026 · Decisions 1–76, including 8a and 8b
 
 These decisions guide pack authors and runtime implementers. They describe
 agreed behavior. Some features still need implementation and tests. The
@@ -376,6 +376,52 @@ project from its first render through Back and Forward.
     establish eligibility. Only the issuer's policy authorizes a change.
     Delegating outreach requires its own authorization. Progression cannot
     override revocation, expiry or a drain. Each issuer chooses the stages.
+
+## Intent lineage and revalidation
+
+67. **Requalify through intent revalidation.** An intent can identify
+    changes to a model, instructions, tools or workflow that require
+    fresh evidence. A grant can depend on the intent's current satisfaction
+    and specify which operations require supervision during revalidation.
+68. **Scope grants to intents by default.** Record the purpose a grant
+    serves. Define what happens when that intent is satisfied, abandoned
+    or superseded. Standing work can use standing intents. General-purpose
+    authority requires an explicit choice.
+69. **Use strategic precision and tactical ambiguity.** Specify the outcome,
+    purpose, constraints, evidence and escalation conditions precisely.
+    Leave coworkers room to choose tools, collaborators and sequencing
+    wherever those choices remain within their authority.
+70. **Coworkers may create subordinate intents.** Explain how each child
+    serves a parent and what evidence would demonstrate its contribution.
+    Coworkers can revise or abandon tactics within inherited constraints
+    and delegated authority.
+71. **Intent contributions form a directed acyclic graph.** A testing
+    harness can serve onboarding and release confidence simultaneously.
+    Record each contribution separately from authorization and resource
+    commitments. Adding a parent never pools grants or budgets implicitly.
+72. **Support authorized discovery and collaboration.** Coworkers should
+    be able to find related work and offer contributions where visibility
+    policies allow. Defer the discovery and negotiation mechanisms.
+
+## First conversation and inference sponsorship
+
+73. **Open Workloop directly into a personal conversation.** Let the
+    reader start typing immediately. Loading teams, installing optional
+    integrations and setting up a workspace must not block the composer.
+74. **Let people start anonymously and keep their work.** A visitor can
+    talk to a personal coworker before enrollment. Let them claim the
+    provisional graph and preserve the same conversation when they
+    establish persistent control.
+75. **Model free inference as a sponsored capability grant.** Workloop
+    is the initial sponsor. Enforce individual limits, aggregate spending
+    limits and eligibility checks. Reserve budget before execution.
+    Sponsors choose allowances and abuse controls. Sponsorship alone
+    confers no right to read the participant's graph.
+76. **Keep Workloop useful without inference.** If no eligible provider
+    or funding remains, explain the limitation without calling a model.
+    Preserve work and keep messaging, graph browsing, task management and
+    deterministic workflows available. Offer authorized alternatives
+    without silently changing who pays or where data goes.
 
 ## Examples to keep testing
 
