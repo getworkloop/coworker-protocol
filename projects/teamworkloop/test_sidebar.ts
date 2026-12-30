@@ -6,13 +6,18 @@ Deno.env.delete("TEAMWORKLOOP_PROCESS_READS");
 Deno.env.set("TEAMWORKLOOP_READER_TRACE", "1");
 const root = Deno.makeTempDirSync();
 const pool = Promise.withResolvers<void>();
+let background = 0;
+let stopped = false;
 const timer = setTimeout(() => {
+  if (stopped) Deno.kill(background, "SIGCONT");
   throw Error("sidebar timeout");
 }, 90000);
 try {
   const host = await startTestRoom(root, false, (line) => {
-    if (line.startsWith("Read pool ready ")) pool.resolve();
-    else console.error(line);
+    if (line.startsWith("Read pool ready ")) {
+      background = Number(line.split(" ").at(-1));
+      pool.resolve();
+    } else console.error(line);
   });
   try {
     await pool.promise;
@@ -39,6 +44,53 @@ try {
         ...rooms.map((id) => ["history-index", id]),
         ["message"],
       ]);
+
+      // Put several opens behind one shared read. As soon as the first
+      // greeting arrives, ask the existing client for a page. Use an ordered
+      // barrier to observe dispatch independently of reader completion.
+      const pending = [];
+      Deno.kill(background, "SIGSTOP");
+      stopped = true;
+      try {
+        for (let i = 0; i < 5; i++) {
+          pending.push(await dialDesktop(root, host.port, "dan"));
+        }
+        const first = Promise.withResolvers<void>();
+        let greetings = 0;
+        const joins = pending.map(async (client) => {
+          while (true) {
+            const [kind] = await client.next();
+            if (kind === "desktop-v2") {
+              greetings++;
+              first.resolve();
+            }
+            if (kind === "ready") return;
+          }
+        });
+        Deno.kill(background, "SIGCONT");
+        stopped = false;
+        await first.promise;
+        const id = crypto.randomUUID();
+        await peer.send("history-page-v1 " + id + " 000000001000000000");
+        const barrier = crypto.randomUUID();
+        await peer.send("thread-source-v1 " + barrier + " 1");
+        const firstReply = await peer.next();
+        assert(greetings < pending.length, "dispatch waited for all greetings");
+        const secondReply = await peer.next();
+        const replies = [firstReply, secondReply];
+        const page = replies.find(([kind]) => kind === "history-page-v1");
+        assert.deepEqual(page?.slice(0, 3), ["history-page-v1", id, "ok"]);
+        assert(
+          replies.some(([kind, key]) =>
+            kind === "thread-source-v1" && key === barrier
+          ),
+        );
+        await Promise.all(joins);
+        assert.equal(greetings, pending.length);
+      } finally {
+        if (stopped) Deno.kill(background, "SIGCONT");
+        for (const client of pending) client.close();
+      }
     } finally {
       peer.close();
     }
