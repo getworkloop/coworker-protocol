@@ -10,7 +10,7 @@
          .map(|key| execution_plan::record_plan_artifact(db, client, key.clone()));
      [
 +        Artifact::File(rbel::request_artifact(db, client)),
-+        Artifact::File(rbel::response_artifact(db, client)),
++        Artifact::OptionalFile(rbel::response_artifact(db, client)),
          Artifact::File(iso::iso_artifact(db, client)),
          Artifact::File(types::types_artifact(db, client)),
      ]

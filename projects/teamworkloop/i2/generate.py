@@ -1,27 +1,64 @@
 """Embed generated outputs in their existing host documents for native and OCI builds."""
 from pathlib import Path
 import argparse
+import json
 import subprocess
 
 here = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser()
 parser.add_argument("--compiler", default=here / "target/debug/isograph-test-plugin")
+parser.add_argument("--rbel", type=Path, default=here.parents[2] / "coworkers/bin/rbel")
 parser.add_argument("--check", action="store_true")
 args = parser.parse_args()
-for project, name in [(here, "thread source"), (here / "page", "history page"), (here / "sidebar", "sidebar")]:
+
+
+def compile_project(project):
     try:
         subprocess.run([args.compiler, "compile"], check=True, cwd=project)
     finally:
         subprocess.run([args.compiler, "stop"], check=True, cwd=project)
+
+
+def derive(project):
+    # The RBel printer quotes strings but keeps literal newlines.
+    expression = """(do
+      (require "projects/teamworkloop/i2/schema.rbel.md")
+      (require "projects/cwp-launch/examples/projects/pack.rbel.md")
+      (i2/describe--schema
+        (record/get (cwp/compose--pack (planning/define--pack)) 'entity_schema)))"""
+    sources = subprocess.check_output(
+        [args.rbel.resolve(), "--eval", expression], cwd=here.parents[2], text=True
+    ).strip()
+    decoder = json.JSONDecoder(strict=False)
+    assert sources.startswith("(")
+    remaining = sources[1:]
+    for name in ("graph.iso", "roots.ts"):
+        code, end = decoder.raw_decode(remaining)
+        (project / "src" / name).write_text(code)
+        remaining = remaining[end:].lstrip()
+    assert remaining == ")"
+
+
+def embed(target, name, code, indent=""):
+    original = target.read_text()
+    start = f"{indent}; Begin generated {name}\n"
+    end = f"{indent}; End generated {name}"
+    assert original.count(start) == original.count(end) == 1
+    new = original.split(start)[0] + start + code + "\n" + end + original.split(end)[1]
+    if new != original:
+        if args.check:
+            raise SystemExit(f"{target.name} is stale")
+        target.write_text(new)
+
+
+planning = here / "planning"
+derive(planning)
+compile_project(planning)
+value = (planning / "src/__isograph/query.rbel").read_text().strip()
+embed(planning / "test-query.rbel.md", "query", f"  (set query '{value})", "  ")
+
+for project, name in [(here, "thread source"), (here / "page", "history page"), (here / "sidebar", "sidebar")]:
+    compile_project(project)
     for document, module in [("chat", "request"), ("cwr", "response")]:
-        target = here.parent / (document + ".rbel.md")
-        original = target.read_text()
-        start = f"; Begin generated {name}\n"
-        end = f"; End generated {name}"
-        assert original.count(start) == original.count(end) == 1
         code = (project / "src/__isograph" / (module + ".rbel")).read_text().strip()
-        new = original.split(start)[0] + start + code + "\n" + end + original.split(end)[1]
-        if new != original:
-            if args.check:
-                raise SystemExit(f"{target.name} is stale")
-            target.write_text(new)
+        embed(here.parent / (document + ".rbel.md"), name, code)

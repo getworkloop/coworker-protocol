@@ -21,3 +21,27 @@ reader supplies its capabilities. The generated response shares one visible
 directory across the catalog and history index at the pinned position.
 The host checks that position again before publishing. Serial fallback and
 attention reads retain their standalone operations.
+
+## Entity queries
+
+From the repository root, build the compiler and run the first example
+against the [independent pack](../../cwp-launch/examples/projects/pack.rbel.md).
+
+```sh
+projects/teamworkloop/i2/build.sh
+python3 projects/teamworkloop/i2/generate.py --check
+coworkers/bin/rbel test --dir projects/teamworkloop/i2/planning i2-planning
+```
+
+[Schema derivation](schema.rbel.md) writes disposable i2 types and root
+fields in `planning/src`. The compiler checks [the selection](planning/src/query.ts)
+and emits `src/__isograph/query.rbel` under that project. Generation embeds
+the value as quoted data in [the example](planning/test-query.rbel.md).
+Run without `--check` to refresh it. A graph can supply the same value
+directly to [CWR](../../../areas/cwr/entity-query.rbel.md). Keep the session
+and grants outside the value.
+
+This slice accepts one unaliased lookup by integer key per compiler project,
+direct scalar selections and nested links. Names must be ASCII identifiers.
+The index decides visibility and ordering. The query depends on the selected
+field kinds, type pins and link shapes, with no global schema version.

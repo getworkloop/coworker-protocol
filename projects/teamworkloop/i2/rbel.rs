@@ -1,12 +1,12 @@
-// Extra backend for the Desktop operations. Only trusted templates
+// Backend for entity data and Desktop operations. Only trusted templates
 // below become code. Unsupported i2 steps must never disappear silently.
 use common_lang_types::{Diagnostic, DiagnosticResult};
 use intern::Lookup;
 use isograph_compiler::{
     ArgumentValue::Variable, ArtifactPath, ClientId, CompilationProfile, ExecutionPlanStep,
-    ExecutionPlanStepTarget::To, IsographDb, LocalOrGlobal::Local, NestedPlan, PlanReader,
-    PlanStep, PlanVariable, RecordPlanReader, anonymous_field, loadable_literals,
-    loadable_record_plan_key, nested_record_plan,
+    ExecutionPlanStepTarget::To, FieldOwner, IsographDb, LocalOrGlobal::Local, NestedPlan,
+    PlanReader, PlanStep, PlanVariable, RecordPlanReader, anonymous_field, keys_for_entity,
+    loadable_literals, loadable_record_plan_key, nested_record_plan,
 };
 use pico_macros::memo;
 use prelude::{ErrClone, Postfix};
@@ -65,14 +65,80 @@ fn scalar(step: &ExecutionPlanStep) -> DiagnosticResult<()> {
     }
 }
 
+// Each selected key contributes its own dependencies. Read the metadata
+// from i2's schema, never from source text or a second schema file.
+fn selection<P: CompilationProfile>(
+    db: &IsographDb<P>,
+    client: ClientId,
+    call: &ExecutionPlanStep,
+    kind: &str,
+) -> DiagnosticResult<String> {
+    let mut revision = None;
+    let mut selections = Vec::new();
+    for (name, step) in fields(nested(db, client, call)?, &format!("Cwp_{kind}"))? {
+        let FieldOwner::Entity(entity) = step.field.entity() else {
+            return Err(unsupported());
+        };
+        let key = keys_for_entity(db, client, entity)
+            .iter()
+            .find(|key| key.name.lookup() == name)
+            .ok_or_else(unsupported)?;
+        let words = key
+            .description
+            .ok_or_else(unsupported)?
+            .lookup()
+            .split_ascii_whitespace()
+            .collect::<Vec<_>>();
+        let Some((&version, shape)) = words.split_first() else {
+            return Err(unsupported());
+        };
+        if version.parse::<u32>().is_err()
+            || revision.replace(version).is_some_and(|v| v != version)
+        {
+            return Err(unsupported());
+        }
+        let shape = match shape {
+            [scalar_kind @ ("symbol" | "text")] => {
+                scalar(step)?;
+                scalar_kind.to_string()
+            }
+            [
+                direction @ ("ordered-many" | "inverse-one"),
+                link,
+                pin,
+                target,
+                other,
+            ] if pin.parse::<u32>().is_ok()
+                && [link, target, other].iter().all(|s| {
+                    !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+                }) =>
+            {
+                let child = selection(db, client, step, target)?;
+                format!("{direction} ({link} {pin}) {other} {child}")
+            }
+            _ => return Err(unsupported()),
+        };
+        selections.push(format!("({name} {shape})"));
+    }
+    let version = revision.ok_or_else(unsupported)?;
+    Ok(format!("(({kind} {version}) {})", selections.join(" ")))
+}
+
 #[memo(raw)]
 pub(crate) fn request_artifact<P: CompilationProfile>(
     db: &IsographDb<P>,
     client: ClientId,
 ) -> DiagnosticResult<(ArtifactPath, String)> {
-    let (request, _) = lower(db, client).clone_err()?;
+    let (request, response) = lower(db, client).clone_err()?;
     Ok((
-        ArtifactPath::try_from("request.rbel".to_owned())?,
+        ArtifactPath::try_from(
+            if response.is_none() {
+                "query.rbel"
+            } else {
+                "request.rbel"
+            }
+            .to_owned(),
+        )?,
         request.clone(),
     ))
 }
@@ -81,12 +147,15 @@ pub(crate) fn request_artifact<P: CompilationProfile>(
 pub(crate) fn response_artifact<P: CompilationProfile>(
     db: &IsographDb<P>,
     client: ClientId,
-) -> DiagnosticResult<(ArtifactPath, String)> {
+) -> DiagnosticResult<Option<(ArtifactPath, String)>> {
     let (_, response) = lower(db, client).clone_err()?;
-    Ok((
+    let Some(response) = response else {
+        return Ok(None);
+    };
+    Ok(Some((
         ArtifactPath::try_from("response.rbel".to_owned())?,
         response.clone(),
-    ))
+    )))
 }
 
 // Both artifacts depend on the same checked plan. The session receives only
@@ -95,7 +164,7 @@ pub(crate) fn response_artifact<P: CompilationProfile>(
 fn lower<P: CompilationProfile>(
     db: &IsographDb<P>,
     client: ClientId,
-) -> DiagnosticResult<(String, String)> {
+) -> DiagnosticResult<(String, Option<String>)> {
     let entries = loadable_literals(db, client);
     if entries.len() != 1 {
         return Err(unsupported());
@@ -126,6 +195,19 @@ fn lower<P: CompilationProfile>(
         return Err(unsupported());
     }
     let params = entry.parameters.iter().map(|v| v.lookup());
+    if let Some(kind) = call.field.selectable.lookup().strip_prefix("lookup_") {
+        let [parameter] = entry.parameters.as_slice() else {
+            return Err(unsupported());
+        };
+        if !matches!(call.arguments[..], [Variable(Local(PlanVariable(0)))]) {
+            return Err(unsupported());
+        }
+        let data = selection(db, client, call, kind)?;
+        return Ok((
+            format!("(entity-query ({} integer) {data})", parameter.lookup()),
+            None,
+        ));
+    }
     if call.field.selectable.lookup() == "sidebar" {
         if params.count() != 0 || !call.arguments.is_empty() {
             return Err(unsupported());
@@ -154,7 +236,7 @@ fn lower<P: CompilationProfile>(
         );
         let request = r#"(define-function i2-sidebar-request (member)
   (list "i2-sidebar" member))"#;
-        return Ok((request.to_owned(), response));
+        return Ok((request.to_owned(), Some(response)));
     }
     if call.field.selectable.lookup() == "historyPage" {
         if !params.eq(["ref", "before"])
@@ -198,7 +280,7 @@ fn lower<P: CompilationProfile>(
       (when (> room 0) (record/create 'operation "i2-{}" 'ref room 'before before)))))"#,
             call.field.selectable.lookup()
         );
-        return Ok((request, response));
+        return Ok((request, Some(response)));
     }
     if call.field.selectable.lookup() != "threadSource"
         || !params.eq(["ref"])
@@ -260,5 +342,5 @@ fn lower<P: CompilationProfile>(
     (record/create 'operation "i2-{}" 'ref (rbel/integer/from-text input))))"#,
         call.field.selectable.lookup()
     );
-    Ok((request, response))
+    Ok((request, Some(response)))
 }
