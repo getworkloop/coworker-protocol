@@ -48,14 +48,16 @@ class SnapshotReads(unittest.TestCase):
 
                 with reader(db) as read:
                     read("pin")
-                    for member in ("dan", "randall"):
+                    for member in ("dan", "randall", "dan", "randall"):
+                        self.assertEqual(read("pin")[1], writer("log-position")[1])
                         self.assertEqual(read("i2-sidebar", member), expected(member))
                     original = expected("dan")
                     writer("send", "dan", "two", "second", 1, 2)
                     self.assertEqual(read("i2-sidebar", "dan"), original)
                     read("pin")
                     self.assertNotEqual(expected("dan"), original)
-                    self.assertEqual(read("i2-sidebar", "dan"), expected("dan"))
+                    for member in ("dan", "randall"):
+                        self.assertEqual(read("i2-sidebar", member), expected(member))
 
     def test_pinned_until_refreshed(self):
         with tempfile.TemporaryDirectory() as tmp:
