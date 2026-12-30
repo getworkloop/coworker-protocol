@@ -1,3 +1,4 @@
+import { ConnectionMetrics } from "./connection_metrics.ts";
 import { sections, validBullets } from "./intent.ts";
 import { managerRequest, setupOperator } from "./customer_setup.ts";
 import { existingGraph } from "./existing_graph.ts";
@@ -199,6 +200,7 @@ const connections = new Map<
     stage: Stage;
     firstLine?: "partial" | "queued" | "dispatched";
     since: number;
+    metrics: ConnectionMetrics;
     desktop?: boolean;
     rbel?: boolean;
     terminal?: boolean;
@@ -237,6 +239,9 @@ function diagnostic(
     event,
     stage,
     historyMs,
+    ...(event === "ready"
+      ? connections.get(connection)?.metrics.ready
+      : undefined),
   }));
 }
 
@@ -357,7 +362,9 @@ async function desktopHistory(
   room: number,
   rows: unknown[],
 ) {
-  const rbel = connections.get(socketId(socket))?.rbel;
+  const state = connections.get(socketId(socket));
+  if (state) state.metrics.messagesReplayed += rows.length;
+  const rbel = state?.rbel;
   let batch = "", count = 0;
   for (const row of rows) {
     if (socket.destroyed) return;
@@ -1723,10 +1730,21 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       const state = connections.get(a);
       if (!state) return;
       const now = performance.now();
-      if (op === "authenticated") state.desktop = b;
+      if (op === "authenticated") {
+        state.desktop = b;
+        if (state.metrics.dispatched) {
+          state.metrics.authMs = Math.round(now - state.metrics.dispatched);
+        }
+      }
       const historyMs = op === "ready"
         ? Math.round(now - state.since)
         : undefined;
+      if (state.desktop && historyMs !== undefined && state.metrics.offered) {
+        state.metrics.ready = state.metrics.snapshot(
+          historyMs,
+          Deno.env.get("TEAMWORKLOOP_HOST_BUILD_SHA"),
+        );
+      }
       state.stage = op === "authenticated" ? "history" : op;
       state.since = now;
       if (sockets.has(a)) diagnostic(a, op, undefined, historyMs);
@@ -1748,6 +1766,7 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         const state = {
           stage: "invitation" as Stage,
           since: performance.now(),
+          metrics: new ConnectionMetrics(),
         };
         connections.set(id, state);
         s.once("timeout", () => diagnostic(id, "invitation_timeout"));
@@ -1831,8 +1850,20 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         const peer = Number(row[1]);
         sockets.get(peer)?.emit("consumed");
         const state = connections.get(peer);
-        if (state?.firstLine === "queued") state.firstLine = "dispatched";
+        if (state?.firstLine === "queued") {
+          state.firstLine = "dispatched";
+          state.metrics.queueMs = lineWaitMs ?? 0;
+          state.metrics.dispatched = performance.now();
+        }
         const line = row[2];
+        if (
+          state?.metrics.offered && typeof line === "string" &&
+          line.startsWith("desktop-interactive-v1 ")
+        ) {
+          const report = state.metrics.report(line);
+          if (report) console.error(JSON.stringify(report));
+          return ["ignored", peer];
+        }
         // Project sockets never join the room client list or command parser.
         const session = projects?.peers.get(peer);
         if (projects && session) {
@@ -2032,7 +2063,11 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         socket,
         JSON.stringify(["sync", lines ? "delta" : "reset"]) + "\n",
       );
-      if (lines) connection.replay = lines;
+      if (lines) {
+        connection.replay = lines;
+        connection.metrics.replayMode = "delta";
+        connection.metrics.messagesReplayed = lines.length;
+      }
       return lines !== null;
     }
     case "resume-finish": {
@@ -2108,6 +2143,15 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
           sockets.get(b)?.destroy();
           return;
         }
+        connection.metrics.replayMode = target
+          ? "page"
+          : target === 0
+          ? "recent"
+          : connection.recent === undefined || visible.length > 1
+          ? "full"
+          : connection.metrics.roomsCount > 1
+          ? "lazy"
+          : "recent";
         const selected = target ? [target] : visible;
         const tasks: HistoryTask[] = target === undefined
           ? d
@@ -2207,6 +2251,15 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
           Array.isArray(b[9])
         ) {
           b[9].push("graph-server-v1");
+        }
+        const metrics = connection.metrics;
+        if (b[0] === "desktop-v2" && Array.isArray(b[9]) && !session) {
+          metrics.offered = true;
+          metrics.catalogMs = Math.round(performance.now() - connection.since);
+          b[9].push("desktop-interactive-v1");
+        }
+        if (connection.stage === "history" && b[0] === "conversation") {
+          metrics.roomsCount++;
         }
         desktopRefs(b);
       }
