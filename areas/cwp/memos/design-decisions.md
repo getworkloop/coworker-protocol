@@ -1,6 +1,6 @@
 # CWP decisions on views, authority, execution and graph identity
 
-Design record · December 30, 2026 · Decisions 1–34, including 8a and 8b
+Design record · December 30, 2026 · Decisions 1–46, including 8a and 8b
 
 These decisions guide pack authors and runtime implementers. They describe
 agreed behavior. Some features still need implementation and tests. The
@@ -34,7 +34,7 @@ See the [entity example](task-entity.rbel.md) and [view example](task-views.rbel
    target identity, revision and business rules at commit. Hiding a button
    provides no enforcement.
 6. **Local state is limited to interaction primitives.** Start with selection,
-   draft, expanded, focus, navigation and pending. Each needs defined scope,
+   draft, expanded, focus and navigation. Each needs defined scope,
    lifetime and reset behavior. A draft holds user edits against a pinned
    revision. Keep graph data in CWR and derived values in pure expressions.
    No general-purpose local state, effect hooks or mirrored query results.
@@ -212,6 +212,75 @@ See [intents, roles and grading](intents-roles-and-grading.md).
     A graph can present different interfaces to different participants.
     Discovery alone grants no right to invoke an operation or read its data.
     Keep internal implementation details private.
+
+## Components, query demand and navigation
+
+Decisions 35–46 refine decisions 1–7. The
+[component acceptance checklist](component-acceptance.md) follows one
+project from its first render through Back and Forward.
+
+35. **Start with BFDS.** Use existing BFDS components, properties and
+    style tokens to guide the first client vocabulary. Register supported
+    components under `bfds/`. Packs and graphs compose their own views
+    using the same calling convention. Generalize the primitives after
+    exercising the library in applications.
+36. **Component tags are RBel expressions.** Lower tags to `render`.
+    Accept one optional configuration expression that yields a record.
+    Quote static records and use quasiquote with unquote for dynamic
+    entries. Children are ordinary expressions. Write literal text in
+    double quotes. A bare symbol looks up a binding.
+37. **Components are values.** Use `define-component` to name a reusable
+    component and declare its inputs. A library tag names a registered
+    control. A namespace reference selects a component. A lexical binding
+    can supply the row inside a list. Start with choices i2 can resolve
+    during compilation so each caller gets its own selection.
+38. **Children are lazy.** A layout receives an ordered collection of
+    immutable renderable values. It can ignore, forward, rearrange or wrap
+    them. Preserve the author's lexical scope. Pass named children such as
+    a sidebar through ordinary record entries. Leave each subtree
+    unevaluated until the layout uses it.
+39. **Compile possible reads and activate them on demand.** i2 derives
+    dependencies through composition. CWR evaluates graph conditions on
+    the same authorized snapshot as the selected branch. The renderer
+    signals local conditions such as expansion. Skipping a child must
+    also skip reads and subscriptions needed solely by that child.
+40. **Distinguish conditional, deferred and windowed reads.** A false
+    condition removes demand. Deferred work can finish after the initial
+    view is ready. A window requests a bounded range in stable order.
+    Plan the range before constructing rows. Keep fetching, scheduling
+    and cleanup out of component code.
+41. **Share compatible live demand.** Reuse work only where the query,
+    parameters, snapshot and authorization context allow it. Releasing
+    one consumer preserves the others. Release a branch when its final
+    consumer leaves. Discard late deliveries from retired subscriptions.
+    Check current authority on activation and on subsequent changes.
+42. **Declare interaction state at the top of the component.** Put
+    `state` declarations before render expressions. Initialize each once
+    per mounted instance. Events change local state. Rendering describes
+    the event and stays pure. Keep graph facts in CWR, derive presentation
+    values with expressions and let the runtime track pending mutations.
+    A draft stores the reader's edits against a source revision.
+43. **Key by stable identity.** Within a navigation entry, identify an
+    instance by parent, declaration site and stable entity identity.
+    Carry identity through a collection even when a child receives only
+    a title. Require an explicit stable key for ambiguous stateful rows.
+    Diagnose missing or duplicate keys. Never fall back to position.
+44. **Use revisions for invalidation.** Reordering or revising an entity
+    preserves its instance. Check affected dependencies and suppress
+    redundant rendering when the authorized projection is unchanged.
+    Keep mutation targets and revisions current. Changes to permissions,
+    local state and inputs can independently trigger updates. Replacing
+    an entity disposes the old instance and its demand.
+45. **Preserve the reader's place per history entry.** Back and Forward
+    restore bounded presentation state such as expanded sections, selected
+    tabs, scroll position and eligible drafts. Fresh navigation creates
+    an independent entry even for the same destination. Discard state
+    with its entry. Only explicitly routed values belong in shared links.
+46. **Release inactive pages and reauthorize on return.** Leaving a page
+    releases its query demand. History stores no authoritative query
+    results or permissions. On return, restore presentation state against
+    current authorized data, respecting any explicit revision pin. Remove
+    inaccessible state and prevent stale content from flashing on screen.
 
 ## Examples to keep testing
 
