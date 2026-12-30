@@ -24,14 +24,14 @@ of an already answered mention keeps its saved cursor.
                            question-row parent-row model version mode actor context)))))
 ```
 
-## Take the next request
+## Track the worker slots
 
-Drain queued mentions first so later posts never affect an earlier answer.
-Coalesce ordinary posts by conversation while Codex is busy.
 Read the graph's capacity once at startup. Each conversation can occupy
 one slot, even when other slots are free.
 
-The host prints each status on one line with the request key.
+The host prints each status on one line with the request key. When
+latency logging is on, it also records how many slots were busy when
+the host accepted a mention.
 
 ```rbel string bind=started-label
 Started
@@ -47,13 +47,20 @@ Completed
   (set capacity (io "execution-limit")
        timing (identical? t (io "latency-enabled"))))
 (export configure)
+
 (define-function accepted (thread source)
   (when timing
     (io "latency-accepted" thread source (length active) (if (get thread active) t 'false))))
 (export accepted)
+```
 
-; A running mention is also a durable job. An interrupted slot has
-; lost its key but retains its nonzero source until its result arrives.
+The host reads five counts in order. They cover durable jobs, occupied
+slots, running mentions, interrupted mentions and conversations waiting
+for silent delivery. A running mention counts as both a durable job and
+an occupied slot. An interrupted slot loses its key but keeps its nonzero
+source until the result arrives.
+
+```rbel code=counts
 (define-function counts ()
   (list (if enabled (first (store/query store "job-count")) 0)
        (length active)
@@ -62,49 +69,87 @@ Completed
          (and (not (second job)) (not (= 0 (third job)))))))
        (length waiting)))
 (export counts)
+```
 
-; Bind each tool request to the responder assigned to this active message.
+Each active row starts with the conversation, job key, source message
+and responder. A tool call belongs to that responder only while the key
+is present and the source still matches.
+
+```rbel code=responder
 (define-function active-responder (thread message)
   (let job (get thread active)
     (and job (second job) (= message (third job)) (first (drop job 3)))))
 (export active-responder)
+```
 
+## Start a reply
+
+Reserve the slot before delivering the message. A conversation can
+start only when the graph has room and that conversation has no active
+row. This also protects a slot while an interrupted reply winds down.
+
+```rbel code=slots
 (define-function start-job (thread key message author question actor)
   (when (and timing key) (io "latency-pickup" thread message))
   (set active (bel/cons (list thread key message actor) active))
   (when key (say (io "trim" started-label) " " key))
   (deliver thread message author question actor))
 
-(define-function available (thread)
+(define-function available? (thread)
   (and (< (length active) capacity) (not (get thread active))))
+```
 
+A scheduled request can lose permission while it waits. When the store
+skips it, tell clients watching for stops which message left the queue.
+
+```rbel code=skipped
 (define-function notify-skipped (thread message)
   (map stop-peers (function (peer) (send-event peer "stopped" thread message))))
+```
 
+## Take the next request
+
+Try queued mentions first so later posts cannot affect an earlier
+answer. Ask the store to check scheduled work just before it starts.
+Use spare slots for silent deliveries.
+
+```rbel code=dispatch
 (define-function check-work ()
   (when enabled
     (map (store/query store "jobs" "worker")
       (function ((key question author thread message scheduled-flag actor))
-        (when (available thread)
+        (when (available? thread)
           (let scheduled (identical? scheduled-flag t)
             (if (or (not scheduled) (first (store/query store "start-scheduled" key)))
                 (do (when scheduled (bel/push thread scheduled-threads))
                     (start-job thread key message author question actor))
                 (do (notify-skipped thread message) (publish-schedules)))))))
     (map waiting (function (thread)
-      (when (available thread)
+      (when (available? thread)
         (set waiting (filter waiting (function (n) (not (= n thread)))))
         (start-job thread nil 0 "" "" "assistant"))))))
+```
 
+One silent delivery reads every ordinary post since the last delivery.
+Queue each conversation just once, even if several posts arrive while
+its slot is busy.
+
+```rbel code=posts
 (define-function posted (thread ask)
   (unless (or ask (contains? waiting thread))
     (set waiting (append waiting (list thread))))
   (check-work))
 (export check-work)
 (export posted)
+```
 
-; Keep the slot until its result drains. Never publish a late answer or
-; let it complete a subsequent job on the same conversation.
+## Stop a reply and its delegated work
+
+Clear the matching job key and release any waiting tool call before
+interrupting the worker. Keep the slot until the result arrives so a
+late answer cannot complete the next job in that conversation.
+
+```rbel code=interrupt
 (define-function interrupt (thread source)
   (when timing (io "latency-stop" thread source))
   (let job (get thread active)
@@ -115,6 +160,7 @@ Completed
         (set requests (filter requests (function (row) (not (= thread (first row))))))
         (io "discovered" thread 'null))
       (io "interrupt" thread))))
+
 (define-function interrupt-group (thread source children)
   (each row (prepend children (list thread source))
     (let (target id) row
@@ -122,7 +168,6 @@ Completed
       (notify-skipped target id)))
   (check-work))
 (export interrupt-group)
-
 ```
 
 ## Check the active request
@@ -142,11 +187,11 @@ CWR to read only if the conversation still has the same active request.
 (export discover)
 ```
 
-## Wait for a linked reply
+## Route a coworker request
 
-Keep only the waiting tool call in memory. The post, child job, and
-reply are durable. On completion, read the receipt again with current
-permissions. A full worker pool rejects new requests before posting.
+A full worker pool rejects new requests for a coworker reply before
+posting. When the store returns `pending`, a caller that asked to return
+on post gets the IDs immediately. Other callers wait for the reply.
 
 Only the host needs the delivery to notify subscribers. Send the
 [transport](worker_transport.ts) the IDs and reply fields it needs for
@@ -164,9 +209,9 @@ request returns `null`.
          ask (not (= "-" (first (drop fields 5))))
          result (when (and (= (active-responder thread source) "assistant") (pair? rules))
            (store/query store "coordinate" (second job) fields rules thread (io "now")
-             (if (and (= admission "running") (or (not ask) (available target))) 1 0)))
+             (if (and (= admission "running") (or (not ask) (available? target))) 1 0)))
          status (first result) id (second result) delivery (third result))
-    (if (and (= status "pending") (not (get target active)) (not (available target)))
+    (if (and (= status "pending") (not (get target active)) (not (available? target)))
         ; A recovered child may still be queued when all slots are occupied.
         (reject-tool thread)
         (= status "pending")
@@ -195,12 +240,27 @@ request returns `null`.
             (io "coordinated" thread (list status id)))
         (= status "permissions") (io "coordinated" thread result)
         (reject-tool thread))))
+```
+
+Only the active Assistant can request coordination. Reject the call
+if the host disabled coordination or the arguments fail to parse.
+
+```rbel code=request
 (define-function request-work (thread source name args)
   (let fields (when (and (not (contains? arguments "--no-coordination")) (= (active-responder thread source) "assistant"))
                 (safe (coordination/request name args)))
     (if fields (coordinate thread source fields) (reject-tool thread))))
 (export request-work)
+```
 
+## Resume callers waiting for a reply
+
+Only the waiting tool call lives in memory. The post, child job and
+reply survive a restart. When a target finishes, retry its waiting
+calls to read the receipts with current permissions. Keep the calls
+for other targets on the list.
+
+```rbel code=resume
 (define-function resume-requests (target)
   (let previous requests
     (set requests nil)
@@ -212,7 +272,7 @@ request returns `null`.
 (export resume-requests)
 ```
 
-## Commit the reply
+## Collect progress
 
 Keep up to 32 public notes (commentary or timestamped tool outcomes) and the
 number of delegated coworkers on this attempt. Never retain operation
@@ -241,6 +301,8 @@ details. Stopping a job discards its notes. Only the reply closes the request.
             (and (not desktop) (= thread 1)) (send-event peer (append (fourth job) " (working)") text)))))))
 (export progress)
 ```
+
+## Commit the reply
 
 If Codex returns no usable text, give the sender
 a way to retry. Commit the reply before asking the queue for more work.
