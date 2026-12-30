@@ -1,4 +1,6 @@
-# Graph queries let applications follow links between records a reader
+# Graph queries
+
+Graph queries let applications follow links between records a reader
 can access. [CWR](../entity-index.rbel.md) compiles the same versioned
 [CWP declarations](../../cwp/entity.rbel.md#entity-schemas) for types
 installed by packs and types defined directly in a graph. Applications
@@ -35,8 +37,8 @@ an ordered index. Both hosts owe Lee the same answer.
 ## How does Lee open the notification?
 
 CWR checks Lee's read grant and opens a view at one **checkpoint**, the
-graph position that all reads in this query share. The view shares the checkpoint’s tree
-for each type with other readers. Integer keys follow decimal digits. UUIDv7 keys follow four
+graph position that all reads in this query share. Readers share one
+tree per type. Integer keys follow decimal digits. UUIDv7 keys follow four
 digits from the random tail and then the entire UUID. This keeps
 the path short while distinguishing IDs with a common timestamp.
 Message 1 and conversation 1 occupy separate trees. The

@@ -25,6 +25,24 @@ for the parent or `(view 'outgoing ref name)` for all children.
 `(view 'latest ref name 32)` returns up to 32 visible children in
 posting order. A commit expires earlier views.
 
+## Register a type
+
+A graph can start without any entity declarations. Lee uses the
+`define-entities` grant to add a local type. Sam would need the same
+grant to add another type. The [registration checks](test-entity-index.rbel.md#define-a-type-in-one-graph)
+exercise both roles and replay the saved definition.
+
+```rbel example=entity-label
+(do
+  (set labels (cwr/initialize--graph
+    '((ref local) (runtime_ref here) (bindings ((lee app)))
+      (grants ((register lee (define-entities)))))))
+  (cwr/define--entities (cwr/open--session labels 'lee)
+    '((types ((label ((pin (label 20270101)) (fields ((title text)))))))
+      (relationships nil)) '(register)))
+=> 1
+```
+
 ## Write a batch
 
 The `write-entities` grant allows creation and updates to readable rows.
