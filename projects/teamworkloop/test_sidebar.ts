@@ -45,6 +45,34 @@ try {
         ["message"],
       ]);
 
+      // A zero room number is rejected synchronously. This observes the
+      // dispatch point independently of the page reader or writer speed.
+      const joining = await dialDesktop(root, host.port, "dan");
+      try {
+        assert.equal((await joining.next())[0], "desktop-v2");
+        const receipt = crypto.randomUUID();
+        await peer.send("history-page-v1 " + receipt + " 000000000000000000");
+        let indexed = 0;
+        const drain = (async () => {
+          while (true) {
+            const [kind] = await joining.next();
+            if (kind === "history-index") indexed++;
+            if (kind === "ready") return;
+          }
+        })();
+        assert.deepEqual((await peer.next()).slice(0, 3), [
+          "history-page-v1",
+          receipt,
+          "invalid",
+        ]);
+        const atReply = indexed;
+        await drain;
+        assert(atReply < rooms.length, "page waited for the entire sidebar");
+        assert.equal(indexed, rooms.length);
+      } finally {
+        joining.close();
+      }
+
       // Put several opens behind one shared read. As soon as the first
       // greeting arrives, ask the existing client for a page. Use an ordered
       // barrier to observe dispatch independently of reader completion.
