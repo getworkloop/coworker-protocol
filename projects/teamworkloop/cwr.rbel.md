@@ -2151,13 +2151,56 @@ an assistant can invite another coworker or run scheduled work.
             (list room (length refs) latest other posted))))))))
 
 (define-function desktop-catalog (name enabled)
-  (let capabilities '("capabilities-v1" "conversation-metadata-v1" "conversation-intent-v1"
+  (let capabilities '("capabilities-v1" "thread-source-v1" "conversation-metadata-v1" "conversation-intent-v1"
                       "observations-v1" "observation-stream-v1" "reactions-v1" "reaction-stream-v1"
                       "attach" "create-channel" "create" "rename" "archive"
                       "list-coworkers" "duplicate-coworker" "edit-coworker"
                       "rbel-list-coworkers" "rbel-duplicate-coworker")
     (list (append capabilities (when enabled '("invite-coworker" "schedule-clock-v1")))
           (catalog name))))
+```
+
+### Read one thread source
+
+Resolve the parent and post from the authorized thread. The client never
+chooses either. Apply the same join cutoff as history before returning any
+content. The serialized store runs this read at one checkpoint.
+
+```rbel code=thread-source
+; Begin generated thread source
+(define-function i2-source-row (parent source message)
+  (json/encode
+    (record/create
+      "author" (symbol-to-text (record/get message 'author_ref))
+      "files" (room-store/message-files message)
+      "id" source
+      "parent" parent
+      "reply" (or (third (record/get message 'reply_to_message_ref)) 0)
+      "text" (record/get message 'text))
+    '(("type" "object")
+      ("properties"
+        (("author" (("type" "string")))
+         ("files" (("type" "array") ("items" (("type" "array") ("items" (("type" "string")))))))
+         ("id" (("type" "integer")))
+         ("parent" (("type" "integer")))
+         ("reply" (("type" "integer")))
+         ("text" (("type" "string"))))))))
+; End generated thread source
+
+(define-function thread-source (name room)
+  (with (session (member-session name member-sessions)
+         row (get room (room-directory))
+         metadata (and row (cwr/read--conversation-metadata session nil row))
+         parent (record/get metadata 'parent 0)
+         source (record/get metadata 'source 0))
+    (when (and (> parent 0) (> source 0))
+      (with (target (cwr/create--ref instance 'conversation parent)
+             thread (cwr/read--resource session target)
+             ref (cwr/create--ref instance 'message source))
+        (when (contains? (thread-messages name thread) ref)
+          (let message (cwr/read--resource session ref)
+            (when (= target (record/get message 'conversation_ref))
+              (i2-source-row parent source message))))))))
 ```
 
 ### Route positional commands
@@ -2206,6 +2249,10 @@ value selects the conversation and defaults to room 1.
         (= op "catalog-read")
         (catalog-rows name history-row)
         (= op "reaction-history") (reaction-history name)
+        (= op "i2-threadSource")
+        (try problem (let payload (thread-source name key)
+                       (if payload (list "ok" payload) '("unavailable")))
+             (if (access-denied? problem) '("unavailable") '("error")) problem)
         (= op "desktop-catalog") (desktop-catalog name enabled)
         (= op "catalog") (catalog)
         (= op "create-channel") (desktop-row (create--conversation name key text 0 0 nil))

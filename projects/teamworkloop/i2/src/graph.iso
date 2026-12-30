@@ -1,0 +1,8 @@
+struct Source {
+  id: Number @id
+  parent: Number
+  author: String
+  text: String
+  reply: Number
+  files: Array<Array<String>>
+}
