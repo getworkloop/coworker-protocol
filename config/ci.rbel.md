@@ -276,7 +276,9 @@ fi")
 
 (set ci/actions
   (ci/optional "actions" (ci/step "Test local CWR actions"
-      "python3 -B coworkers/cwr/test.py -v")))
+      "python3 -B coworkers/cwr/test.py -v
+cd experiments/mesh-auth
+npx --yes deno@2.9.10 test --frozen --allow-env=WS_NO_BUFFER_UTIL,WS_NO_UTF_8_VALIDATE vectors_test.ts")))
 
 (set ci/behavior
   (ci/optional "reference" (ci/step "Check reference library and streams"

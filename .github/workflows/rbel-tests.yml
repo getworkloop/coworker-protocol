@@ -283,7 +283,10 @@
           fi
       -
         "name": "Test local CWR actions"
-        "run": "python3 -B coworkers/cwr/test.py -v"
+        "run": |2-
+          python3 -B coworkers/cwr/test.py -v
+          cd experiments/mesh-auth
+          npx --yes deno@2.9.10 test --frozen --allow-env=WS_NO_BUFFER_UTIL,WS_NO_UTF_8_VALIDATE vectors_test.ts
         "if": "steps.plan.outcome != 'success' || steps.plan.outputs.actions != 'skip'"
   "reference-behavior":
     "name": "Bel reference behavior"
