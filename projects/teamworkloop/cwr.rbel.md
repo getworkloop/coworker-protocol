@@ -936,8 +936,8 @@ row. Here `each` expands to `map`, which can spend minutes scanning the
 history for compact integers before recovery finishes.
 
 ```rbel code=recovery
-; Stop belongs to the authenticated owner, even after replay. Pre-upgrade
-; invocations still use the original member session.
+; Old records predate stopped_by. Reconstruct the original requester
+; for their receipts, including the owner of scheduled work.
 (define-function owner (job)
   (let caller (record/get job 'caller_ref)
     (if (identical? caller 'scheduler)
@@ -955,7 +955,8 @@ history for compact integers before recovery finishes.
     (when (contains? '(stopped failed) state)
       (let row (list (third (record/get data 'conversation_ref))
                      (third (record/get data 'source_message_ref))
-                     (owner data) (or (record/get data 'stop_request_id) ""))
+                     (if (record/get data 'stopped_by) (symbol-to-text (record/get data 'stopped_by)) (owner data))
+                     (or (record/get data 'stop_request_id) ""))
         (set stopped-work (prepend stopped-work row))))))
 
 (define-function recover ()
@@ -997,35 +998,9 @@ work and the writer publishes the reply inside the graph transaction.
             (symbol-to-text actor)))))
 ```
 
-## Remember who stopped a response
+## Commit a reply
 
-A caller can stop a pending response to their own message. Keep the
-receipt so the caller can retry the stop even after the host restarts.
-
-```rbel code=stops
-(define-function stop (name target source receipt (optional authorized-edit))
-  (with (thread (third target)
-         work (find pending-work (function (ref)
-           (let data (saved-data instance ref)
-             (and (= target (record/get data 'conversation_ref))
-                  (= source (third (record/get data 'source_message_ref)))
-                  (= name (owner data))))))
-         row (list thread source name receipt)
-         prior (find stopped-work (function ((n id who key))
-                  (and (= who name) (= key receipt)))))
-    (if prior (if (= prior row) '("replay") '("denied"))
-        work
-        (do ((or authorized-edit edit) (function ()
-              (with (member (if authorized-edit assistant-writer (member-session name member-writers))
-                     caller (record/get (saved-data draft-graph work) 'caller_ref))
-                (cwr/authorize--operation member 'respond_to--message (cwr/get--session-grants member))
-                (cwr/stop--response (if (identical? caller 'scheduler) scheduler-session member) work receipt))
-              (mark--schedule work "cancelled")))
-            (set pending-work (filter pending-work (function (ref) (not (= ref work)))))
-            (set stopped-work (append stopped-work (list row)))
-            '("stopped"))
-        '("denied"))))
-
+```rbel code=reply
 (define-function reply (key text time updates failed)
   (let work (find pending-work (function (ref) (= key (to-text ref))))
     (unless work (error 'wrong-response))
@@ -1770,6 +1745,62 @@ then checks the new audience and reads the current directory and receipts.
       (change)))))
 ```
 
+## Remember who stopped a response
+
+Stop visible work and its visible delegates together. Follow the saved
+parent invocation, including through completed intermediates. Unrelated
+requests in the same branch keep running. Only the root owns the receipt.
+
+```rbel code=stops
+(define-function visible-work-source? (name room source)
+  (try refs (visible-messages name room)
+    (unless (identical? refs 'resource-unavailable) (error refs))
+    (contains? refs source)))
+
+(define-function stop-visible? (name job scope)
+  (with (room (record/get job 'conversation_ref) source (record/get job 'source_message_ref))
+    (if scope (and (scope room) (shared-data 'assistant source nil))
+        (and (contains? room-members (text-to-symbol name))
+             (visible-work-source? name room source)))))
+
+(define-function delegated-by? (name work root scope)
+  (let job (saved-data instance work)
+    (let parent (record/get (saved-data instance (record/get job 'source_message_ref))
+                             'parent_invocation_ref)
+      (and parent (stop-visible? name job scope)
+           (or (= parent root) (delegated-by? name parent root scope))))))
+
+(define-function stop (name target source receipt time (optional scope))
+  (with (thread (third target)
+         work (find pending-work (function (ref)
+           (let data (saved-data instance ref)
+             (and (= target (record/get data 'conversation_ref))
+                  (= source (third (record/get data 'source_message_ref)))
+                  (stop-visible? name data scope)))))
+         row (list thread source name receipt)
+         prior (find stopped-work (function ((n id who key))
+                  (and (= who name) (= key receipt)))))
+    (if prior (if (= prior row) '("replay") '("denied"))
+        work
+        (with (children (filter pending-work (function (ref) (delegated-by? name ref work scope)))
+               group (prepend children work)
+               rows (map children (function (ref)
+                 (let job (saved-data instance ref)
+                   (list (third (record/get job 'conversation_ref))
+                         (third (record/get job 'source_message_ref)) name "")))))
+          (coordinate-edit (function ()
+            (let member (if scope assistant-writer (member-session name member-writers))
+              (each ref group
+                (cwr/stop--response member ref (if (= ref work) receipt "")
+                  (when time (rbel/capability "room/saved-time" time)))
+                (mark--schedule ref "cancelled")))))
+          (set pending-work (filter pending-work (function (ref) (not (contains? group ref))))
+               stopped-work (append stopped-work (prepend rows row)))
+          (prepend (map rows (function ((n id who key)) (list n id))) "stopped"))
+        '("denied"))))
+
+```
+
 Keep the source and original title in the branch receipt. Carry only the
 additional responders the caller has permission to include.
 
@@ -1912,9 +1943,16 @@ scheduled turn still cannot coordinate.
         (and (= op "branch") branch admit)
         (coordinate-branch rows target source text key members responders)
         (and (= op "stop") invoke)
-        (let result (first (stop "assistant" target source key coordinate-edit))
-          (when (contains? '("stopped" "replay") result)
-            (list (text-to-symbol result) source)))
+        (with (scope (function (room-ref)
+                       (with (branch-path (room-store/ancestry rows (third room-ref))
+                              people (turn-audience (cwr/read--resource assistant-reader room-ref)))
+                         (and (cwp/grants/permits? rules "assistant" branch-path "send")
+                              (cwp/grants/permits? rules "assistant" branch-path "invoke")
+                              (= (length people) (length audience))
+                              (all? people (function (person) (contains? audience person))))))
+               result (stop "assistant" target source key time scope))
+          (when (contains? '("stopped" "replay") (first result))
+            (append (list (text-to-symbol (first result)) source) (rest result))))
         (and (contains? '("send" "start") op) send
              (or (not recipient) (and invoke (contains? members recipient)
                                       (not (contains? room-members recipient)))))
@@ -1935,6 +1973,7 @@ Reject missing or extra fields before looking up a session or writing.
     (history-turn member conversations offset mode)
     (read-position member conversation)
     (read-through member conversation message)
+    (stop-at member conversation message receipt time)
     (stop member conversation message receipt)))
 
 (define-function valid-command-field? ((key value))
@@ -1945,7 +1984,7 @@ Reject missing or extra fields before looking up a session or writing.
       (identical? key 'conversations)
       (and (pair? value) (<= (length value) 8)
            (all? value (function (n) (and (integer? n) (> n 0)))))
-      (identical? key 'offset) (nonnegative-integer? value)))
+      (contains? '(offset time) key) (nonnegative-integer? value)))
 
 (define-function named-command ((op . keys) args)
   (let (input . extra) args
@@ -1966,8 +2005,9 @@ Reject missing or extra fields before looking up a session or writing.
             (rest (first (history-pages member (list conversation) (record/get fields 'offset) 32)))
             (identical? op 'history)
             (message-history member (cwr/create--ref instance 'conversation conversation))
-            (identical? op 'stop)
-            (stop member (cwr/create--ref instance 'conversation conversation) message (record/get fields 'receipt))
+            (contains? '(stop stop-at) op)
+            (stop member (cwr/create--ref instance 'conversation conversation) message
+                  (record/get fields 'receipt) (record/get fields 'time))
             (list (read-position member conversation message)))))))
 ```
 
@@ -2049,11 +2089,6 @@ A member can see a response in these lists only while they can see its
 source message. Check each source against its own conversation.
 
 ```rbel code=visible-work
-(define-function visible-work-source? (name room source)
-  (try refs (visible-messages name room)
-    (unless (identical? refs 'resource-unavailable) (error refs))
-    (contains? refs source)))
-
 (define-function visible-pending (name)
   (filter (map pending-work (function (ref)
     (with (data (saved-data instance ref)
@@ -2175,7 +2210,7 @@ value selects the conversation and defaults to room 1.
 ```rbel code=dispatch
 (define-function handle--request (args enabled)
   (let spec (find named-commands (function (item) (= (first args) (symbol-to-text (first item)))))
-    (if (and spec (or enabled (not (identical? (first spec) 'stop))))
+    (if (and spec (or enabled (not (contains? '(stop stop-at) (first spec)))))
         (named-command spec (rest args))
         (handle--positional-command args enabled))))
 ```

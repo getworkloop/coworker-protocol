@@ -3,6 +3,7 @@ import os
 import re
 from pathlib import Path
 import shlex
+import sqlite3
 import tempfile
 import time
 import unittest
@@ -141,6 +142,50 @@ class Coordination(unittest.TestCase):
             self.assertEqual(revoked, denied)
             self.assertEqual(stale, denied)
 
+    def test_participant_stops_delegation_tree(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "tree.sqlite"
+            grants = [["allow", "assistant", 1, op] for op in ("send", "invoke")]
+            with store_session(db, "coordinate-assistant") as call:
+                call("ask", "dan", "origin", "@assistant coordinate", 1, 1)
+                parent = call("jobs", "worker")[1]
+                child = call("create", "dan", "branch", "Review", 1, 0)[1]
+                fields = ["start", child, "review", "@assistant check", 0, "assistant"]
+                source = call("coordinate", parent[0], fields, grants, 1, 2, 1)[2]
+                call("ask", "dan", "other", "@assistant unrelated", child, 3)
+                stop = dict(member="randall", conversation=1, message=parent[4], receipt="cancel")
+                self.assertEqual(call("stop", dict(stop, conversation=child))[1:], ["denied"])
+                self.assertEqual(call("stop-at", dict(stop, time=1798000000123))[1:],
+                                 ["stopped", [child, source]])
+                self.assertEqual(len(call("jobs")), 2)
+                with sqlite3.connect(db) as log:
+                    entries = [row[0] for row in log.execute(
+                        "SELECT entry FROM log WHERE entry LIKE '%stopped_at_ms%'")]
+                    self.assertTrue(entries)
+                    self.assertIn("1798000000123", str(entries))
+            with store_session(db, "coordinate-assistant") as call:
+                self.assertEqual(call("stop", stop)[1:], ["replay"])
+                self.assertEqual(len(call("jobs")), 2)
+                self.assertEqual(call("stop", dict(stop, member="dan"))[1:], ["denied"])
+
+    def test_cascade_respects_revoked_branch_grant(self):
+        grants = [["allow", "assistant", 1, op] for op in ("send", "invoke")]
+        with tempfile.TemporaryDirectory() as tmp, store_session(
+                Path(tmp) / "room.sqlite", "coordinate-assistant") as call:
+            call("ask", "dan", "parent", "@assistant coordinate", 1, 1)
+            parent = call("jobs", "worker")[1]
+            branch = call("create", "dan", "branch", "Plan", 1, 0)[1]
+            nested = call("create", "dan", "nested", "Review", branch, 0)[1]
+            call("ask", "dan", "plan", "@assistant plan", branch, 2)
+            plan = call("jobs", "worker")[-1]
+            fields = ["start", nested, "review", "@assistant check", 0, "assistant"]
+            source = call("coordinate", plan[0], fields, grants, branch, 3, 1)[2]
+            grants.append(["deny", "assistant", nested, "invoke"])
+            stop = ["stop", branch, "halt", "-", plan[4], "-"]
+            self.assertEqual(call("coordinate", parent[0], stop, grants, 1, 4, 1)[1:],
+                             ["stopped", plan[4]])
+            self.assertEqual([job[4] for job in call("jobs", "worker")[1:]], [parent[4], source])
+
     def test_stop_queued(self):
         with tempfile.TemporaryDirectory() as tmp:
             db = Path(tmp) / "test.sqlite"
@@ -162,14 +207,14 @@ class Coordination(unittest.TestCase):
                     fields = ["stop", target, receipt, "-", message, "-"]
                     return call("coordinate", key, fields, rules, 1, 4, 1)[1]
 
-                self.assertEqual(stop(call, other), "denied")
+                self.assertEqual(stop(call, other, receipt="participant"), "stopped")
                 self.assertEqual(stop(call, source, grants[:1]), "denied")
                 self.assertEqual(stop(call, source), "stopped")
                 self.assertEqual(stop(call, sibling), "denied")
             with store_session(db, "coordinate-assistant") as call:
                 self.assertEqual(stop(call, source), "replay")
                 self.assertEqual([job[4] for job in call("jobs", "worker")[2:]],
-                                 [sibling, other])
+                                 [sibling])
                 call("reply", call("jobs", "worker")[2][0], "Done", 5)
                 self.assertEqual(stop(call, sibling, receipt="late"), "denied")
 

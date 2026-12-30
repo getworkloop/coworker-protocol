@@ -397,20 +397,16 @@ try {
     const queued = await room.sendMessage("@assistant never run");
     const removed = queued.completion.catch(() => null);
     check(
-      !await observer.stopResponse!(cancelled, "forbidden"),
-      "only requester may stop",
-    );
-    check(
       !await other.stopResponse!(cancelled, "wrong-room"),
       "conversation scoped",
     );
     check(
-      await room.stopResponse!(queued.message.ref[2], "queue"),
+      await observer.stopResponse!(queued.message.ref[2], "queue"),
       "stop queued",
     );
     check(await removed === null, "queue rejected");
     check(
-      !await room.stopResponse!(cancelled, "queue"),
+      !await observer.stopResponse!(cancelled, "queue"),
       "cannot reuse a stop receipt on another source",
     );
     check(await room.stopResponse!(cancelled, "stop"), "stop active");
@@ -446,7 +442,7 @@ try {
     room.onStopped((id) => seen.add(id));
     check(seen.has(cancelled), "stop survived restart");
     check(
-      !await room.stopResponse!(cancelled, "queue"),
+      !await pair.b.conversations[0].stopResponse!(cancelled, "queue"),
       "stop receipt survives restart",
     );
     check(
