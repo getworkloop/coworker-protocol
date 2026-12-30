@@ -12,7 +12,7 @@ uses `planning-i2/query`. The managed revision uses the four entries in
 (export query)
 
 ; Begin generated operations
-(set operations '((lookup_project (entity-query (id integer) (cwp://01a2c7e6-dd36-7683-8cbe-73ae9d0f2732@01a2c7e6-dd36-7683-8cbe-73b03cce3c12 (backlog ordered-many cwp://01a2c7e6-dd36-7683-8cbe-73b431aa634b@01a2c7e6-dd36-7683-8cbe-73b634905866 project_ref (cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73aac37fc5da (assignee symbol) (status symbol))))))
+(set operations '((lookup_project (entity-query (id integer) (cwp://01a2c7e6-dd36-7683-8cbe-73ae9d0f2732@01a2c7f4-af08-7629-a36c-4293c102d737 (backlog ordered-many cwp://01a2c7e6-dd36-7683-8cbe-73b431aa634b@01a2c7f4-af08-7629-a36c-4294fbfc816b project_ref (cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73aac37fc5da (assignee symbol) (status symbol))))))
        (lookup_task (entity-query (id integer) (cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73aac37fc5da (assignee symbol) (manager symbol) (status symbol))))
        (mutate_task_assign (entity-mutation (id integer) assign update ((to participant recipient)) (cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73aac37fc5da (assignee symbol) (manager symbol) (status symbol))))
        (mutate_task_complete (entity-mutation (id integer) complete update () (cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73aac37fc5da (assignee symbol) (manager symbol) (status symbol))))))

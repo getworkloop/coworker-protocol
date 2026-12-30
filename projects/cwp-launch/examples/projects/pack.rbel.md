@@ -36,11 +36,14 @@ intact.
 Pass `t` to `planning/define--pack` for the managed revision. The manager
 can assign a ready task to a reader. Only its assignee can finish it.
 A reviewer can see the status without seeing the summary or project link.
+After completion the manager can reclaim the assignment with `revoke`.
+A coworker who only held the assignment then loses access. A subsequent
+`rename` tests whether that coworker can still see a private edit.
 Each link needs permission at both ends.
 
 ```rbel code
 (define-function managed-schema ()
-  (with (project '((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73ae9d0f2732) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73ae9d0f2732@01a2c7e6-dd36-7683-8cbe-73b03cce3c12)) task '((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73aac37fc5da))
+  (with (project '((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73ae9d0f2732) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73ae9d0f2732@01a2c7f4-af08-7629-a36c-4293c102d737)) task '((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73aac37fc5da))
          policies
          '((read (manager assignee reviewer))
            (fields ((summary (manager assignee)) (manager (manager))))
@@ -63,13 +66,16 @@ Each link needs permission at both ends.
     (record/create 'types
       (record/with types
         'project (record/with (record/get types 'project) 'pin project
-                   'policy '((read readers) (links ((tracks readers)))))
+                   'policy '((read readers) (links ((tracks readers)))
+                             (mutations
+                               ((retitle ((mode update) (allow readers) (input ((name text)))
+                                          (set ((name (input name))))))))))
         'task (record/with (record/get types 'task) 'pin task
                 'fields (append (record/get (record/get types 'task) 'fields)
                                 '((manager symbol) (assignee symbol) (reviewer symbol)))
                 'policy policies))
       'relationships (list (record/with (define--backlog-relationship)
-                             'pin '((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73b431aa634b) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73b431aa634b@01a2c7e6-dd36-7683-8cbe-73b634905866)) 'from (record/get project 'definition_ref)
+                             'pin '((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73b431aa634b) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73b431aa634b@01a2c7f4-af08-7629-a36c-4294fbfc816b)) 'from (record/get project 'definition_ref)
                              'to (record/get task 'definition_ref))))))
 
 (define-function define--pack ((optional managed))
