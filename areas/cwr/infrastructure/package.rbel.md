@@ -106,7 +106,7 @@ If either script moves, update both the list here and the path in
   (append (list terminal)
     (documents-for "areas/cwr" '("runtime"))
     (documents-for manager '("pack" "organization"))
-    (paths manager '("server" "chat" "route" "organizations" "recovery") ".ts")
+    (paths manager '("server" "chat" "route" "organizations" "recovery" "import_launch" "import_launch_cli") ".ts")
     (documents-for app '("chat" "common" "coordination-input" "worker" "cwr"
                      "pack" "assistant" "directory" "intent"))
     (paths app '("graph_manager" "io" "connection_metrics" "intent" "customer_setup" "wire" "existing_graph" "hosted_refs"

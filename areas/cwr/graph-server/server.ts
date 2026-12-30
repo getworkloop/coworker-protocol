@@ -1,3 +1,4 @@
+import { installLaunch, type LaunchImport } from "./import_launch.ts";
 import { type Organization, Organizations } from "./organizations.ts";
 import { DatabaseSync } from "node:sqlite";
 import { join, resolve } from "node:path";
@@ -89,6 +90,8 @@ export class GraphServer {
         slot INTEGER PRIMARY KEY, owner TEXT NOT NULL, request TEXT NOT NULL,
         port INTEGER UNIQUE NOT NULL CHECK(port BETWEEN 1024 AND 65535),
         id TEXT UNIQUE, UNIQUE(owner, request));
+        CREATE TABLE IF NOT EXISTS launch_imports (
+          slot INTEGER PRIMARY KEY REFERENCES rooms(slot), base TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS lifecycle (
           seq INTEGER PRIMARY KEY, slot INTEGER NOT NULL, action TEXT NOT NULL,
           request TEXT NOT NULL, UNIQUE(slot, action, request))`);
@@ -97,6 +100,13 @@ export class GraphServer {
       this.lock.close();
       throw e;
     }
+  }
+
+  // Local operator API only. No wire action can import a store.
+  importLaunch(input: LaunchImport) {
+    return this.serialize(async () =>
+      installLaunch(this.db, this.root, this.firstPort, input)
+    );
   }
 
   // Only expose registered, currently supervised loopback listeners.
@@ -117,25 +127,53 @@ export class GraphServer {
   }
 
   private async start(row: Row) {
-    Deno.mkdirSync(this.files(row.slot), { recursive: true, mode: 0o700 });
+    const imported = this.db.prepare(
+      "SELECT base FROM launch_imports WHERE slot=?",
+    ).get(row.slot);
+    if (!imported) {
+      Deno.mkdirSync(this.files(row.slot), { recursive: true, mode: 0o700 });
+    }
     const room = this.room(row);
     const pin = join(room, "uuid-graph");
     if (row.id && Deno.readTextFileSync(pin) !== row.id) {
       throw Error("Graph identity mismatch");
     }
     if (!this.hosts.has(row.slot)) {
-      const host = await startHost(bind, row.port, [
-        "host",
-        room,
-        "--bind",
-        bind,
-        "--port",
-        String(row.port),
-      ], {
+      if (imported) {
+        for (const path of [room, this.files(row.slot)]) {
+          if (!Deno.lstatSync(path).isDirectory) {
+            throw Error("Invalid import directory");
+          }
+        }
+        if (!Deno.lstatSync(join(room, "coordination.rbel.md")).isFile) {
+          throw Error("Missing coordination policy");
+        }
+      }
+      const files = this.files(row.slot);
+      const env = {
         TEAMWORKLOOP_INVITE_HOST: bind,
-        TEAMWORKLOOP_CODEX_WORKSPACE: this.files(row.slot),
+        TEAMWORKLOOP_CODEX_WORKSPACE: files,
         TEAMWORKLOOP_UUID_REFS: "1",
-      });
+      };
+      const host = imported
+        ? await startHost(bind, row.port, ["existing"], {
+          ...env,
+          TEAMWORKLOOP_EXISTING: JSON.stringify({
+            room: Deno.realPathSync(room),
+            files: Deno.realPathSync(files),
+            base: imported.base,
+            database: "launch-v4.sqlite",
+            port: row.port,
+          }),
+        }, "replay")
+        : await startHost(bind, row.port, [
+          "host",
+          room,
+          "--bind",
+          bind,
+          "--port",
+          String(row.port),
+        ], env);
       this.hosts.set(row.slot, host);
       void host.exited.then(() => this.hosts.delete(row.slot));
     }
