@@ -939,6 +939,21 @@ function validDetails(action: string, input: Record<string, unknown>) {
     size === 3 + Number(validSection) + Number(validText);
 }
 
+function validWatch(address: string, input: Record<string, unknown>) {
+  const { request_id, conversation, instruction } = input;
+  const count = Object.keys(input).length;
+  if (address === "@notifications--list--watches") return count === 0;
+  if (
+    typeof request_id !== "string" || !/^[a-zA-Z0-9_-]{1,64}$/.test(request_id)
+  ) return false;
+  if (address === "@notifications--cancel--watch") return count === 1;
+  return address === "@notifications--register--watch" && count === 3 &&
+    typeof conversation === "number" && Number.isSafeInteger(conversation) &&
+    conversation > 0 &&
+    typeof instruction === "string" && instruction.trim().length > 0 &&
+    instruction.length <= 4096;
+}
+
 function validSchedule(address: string, input: Record<string, unknown>) {
   const { due_ms, interval_ms, instruction, id } = input;
   const count = Object.keys(input).length;
@@ -968,6 +983,12 @@ function actionRequest(room: number, row: unknown[], call: unknown) {
   if (
     typeof address === "string" && address.startsWith("@scheduler--") &&
     !validSchedule(address, input as Record<string, unknown>)
+  ) {
+    return Promise.resolve([400, "invalid-input"]);
+  }
+  if (
+    typeof address === "string" && address.startsWith("@notifications--") &&
+    !validWatch(address, input as Record<string, unknown>)
   ) {
     return Promise.resolve([400, "invalid-input"]);
   }

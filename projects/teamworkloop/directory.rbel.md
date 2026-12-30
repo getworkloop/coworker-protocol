@@ -181,13 +181,18 @@ Read both times together so updates and retries use the same units.
                     'interval (read-time (record/get data 'interval))))
 (export read--schedule)
 
+(define-function save--delivery (instance ref data)
+  (with (state (cwr/get--graph-state instance) next (+ 1 (first state)))
+    (commit--checkpoint instance next
+      (list (list ref next (list (first (third ref))) data)) (third state))
+    data))
+(export save--delivery)
+
 (define-function save--schedule (instance ref data)
-  (with (state (cwr/get--graph-state instance) next (+ 1 (first state))
-         interval (record/get data 'interval)
+  (with (interval (record/get data 'interval)
          saved (record/with data 'due (rbel/capability "room/saved-time" (record/get data 'due))
                  'interval (when interval (rbel/capability "room/saved-interval" interval))))
-    (commit--checkpoint instance next
-      (list (list ref next (list (first (third ref))) saved)) (third state))
+    (save--delivery instance ref saved)
     data))
 (export save--schedule)
 ```

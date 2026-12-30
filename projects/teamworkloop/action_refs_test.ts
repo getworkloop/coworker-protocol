@@ -28,3 +28,29 @@ Deno.test("two owners can reuse a schedule key without sharing its ref", () => {
     Deno.removeSync(folder, { recursive: true });
   }
 });
+
+Deno.test("watch actions translate only the branch and reject raw IDs", () => {
+  const folder = Deno.makeTempDirSync();
+  try {
+    using refs = UuidRefs.open(folder);
+    const address = "@notifications--register--watch";
+    const conversation_ref = refs.ref("conversations", 42);
+    const fields = { request_id: "42", instruction: "Review 42" };
+    assert.deepEqual(
+      actionInput(refs, "alice", [address, { conversation_ref, ...fields }]),
+      [address, { conversation: 42, ...fields }],
+    );
+    assert.equal(
+      actionInput(refs, "alice", [address, { conversation: 42, ...fields }]),
+      undefined,
+    );
+    assert.deepEqual(
+      actionOutput(refs, "alice", ["@notifications--list--watches", {}], [200, [
+        ["watches", [["42", 42, "Review 42"]]],
+      ]]),
+      [200, [["watches", [["42", conversation_ref, "Review 42"]]]]],
+    );
+  } finally {
+    Deno.removeSync(folder, { recursive: true });
+  }
+});

@@ -430,6 +430,9 @@ stays closed to new work. Reopening clears the saved log position.
         (if (= decision "seal") (set admission "restarting")
             (= decision "open") (set admission "running" frozen nil))))
     (when (contains? '("resume" "switch" "drain") action) (arm))
+    (when (and (= admission "running") (contains? '("resume" "switch") action))
+      (worker/check-work)
+      (set counts (worker/counts)))
     (report-status id admission counts frozen)))
 ```
 
@@ -857,10 +860,11 @@ the worker before sharing a successful reaction with subscribers.
          personal? (and (= actor "assistant") (contains? arguments "--actions"))
          reply (when (and actor (= admission "running"))
                  (store/frame store "worker-action" actor (first line) line peer
-                   (if personal? t 'false) (io "now"))))
+                   (if personal? t 'false) (io "now") (worker/current-rules))))
     (io "action-result" peer (or reply 'null))
     (when (and (pair? reply) (= 200 (first reply)))
-      (if (contains? '("@scheduler--create--schedule" "@scheduler--cancel--schedule") (third line))
+      (if (= "@notifications--register--watch" (third line)) (worker/registered)
+          (contains? '("@scheduler--create--schedule" "@scheduler--cancel--schedule") (third line))
           (schedules-changed)
           (= "@assistant--react--message" (third line)) (share-reactions peer (first line))
           (= "@assistant--observe--resource" (third line)) (share-observations peer (first line))))))

@@ -23,7 +23,7 @@ the same bindings when the host opens the graph.
 (set coordination-enabled nil room-members nil instance nil draft-graph nil sync nil edit nil first-conversation nil
      member-sessions nil member-writers nil executors nil scheduler-session nil
      assistant-reader nil assistant-writer nil responder-sessions nil
-     pending-work nil stopped-work nil timers nil)
+     pending-work nil stopped-work nil timers nil watches nil)
 ```
 
 ## Coworker sessions
@@ -818,6 +818,27 @@ schedule together. Each occurrence of a series gets its own request key
 based on the scheduled time.
 
 ```rbel code=admit-schedule
+(define-function save-delivery (graph ref data)
+  (if (identical? (second ref) 'watch) (room-store/save--delivery graph ref data)
+      (room-store/save--schedule graph ref data)))
+
+(define-function queue-delivery (ref data now slot text)
+  (with (name (record/get data 'name) target (record/get data 'target)
+         key (append name ":" slot)
+         writer scheduler-session
+         grants (cwr/get--session-grants writer)
+         joined (do (when (= target first-conversation)
+                      (room-store/separate--directory draft-graph target))
+                    (room-store/ensure--scheduler draft-graph target))
+         source (record/get (cwr/send--message writer target
+           (record/create 'send_id key 'text text) grants) 'message_ref)
+         work (cwr/request--invocation writer 'assistant 'respond_to--message
+           (record/create 'request_id key 'source_message_ref source) grants))
+    (room-store/stamp draft-graph source now nil nil ref)
+    (save-delivery draft-graph ref
+      (record/with data 'status "queued" 'source (third source) 'response work))
+    (list target source work)))
+
 (define-function admit (ref now)
   (let data (saved-data draft-graph ref)
     (when (and (= "pending" (record/get data 'status))
@@ -826,25 +847,12 @@ based on the scheduled time.
         (if (not (can-schedule? name target))
             (do (room-store/save--schedule draft-graph ref
                   (record/with data 'status "skipped" 'reason "destination or access unavailable")) nil)
-            (with (slot (if (record/get data 'interval)
+            (let slot (if (record/get data 'interval)
                        (append "interval:" (second (third ref)) ":"
                          (rbel/integer/to-text (record/get data 'due)))
                        (append "schedule:" (second (third ref))))
-                   key (append name ":" slot)
-                   writer scheduler-session
-                   grants (cwr/get--session-grants writer)
-                   text (append "[Scheduled by " name " for @assistant] " (record/get data 'instruction))
-                   joined (do (when (= target first-conversation)
-                                (room-store/separate--directory draft-graph target))
-                              (room-store/ensure--scheduler draft-graph target))
-                   source (record/get (cwr/send--message writer target
-                     (record/create 'send_id key 'text text) grants) 'message_ref)
-                   work (cwr/request--invocation writer 'assistant 'respond_to--message
-                     (record/create 'request_id key 'source_message_ref source) grants))
-              (room-store/stamp draft-graph source now nil nil ref)
-              (room-store/save--schedule draft-graph ref
-                (record/with data 'status "queued" 'source (third source) 'response work))
-              (list target source work)))))))
+              (queue-delivery ref data now slot
+                (append "[Scheduled by " name " for @assistant] " (record/get data 'instruction)))))))))
 ```
 
 The log can retry the transaction. Update the in-memory queue and timer
@@ -917,7 +925,7 @@ cancelled even if its last response finishes later.
       (with (data (saved-data draft-graph ref) previous (record/get data 'status)
              repeat? (and time (record/get data 'interval)))
         (unless (or (= status previous) (= previous "cancelled"))
-          (room-store/save--schedule draft-graph ref
+          (save-delivery draft-graph ref
             (if repeat?
                 (record/with data 'status "pending" 'source nil 'response nil
                   'due (next-slot data time))
@@ -961,6 +969,11 @@ history for compact integers before recovery finishes.
                      (or (record/get data 'stop_request_id) ""))
         (set stopped-work (prepend stopped-work row))))))
 
+(define-function index--watch (ref)
+  (set watches (filter watches (function (other) (not (= ref other)))))
+  (when (= "pending" (record/get (saved-data instance ref) 'status))
+    (set watches (prepend watches ref))))
+
 (define-function recover ()
   (set stopped-work nil)
   (let rows (reverse (second (cwr/get--graph-state instance)))
@@ -968,6 +981,8 @@ history for compact integers before recovery finishes.
       (let (ref version readers data) (first rows)
         (when (pair? ref)
           (if (identical? (second ref) 'response) (recover--response ref version data)
+              (and (identical? (second ref) 'watch) (= "pending" (record/get data 'status)))
+              (index--watch ref)
               (and (identical? (second ref) 'schedule) (= "pending" (record/get data 'status)))
               (index--schedule ref))))
       (set rows (rest rows))))
@@ -1041,13 +1056,6 @@ source out of future assistant context.
            (list (third (record/get job 'conversation_ref))
                  (third (record/get job 'source_message_ref)) (owner job) "")))
     nil))
-
-(define-function start--scheduled-response (key)
-  (let work (find pending-work (function (ref) (= key (to-text ref))))
-    (let data (saved-data instance (schedule-origin work))
-      (if (can-schedule? (record/get data 'name) (record/get data 'target))
-          (do (edit (function () (mark--schedule work "running"))) '(t))
-          (skip work)))))
 ```
 
 ## Route a host command
@@ -1448,6 +1456,13 @@ source message makes a retry safe even after the worker restarts. Neither
 scheduled deliveries nor coworker posts can delegate a member's authority.
 
 ```rbel code=scheduler-actions
+(set notification-actions
+  '((register--watch "Wake Assistant here once when a descendant has no queued or running responses. Use after delegation with return_on post. Supply a unique request_id here and a public review instruction. Idle includes failure and stop."
+       ((conversation integer required) (request_id string required) (instruction string required)))
+    (list--watches "List this requester's pending watches here as [request_id,conversation,instruction]." ())
+    (cancel--watch "Cancel a pending watch here by request_id. Use Stop for admitted work."
+       ((request_id string required)))))
+
 (set schedule-actions
   '((create--schedule "Schedule Assistant here only on explicit request. Supply future Unix milliseconds and optionally a whole-minute interval in milliseconds. One schedule per message. Confirm the returned ID and time."
        ((due_ms integer required) (instruction string required) (interval_ms integer ())))
@@ -1458,8 +1473,8 @@ scheduled deliveries nor coworker posts can delegate a member's authority.
     (cancel--schedule "Cancel this requester's future runs here by ID. A queued or running turn may still finish."
        ((id string required)))))
 
-(define-function schedule-address (action)
-  (append "@scheduler--" (symbol-to-text action)))
+(define-function delivery-address (action)
+  (append (if (get action notification-actions) "@notifications--" "@scheduler--") (symbol-to-text action)))
 ```
 
 The private pipe uses `empty-list` for discovery and scheduler requests
@@ -1508,6 +1523,112 @@ supplies the owner and conversation, so callers cannot specify either.
                 (if (or create cancel) (list 'schedule-change ref reply) reply)))))))
 ```
 
+## Wake Assistant once after a descendant finishes
+
+The request ID belongs to one member in one origin. Only the active
+member-requested turn can register. Like delegation, both endpoints
+must allow send and invoke. Recheck the original post too, so adding a
+reader to both rooms cannot publish an old instruction to a new audience.
+
+```rbel code=idle-watch
+(define-function watch-access? (data rules)
+  (safe
+    (and coordination-enabled (pair? rules)
+      (with (origin (record/get data 'target) branch (record/get data 'branch)
+             rows (room-directory) room (third origin) id (third branch)
+             path (room-store/ancestry rows id) home (room-store/ancestry rows room)
+             grants (map rules (function ((effect actor scope action))
+                      (list effect actor (if (= scope "tree") (first home) scope) action)))
+             audience (turn-audience (cwr/read--resource assistant-reader origin))
+             readers (turn-audience (cwr/read--resource assistant-reader branch)))
+        (and (not (= room id)) (contains? path room)
+             (can-schedule? (record/get data 'name) origin)
+             (all? (list assistant-reader scheduler-session) (function (session)
+               (all? '(send-message respond_to--message) (function (op)
+                 (cwr/authorize--operation session op (cwr/get--session-grants session))))))
+             (= "open" (first (drop (get id rows) 4)))
+             (contains? readers 'assistant)
+             (= (length audience) (length readers))
+             (all? audience (function (actor) (contains? readers actor)))
+             (provider-history? 'assistant (record/get data 'request) audience)
+             (all? '("send" "invoke") (function (op)
+               (and (cwp/grants/permits? grants "assistant" home op)
+                    (cwp/grants/permits? grants "assistant" path op)))))))))
+
+(define-function start--scheduled-response (key rules)
+  (sync)
+  (with (work (find pending-work (function (ref) (= key (to-text ref))))
+         data (saved-data instance (schedule-origin work))
+         allowed (if (record/get data 'branch) (watch-access? data rules)
+                     (can-schedule? (record/get data 'name) (record/get data 'target))))
+    (if allowed (do (edit (function () (mark--schedule work "running"))) '(t))
+        (skip work))))
+
+(define-function notification-action (caller target source (action description inputs) input rules)
+  (with (fields (call-fields (map inputs first) (if inputs input (read--list-field input)))
+         key (record/get fields 'request_id)
+         id (record/get fields 'conversation)
+         instruction (record/get fields 'instruction)
+         create (identical? action 'register--watch))
+    (if (identical? action 'list--watches)
+        (list 'watches (map (filter watches (function (ref)
+          (and (= caller (first (third ref))) (= (third target) (third (third ref)))
+               (watch-access? (saved-data instance ref) rules))))
+          (function (ref)
+            (let data (saved-data instance ref)
+              (list (second (third ref)) (third (record/get data 'branch)) (record/get data 'instruction))))))
+        (not (and key (string? key) (<= (length key) 64))) '(400 "invalid-input")
+        (and create (not (and (integer? id) (> id 0) instruction (string? instruction)
+                              (<= (length instruction) 4096)))) '(400 "invalid-input")
+        (with (ref (cwr/create--ref instance 'watch (list caller key (third target)))
+               old (saved-data draft-graph ref)
+               branch (cwr/create--ref instance 'conversation id)
+               data (or old (record/create 'name (symbol-to-text caller) 'target target
+                       'branch branch 'request (cwr/create--ref instance 'message source)
+                       'instruction instruction 'status "pending")))
+          (if (and (not create) (not old)) '(404 "not-found")
+              (and create (not (watch-access? data rules))) '(403 "denied")
+              (and create old (or (not (= branch (record/get old 'branch)))
+                                  (not (= instruction (record/get old 'instruction))))) '(409 "watch-conflict")
+              (let saved (if (not old) (room-store/save--delivery draft-graph ref data)
+                             (and (not create) (cancellable? old))
+                             (room-store/save--delivery draft-graph ref (record/with old 'status "cancelled"))
+                             old)
+                (list 'watch-change ref (list 200 (record/create "request_id" key
+                                                       "status" (record/get saved 'status))))))))))
+```
+
+The queue includes running jobs. Check it on recovery and when work leaves
+the queue. Wait for the registering response to finish even when the
+branch was already idle. Commit the receipt, post and invocation together.
+
+```rbel code=idle-wake
+(define-function admit-watch (ref rules now)
+  (let data (saved-data draft-graph ref)
+    (when (and (cancellable? data)
+               (not (any? pending-work (function (work)
+                 (let job (saved-data draft-graph work)
+                   (or (= (record/get job 'conversation_ref) (record/get data 'branch))
+                       (= (record/get job 'source_message_ref) (record/get data 'request))))))))
+      (if (not (watch-access? data rules))
+          (do (room-store/save--delivery draft-graph ref (record/with data 'status "skipped")) nil)
+          (queue-delivery ref data now
+            (append "watch:" (rbel/integer/to-text (third (record/get data 'request))) ":" (second (third ref)))
+            (append "[@notifications for " (record/get data 'name)
+              "] Watched branch idle. Check for stopped or failed work. " (record/get data 'instruction)))))))
+
+(define-function idle-wakes (rules now)
+  (let rows nil
+    (map watches (function (ref)
+      (let admitted (edit (function () (admit-watch ref rules now)))
+        (index--watch ref)
+        (when admitted
+          (let (target source work) admitted
+            (set pending-work (append pending-work (list work))
+                 rows (prepend rows (list (third target) (third source) (deliver source)))))))))
+    (prepend (reverse rows) (length watches))))
+```
+
 ### Bind each call to the active response
 
 Only Assistant has the optional observation and reaction routes. Every
@@ -1531,7 +1652,7 @@ IDs used by existing receipts and skip formatting when listing actions.
              (identical? 'pending (record/get turn 'state))
              (= message (record/get turn 'source_message_ref))))))))
 
-(define-function worker-action (name target (source version address input call) personal now)
+(define-function worker-action (name target (source version address input call) personal now rules)
   (with (actor (text-to-symbol name)
          parent (active-turn actor target source)
          personal? (and (identical? personal t) (identical? actor 'assistant))
@@ -1547,15 +1668,19 @@ IDs used by existing receipts and skip formatting when listing actions.
                             (cwr/create--ref instance 'message source)))
       (error 'permission-denied))
     (with (caller (record/get (saved-data instance parent) 'caller_ref)
-           schedule (find schedule-actions (function (item) (= address (schedule-address (first item)))))
-           scheduler? (and (identical? actor 'assistant) (contains? room-members caller)
-                           (or (identical? address 'offers) schedule)
-                           (can-schedule? (symbol-to-text caller) target)))
+           schedule (find schedule-actions (function (item) (= address (delivery-address (first item)))))
+           notification (find notification-actions (function (item) (= address (delivery-address (first item)))))
+           delivery? (and (identical? actor 'assistant) (contains? room-members caller)
+                          (or (identical? address 'offers) schedule notification)
+                          (can-schedule? (symbol-to-text caller) target))
+           notifications? (and delivery? coordination-enabled (pair? rules)))
       (if (identical? address 'offers)
           (list 'offers prefix source version
                 (when observation (list offered observation))
-                (when reaction (list reaction-address reaction)) scheduler?)
-          scheduler?
+                (when reaction (list reaction-address reaction)) delivery? notifications?)
+          (and notification notifications?)
+          (notification-action caller target source notification input rules)
+          (and delivery? schedule)
           (schedule-action caller target source schedule input now)
           spec (participant-action (responder-reader actor) target
                  (call-fields (participant-keys spec) input) (first spec))
@@ -1935,7 +2060,9 @@ the scheduling member’s access on every call, including permission discovery.
                  (= room (third origin))
                  (or (not schedule)
                      (let data (saved-data instance schedule)
-                       (and (= "running" (record/get data 'status))
+                       ; A watch uses Scheduler for delivery only.
+                       (and (identical? 'schedule (second schedule))
+                            (= "running" (record/get data 'status))
                             (= work (record/get data 'response))
                             (= origin (record/get data 'target))
                             (can-schedule? (record/get data 'name) origin))))
@@ -2040,17 +2167,19 @@ change commits. Looking up a schedule leaves the timer alone.
 (define-function access-denied? (reason)
   (contains? '(hidden resource-unavailable unknown-resource permission-denied inaccessible-resource) reason))
 
-(define-function worker-command (name target (source version address input . calls) personal now)
+(define-function worker-command (name target (source version address input . calls) personal now rules)
   (with (action (if (identical? address 'null) 'offers (string? address) address 'invalid)
          call (list source version action input (first calls)))
     (let response (edit (function ()
-      (try result (worker-action name target call personal now)
+      (try result (worker-action name target call personal now rules)
         (if (identical? result 'request-id-conflict) '(409 "request-id-conflict")
             (identical? result 'invalid-input) '(400 "invalid-input")
             (access-denied? result) '(403 "denied")
             (error result))
         result)))
-      (if (identical? (first response) 'schedule-change)
+      (if (identical? (first response) 'watch-change)
+          (do (index--watch (second response)) (third response))
+          (identical? (first response) 'schedule-change)
           (do (index--schedule (second response)) (third response))
           response))))
 
@@ -2258,7 +2387,7 @@ value selects the conversation and defaults to room 1.
           (edit (function ()
             (conversation-intent (safe (member-session name member-sessions)) target text (second extra)))))
         (and enabled (= op "worker-action"))
-        (worker-command name target text (second extra) (third extra))
+        (worker-command name target text (second extra) (third extra) (first (drop extra 3)))
         (= op "reactions")
         (reaction-command name key target text)
         (= op "observation-access")
@@ -2266,7 +2395,8 @@ value selects the conversation and defaults to room 1.
         (= op "observations")
         (observation-command name key target text enabled)
         (= op "log-position") (list (sync))
-        (and enabled (= op "start-scheduled")) (start--scheduled-response name)
+        (and enabled (= op "start-scheduled")) (start--scheduled-response name key)
+        (and enabled (= op "idle-wakes")) (idle-wakes key name)
         (and enabled (= op "schedules")) (schedules name)
         (and enabled (= op "next-time")) (next-time)
         (and enabled (= op "wake")) (wake name)
@@ -2375,7 +2505,9 @@ Work updates and Desktop replay versions stay out of the model's history.
               (list (record/get turn 'title) (if schedule "schedule" "mention")
                     (if parent (list (record/get parent 'id) (record/get parent 'title)
                                      (or (record/get parent 'source) 0)) 'empty-list)
-                    (record/get turn 'summary))
+                    (record/get turn 'summary)
+                    (if (and schedule (identical? (second schedule) 'watch))
+                        (third (record/get (saved-data instance schedule) 'branch)) 0))
               'empty-list))))
 ```
 
@@ -2416,14 +2548,16 @@ use the host's schema names. None of these actions reports progress.
     "output" '(("checkpoint_ref" "integer"))
     "progress" 'null "message" source "version" version))
 
-(define-function schedule-offer ((action description inputs))
-  (record/create "address" (schedule-address action) "description" description
+(define-function delivery-offer ((action description inputs))
+  (record/create "address" (delivery-address action) "description" description
     "input" (or (map inputs (function ((key type required))
                   (list (symbol-to-text key)
                     (append (record/create "type" (symbol-to-text type))
                             (when required '(("required" t)))))))
                 'empty-list)
-    "output" (if (identical? action 'list--schedules) '(("schedules" "array"))
+    "output" (if (identical? action 'list--watches) '(("watches" "array"))
+                 (get action notification-actions) '(("request_id" "string") ("status" "string"))
+                 (identical? action 'list--schedules) '(("schedules" "array"))
                  '(("id" "string") ("status" "string") ("due_ms" "integer")
                    ("interval_ms" "integer") ("instruction" "string")))
     "progress" 'null))
@@ -2451,12 +2585,15 @@ in the store.
 (define-function worker-action-reply (result)
   (let (kind data . extra) result
     (if (identical? kind 'offers)
-        (let (source version observation reaction scheduler?) extra
+        (let (source version observation reaction scheduler? notifications?) extra
           (list 200 (append
             (when observation (list (offer-observation observation source version)))
             (when reaction (list (offer-reaction reaction source version)))
             (map participant-actions (function (item) (offer-details data item)))
-            (when scheduler? (map schedule-actions schedule-offer)))))
+            (when scheduler? (map schedule-actions delivery-offer))
+            (when notifications? (map notification-actions delivery-offer)))))
+        (identical? kind 'watches)
+        (list 200 (record/create "watches" (or data 'empty-list)))
         (identical? kind 'schedules)
         (list 200 (record/create "schedules" (or data 'empty-list)))
         (identical? kind 'schedule)
@@ -2671,7 +2808,7 @@ before it announces that the graph is ready.
 (define-function open ((optional role nil) (optional cache))
   (let enabled (configure-room role)
     (open--sessions enabled cache)
-    (set pending-work nil timers nil)
+    (set pending-work nil timers nil watches nil)
     (when enabled (recover))
     (write--reply "ready" nil)
     (bel/whilet line (rbel/read-line rbel/stdin)
