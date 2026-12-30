@@ -74,7 +74,7 @@ same short name to different kinds.
 
 ```rbel code=entity-schema-validation
 (define-function entity-name? (name)
-  (and name (symbol? name)))
+  (and name (symbol? name) (not (starts-with? (symbol-to-text name) "~"))))
 
 (define-function entity-pin? (pin)
   (and (list? pin) (= (length pin) 2) (entity-name? (first pin))
@@ -156,19 +156,21 @@ same short name to different kinds.
 ## Resolve declaration names
 
 Pass a compiled schema and the declaring namespace to
-`cwp/resolve--entity-name`. Names are literal strings. Local bindings take
+`cwp/resolve--entity-name`. Names are quoted RBel symbols. Local bindings take
 precedence over imports. The graph root searches all published names.
 Only a unique match can supply a pin.
 
 ```rbel code
 (define-function resolve--entity-name (schema scope name)
-  (with (local nil matches nil)
+  (unless (and name (symbol? name) (starts-with? (symbol-to-text name) "~"))
+    (error 'invalid-entity-name))
+  (with (spelling (symbol-to-text name) local nil matches nil)
     (each binding (record/get schema 'bindings)
       (with ((owner alias pin) binding key (symbol-to-text alias)
-             short (= name (append "~" key)))
+             short (= spelling (append "~" key)))
         (when (and short (identical? owner scope)) (bel/push pin local))
-        (when (or short (= name (append "~@/types/" key))
-                  (= name (append "~" (symbol-to-text owner) "/" key)))
+        (when (or short (= spelling (append "~@/types/" key))
+                  (= spelling (append "~" (symbol-to-text owner) "/" key)))
           (bel/push pin matches))))
     (let pins (unique (or local matches))
       (if (not pins) (error 'missing-entity-name)
@@ -181,7 +183,10 @@ Only a unique match can supply a pin.
     (list owner logical pin)))
 
 (define-function bound-pin (schema scope value)
-  (if (string? value) (resolve--entity-name schema scope value) value))
+  (if (entity-pin? value) value
+      (and (list? value) (= 2 (length value)) (identical? 'ref (first value)))
+      (resolve--entity-name schema scope (second value))
+      (resolve--entity-name schema scope value)))
 ```
 
 A registration can replace a binding only by naming the exact old

@@ -26,9 +26,9 @@ adapter with an in-memory log so the example can reopen the graph.
     (cwr/execute--entity-query (cwr/open--session graph 'sam) '(see)
       planning-i2/query '((id 1))))
   (set graph (reopen) lee (cwr/open--session graph 'lee)
-       old (resolve graph "~task"))
-  (list old (= old (resolve graph "~planning/task"))
-        (= old (resolve graph "~@/types/task"))))
+       old (resolve graph '~task))
+  (list old (= old (resolve graph '~planning/task))
+        (= old (resolve graph '~@/types/task))))
 => ((task (planning task original)) t t)
 
 (do
@@ -43,7 +43,7 @@ adapter with an in-memory log so the example can reopen the graph.
 (do
   (set publication (team/expand--task))
   (cwr/define--entities lee publication '(define))
-  (set latest (resolve graph "~task"))
+  (set latest (resolve graph '~task))
   (cwr/write--entities lee
     (list (list (cwr/create--ref graph (first latest) 9) '((title "Deploy")) '(lee))) '(edit))
   (list latest (= original (backlog graph))
@@ -64,7 +64,7 @@ adapter with an in-memory log so the example can reopen the graph.
   (set recovered (reopen) sam (cwr/open--session recovered 'sam)
        writer (cwr/open--session recovered 'lee)
        view (cwr/open--entity-index writer '(inspect)))
-  (list (= latest (resolve recovered "~task")) (= original (backlog recovered))
+  (list (= latest (resolve recovered '~task)) (= original (backlog recovered))
         (record/get (view 'read '(alpha task 9)) 'type)
         (record/get (view 'read '(alpha task_next 9)) 'type)))
 => (t t (task (planning task original)) (task_next (planning task expanded)))
@@ -79,8 +79,40 @@ adapter with an in-memory log so the example can reopen the graph.
 
 (do
   (cwr/define--entities writer (team/describe--type 'alpha 'checklist 'label 'text) '(define))
-  (resolve (reopen) "~@/types/checklist"))
+  (resolve (reopen) '~@/types/checklist))
 => (checklist (alpha checklist original))
+```
+
+## Namespace symbols are data
+
+The RBel reader keeps a leading tilde on the symbol. An older reader
+would turn it into a composition. Only loader paths use strings here.
+
+```rbel example=planning-symbols
+(list (symbol? '~task) (symbol? '~planning/task) (symbol? '~@/types/task)
+      (symbol? (second '(ref ~coworker)))
+      (identical? (second '(ref ~task)) '~task))
+=> (t t t t t)
+
+(do
+  (require "~cwp")
+  (define-function reject (value)
+    (try reason (cwp/resolve--entity-name nil 'planning value) reason 'unexpected))
+  (list (reject "~task") (reject "~cwp") (reject '(compose no task))
+        (reject "cwp://0194e1b7-6cc4-7c93-9458-354552a4d908")))
+=> (invalid-entity-name invalid-entity-name invalid-entity-name invalid-entity-name)
+
+(do
+  (set local-schema
+    (cwp/merge--entity-schemas nil
+      '((types ((assignment ((pin (assignment (alpha assignment initial)))
+                             (depends ((ref ~coworker))) (fields nil)))
+                (person ((pin (person (alpha coworker initial))) (fields nil)))))
+        (relationships nil))))
+  (list (record/get (record/get (record/get local-schema 'types) 'assignment) 'depends)
+        (try reason (cwp/resolve--entity-name local-schema 'alpha '~planning/task)
+             reason 'unexpected)))
+=> (((person (alpha coworker initial))) missing-entity-name)
 ```
 
 ## Two packs publish a task
@@ -101,15 +133,15 @@ name. Even a fresh kind cannot reuse an existing definition ref.
            (record/create 'work (planning/define--pack) 'help support)
            'entity_schema
            '((types ((report ((pin (report (team report initial))) (fields nil)
-                              (depends ("~planning/task" "~support/task"))))))
+                              (depends (~planning/task ~support/task))))))
              (relationships nil))))
        schema (record/get (cwp/compose--pack bundle) 'entity_schema))
   (define-function lookup (scope name)
     (let result nil
       (try reason (set result (cwp/resolve--entity-name schema scope name)) reason result)))
-  (list (lookup 'planning "~task") (lookup 'support "~task")
-        (lookup 'team "~planning/task") (lookup 'team "~task")
-        (lookup 'team "~@/types/task") (lookup 'team "~missing")))
+  (list (lookup 'planning '~task) (lookup 'support '~task)
+        (lookup 'team '~planning/task) (lookup 'team '~task)
+        (lookup 'team '~@/types/task) (lookup 'team '~missing)))
 => ((task (planning task original)) (ticket (support task original)) (task (planning task original)) ambiguous-entity-name ambiguous-entity-name missing-entity-name)
 
 (record/get (record/get (record/get schema 'types) 'report) 'depends)
@@ -133,7 +165,7 @@ name. Even a fresh kind cannot reuse an existing definition ref.
     '((types nil) (relationships nil)
       (unbind ((support task (ticket (support task original)))))
       (bindings ((support issue (ticket (support task original))))))))
-  (list (cwp/resolve--entity-name renamed 'team "~support/issue")
-        (cwp/resolve--entity-name renamed 'team "~@/types/task")))
+  (list (cwp/resolve--entity-name renamed 'team '~support/issue)
+        (cwp/resolve--entity-name renamed 'team '~@/types/task)))
 => ((ticket (support task original)) (task (planning task original)))
 ```

@@ -23,7 +23,7 @@ projects/rbel-log/target/debug/rbel-log "$database" projects/cwp-launch/examples
 
 (define-function check--publication (graph session)
   (with (schema (cwr/compiled--schema (cwr/entity-plan (cwr/get--graph-state graph)))
-         pin (cwp/resolve--entity-name schema 'planning "~task")
+         pin (cwp/resolve--entity-name schema 'planning '~task)
          result (cwr/execute--entity-query session '(inspect) planning-i2/query '((id 1))))
     (unless (and (= pin '(task_next (planning task expanded)))
                  (= result '((backlog (((status ready) (summary "Build")))) (name "Release"))))

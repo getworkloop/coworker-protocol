@@ -23,7 +23,7 @@ intact.
 ```rbel code
 (define-function define--backlog-relationship ()
   (record/create 'pin '(tracks (planning tracks original))
-                 'from "~project" 'to "~task"
+                 'from '~project 'to '~task
                  'ordered-many 'backlog 'inverse-one 'project_ref))
 
 (define-function define--project-schema ()

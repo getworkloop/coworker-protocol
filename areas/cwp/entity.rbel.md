@@ -79,13 +79,16 @@ fields, which are separate from the fields an app receives in a projection.
 
 ## Resolve names before publication
 
-Use literal strings in a declaration. A relationship can say
-`'from "~project" 'to "~task"`. An optional `depends` list on a type can
+Quote a standalone namespace symbol such as `'~task`. Inside quoted
+data, write `'(ref ~coworker)`. A relationship can say
+`'from '~project 'to '~task`. An optional `depends` list on a type can
 name other types the same way. The publisher supplies the local scope.
-`"~planning/task"` selects a publisher, and `"~@/types/task"` searches
+`'~planning/task` selects a publisher, and `'~@/types/task` searches
 the graph root. A missing name or multiple candidates fail resolution.
-RBel module loading has its own namespace. No declaration calls `require`
-or evaluates the contents of a name.
+A dependency such as `(depends ((ref ~project)))` in a quoted declaration
+becomes a list of exact pins. Hosted UUID refs remain identities. Loader
+paths remain strings, as in `(require "~cwp")`. The resolver never loads a
+module or evaluates a name.
 
 A compiled schema exposes `bindings` as triples of publisher, alias and
 pin. By default the alias is the logical key. Supply explicit bindings

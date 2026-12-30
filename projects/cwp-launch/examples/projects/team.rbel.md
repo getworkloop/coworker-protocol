@@ -68,7 +68,7 @@ on the project resolves when the graph accepts this change.
 ```rbel code
 (define-function expand--task ()
     '((types ((task_next ((pin (task_next (planning task expanded)))
-                         (depends ("~project")) (fields ((title text)))))))
+                         (depends ((ref ~project))) (fields ((title text)))))))
       (unbind ((planning task (task (planning task original)))))
       (relationships nil)))
 (export expand--task)
