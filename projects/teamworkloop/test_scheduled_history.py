@@ -95,3 +95,44 @@ class ScheduledHistory(unittest.TestCase):
                                   1)[1], "coworker-invited")
             self.assertEqual(coordinate(after, check, 22), ["denied"])
             self.assertEqual(coordinate(after, delegate, 22), ["denied"])
+
+    def test_scheduled_standup(self):
+        with tempfile.TemporaryDirectory() as tmp, store_session(
+                Path(tmp) / "room.sqlite", "coordinate-assistant") as call:
+            old = call("create", "dan", "old", "Yesterday", 1, 0)[1]
+            nested = call("create", "dan", "nested", "Notes", old, 0)[1]
+            call("schedule", "dan", "daily", "rotate standup", 1, 10, 1)
+            call("wake", 10)
+            job, _, caller, room, source, *_ = call("jobs", "worker")[-1]
+            self.assertEqual((caller, room), ("scheduler", 1))
+            grants = [["allow", "assistant", "tree", op] for op in
+                      ("branch", "archive", "send", "invoke", "include", "rename", "restore")]
+
+            def coordinate(op, target, message=0, rules=grants, request=None):
+                fields = [op, target, request or op, "Today", message, "-"]
+                return call("coordinate", job, fields, rules, room, 11, 1)[1:]
+
+            self.assertEqual(coordinate("branch", room, source), ["denied"])
+            self.assertTrue(call("start-scheduled", job)[1])
+            self.assertEqual(coordinate("permissions", room), ["permissions", ["branch"]])
+            self.assertEqual(coordinate("permissions", old), ["permissions", ["archive"]])
+            self.assertEqual(coordinate("branch", room, source, []), ["denied"])
+            self.assertEqual(coordinate("archive", room), ["denied"])
+            self.assertEqual(coordinate("archive", nested), ["denied"])
+            deny = grants + [["deny", "assistant", old, "archive"]]
+            self.assertEqual(coordinate("archive", old, rules=deny), ["denied"])
+            created = coordinate("branch", room, source)
+            self.assertEqual(created[0], "branch")
+            self.assertEqual(coordinate("branch", room, source), created[:2])
+            call("ask", "dan", "busy", "@assistant finish", old, 11)
+            busy = call("jobs", "worker")[-1]
+            self.assertEqual(coordinate("branch", room, busy[4], request="wrong-source"), ["denied"])
+            for op in ("archive", "rename", "send", "start", "stop", "branch"):
+                with self.subTest(op=op):
+                    self.assertEqual(coordinate(op, old, busy[4], request="busy-" + op), ["denied"])
+            call("reply", busy[0], "Finished", 12)
+            self.assertEqual(coordinate("archive", old)[:2], ["archived", old])
+            self.assertEqual(coordinate("restore", old), ["denied"])
+            call("duplicate-coworker", "dan", "copy", "reviewer", "assistant")
+            call("invite-coworker", "dan", "invite", "reviewer", 1)
+            self.assertEqual(coordinate("archive", created[1], request="mismatch"), ["denied"])
