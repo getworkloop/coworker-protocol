@@ -46,6 +46,13 @@ the path can read every entity and link along it.
 
 ## Entity schemas
 
+CWP defines how to declare types. Independent packs and individual graphs
+own their definitions. A pack supplies an optional `entity_schema` through
+[composition](pack-composition.rbel.md#entity-definitions). An authorized
+graph member can also declare a schema directly in a running graph.
+That declaration belongs to the graph and travels with its checkpoints.
+It requires no change to the pack or the protocol.
+
 An entity schema groups the declarations a runtime uses to index a graph.
 Each pin pairs a name with a numeric revision in YYYYMMDD form.
 
@@ -56,7 +63,7 @@ Each pin pairs a name with a numeric revision in YYYYMMDD form.
   by `ordered-many` holds an ordered list of target references on the source.
   The field named by `inverse-one` holds one source reference on each target.
 
-The [project schema](entities/project.rbel.md) and
+The [project schema](../../projects/cwp-launch/examples/projects/pack.rbel.md) and
 [conversation schema](entities/conversation.rbel.md#conversation-schema)
 use the same contract. The declarations supply the names of both link
 fields, which are separate from the fields an app receives in a projection.

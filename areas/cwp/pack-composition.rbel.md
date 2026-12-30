@@ -20,7 +20,8 @@ The checks below validate that compiled view before a runtime uses it.
               bindings (record/get declaration 'bindings)
               actions (record/get declaration 'actions))
          (and (let ref (record/get declaration 'ref) (and ref (symbol? ref)))
-              actors (cwp/names? actors)
+              (or actors (record/get (record/get declaration 'entity_schema) 'types))
+              (cwp/names? actors)
               (list? integrations)
               (all? integrations
                     (function (entry)
@@ -61,6 +62,72 @@ The checks below validate that compiled view before a runtime uses it.
                            (if (= 4 (length entry))
                                (cwp/function? (second (drop entry 2))) t))))))))
 (export compiled-pack-valid?)
+```
+
+## Entity definitions
+
+A pack can supply an [entity schema](entity.rbel.md#entity-schemas) on
+its own. The including pack supplies the people who will use it.
+Type and relationship names identify the same records across pack
+namespaces. Including the same declaration twice shares one definition.
+A different revision or shape under the same name is a conflict.
+
+```rbel code=entity-schema-validation
+(define-function entity-name? (name)
+  (and name (symbol? name)))
+
+(define-function entity-pin? (pin)
+  (and (list? pin) (= (length pin) 2) (entity-name? (first pin))
+       (integer? (second pin)) (>= (second pin) 10000101) (<= (second pin) 99991231)))
+
+(define-function entity-type? (name definition)
+  (and (record? definition) (get 'fields definition)
+       (let pin (record/get definition 'pin)
+         (and (entity-pin? pin) (identical? name (first pin))))
+       (let fields (record/get definition 'fields)
+         (and (record? fields)
+              (all? fields (function ((field kind))
+                             (and (entity-name? field) (contains? '(symbol text) kind))))))))
+
+(define-function entity-link? (link types)
+  (and (record? link) (entity-pin? (record/get link 'pin))
+       (all? '((from ordered-many) (to inverse-one))
+         (function ((end direction))
+           (with (pin (record/get link end) field (record/get link direction))
+             (and (entity-pin? pin) (entity-name? field)
+                  (let definition (record/get types (first pin))
+                    (and (= pin (record/get definition 'pin))
+                         (not (get field (record/get definition 'fields)))))))))))
+```
+
+A graph can extend its schema with the same operation. Check endpoints
+against the combined types so a new relationship can refer to an
+existing type. Return a new record without changing the old checkpoint.
+
+```rbel code=merge-entity-schemas
+(define-function merge--entity-schemas (current additions)
+  (unless (and (record? additions) (get 'types additions) (get 'relationships additions)
+               (record? (record/get additions 'types))
+               (list? (record/get additions 'relationships)))
+    (error 'invalid-entity-schema))
+  (with (types (record/get current 'types)
+         links (record/get current 'relationships))
+    (each entry (record/get additions 'types)
+      (let (name definition) entry
+        (unless (entity-type? name definition) (error 'invalid-entity-schema))
+        (if (get name types)
+            (unless (= definition (record/get types name)) (error 'conflicting-entity-definition))
+            (set types (append types (list entry))))))
+    (each link (record/get additions 'relationships)
+      (unless (entity-link? link types) (error 'invalid-entity-schema))
+      (unless (contains? links link)
+        (when (any? links
+                (function (other)
+                  (identical? (first (record/get other 'pin)) (first (record/get link 'pin)))))
+          (error 'conflicting-entity-definition))
+        (set links (append links (list link)))))
+    (record/create 'types types 'relationships links)))
+(export merge--entity-schemas)
 ```
 
 Coworkers carry their actions and integrations. Packs collect coworker
@@ -208,6 +275,7 @@ pack namespace.
           parameters (map (record/get pack 'parameters) first)
           names (append actors integrations resources))
     (list
+      (list 'entity_schema (record/get pack 'entity_schema))
       (list 'coworkers (map actors (function (name) (get--pack-name namespace name))))
       (list 'coworker_resources
         (map (record/get pack 'coworker_resources)
@@ -280,12 +348,17 @@ different namespaces is allowed; recursive inclusion is an error.
              local)
           fields '(coworkers coworker_resources integrations bindings parameters resources actions
                    action_bindings capabilities required_grants)
-          combined (filter local (function ((key value)) (not (contains? (bel/join 'includes fields) key)))))
+          combined (filter local (function ((key value)) (not (contains? (bel/join 'entity_schema (bel/join 'includes fields)) key)))))
     (map fields (function (field)
            (let values (get--pack-field-values field parts)
              (set combined
                (append combined (list (list field
                  (if (identical? field 'capabilities) (unique values) values))))))))
+    (each part parts
+      (let schema (record/get part 'entity_schema)
+        (when schema
+          (set combined (record/with combined 'entity_schema
+                          (merge--entity-schemas (record/get combined 'entity_schema) schema))))))
     combined))
 ```
 

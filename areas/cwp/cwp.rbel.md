@@ -531,7 +531,9 @@ branch and its ancestors alongside the runtime’s integration checks.
 
 ### CWP Pack
 
-A pack bundles coworkers, resource templates and setup parameters for reuse.
+A pack bundles coworkers, resource templates, setup parameters and
+[entity definitions](entity.rbel.md#entity-schemas) for reuse. A pack
+can supply just the types and relationships another pack needs.
 The host supplies grants and installed adapters when it creates a graph.
 [Pack composition](pack-composition.rbel.md) gives included packs distinct
 namespaces and collects the actions and integrations declared by coworkers.

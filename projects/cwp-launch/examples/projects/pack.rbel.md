@@ -1,11 +1,12 @@
 # Projects and tasks
 
 A project has a name and a backlog of tasks in priority order. Each task
-has a summary and a status. The [schema](../entity.rbel.md#entity-schemas)
+has a summary and a status. The [schema](../../../../areas/cwp/entity.rbel.md#entity-schemas)
 lets an app list the backlog or open the project that owns a task.
 
 ```rbel code
-(namespace cwp)
+(namespace planning)
+(require "~cwp")
 
 (define-function define--project-types ()
   (record/create
@@ -28,14 +29,17 @@ intact.
 (define-function define--project-schema ()
   (record/create 'types (define--project-types)
                  'relationships (list (define--backlog-relationship))))
-(export define--project-schema)
+(define-function define--pack ()
+  (cwp/define--pack
+    (record/create 'ref 'planning 'entity_schema (define--project-schema))))
+(export define--pack)
 ```
 
 An app can follow the target pin to find the fields to display for each
 task in the backlog.
 
 ```rbel example=project-schema
-(with (schema (cwp/define--project-schema)
+(with (schema (record/get (planning/define--pack) 'entity_schema)
        link (first (record/get schema 'relationships))
        target (record/get link 'to)
        task (record/get (record/get schema 'types) (first target)))
