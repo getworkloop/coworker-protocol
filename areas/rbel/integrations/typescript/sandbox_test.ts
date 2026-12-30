@@ -226,3 +226,101 @@ test("a persistent session spends one budget across evaluations", async () => {
     await vm.close();
   }
 });
+
+test("deadline terminates a pending callback and discards its late reply", async () => {
+  const inputs = new Map([["sample", ["hello"] as const]]);
+  const late = Promise.withResolvers<string>();
+  const calls: unknown[] = [];
+  const probe: SandboxProgram = {
+    inputs,
+    grants: new Map([["mark", (x) => {
+      calls.push(x);
+      return late.promise;
+    }]]),
+    receiver:
+      '(fn (x) (do (rbel/capability "mark" x) (rbel/capability "mark" "late")))',
+  };
+  const run = sandboxRunner(
+    wasm,
+    new Map([["probe", probe], ["echo", { inputs, receiver: "(fn (x) x)" }]]),
+    { launches: 2, maxBytes: 32, timeoutMs: 1000 },
+  );
+  assert.deepEqual(await run(["probe", "sample", "32", "mark"]), [
+    "limit",
+    "time",
+  ]);
+  late.resolve("reply");
+  assert.deepEqual(await run(["echo", "sample", "32"]), ["ok", "hello"]);
+  assert.deepEqual(calls, ["hello"]);
+});
+
+test("a deadline interrupts synchronous evaluation after an async callback", async () => {
+  const inputs = new Map([["sample", ["hello"] as const]]);
+  const calls: unknown[] = [];
+  const probe: SandboxProgram = {
+    inputs,
+    sources: new Map([[
+      "count.rbel.md",
+      '```rbel code\n(namespace nil) (define-function count-down (n) (if (= n 0) "done" (do (count-down (- n 1)) (count-down (- n 1)))))\n```\n',
+    ]]),
+    grants: new Map([["mark", async (x) => {
+      calls.push(x);
+      return x;
+    }]]),
+    receiver: '(fn (x) (do (rbel/capability "mark" x) (count-down 32)))',
+  };
+  const run = sandboxRunner(
+    wasm,
+    new Map([["probe", probe], ["echo", { inputs, receiver: "(fn (x) x)" }]]),
+    { launches: 2, maxBytes: 32, timeoutMs: 1000 },
+  );
+  assert.deepEqual(await run(["probe", "sample", "32", "mark"]), [
+    "limit",
+    "time",
+  ]);
+  assert.deepEqual(calls, ["hello"]);
+  assert.deepEqual(await run(["echo", "sample", "32"]), ["ok", "hello"]);
+});
+
+test("a deadline covers document loading before receiver evaluation", async () => {
+  const calls: unknown[] = [];
+  const probe: SandboxProgram = {
+    inputs: new Map([["sample", ["hello"]]]),
+    sources: new Map([[
+      "wait.rbel.md",
+      '```rbel code\n(namespace nil) (set ready (rbel/capability "wait" "load"))\n```\n',
+    ]]),
+    receiver: "(fn (x) x)",
+    grants: new Map([["wait", (x) => {
+      calls.push(x);
+      return new Promise(() => {});
+    }]]),
+  };
+  const run = sandboxRunner(wasm, new Map([["probe", probe]]), {
+    launches: 1,
+    maxBytes: 16,
+    timeoutMs: 1000,
+  });
+  assert.deepEqual(await run(["probe", "sample", "16", "wait"]), [
+    "limit",
+    "time",
+  ]);
+  assert.deepEqual(calls, ["load"]);
+});
+
+test("the ordinary module cannot silently ignore a memory cap", () => {
+  assert.throws(
+    () =>
+      sandboxRunner(wasm, new Map(), {
+        launches: 1,
+        maxBytes: 16,
+        maxMemoryPages: 256,
+      }),
+    /sandbox Wasm/,
+  );
+  for (const timeoutMs of [-1, 0.1, NaN, 2147483648]) {
+    assert.throws(() =>
+      sandboxRunner(wasm, new Map(), { launches: 1, maxBytes: 16, timeoutMs })
+    );
+  }
+});

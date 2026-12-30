@@ -600,3 +600,49 @@ pub unsafe extern "C" fn rbel_document_repl_submit(input: *const u8, size: usize
     });
     write_result(result, output, capacity)
 }
+
+// Only the optional sandbox build imports host-capped linear memory.
+// Signal allocation failure separately from other Wasm traps. The host
+// discards the entire worker after a trap and never resumes the instance.
+#[cfg(rbel_sandbox_memory)]
+mod bounded {
+    use std::alloc::{GlobalAlloc, Layout, System};
+
+    #[link(wasm_import_module = "rbel_host")]
+    extern "C" {
+        fn out_of_memory();
+    }
+
+    struct Allocator;
+
+    #[global_allocator]
+    static ALLOCATOR: Allocator = Allocator;
+
+    fn checked(ptr: *mut u8) -> *mut u8 {
+        if ptr.is_null() {
+            unsafe { out_of_memory() };
+            core::arch::wasm32::unreachable();
+        }
+        ptr
+    }
+
+    // SAFETY: all layouts, sizes and pointers are passed unchanged to
+    // System. Failure traps without allocating or unwinding.
+    unsafe impl GlobalAlloc for Allocator {
+        unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+            checked(System.alloc(layout))
+        }
+
+        unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
+            checked(System.alloc_zeroed(layout))
+        }
+
+        unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, size: usize) -> *mut u8 {
+            checked(System.realloc(ptr, layout, size))
+        }
+
+        unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+            System.dealloc(ptr, layout);
+        }
+    }
+}

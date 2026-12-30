@@ -1,4 +1,9 @@
-import { type Capability, RBel, StepLimitExceeded } from "./mod.ts";
+import {
+  type Capability,
+  MemoryLimitExceeded,
+  RBel,
+  StepLimitExceeded,
+} from "./mod.ts";
 
 export interface SandboxProgram {
   /** Trusted RBel function expression accepting one or more text arguments. */
@@ -18,11 +23,33 @@ function validLimit(n: number) {
 export function sandboxRunner(
   module: WebAssembly.Module,
   programs: ReadonlyMap<string, SandboxProgram>,
-  limits: { launches: number; maxBytes: number; maxSteps?: number },
+  limits: {
+    launches: number;
+    maxBytes: number;
+    maxSteps?: number;
+    maxMemoryPages?: number;
+    timeoutMs?: number;
+  },
 ): Capability {
   let remaining = limits.launches;
   const ceiling = limits.maxBytes;
-  const maxSteps = limits.maxSteps;
+  const { maxSteps, maxMemoryPages, timeoutMs } = limits;
+  if (
+    maxMemoryPages !== undefined &&
+    (!validLimit(maxMemoryPages) || maxMemoryPages < 128 ||
+      maxMemoryPages > 65536)
+  ) throw Error("Invalid sandbox memory pages");
+  if (
+    timeoutMs !== undefined &&
+    (!validLimit(timeoutMs) || timeoutMs > 2147483647)
+  ) throw Error("Invalid sandbox timeout");
+  const imports = WebAssembly.Module.imports(module);
+  const bounded = imports.some((i) =>
+    i.kind === "memory" && i.module === "env" && i.name === "memory"
+  );
+  if (bounded !== (maxMemoryPages !== undefined)) {
+    throw Error("Use the sandbox Wasm build with maxMemoryPages");
+  }
   if (
     !validLimit(remaining) || !validLimit(ceiling) ||
     (maxSteps !== undefined && !validLimit(maxSteps))
@@ -62,27 +89,119 @@ export function sandboxRunner(
     }
     if (!remaining) return ["limit", "launches"];
     remaining--;
-    try {
-      const child = await RBel.create(module, {
-        maxSteps,
-        sources: program.sources,
-        capabilities,
-      });
-      try {
-        for (const path of program.sources.keys()) await child.load(path);
-        const [first, ...rest] = args;
-        const value = await child.evalText(program.receiver, first, ...rest);
-        if (typeof value !== "string") return ["failed", "expected text"];
-        if (new TextEncoder().encode(value).length > max) {
-          return ["limit", "bytes"];
-        }
-        return ["ok", value];
-      } finally {
-        await child.close();
-      }
-    } catch (error) {
-      if (error instanceof StepLimitExceeded) return ["limit", "steps"];
-      return ["failed", "evaluation"];
-    }
+    const job: SandboxJob = {
+      module,
+      sources: program.sources,
+      receiver: program.receiver,
+      args,
+      grants: requested,
+      max,
+      maxSteps,
+      maxMemoryPages,
+    };
+    return timeoutMs === undefined
+      ? evaluateChild(job, capabilities)
+      : runWorker(job, capabilities, timeoutMs);
   };
+}
+
+export interface SandboxJob {
+  module: WebAssembly.Module;
+  sources: ReadonlyMap<string, string>;
+  receiver: string;
+  args: readonly [string, ...string[]];
+  grants: string[];
+  max: number;
+  maxSteps?: number;
+  maxMemoryPages?: number;
+}
+
+export async function evaluateChild(
+  job: SandboxJob,
+  capabilities: Record<string, Capability>,
+) {
+  const { module, sources, receiver, args, max, maxSteps, maxMemoryPages } =
+    job;
+  try {
+    const child = await RBel.create(module, {
+      maxSteps,
+      sources,
+      maxMemoryPages,
+      capabilities,
+    });
+    try {
+      for (const path of sources.keys()) await child.load(path);
+      const [first, ...rest] = args;
+      const value = await child.evalText(receiver, first, ...rest);
+      if (typeof value !== "string") return ["failed", "expected text"];
+      if (new TextEncoder().encode(value).length > max) {
+        return ["limit", "bytes"];
+      }
+      return ["ok", value];
+    } finally {
+      await child.close();
+    }
+  } catch (error) {
+    if (error instanceof MemoryLimitExceeded) return ["limit", "memory"];
+    if (error instanceof StepLimitExceeded) return ["limit", "steps"];
+    return ["failed", "evaluation"];
+  }
+}
+
+// A host timer stays runnable even when the evaluator is computing
+// synchronously. Never register a callback that wasn't selected for this run.
+function runWorker(
+  job: SandboxJob,
+  capabilities: Record<string, Capability>,
+  ms: number,
+): Promise<string[]> {
+  return new Promise((resolve) => {
+    const end = performance.now() + ms;
+    const timeout = ["limit", "time"];
+    if (!ms) return resolve(timeout);
+    let worker: Worker;
+    try {
+      worker = new Worker(new URL("./sandbox_worker.ts", import.meta.url), {
+        type: "module",
+      });
+    } catch {
+      return resolve(["failed", "worker"]);
+    }
+    let done = false;
+    const timer = setTimeout(
+      () => finish(timeout),
+      Math.max(0, Math.ceil(end - performance.now())),
+    );
+    function finish(result: string[]) {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      worker.terminate();
+      resolve(result);
+    }
+    worker.onerror = (event) => {
+      event.preventDefault();
+      finish(["failed", "worker"]);
+    };
+    worker.onmessage = async ({ data }) => {
+      if (done) return;
+      if (performance.now() >= end) return finish(timeout);
+      if (data.result) return finish(data.result);
+      const handler = capabilities[data.name];
+      if (!handler) return finish(["denied", "grant"]);
+      try {
+        const reply = await handler(data.value);
+        if (done) return;
+        if (performance.now() >= end) return finish(timeout);
+        worker.postMessage({ reply });
+      } catch {
+        if (!done) finish(["failed", "evaluation"]);
+      }
+    };
+    try {
+      worker.postMessage({ job });
+    } catch {
+      finish(["failed", "worker"]);
+    }
+  });
 }

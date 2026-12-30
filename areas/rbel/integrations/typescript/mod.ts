@@ -14,7 +14,11 @@ export class StepLimitExceeded extends Error {
   }
 }
 
+export class MemoryLimitExceeded extends Error {}
+
 export interface HostOptions {
+  /** Maximum 64 KiB linear memory pages for the child-only build. */
+  maxMemoryPages?: number;
   /** Cumulative evaluator dispatches for this instance, including loads. */
   maxSteps?: number;
   sources?: ReadonlyMap<string, string | null>;
@@ -108,6 +112,7 @@ function readList(bytes: Uint8Array): unknown[] {
 /** A single persistent RBel evaluator. Only explicitly supplied sources are readable. */
 export class RBel {
   #bridge?: Bridge;
+  #memoryFailed = false;
   private constructor(bridge: Bridge) {
     bridge.rbel_enable_text_sources?.();
     bridge.rbel_enable_text_calls?.();
@@ -235,12 +240,27 @@ export class RBel {
         respond(value)
       ).catch((error) => respond(error, true));
     }
+    const pages = "capabilities" in options
+      ? options.maxMemoryPages
+      : undefined;
+    const bounded = pages === undefined
+      ? undefined
+      : new WebAssembly.Memory({ initial: 128, maximum: pages });
     const instance = await WebAssembly.instantiate(module, {
+      env: bounded ? { memory: bounded } : {},
       wasi_snapshot_preview1: wasi,
-      rbel_host: { call: capabilities ? new jspi.Suspending(call) : call },
+      rbel_host: {
+        out_of_memory: () => {
+          vm.#memoryFailed = true;
+        },
+        call: capabilities ? new jspi.Suspending(call) : call,
+      },
     });
     const bridge = instance.exports as unknown as Bridge;
     const memory = bridge.memory;
+    if (bounded && bounded !== memory) {
+      throw Error("Expected the sandbox Wasm build");
+    }
     if (maxSteps !== undefined) {
       if (!bridge.rbel_set_step_limit || !bridge.rbel_step_limit_exceeded) {
         throw Error("This RBel WebAssembly module lacks step metering");
@@ -267,6 +287,12 @@ export class RBel {
       active = true;
       try {
         return await vm.#invoke(op, source, texts, promising);
+      } catch (error) {
+        if (vm.#memoryFailed) {
+          vm.close();
+          throw new MemoryLimitExceeded();
+        }
+        throw error;
       } finally {
         active = false;
       }
@@ -350,10 +376,11 @@ export class RBel {
     }
     const input = vm.rbel_alloc(size);
     const output = vm.rbel_alloc(capacity);
-    function release() {
+    const release = () => {
+      if (this.#memoryFailed) return;
       vm!.rbel_free(output, capacity);
       vm!.rbel_free(input, size);
-    }
+    };
     function decode(bytes: Uint8Array) {
       if (list) return readList(bytes);
       if (bytes[0] === textPrefix) {

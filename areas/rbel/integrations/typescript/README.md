@@ -236,7 +236,7 @@ already happened remain visible.
 One step is one dispatch in RBel's evaluator loop, the unit used by the
 scheduler. A native primitive or optimized operation can perform substantial
 work in a single step. Parsing, allocation and host work have no separate
-charge. CPU time and memory remain unbounded. Compare counts only with
+charge. Steps alone cannot bound CPU time or memory. Compare counts only with
 the same build, sources, inputs and host replies.
 
 For a persistent async session, pass `maxSteps` to `RBel.create` alongside
@@ -248,5 +248,45 @@ Run the [sandbox tests](sandbox_test.ts) from the repository root after building
 the Wasm module as above.
 
 ```sh
-deno test --allow-env=RBEL_WASM --allow-read=areas/cwr,areas/rbel/sandbox.rbel.md,"$RBEL_WASM" areas/rbel/integrations/typescript/sandbox_test.ts
+deno test --allow-env=RBEL_WASM --allow-read=areas/cwr,areas/rbel/sandbox.rbel.md,areas/rbel/integrations/typescript,"$RBEL_WASM" areas/rbel/integrations/typescript/sandbox_test.ts
 ```
+
+### Memory and deadlines
+
+For a linear memory ceiling build a separate child module. Keep the parent
+on the regular module. From the repository root run the following commands.
+
+```sh
+export RBEL_SANDBOX_WASM="$HOME/.cache/rbel/rbel-sandbox.wasm"
+sh areas/rbel/integrations/typescript/build-sandbox.sh
+deno test --allow-env=RBEL_SANDBOX_WASM --allow-read=areas/rbel/integrations/typescript,"$RBEL_SANDBOX_WASM" areas/rbel/integrations/typescript/sandbox_memory_test.ts
+```
+
+Compile that file with `WebAssembly.compile` and supply it as `childModule`.
+
+```ts
+const run = sandboxRunner(childModule, programs, {
+  launches: 3, maxBytes: 1024, maxSteps: 1_000_000,
+  maxMemoryPages: 512, timeoutMs: 3000,
+});
+```
+
+Each child imports a fresh memory starting at 128 pages (8 MiB). The
+engine enforces the configured maximum in 64 KiB pages, here 32 MiB.
+Allow room for the runtime and transfer buffers. A failed Rust allocation
+returns `["limit", "memory"]` and discards the instance. The cap excludes
+JavaScript buffers, host callbacks, engine stacks and compiled code.
+The regular module rejects a requested cap. The child build requires one.
+
+With either module, setting `timeoutMs` runs each child in a disposable
+Web Worker. The timer covers worker startup, message transfer, loads,
+evaluation and waiting for capabilities. On expiry the host terminates the
+worker, discards late replies and returns `["limit", "time"]`. Both limits
+consume a launch. Omit the timeout to run in the caller. A deadline needs
+a host with module workers and JSPI (tested in Deno), read access to
+`sandbox_worker.ts` and its imports, and structured-cloneable callback
+messages. Worker startup failure returns `["failed", "worker"]`.
+
+Keep callbacks nonblocking. The parent event loop drives the timer.
+Synchronous work there can delay termination, and callbacks already
+started may continue after the child exits. Use trusted programs only.
