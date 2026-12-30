@@ -102,6 +102,8 @@ pub(super) struct CharacterGuard {
     text_budget: super::planner::TextBudget,
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
     lookup_retry: super::planner::LookupRetry,
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    pub(super) callback_retry: super::planner::CallbackRetry,
     scan_bindings: RefCell<Option<(u64, HashMap<Rc<str>, Value>)>>,
 }
 
@@ -182,6 +184,8 @@ impl CharacterGuard {
                     text_budget: Default::default(),
                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
                     lookup_retry: Default::default(),
+                    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                    callback_retry: Default::default(),
                     scan_bindings: RefCell::new(None) })
     }
 

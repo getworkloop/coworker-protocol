@@ -5164,6 +5164,13 @@ Repeated decline only skips bounded unchanged calls.
 => t
 ```
 
+Callback retry rechecks without retaining or approving a closure.
+
+```rbel example=native-callback-retry-rechecks-without-retaining-or-approving-a-closure
+(rust/test "eval::planner::callback_retry_rechecks_without_retaining_or_approving_a_closure")
+=> t
+```
+
 Direct host planner default and opt out.
 
 ```rbel example=native-direct-host-planner-default-and-opt-out

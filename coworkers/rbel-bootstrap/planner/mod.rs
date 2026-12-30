@@ -334,3 +334,76 @@ pub(super) fn binary_walk<'a>(
         _ => None,
     }
 }
+
+// A captured callback may recur over many rows with the same expensive
+// lookup proof. A miss can only send a later call back to ordinary Bel.
+// Never remember a successful proof or keep the closure alive.
+#[cfg(any(rbel_startup_images, rbel_compile_builder))]
+#[derive(Default)]
+pub(super) struct CallbackRetry(std::cell::RefCell<[(std::rc::Weak<crate::Pair>, u8); 4]>);
+
+#[cfg(any(rbel_startup_images, rbel_compile_builder))]
+impl CallbackRetry {
+    pub(super) fn check(&self, source: &super::Value, inspect: impl FnOnce() -> bool) -> bool {
+        use super::{base::fields, Value};
+        use std::rc::Rc;
+        let Value::Pair(root) = source else { return inspect() };
+        if !enabled() { return inspect(); }
+        {
+            let mut recent = self.0.borrow_mut();
+            if let Some((_, left)) = recent.iter_mut().find(|(weak, n)|
+                *n > 0 && weak.as_ptr() == Rc::as_ptr(root))
+            {
+                *left -= 1;
+                #[cfg(rbel_startup_images)]
+                if let Some(mut stats) = super::planner_stats::collect() { stats.callback_retries += 1; }
+                return false;
+            }
+        }
+        if inspect() { return true; }
+        if let Some([Value::Symbol(tag), Value::Symbol(kind), Value::Pair(_), _, _]) = fields(source) {
+            if tag.as_ref() == "lit" && kind.as_ref() == "clo" {
+                // Keep the last four distinct failures so interleaved callbacks
+                // can each fall back. A retry always inspects the live values.
+                let mut recent = self.0.borrow_mut();
+                let index = recent.iter().position(|(weak, _)| weak.as_ptr() == Rc::as_ptr(root))
+                    .unwrap_or(recent.len() - 1);
+                recent[..=index].rotate_right(1);
+                recent[0] = (Rc::downgrade(root), 7);
+            }
+        }
+        false
+    }
+}
+
+#[cfg(all(test, rbel_startup_images))]
+#[test]
+fn callback_retry_rechecks_without_retaining_or_approving_a_closure() {
+    use super::{list, symbol, Value};
+    if !enabled() { return; }
+    let policy = CallbackRetry::default();
+    let callback = || list([symbol("lit"), symbol("clo"), list([symbol("scope")]), Value::Nil, symbol("x")]);
+    let source = callback();
+    let Value::Pair(pair) = &source else { unreachable!() };
+    let weak = std::rc::Rc::downgrade(pair);
+    assert!(!policy.check(&source, || false));
+    assert!(policy.check(&callback(), || true));
+    for _ in 0..7 { assert!(!policy.check(&source, || panic!("unexpected probe"))); }
+    assert!(policy.check(&source, || true));
+    assert!(!policy.check(&source, || false));
+    drop(source);
+    assert!(weak.upgrade().is_none());
+
+    let calls = [callback(), callback(), callback(), callback(), callback()];
+    for call in &calls { assert!(!policy.check(call, || false)); }
+    assert!(policy.check(&calls[0], || true)); // oldest was evicted
+    for _ in 0..7 {
+        for call in &calls[1..] {
+            assert!(!policy.check(call, || panic!("unexpected interleaved probe")));
+        }
+    }
+    for call in &calls[1..] { assert!(policy.check(call, || true)); }
+    // A success is never reused as a proof.
+    assert!(!policy.check(&calls[2], || false));
+    assert!(policy.check(&calls[3], || true));
+}
