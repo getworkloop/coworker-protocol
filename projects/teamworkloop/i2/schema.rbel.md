@@ -16,6 +16,9 @@ field takes the local integer key of a graph reference.
       (error 'unsupported-i2-name))
     text))
 
+(define-function describe--ref ((owner logical revision))
+  (append (identifier owner) " " (identifier logical) " " (identifier revision)))
+
 (define-function describe--key (name target revision kind)
   (append "  " (identifier name) ": " target " @description(\""
           revision " " kind "\")" (list \lf)))
@@ -33,12 +36,12 @@ end so a query can check both directions even if a graph reuses a pin.
       (if (identical? direction 'ordered-many) (append "Array<" entity ">") entity)
       revision
       (append (symbol-to-text direction) " " (identifier (first pin)) " "
-              (rbel/integer/to-text (second pin)) " " target " "
+              (describe--ref (second pin)) " " target " "
               (identifier (record/get link opposite))))))
 
 (define-function describe--type (name definition links)
   (with (pin (record/get definition 'pin)
-         revision (rbel/integer/to-text (second pin))
+         revision (describe--ref (second pin))
          keys (map (record/get definition 'fields)
                 (function ((field kind))
                   (describe--key field (if (identical? kind 'text) "String" "CwpSymbol")

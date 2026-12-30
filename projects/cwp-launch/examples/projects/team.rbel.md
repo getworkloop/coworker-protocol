@@ -37,8 +37,8 @@ The declaration uses the same [CWP records](../../../../areas/cwp/entity.rbel.md
 as an installed pack. No pack supplies these names.
 
 ```rbel code
-(define-function describe--type (name field kind)
-  (let definition (record/create 'pin (list name 20270101) 'fields (record/create field kind))
+(define-function describe--type (graph-ref name field kind)
+  (let definition (record/create 'pin (list name (list graph-ref name 'original)) 'fields (record/create field kind))
     (record/create 'types (record/create name definition) 'relationships nil)))
 (export describe--type)
 ```

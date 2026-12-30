@@ -125,8 +125,12 @@ exact revision. A change to an existing definition needs a migration.
       (error 'invalid-relationship-field))
     (record/with directions kind (prepend others (list field link)))))
 
+(define-function compiled--schema (plan)
+  (third (drop plan 2)))
+(export compiled--schema)
+
 (define-function compile--schema (plan schema)
-  (with (current (record/create 'types (first plan) 'relationships (map (second plan) second))
+  (with (current (compiled--schema plan)
          combined (cwp/merge--entity-schemas current schema)
          types (record/get combined 'types)
          links nil outgoing nil incoming nil)
@@ -143,7 +147,7 @@ exact revision. A change to an existing definition needs a migration.
       (each field (second source)
         (when (get (first field) (record/get incoming (first source)))
           (error 'invalid-relationship-field))))
-    (list types links outgoing incoming)))
+    (list types links outgoing incoming combined)))
 
 (define-function entity-plan (state) (third (rest state)))
 (define-function entity-trees (state) (third (drop state 2)))
@@ -567,8 +571,9 @@ log and the published state alone.
 (define-function define--entities (session schema grants)
   (with ((actor graph) (authorize--operation session 'define-entities grants)
          state (get--graph-state graph) next (+ 1 (first state))
-         ref (cwr/create--ref graph 'entity-schema next))
-    (commit--checkpoint graph next (list (list ref next (list actor) schema)) (third state))
+         ref (cwr/create--ref graph 'entity-schema next)
+         frozen (cwp/freeze--entity-schema (compiled--schema (entity-plan state)) schema))
+    (commit--checkpoint graph next (list (list ref next (list actor) frozen)) (third state))
     next))
 (export define--entities)
 

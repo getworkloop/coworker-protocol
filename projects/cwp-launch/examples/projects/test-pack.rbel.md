@@ -16,7 +16,7 @@ cannot replace the installed type.
 
 (try reason
   (let other (cwp/define--pack
-               '((ref other) (entity_schema ((types ((task ((pin (task 20270101)) (fields nil)))))
+               '((ref other) (entity_schema ((types ((task ((pin (task (planning task original))) (fields nil)))))
                                              (relationships nil)))))
     (cwp/define--pack
       (record/create 'ref 'team 'includes (record/with includes 'other other))))

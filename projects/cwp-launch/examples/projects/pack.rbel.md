@@ -10,9 +10,9 @@ lets an app list the backlog or open the project that owns a task.
 
 (define-function define--project-types ()
   (record/create
-    'project (record/create 'pin '(project 20270101)
+    'project (record/create 'pin '(project (planning project original))
                             'fields (record/create 'name 'text))
-    'task (record/create 'pin '(task 20270101)
+    'task (record/create 'pin '(task (planning task original))
                          'fields (record/create 'summary 'text 'status 'symbol))))
 ```
 
@@ -22,8 +22,8 @@ intact.
 
 ```rbel code
 (define-function define--backlog-relationship ()
-  (record/create 'pin '(tracks 20270101)
-                 'from '(project 20270101) 'to '(task 20270101)
+  (record/create 'pin '(tracks (planning tracks original))
+                 'from "~project" 'to "~task"
                  'ordered-many 'backlog 'inverse-one 'project_ref))
 
 (define-function define--project-schema ()
@@ -40,7 +40,7 @@ Each link needs permission at both ends.
 
 ```rbel code
 (define-function managed-schema ()
-  (with (project '(project 20270102) task '(task 20270102)
+  (with (project '(project (planning project managed)) task '(task (planning task managed))
          policies
          '((read (manager assignee reviewer))
            (fields ((summary (manager assignee)) (manager (manager))))
@@ -69,11 +69,12 @@ Each link needs permission at both ends.
                                 '((manager symbol) (assignee symbol) (reviewer symbol)))
                 'policy policies))
       'relationships (list (record/with (define--backlog-relationship)
-                             'pin '(tracks 20270102) 'from project 'to task)))))
+                             'pin '(tracks (planning tracks managed)) 'from project 'to task)))))
 
 (define-function define--pack ((optional managed))
   (cwp/define--pack
-    (record/create 'ref 'planning 'entity_schema (if managed (managed-schema) (define--project-schema)))))
+    (record/create 'ref 'planning 'entity_schema
+      (cwp/merge--entity-schemas nil (if managed (managed-schema) (define--project-schema))))))
 (export define--pack)
 ```
 

@@ -65,6 +65,13 @@ fn scalar(step: &ExecutionPlanStep) -> DiagnosticResult<()> {
     }
 }
 
+// Only emit bare identifiers from schema metadata into quoted RBel data.
+fn identifier(value: &str) -> bool {
+    value.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+        && value.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+        && value != "nil"
+}
+
 // Each selected key contributes its own dependencies. Read the metadata
 // from i2's schema, never from source text or a second schema file.
 fn selection<P: CompilationProfile>(
@@ -89,10 +96,11 @@ fn selection<P: CompilationProfile>(
             .lookup()
             .split_ascii_whitespace()
             .collect::<Vec<_>>();
-        let Some((&version, shape)) = words.split_first() else {
+        let [owner, logical, publication, shape @ ..] = words.as_slice() else {
             return Err(unsupported());
         };
-        if version.parse::<u32>().is_err()
+        let version = (*owner, *logical, *publication);
+        if ![kind, owner, logical, publication].into_iter().all(identifier)
             || revision.replace(version).is_some_and(|v| v != version)
         {
             return Err(unsupported());
@@ -105,23 +113,23 @@ fn selection<P: CompilationProfile>(
             [
                 direction @ ("ordered-many" | "inverse-one"),
                 link,
-                pin,
+                scope,
+                relation,
+                publication,
                 target,
                 other,
-            ] if pin.parse::<u32>().is_ok()
-                && [link, target, other].iter().all(|s| {
-                    !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
-                }) =>
+            ] if [link, scope, relation, publication, target, other]
+                .iter().all(|s| identifier(s)) =>
             {
                 let child = selection(db, client, step, target)?;
-                format!("{direction} ({link} {pin}) {other} {child}")
+                format!("{direction} ({link} ({scope} {relation} {publication})) {other} {child}")
             }
             _ => return Err(unsupported()),
         };
         selections.push(format!("({name} {shape})"));
     }
-    let version = revision.ok_or_else(unsupported)?;
-    Ok(format!("(({kind} {version}) {})", selections.join(" ")))
+    let (owner, logical, publication) = revision.ok_or_else(unsupported)?;
+    Ok(format!("(({kind} ({owner} {logical} {publication})) {})", selections.join(" ")))
 }
 
 #[memo(raw)]

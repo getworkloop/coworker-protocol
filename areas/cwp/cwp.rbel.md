@@ -83,19 +83,19 @@ revision that explains its **content**, stored as RBel data. Reading a
 note that looks like a program leaves it as text. A host must explicitly
 select an evaluator to run a rule.
 
-A type or relationship revision is the publication date written as an
-eight-digit number in `YYYYMMDD` order. A pin identifies one exact
-definition. Readers compare pins for equality, even when a newer
-definition exists.
+A definition ref combines the publisher, stable logical type and immutable
+publication key. The first item of a pin is a permanent resource kind for
+that publication. A new publication gets a new kind within the graph.
+Dates are optional metadata. Compare the complete pin for equality.
 
 Revision 4 of the plan below uses the January 1, 2027 definition, which
 allows 30 or 60 minutes. The February 1 definition allows only 60 minutes.
 The original plan remains valid under its January definition.
 
 ```rbel example=plan-definition
-(do (set meeting/plan '((ref sync) (revision 4) (type (plan 20270101))
+(do (set meeting/plan '((ref sync) (revision 4) (type (plan (meeting plan original)))
                         (content ((minutes 30)))))
-    (set meeting/january-definition '((pin (plan 20270101)) (durations (30 60))))
+    (set meeting/january-definition '((pin (plan (meeting plan original))) (durations (30 60))))
     (define-function meeting/valid-plan? (row definition)
       (and (= (record/get row 'type) (record/get definition 'pin))
            (contains? (record/get definition 'durations)
@@ -103,7 +103,7 @@ The original plan remains valid under its January definition.
     (meeting/valid-plan? meeting/plan meeting/january-definition))
 => t
 
-(meeting/valid-plan? meeting/plan '((pin (plan 20270201)) (durations (60))))
+(meeting/valid-plan? meeting/plan '((pin (plan (meeting plan shorter))) (durations (60))))
 => nil
 ```
 

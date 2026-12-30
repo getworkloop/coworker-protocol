@@ -78,7 +78,7 @@ A different revision or shape under the same name is a conflict.
 
 (define-function entity-pin? (pin)
   (and (list? pin) (= (length pin) 2) (entity-name? (first pin))
-       (integer? (second pin)) (> (second pin) 0) (= (length (to-text (second pin))) 8)))
+       (list? (second pin)) (= 3 (length (second pin))) (all? (second pin) entity-name?)))
 
 ; Policies are data. A rule admits every existing reader, or readers
 ; named by at least one of the listed symbol fields.
@@ -153,25 +153,103 @@ A different revision or shape under the same name is a conflict.
                          (not (get field (record/get definition 'fields)))))))))))
 ```
 
-A graph can extend its schema with the same operation. Check endpoints
-against the combined types so a new relationship can refer to an
-existing type. Return a new record without changing the old checkpoint.
+## Resolve declaration names
 
-```rbel code=merge-entity-schemas
-(define-function merge--entity-schemas (current additions)
+Pass a compiled schema and the declaring namespace to
+`cwp/resolve--entity-name`. Names are literal strings. Local bindings take
+precedence over imports. The graph root searches all published names.
+Only a unique match can supply a pin.
+
+```rbel code
+(define-function resolve--entity-name (schema scope name)
+  (with (local nil matches nil)
+    (each binding (record/get schema 'bindings)
+      (with ((owner alias pin) binding key (symbol-to-text alias)
+             short (= name (append "~" key)))
+        (when (and short (identical? owner scope)) (bel/push pin local))
+        (when (or short (= name (append "~@/types/" key))
+                  (= name (append "~" (symbol-to-text owner) "/" key)))
+          (bel/push pin matches))))
+    (let pins (unique (or local matches))
+      (if (not pins) (error 'missing-entity-name)
+          (rest pins) (error 'ambiguous-entity-name)
+          (first pins)))))
+(export resolve--entity-name)
+
+(define-function default-binding ((key definition))
+  (with (pin (record/get definition 'pin) (owner logical revision) (second pin))
+    (list owner logical pin)))
+
+(define-function bound-pin (schema scope value)
+  (if (string? value) (resolve--entity-name schema scope value) value))
+```
+
+A registration can replace a binding only by naming the exact old
+binding. Keep every old resource kind. Resolve all dependencies against
+the same proposed set of names before writing the registration.
+
+```rbel code
+(define-function freeze--entity-schema (current additions)
   (unless (and (record? additions) (get 'types additions) (get 'relationships additions)
                (record? (record/get additions 'types))
                (list? (record/get additions 'relationships)))
     (error 'invalid-entity-schema))
-  (with (types (record/get current 'types)
-         links (record/get current 'relationships))
-    (each entry (record/get additions 'types)
+  (with (types (record/get additions 'types)
+         old (record/get current 'bindings)
+         remove (record/get additions 'unbind))
+    (each entry types
+      (unless (entity-type? (first entry) (second entry)) (error 'invalid-entity-schema)))
+    (each binding remove
+      (unless (contains? old binding) (error 'stale-entity-binding)))
+    (with (added (if (get 'bindings additions) (record/get additions 'bindings)
+                     (map types default-binding))
+           bindings (unique (append (filter old (function (b) (not (contains? remove b)))) added))
+           snapshot (record/create 'bindings bindings))
+      (each binding bindings
+        (let (owner alias pin) binding
+          (unless (and (= 3 (length binding)) (entity-name? owner) (entity-name? alias)
+                       (entity-pin? pin) (identical? owner (first (second pin))))
+            (error 'invalid-entity-binding))))
+      (record/with additions 'bindings added
+        'types (map types
+          (function ((key definition))
+            (with (scope (first (second (record/get definition 'pin)))
+                   dependencies (record/get definition 'depends))
+              (list key
+                (if dependencies
+                    (record/with definition 'depends
+                      (map dependencies (function (value) (bound-pin snapshot scope value))))
+                    definition)))))
+        'relationships (map (record/get additions 'relationships)
+          (function (link)
+            (unless (entity-pin? (record/get link 'pin)) (error 'invalid-entity-schema))
+            (let scope (first (second (record/get link 'pin)))
+              (record/with link 'from (bound-pin snapshot scope (record/get link 'from))
+                                'to (bound-pin snapshot scope (record/get link 'to))))))))))
+(export freeze--entity-schema)
+```
+
+## Check immutable definitions
+
+One resource kind always selects one publication. Conversely, an
+immutable ref can occur only once across types and relationships.
+Reinstalling identical declarations shares the existing entries.
+
+```rbel code=merge-entity-schemas
+(define-function merge--entity-schemas (current additions)
+  (with (frozen (freeze--entity-schema current additions)
+         types (record/get current 'types)
+         links (record/get current 'relationships)
+         bindings (unique (append
+                    (filter (record/get current 'bindings)
+                      (function (b) (not (contains? (record/get frozen 'unbind) b))))
+                    (record/get frozen 'bindings))))
+    (each entry (record/get frozen 'types)
       (let (name definition) entry
-        (unless (entity-type? name definition) (error 'invalid-entity-schema))
         (if (get name types)
             (unless (= definition (record/get types name)) (error 'conflicting-entity-definition))
             (set types (append types (list entry))))))
-    (each link (record/get additions 'relationships)
+    (each link (record/get frozen 'relationships)
       (unless (entity-link? link types) (error 'invalid-entity-schema))
       (unless (contains? links link)
         (when (any? links
@@ -179,7 +257,18 @@ existing type. Return a new record without changing the old checkpoint.
                   (identical? (first (record/get other 'pin)) (first (record/get link 'pin)))))
           (error 'conflicting-entity-definition))
         (set links (append links (list link)))))
-    (record/create 'types types 'relationships links)))
+    (when (duplicates (map (append (map types second) links)
+                        (function (item) (second (record/get item 'pin)))))
+      (error 'conflicting-entity-definition))
+    (when (duplicates (map bindings (function ((owner alias pin)) (list owner alias))))
+      (error 'ambiguous-entity-name))
+    (let check (function (pin)
+                 (unless (and (entity-pin? pin) (= pin (record/get (record/get types (first pin)) 'pin)))
+                   (error 'invalid-entity-dependency)))
+      (each binding bindings (check (third binding)))
+      (each entry types
+        (each pin (record/get (second entry) 'depends) (check pin))))
+    (record/create 'types types 'relationships links 'bindings bindings)))
 (export merge--entity-schemas)
 ```
 

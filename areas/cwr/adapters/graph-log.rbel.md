@@ -110,7 +110,9 @@ recovery so reading old results never calls an executor or appends records.
   (bel/with (cell (second graph) ref (record/get (first graph) 'ref))
     (unless (and ref revision (string? revision) (= 0 (first (first cell))) (not (rest cell)))
       (error 'expected-fresh-graph))
-    (with (header (list 'cwr-log-v1 ref revision)
+    (with (schema (cwr/compiled--schema (cwr/entity-plan (first cell)))
+            header (if schema (list 'cwr-log-v1 ref revision schema)
+                       (list 'cwr-log-v1 ref revision))
             header-row (log/read cap 0)
             start (if header-row
                       (if (and (= (first header-row) 1) (= (second header-row) header))

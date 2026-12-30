@@ -19,15 +19,15 @@ fields and their expected values. A conversation has no display fields
 in this first example. Its messages come from a relationship.
 
 A **pin** pairs a name with a [definition revision](../cwp.rbel.md#what-does-a-version-mean).
-For example, `(message 20270101)` identifies the January 1, 2027 message
+For example, `(message (discussion message original))` identifies the original message
 definition. The index uses this definition for messages stored before
 records carried explicit pins.
 
 ```rbel code
 (define-function define--conversation-types ()
   (record/create
-    'conversation (record/create 'pin '(conversation 20270101) 'fields nil)
-    'message (record/create 'pin '(message 20270101)
+    'conversation (record/create 'pin '(conversation (discussion conversation original)) 'fields nil)
+    'message (record/create 'pin '(message (discussion message original))
                             'fields (record/create 'author_ref 'symbol 'text 'text))))
 (export define--conversation-types)
 ```
@@ -38,7 +38,7 @@ to use the name itself.
 
 ```rbel example=conversation-message-type
 (record/get (cwp/define--conversation-types) 'message)
-=> ((pin (message 20270101)) (fields ((author_ref symbol) (text text))))
+=> ((pin (message (discussion message original))) (fields ((author_ref symbol) (text text))))
 ```
 
 ## Which fields the app receives
@@ -82,8 +82,8 @@ its own audience would need a separate permission check.
 
 ```rbel code
 (define-function define--message-relationship ()
-  (record/create 'pin '(contains 20270101)
-                 'from '(conversation 20270101) 'to '(message 20270101)
+  (record/create 'pin '(contains (discussion contains original))
+                 'from '(conversation (discussion conversation original)) 'to '(message (discussion message original))
                  'ordered-many 'message_refs 'inverse-one 'conversation_ref))
 (export define--message-relationship)
 ```
@@ -94,7 +94,7 @@ for Dan’s message, the app follows `conversation_ref` back to conversation
 
 ```rbel example=conversation-message-link
 (record/get (cwp/define--message-relationship) 'pin)
-=> (contains 20270101)
+=> (contains (discussion contains original))
 
 (with (link (cwp/define--message-relationship)
        post '((author_ref dan) (text "Meet at noon") (conversation_ref (demo conversation 0))))
@@ -116,5 +116,5 @@ link together so a caller can pass them to the runtime in one value.
 
 ```rbel example=conversation-schema
 (record/get (cwp/define--conversation-schema) 'relationships)
-=> (((pin (contains 20270101)) (from (conversation 20270101)) (to (message 20270101)) (ordered-many message_refs) (inverse-one conversation_ref)))
+=> (((pin (contains (discussion contains original))) (from (conversation (discussion conversation original))) (to (message (discussion message original))) (ordered-many message_refs) (inverse-one conversation_ref)))
 ```

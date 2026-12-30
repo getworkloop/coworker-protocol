@@ -7,14 +7,14 @@ uses `planning-i2/query`. The managed revision uses the three entries in
 ```rbel code
 (namespace planning-i2)
 ; Begin generated query
-(set query '(entity-query (id integer) ((project 20270101) (backlog ordered-many (tracks 20270101) project_ref ((task 20270101) (status symbol) (summary text))) (name text))))
+(set query '(entity-query (id integer) ((project (planning project original)) (backlog ordered-many (tracks (planning tracks original)) project_ref ((task (planning task original)) (status symbol) (summary text))) (name text))))
 ; End generated query
 (export query)
 
 ; Begin generated operations
-(set operations '((lookup_project (entity-query (id integer) ((project 20270102) (backlog ordered-many (tracks 20270102) project_ref ((task 20270102) (assignee symbol) (status symbol))))))
-       (mutate_task_assign (entity-mutation (id integer) assign update ((to participant recipient)) ((task 20270102) (assignee symbol) (manager symbol) (status symbol))))
-       (mutate_task_complete (entity-mutation (id integer) complete update () ((task 20270102) (assignee symbol) (manager symbol) (status symbol))))))
+(set operations '((lookup_project (entity-query (id integer) ((project (planning project managed)) (backlog ordered-many (tracks (planning tracks managed)) project_ref ((task (planning task managed)) (assignee symbol) (status symbol))))))
+       (mutate_task_assign (entity-mutation (id integer) assign update ((to participant recipient)) ((task (planning task managed)) (assignee symbol) (manager symbol) (status symbol))))
+       (mutate_task_complete (entity-mutation (id integer) complete update () ((task (planning task managed)) (assignee symbol) (manager symbol) (status symbol))))))
 ; End generated operations
 (export operations)
 ```

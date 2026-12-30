@@ -71,15 +71,15 @@ capabilities. Pat is a reviewer on one task and cannot see the other.
 
 (do
   (set query '(entity-query (id integer)
-                ((project 20270102)
-                 (backlog ordered-many (tracks 20270102) project_ref
-                   ((task 20270102) (status symbol) (summary text) (manager symbol))))))
+                ((project (planning project managed))
+                 (backlog ordered-many (tracks (planning tracks managed)) project_ref
+                   ((task (planning task managed)) (status symbol) (summary text) (manager symbol))))))
   (list (cwr/execute--entity-query sam worker query '((id 1)))
         (cwr/execute--entity-query pat reviewer query '((id 1)))
         (cwr/execute--entity-query pat reviewer
           '(entity-query (id integer)
-             ((task 20270102) (summary text) (status symbol)
-              (project_ref inverse-one (tracks 20270102) backlog ((project 20270102) (name text)))))
+             ((task (planning task managed)) (summary text) (status symbol)
+              (project_ref inverse-one (tracks (planning tracks managed)) backlog ((project (planning project managed)) (name text)))))
           '((id 9)))))
 => (((backlog (((status done) (summary "Build"))))) ((backlog nil)) ((status done)))
 
@@ -122,7 +122,7 @@ relationship or reader list as a scalar.
        lee (cwr/open--session graph 'lee)
        before (cwr/get--graph-state graph))
   (define-function install (effect)
-    (with (schema (team/describe--type 'item 'title 'text)
+    (with (schema (team/describe--type 'beta 'item 'title 'text)
            spec (record/create 'mode 'update 'allow 'readers 'set (list effect))
            policy (record/create 'read 'readers 'mutations (record/create 'rename spec))
            item (record/with (record/get (record/get schema 'types) 'item) 'policy policy))

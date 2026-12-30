@@ -41,26 +41,26 @@ A private task sits between the two visible tasks.
 
 (do
   (cwr/define--entities session
-    (team/describe--type 'label 'title 'text)
+    (team/describe--type 'demo 'label 'title 'text)
     '(define))
   (= result (run query 1)))
 => t
 
 (cwr/execute--entity-query session '(inspect)
   '(entity-query (key integer)
-     ((task 20270101) (project_ref inverse-one (tracks 20270101) backlog ((project 20270101) (name text)))))
+     ((task (planning task original)) (project_ref inverse-one (tracks (planning tracks original)) backlog ((project (planning project original)) (name text)))))
   '((key 8)))
 => ((project_ref ((name "Release"))))
 
 (do
   (define-function rejected (selection)
     (try reason (run (list 'entity-query '(id integer) selection) 99) reason 'unexpected))
-  (list (rejected '((missing 20270101) (name text)))
-        (rejected '((project 20270102) (name text)))
-        (rejected '((project 20270101) (name symbol)))
-        (rejected '((project 20270101) (backlog ordered-many (tracks 20270102) project_ref
-                                      ((task 20270101) (summary text)))))
-        (rejected '((project 20270101) (backlog inverse-one (tracks 20270101) project_ref
-                                      ((task 20270101) (summary text)))))))
+  (list (rejected '((missing (planning missing original)) (name text)))
+        (rejected '((project (planning project managed)) (name text)))
+        (rejected '((project (planning project original)) (name symbol)))
+        (rejected '((project (planning project original)) (backlog ordered-many (tracks (planning tracks managed)) project_ref
+                                      ((task (planning task original)) (summary text)))))
+        (rejected '((project (planning project original)) (backlog inverse-one (tracks (planning tracks original)) project_ref
+                                      ((task (planning task original)) (summary text)))))))
 => (incompatible-query-type incompatible-query-type incompatible-query-field incompatible-query-link incompatible-query-link)
 ```
