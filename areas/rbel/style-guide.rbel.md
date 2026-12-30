@@ -1,10 +1,9 @@
 # RBel style guide
 
-Write prose and code in the order you want someone to understand them.
-Introduce one idea, show the code that implements it, then use prose to
-connect that piece to the next. If a reader has to scroll past an entire
-implementation before learning why its parts exist, move the explanation
-next to the parts it describes.
+Generally put the prose before the code it explains. Introduce the idea
+or behavior the reader should look for, then show the definition or
+executable example. One introduction can cover several related fences.
+Use the prose that follows to connect that idea to the next.
 
 ## Common RBel pitfalls
 
