@@ -181,3 +181,270 @@ Only the entry uses the saved JSON format.
 
 Give each trusted graph its own SQLite file. The native log host can open
 the same file. Close the VM to release the database and stop waiting readers.
+
+## Sandboxes
+
+Use [sandbox.rbel.md](../../sandbox.rbel.md) when a trusted parent wants to
+compare answers from fresh children. Register [sandboxRunner](sandbox.ts)
+once per parent. The host copies the program registry and named input
+arrays at registration. Each receiver is a trusted RBel function expression.
+Named snapshots supply text arguments. For one native input, opt in per
+program with a positive `maxInputBytes` and use `sandbox/with-data`.
+The empty input name is reserved. Enable `datums: true` on the parent
+and rebuild both Wasm modules to install the native `read-datum` and
+`write-datum` codecs. The runner enables them on each child.
+
+```ts
+import { RBel } from "./mod.ts";
+import { sandboxRunner } from "./sandbox.ts";
+
+// Supply a compiled module and the text of areas/rbel/sandbox.rbel.md.
+const run = sandboxRunner(module, new Map([["echo", {
+  receiver: "(fn (x) x)",
+  inputs: new Map([["sample", ["hello"] as const]]),
+  maxInputBytes: 128,
+}]]), { launches: 3, maxBytes: 64, maxSteps: 1_000_000 });
+const parent = await RBel.create(module, {
+  datums: true,
+  sources: new Map([["sandbox.rbel.md", libraryText]]),
+  capabilities: { "sandbox/run": run },
+});
+try {
+  await parent.load("sandbox.rbel.md");
+  console.log(await parent.evalList(
+    "(sandbox/inspect (sandbox/run (sandbox/new 'sample nil 64) 'echo))",
+  )); // ["ok", "hello"]
+  console.log(await parent.evalList(
+    "(sandbox/inspect (sandbox/run (sandbox/with-data '(score 42) nil 64) 'echo))",
+  )); // ["ok", ["score", 42]]
+} finally {
+  await parent.close();
+}
+```
+
+Each program can supply a map of source documents to load in order and a
+map of allowed grants. Only requested, registered callbacks are installed.
+The host retains ownership of callbacks and must close any shared resources.
+A callback can change external state. Closing a child cannot roll that back.
+
+RBel replies start with a symbol. Check it before using the second field.
+The data codec copies symbols, text, exact integers and ordinary proper
+lists up to 120 levels deep. Empty text and the empty list share RBel's
+`nil`. Functions and noninteger numbers cannot cross this boundary.
+JavaScript's `evalList` presents symbols as strings and accepts safe integers.
+To preserve the distinction and larger integers, inspect inside RBel or
+return `(rbel/capability 'write-datum value)` to JavaScript.
+An `ok` carries the answer. Other statuses are `denied`, `missing-input`,
+`limit`, and `failed`. Rejected requests consume no launches. Each accepted
+attempt counts, including failed evaluations and oversized answers.
+The internal bridge uses two strings. The byte limit covers raw UTF-8
+for nonempty text and the encoded datum for other values after evaluation.
+The parent decodes only replies tagged `datum`. Use trusted code only.
+
+### Evaluate a form selected at runtime
+
+For controlled experiments, register `sandbox/eval` separately from
+`sandbox/run`. This path has no program registry. Supply the bounded
+child build from [Memory and deadlines](#memory-and-deadlines) and the
+ordinary parent module. All host ceilings are mandatory.
+
+```ts
+import { RBel } from "./mod.ts";
+import { sandboxEvaluator } from "./sandbox.ts";
+
+const evaluate = sandboxEvaluator(childModule, {
+  launches: 10, maxInputBytes: 4096, maxBytes: 512,
+  maxSteps: 1_000_000, maxMemoryPages: 1024, timeoutMs: 3000,
+});
+const parent = await RBel.create(module, {
+  datums: true,
+  sources: new Map([["sandbox.rbel.md", libraryText]]),
+  capabilities: { "sandbox/eval": evaluate },
+});
+try {
+  await parent.load("sandbox.rbel.md");
+  console.log(await parent.evalList(
+    "(sandbox/eval (sandbox/new nil nil) '(map '(1 2 3) (fn (x) (* x x))))",
+  )); // ["ok", [1, 4, 9]]
+} finally {
+  await parent.close();
+}
+```
+
+When you expect a request, the host can call `await evaluate.prepare()`
+during idle time. A true result means one unused worker is ready. It holds
+its evaluator and memory until the next accepted request or close. Calling
+prepare again while ready keeps that same worker. Always close the parent
+(or `evaluate.close()` if using the capability directly).
+
+Preparation has its own timeout using the host ceiling and consumes no
+launch. It returns false on failure, during an active call or startup, or
+when closed or out of launches. Requests arriving during startup cancel it
+and run cold. Lower step or memory limits also force a cold start. The
+request timer applies in either case. Each accepted call still consumes one
+launch and the worker is terminated after that call. Preparation only helps
+interactive latency when it can run ahead of demand.
+
+The two-argument constructor takes limits and an empty grant list.
+Limits are pairs such as `(steps 5000)`, `(timeout-ms 1000)` and
+`(memory-mb 32)`. Omit a field to accept the host ceiling.
+Use host settings for large numbers. The parent expression reader can
+hit its depth limit on large decimal literals.
+The host accepts one encoded form at a time. A launch creates a fresh worker
+and evaluator with no application callbacks, documents or nested launcher.
+Input and output limits count UTF-8 bytes of the encoded data.
+Use `sandbox/eval-with` for a function form and an argument that must stay
+data. The worker reads exactly one datum and evaluates it directly. It
+never combines a supplied text string with a source template.
+
+The [tests](sandbox_eval_test.ts) include generated variants of the
+experiment 010 stopping rule. This is a prototype for trusted fixtures.
+The worker shares the host process. The Wasm ceiling excludes JavaScript
+memory, and encoding the form in the parent precedes worker startup.
+Keep untrusted workloads disabled.
+
+### Preview graph changes with one read grant
+
+The [RBel parent](../../sandbox-preview.rbel.md) shows how a trusted caller
+can review a child's proposal before touching local state. The
+[fixture](sandbox_preview_test.ts) gives the child a single title lookup,
+scoped by the host to the selected conversation. The child can return
+`(send-message ...)` and `(set-title ...)` as data. It has no callback for
+either action.
+
+The parent checks the entire batch, retains the reviewed data as text and
+can discard it. On approval it checks the target and revision again. The
+fixture applies the change to a local value. Replaying the approval against
+the updated value returns `stale`. A real service would have to authorize
+and commit both operations against the expected revision atomically.
+
+Use `maxCalls` to cap total grant invocations per launch. Zero allows
+no calls. A request beyond the cap returns `(limit calls)` without
+invoking that callback. Source loading, built-in codecs and capability
+discovery are separate from this counter. Only register callbacks whose
+effects are acceptable even when a later operation fails.
+
+Each grant receives `(request, signal)`. The host aborts that launch's
+`AbortSignal` on completion, failure, timeout or runner closure. Pass it to
+cancellable work. Closing the owning parent closes the registered runner,
+terminates its active workers and rejects further launches. In-process
+callbacks must cooperate with cancellation. Register a fresh runner per
+parent and avoid sharing callbacks with mutable state.
+
+After building both modules as described below, run the full set from
+the repository root.
+
+```sh
+deno test --allow-env=RBEL_WASM,RBEL_SANDBOX_WASM \
+  --allow-read=areas/cwr,areas/rbel/sandbox.rbel.md,areas/rbel/sandbox-preview.rbel.md,areas/rbel/integrations/typescript,"$RBEL_WASM","$RBEL_SANDBOX_WASM" \
+  areas/rbel/integrations/typescript/{sandbox_eval_test,sandbox_test,sandbox_memory_test,sandbox_preview_test,test}.ts
+```
+
+### Evaluator step budgets
+
+Set `maxSteps` to a nonnegative safe integer. Omitting it preserves unlimited
+evaluation. Zero stops before the first evaluator dispatch. Each child gets
+its own counter. Loads, nested evaluations and the receiver share it, even
+across asynchronous host replies. After the last permitted step, attempting
+one more returns `["limit", "steps"]` and consumes the launch. Effects that
+already happened remain visible.
+
+One step is one dispatch in RBel's evaluator loop, the unit used by the
+scheduler. A native primitive or optimized operation can perform substantial
+work in a single step. Parsing, allocation and host work have no separate
+charge. Steps alone cannot bound CPU time or memory. Compare counts only with
+the same build, sources, inputs and host replies.
+
+For a persistent async session, pass `maxSteps` to `RBel.create` alongside
+`capabilities`. The limit lasts for the entire instance. Close it after
+`StepLimitExceeded`. A requested limit requires a Wasm build with metering
+exports. Older builds reject metered creation before running child code.
+
+Run the [sandbox tests](sandbox_test.ts) from the repository root after building
+the Wasm module as above.
+
+```sh
+deno test --allow-env=RBEL_WASM --allow-read=areas/cwr,areas/rbel/sandbox.rbel.md,areas/rbel/integrations/typescript,"$RBEL_WASM" areas/rbel/integrations/typescript/sandbox_test.ts
+```
+
+### Memory and deadlines
+
+For a linear memory ceiling build a separate child module. Keep the parent
+on the regular module. From the repository root run the following commands.
+
+```sh
+export RBEL_SANDBOX_WASM="$HOME/.cache/rbel/rbel-sandbox.wasm"
+sh areas/rbel/integrations/typescript/build-sandbox.sh
+deno test --allow-env=RBEL_SANDBOX_WASM --allow-read=areas/rbel/integrations/typescript,"$RBEL_SANDBOX_WASM" areas/rbel/integrations/typescript/sandbox_memory_test.ts
+```
+
+Compile that file with `WebAssembly.compile` and supply it as `childModule`.
+
+```ts
+const run = sandboxRunner(childModule, programs, {
+  launches: 3, maxBytes: 1024, maxSteps: 1_000_000,
+  maxMemoryPages: 512, timeoutMs: 3000,
+});
+```
+
+Each child imports a fresh memory starting at 128 pages (8 MiB). The
+engine enforces the configured maximum in 64 KiB pages, here 32 MiB.
+Allow room for the runtime and transfer buffers. A failed Rust allocation
+returns `["limit", "memory"]` and discards the instance. The cap excludes
+JavaScript buffers, host callbacks, engine stacks and compiled code.
+The regular module rejects a requested cap. The child build requires one.
+
+With either module, setting `timeoutMs` runs each child in a disposable
+Web Worker. The timer covers worker startup, message transfer, loads,
+evaluation and waiting for capabilities. On expiry the host terminates the
+worker, discards late replies and returns `["limit", "time"]`. Both limits
+consume a launch. Omit the timeout to run in the caller. A deadline needs
+a host with module workers and JSPI (tested in Deno), read access to
+`sandbox_worker.ts` and its imports, and structured-cloneable callback
+messages. Worker startup failure returns `["failed", "worker"]`.
+
+Keep callbacks nonblocking. The parent event loop drives the timer.
+Synchronous work there can delay termination, and callbacks already
+started may continue after the child exits. Use trusted programs only.
+
+### Process and capability contract
+
+**Today.** Use trusted programs only. A launch gets a fresh evaluator and
+private Wasm memory. The parent owns the launch allowance. A registered
+program gets only the callbacks requested from its allowlist. Dynamic
+evaluation gets none. Preparing an unused worker does not reuse a previous
+child. Closing the runner stops admission and signals cancellation. Host
+callbacks must cooperate and remain responsible for their own effects.
+
+A step counts an evaluator dispatch, not a CPU instruction. Wasm charges
+before dispatch across loads and resumes. The worker deadline and linear
+memory ceiling cover different resources, as described above. Registered
+runs can omit these limits. Dynamic evaluation requires all three.
+
+**Contract for future pooled execution.** A logical process owns its
+identity, generation, grants and budgets. A worker is an execution resource.
+A trusted replica may keep private caches within one authority domain.
+Changing domains requires a fresh or verifiably reset evaluator. Discard
+poisoned evaluators. Exchange bounded data only, never live pairs, closures
+or callback tokens.
+
+* The sandbox owns Wasm `charge_step` in the `base.rs` loop. The scheduler
+  owns the independently gated native reader deadline and the combined
+  smoke test. Preserve both guards before turn suspension. Test zero fuel,
+  resume and native expiry separately. A cooperative deadline cannot replace
+  dispatch accounting. Keep time, memory and admission limits independent.
+* Trusted CWR holds an immutable version pin for the authenticated process
+  generation and job. A pin fixes data and confers no authority. Expose
+  only approved queries returning bounded projections. Keep root selection,
+  raw block reads, append and graph callbacks inside the trusted broker.
+  Recheck current scope at dispatch and ordered delivery.
+* On cancellation, revocation, expiry or exit, invalidate grants and waits
+  immediately. Reject new work and ignore late replies, even after slot
+  reuse. Release the broker pin on every terminal path. Charge outstanding
+  work until reaped. In-flight borrows end on completion or abort. Releasing
+  a pin need not reclaim the underlying arena.
+* Treat child proposals as data. At commit the writer must recheck the
+  authenticated generation, session, integration, grant, current policy and
+  required state and configuration versions. Reject stale proposals.
+
+The pool, snapshot broker and writer checks are separate integration work.

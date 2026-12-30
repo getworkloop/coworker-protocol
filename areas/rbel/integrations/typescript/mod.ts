@@ -8,13 +8,31 @@ export function now(unit: unknown): string {
   return String(Date.now());
 }
 
+export class StepLimitExceeded extends Error {
+  constructor() {
+    super("RBel step limit exceeded");
+  }
+}
+
+export class MemoryLimitExceeded extends Error {}
+
 export interface HostOptions {
+  /** Build a one-use datum evaluator in a disposable child worker. */
+  prepareDatum?: boolean;
+  /** Install the native read-datum and write-datum data codecs. */
+  datums?: boolean;
+  /** Maximum 64 KiB linear memory pages for the child-only build. */
+  maxMemoryPages?: number;
+  /** Cumulative evaluator dispatches for this instance, including loads. */
+  maxSteps?: number;
   sources?: ReadonlyMap<string, string | null>;
   capabilities: Readonly<Record<string, Capability>>;
 }
 export interface AsyncRBel {
   load(path: string): Promise<void>;
   eval(source: string): Promise<unknown>;
+  /** Evaluate a single encoded datum in a new evaluator on the child build. */
+  evalDatum?(form: string): Promise<unknown>;
   evalList(source: string, ...texts: string[]): Promise<unknown[]>;
   evalText(receiver: string, text: string, ...more: string[]): Promise<unknown>;
   close(): Promise<void>;
@@ -23,12 +41,17 @@ export interface AsyncRBel {
 type Operation =
   | "rbel_load"
   | "rbel_eval"
+  | "rbel_eval_datum"
   | "rbel_eval_list"
   | "rbel_eval_text"
   | "rbel_eval_texts";
 type Bridge =
   & {
     memory: WebAssembly.Memory;
+    rbel_prepare_datum?(): number;
+    rbel_set_step_limit?(limit: bigint): void;
+    rbel_step_limit_exceeded?(): number;
+    rbel_enable_datums?(): void;
     rbel_enable_reuse(): void;
     rbel_enable_text_sources?(): void;
     rbel_enable_text_calls?(): void;
@@ -98,6 +121,7 @@ function readList(bytes: Uint8Array): unknown[] {
 /** A single persistent RBel evaluator. Only explicitly supplied sources are readable. */
 export class RBel {
   #bridge?: Bridge;
+  #memoryFailed = false;
   private constructor(bridge: Bridge) {
     bridge.rbel_enable_text_sources?.();
     bridge.rbel_enable_text_calls?.();
@@ -118,6 +142,13 @@ export class RBel {
     module: WebAssembly.Module,
     options: HostOptions | ReadonlyMap<string, string | null> = new Map(),
   ): Promise<RBel | AsyncRBel> {
+    const maxSteps = "capabilities" in options ? options.maxSteps : undefined;
+    if (
+      maxSteps !== undefined &&
+      (!Number.isSafeInteger(maxSteps) || maxSteps < 0)
+    ) {
+      throw new RangeError("Invalid RBel step limit");
+    }
     const sources = "capabilities" in options ? options.sources : options;
     const capabilities = "capabilities" in options
       ? new Map(Object.entries(options.capabilities))
@@ -218,22 +249,62 @@ export class RBel {
         respond(value)
       ).catch((error) => respond(error, true));
     }
+    const pages = "capabilities" in options
+      ? options.maxMemoryPages
+      : undefined;
+    const bounded = pages === undefined
+      ? undefined
+      : new WebAssembly.Memory({ initial: 128, maximum: pages });
     const instance = await WebAssembly.instantiate(module, {
+      env: bounded ? { memory: bounded } : {},
       wasi_snapshot_preview1: wasi,
-      rbel_host: { call: capabilities ? new jspi.Suspending(call) : call },
+      rbel_host: {
+        out_of_memory: () => {
+          vm.#memoryFailed = true;
+        },
+        call: capabilities ? new jspi.Suspending(call) : call,
+      },
     });
     const bridge = instance.exports as unknown as Bridge;
     const memory = bridge.memory;
+    if (bounded && bounded !== memory) {
+      throw Error("Expected the sandbox Wasm build");
+    }
+    if (maxSteps !== undefined) {
+      if (!bridge.rbel_set_step_limit || !bridge.rbel_step_limit_exceeded) {
+        throw Error("This RBel WebAssembly module lacks step metering");
+      }
+      bridge.rbel_set_step_limit(BigInt(maxSteps));
+    }
+    if ("capabilities" in options && options.datums) {
+      if (!bridge.rbel_enable_datums) {
+        throw Error("Rebuild RBel Wasm for datum support");
+      }
+      if (capabilities?.has("read-datum") || capabilities?.has("write-datum")) {
+        throw Error("Datum codec names are reserved when datums are enabled");
+      }
+      bridge.rbel_enable_datums();
+    }
     const vm = new RBel(bridge);
     if (!capabilities) return vm;
 
-    return RBel.#asyncSession(vm, capabilities, jspi.promising);
+    const allowForms = Boolean(
+      bounded && maxSteps !== undefined &&
+        !sources && capabilities.size === 0 && bridge.rbel_eval_datum,
+    );
+    if ("capabilities" in options && options.prepareDatum) {
+      if (!allowForms || !bridge.rbel_prepare_datum?.()) {
+        throw Error("Cannot prepare a sandbox evaluator");
+      }
+    }
+    return RBel.#asyncSession(vm, capabilities, jspi.promising, allowForms);
   }
 
   static #asyncSession(
     vm: RBel,
     capabilities: Map<string, Capability>,
     promising: Promising,
+    allowForms: boolean,
   ): AsyncRBel {
     // One Wasm stack can be suspended at a time per persistent evaluator.
     let active = false;
@@ -244,6 +315,12 @@ export class RBel {
       active = true;
       try {
         return await vm.#invoke(op, source, texts, promising);
+      } catch (error) {
+        if (vm.#memoryFailed) {
+          vm.close();
+          throw new MemoryLimitExceeded();
+        }
+        throw error;
       } finally {
         active = false;
       }
@@ -253,6 +330,9 @@ export class RBel {
         await invoke("rbel_load", path);
       },
       eval: (source) => invoke("rbel_eval", source),
+      evalDatum: allowForms
+        ? (form) => invoke("rbel_eval_datum", form)
+        : undefined,
       evalList: (source, ...texts) =>
         invoke("rbel_eval_list", source, texts) as Promise<unknown[]>,
       evalText: (receiver, ...texts) =>
@@ -327,10 +407,11 @@ export class RBel {
     }
     const input = vm.rbel_alloc(size);
     const output = vm.rbel_alloc(capacity);
-    function release() {
+    const release = () => {
+      if (this.#memoryFailed) return;
       vm!.rbel_free(output, capacity);
       vm!.rbel_free(input, size);
-    }
+    };
     function decode(bytes: Uint8Array) {
       if (list) return readList(bytes);
       if (bytes[0] === textPrefix) {
@@ -339,6 +420,7 @@ export class RBel {
       return JSON.parse(decoder.decode(bytes));
     }
     function resultOf(n: number) {
+      if (vm!.rbel_step_limit_exceeded?.()) throw new StepLimitExceeded();
       if (
         n === overflow && operation !== "rbel_load" &&
         vm!.rbel_take_large_result

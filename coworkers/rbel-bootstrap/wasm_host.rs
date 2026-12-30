@@ -3,6 +3,10 @@ use super::{document_repl, eval, json, RbelHost, Value};
 use std::cell::{Cell, RefCell};
 
 thread_local! {
+    // One counter per Wasm instance across loads, nested calls and JSPI resumes.
+    static STEPS: Cell<Option<u64>> = const { Cell::new(None) };
+    static EXHAUSTED: Cell<bool> = const { Cell::new(false) };
+    static DATUM_CODEC: Cell<bool> = const { Cell::new(false) };
     static TEXT_RESULTS: Cell<bool> = const { Cell::new(false) };
     static TEXT_CALLS: Cell<bool> = const { Cell::new(false) };
     static TEXT_SOURCES: Cell<bool> = const { Cell::new(false) };
@@ -11,6 +15,30 @@ thread_local! {
     // Re-evaluating to size the buffer could repeat a committed operation.
     static LARGE_RESULT: RefCell<Option<Vec<u8>>> = const { RefCell::new(None) };
     static SESSION: RefCell<Option<RbelHost>> = const { RefCell::new(None) };
+}
+
+#[no_mangle]
+pub extern "C" fn rbel_set_step_limit(limit: u64) {
+    STEPS.set(Some(limit));
+}
+
+#[no_mangle]
+pub extern "C" fn rbel_step_limit_exceeded() -> bool {
+    EXHAUSTED.get()
+}
+
+// Charge one evaluator dispatch, matching the scheduler's unit. Keep
+// exhaustion sticky even if an enclosing evaluation handles the error.
+#[inline]
+pub(super) fn charge_step() -> Result<(), String> {
+    if let Some(left) = STEPS.get() {
+        if left == 0 {
+            EXHAUSTED.set(true);
+            return Err("RBel step limit exceeded".into());
+        }
+        STEPS.set(Some(left - 1));
+    }
+    Ok(())
 }
 
 #[link(wasm_import_module = "rbel_host")]
@@ -109,6 +137,9 @@ pub(super) fn read_source(key: &str) -> Result<Option<String>, String> {
 }
 
 fn exchange(name: &str, encoded: &[u8]) -> Result<Vec<u8>, String> {
+    if EXHAUSTED.get() {
+        return Err("RBel step limit exceeded".into());
+    }
     let mut response = vec![0_u8; 1_048_576];
     let mut n = unsafe { imported_call(name.as_ptr(), name.len(), encoded.as_ptr(), encoded.len(),
                           response.as_mut_ptr(), response.len()) };
@@ -146,9 +177,18 @@ pub extern "C" fn rbel_enable_reuse() {
     REUSE_EVALUATOR.with(|reuse| reuse.set(true));
 }
 
+// Opt in before opening a session. Only the two data codecs are needed.
+#[no_mangle]
+pub extern "C" fn rbel_enable_datums() {
+    DATUM_CODEC.set(true);
+}
+
 fn new_session() -> Result<RbelHost, String> {
     let mut host = RbelHost::new()?;
     host.use_source_capability()?;
+    if DATUM_CODEC.get() {
+        super::wire::bind_datums(&mut host);
+    }
     Ok(host)
 }
 
@@ -204,6 +244,59 @@ pub unsafe extern "C" fn rbel_eval(input: *const u8, size: usize,
     };
     let result = with_evaluator(|host| evaluation_result(host.eval_value(source)?));
     transfer(result.map(String::into_bytes), output, capacity)
+}
+
+// Separate from SESSION so even an existing session's bindings can never
+// enter a runtime form. Consume the prepared host once, including on failure.
+#[cfg(rbel_sandbox_memory)]
+thread_local! {
+    static PREPARED: RefCell<Option<RbelHost>> = const { RefCell::new(None) };
+    // A prepared worker exits after one call. Keep the consumed host out
+    // of the lookup path and let worker termination reclaim its whole heap
+    // instead of walking the library graph before sending the reply.
+    static SPENT: RefCell<Option<RbelHost>> = const { RefCell::new(None) };
+}
+
+#[cfg(rbel_sandbox_memory)]
+#[no_mangle]
+pub extern "C" fn rbel_prepare_datum() -> bool {
+    if STEPS.get().is_none() || EXHAUSTED.get() {
+        return false;
+    }
+    PREPARED.with(|slot| {
+        let mut pending = slot.borrow_mut();
+        if pending.is_none() {
+            *pending = RbelHost::new().ok();
+        }
+        pending.is_some()
+    })
+}
+
+// The child-only entry accepts exactly one datum. It never invokes the
+// source reader or reuses a session with caller-supplied bindings.
+#[cfg(rbel_sandbox_memory)]
+#[no_mangle]
+pub unsafe extern "C" fn rbel_eval_datum(input: *const u8, size: usize,
+                                         output: *mut u8, capacity: usize) -> i32 {
+    let result = (|| -> Result<Vec<u8>, String> {
+        if STEPS.get().is_none() {
+            return Err("expected a step budget".into());
+        }
+        let bytes = std::slice::from_raw_parts(input, size);
+        let data = std::str::from_utf8(bytes).map_err(|_| "invalid UTF-8 datum")?;
+        let form = super::wire::read_datum(data)?;
+        let prepared = PREPARED.with(|slot| slot.borrow().is_some());
+        let mut host = match PREPARED.with(|slot| slot.take()) {
+            Some(host) => host,
+            None => RbelHost::new()?,
+        };
+        let value = host.evaluator.evaluate_bel(form.0)?;
+        let mut reply = String::from("s");
+        super::wire::write_datum(&super::RbelValue(value), &mut reply, 0)?;
+        if prepared { SPENT.with(|slot| slot.replace(Some(host))); }
+        Ok(reply.into_bytes())
+    })();
+    transfer(result, output, capacity)
 }
 
 // Retain a completed result once, even if the caller needs a larger buffer.
@@ -569,4 +662,50 @@ pub unsafe extern "C" fn rbel_document_repl_submit(input: *const u8, size: usize
         format!("{{\"action\":{},\"prompt\":{},\"editing\":{},\"lines\":[{}]}}", json_string(&action), json_string(&prompt), json_string(&editing), lines.iter().map(|v| json_string(v)).collect::<Vec<_>>().join(","))
     });
     write_result(result, output, capacity)
+}
+
+// Only the optional sandbox build imports host-capped linear memory.
+// Signal allocation failure separately from other Wasm traps. The host
+// discards the entire worker after a trap and never resumes the instance.
+#[cfg(rbel_sandbox_memory)]
+mod bounded {
+    use std::alloc::{GlobalAlloc, Layout, System};
+
+    #[link(wasm_import_module = "rbel_host")]
+    extern "C" {
+        fn out_of_memory();
+    }
+
+    struct Allocator;
+
+    #[global_allocator]
+    static ALLOCATOR: Allocator = Allocator;
+
+    fn checked(ptr: *mut u8) -> *mut u8 {
+        if ptr.is_null() {
+            unsafe { out_of_memory() };
+            core::arch::wasm32::unreachable();
+        }
+        ptr
+    }
+
+    // SAFETY: all layouts, sizes and pointers are passed unchanged to
+    // System. Failure traps without allocating or unwinding.
+    unsafe impl GlobalAlloc for Allocator {
+        unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+            checked(System.alloc(layout))
+        }
+
+        unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
+            checked(System.alloc_zeroed(layout))
+        }
+
+        unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, size: usize) -> *mut u8 {
+            checked(System.realloc(ptr, layout, size))
+        }
+
+        unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+            System.dealloc(ptr, layout);
+        }
+    }
 }

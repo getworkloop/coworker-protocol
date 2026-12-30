@@ -167,7 +167,37 @@ struct StoredExpansion {
 enum Node {
     Ready(Value),
     Pair(Rc<Pair>, u32, u32, Option<StoredExpansion>),
-    Closure { parameters: u32, body: u32, scope: u32, compiled: bool },
+    Closure { parameters: u32, body: u32, scope: u32, compiled: bool, cached: OnceCell<Rc<Closure>> },
+}
+
+// Only the build's library artifact carries this prefix. The ordinary
+// graph codec and mutable/reloaded evaluators never consume a saved index.
+#[cfg(rbel_startup_images)]
+pub(super) fn split_library(bytes: &[u8]) -> Result<(&[u8], Option<DependencyIndex<'_>>)> {
+    let Some(rest) = bytes.strip_prefix(b"RBL1") else { return Ok((bytes, None)) };
+    let mut input = Input(rest);
+    let mut groups = DependencyIndex::default();
+    for names in &mut groups {
+        for _ in 0..input.word()? { names.push(input.text()?); }
+    }
+    Ok((input.0, Some(groups)))
+}
+
+#[cfg(all(rbel_startup_builder, rbel_compile_builder))]
+impl Evaluator {
+    pub(in super::super) fn index_library(bytes: &[u8]) -> Result<Vec<u8>> {
+        let (image, _) = Self::decode_startup(Document::stdin()?, bytes)?;
+        let library = library::Library::prepare(&image.globals);
+        let mut out = b"RBL1".to_vec();
+        for group in library.dependency_groups() {
+            let mut names: Vec<_> = group.keys().collect();
+            names.sort_unstable();
+            word(&mut out, names.len() as u32);
+            for name in names { text(&mut out, name); }
+        }
+        out.extend_from_slice(bytes);
+        Ok(out)
+    }
 }
 
 struct Input<'a>(&'a [u8]);
@@ -273,7 +303,7 @@ impl<'a> Input<'a> {
                 let body = self.word()?;
                 let scope = self.scope(scopes)?;
                 let compiled = self.byte()? != 0;
-                return Ok(Node::Closure { parameters, body, scope, compiled });
+                return Ok(Node::Closure { parameters, body, scope, compiled, cached: OnceCell::new() });
             }
             6 => {
                 let id = self.word()?;
@@ -289,7 +319,6 @@ impl<'a> Input<'a> {
 struct Decoder<'a> {
     nodes: &'a [Node],
     scopes: &'a [StoredScope],
-    closures: Vec<Option<Value>>,
     lexical: Vec<Option<Rc<Scope>>>,
 }
 
@@ -298,7 +327,6 @@ impl<'a> Decoder<'a> {
         Self {
             nodes,
             scopes,
-            closures: vec![None; nodes.len()],
             lexical: vec![None; scopes.len()],
         }
     }
@@ -307,10 +335,10 @@ impl<'a> Decoder<'a> {
         Ok(match self.nodes.get(id as usize).ok_or("missing startup image node")? {
             Node::Ready(value) => value.clone(),
             Node::Pair(pair, ..) => Value::Pair(pair.clone()),
-            Node::Closure { parameters, body, scope, .. } => {
-                let index = id as usize;
-                if let Some(value) = &self.closures[index] { return Ok(value.clone()); }
-                let value = Value::Closure(Rc::new(Closure {
+            Node::Closure { parameters, body, scope, cached, .. } => {
+                // Cache only on closure nodes. Each decode owns the entire node table.
+                if let Some(value) = cached.get() { return Ok(Value::Closure(value.clone())); }
+                let value = Rc::new(Closure {
                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
                     aot: Default::default(),
                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
@@ -319,9 +347,9 @@ impl<'a> Decoder<'a> {
                     body: self.value(*body)?,
                     lexical: self.scope(*scope)?,
                     program: OnceCell::new(),
-                }));
-                self.closures[index] = Some(value.clone());
-                value
+                });
+                cached.set(value.clone()).map_err(|_| "duplicate startup closure")?;
+                Value::Closure(value)
             }
         })
     }
@@ -490,6 +518,31 @@ impl Evaluator {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn indexed_dependencies_match_live_walk_in_each_fresh_library() {
+        let bytes = include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/library.rbs"));
+        let (graph, index) = split_library(bytes).unwrap();
+        let index = index.expect("build the library with the compiler enabled");
+        assert!(split_library(graph).unwrap().1.is_none());
+        assert!(split_library(b"RBL1").is_err());
+        for _ in 0..2 {
+            let (image, _) = Evaluator::decode_startup(Document::stdin().unwrap(), graph).unwrap();
+            let walked = library::Library::prepare(&image.globals);
+            let indexed = library::Library::prepare_indexed(&image.globals, Some(&index));
+            for ((expected, actual), names) in walked.dependency_groups().into_iter()
+                .zip(indexed.dependency_groups()).zip(&index)
+            {
+                assert_eq!(expected.len(), names.len());
+                assert!(names.iter().all(|name| expected.contains_key(*name)));
+                assert_eq!(expected.len(), actual.len());
+                for (key, value) in expected {
+                    assert!(identical(value, &actual[key]), "different dependency {key}");
+                }
+            }
+        }
+    }
 
     #[test]
     fn image_preserves_surrogate_characters() {

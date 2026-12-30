@@ -448,7 +448,21 @@ impl Library {
         closure_regions::resolve_static_macro(globals, binding, primitive).map(|(_, target)| target)
     }
 
+    // Keep the RBL1 order in sync with prepare_indexed below.
+    // The index belongs only to the pristine library image. Reattachment
+    // after any edits must walk the current graph again.
+    #[cfg(any(rbel_startup_builder, test))]
+    pub(super) fn dependency_groups(&self) -> [&Bindings; 7] {
+        [&self.all.expected, &self.tree_dependencies.expected, &self.cursor.expected,
+         &self.binding_template.expected, &self.source_templates.expected,
+         &self.drain_text.expected, &self.characters.expected]
+    }
+
     pub(super) fn prepare(globals: &GlobalBindings) -> Self {
+        Self::prepare_indexed(globals, None)
+    }
+
+    pub(super) fn prepare_indexed(globals: &GlobalBindings, index: Option<&DependencyIndex<'_>>) -> Self {
         let mut library = Self::default();
         library.compiled_writes = COMPILED_WRITES.get();
         library.regions.host_if = closure_regions::trusted_host_if(globals);
@@ -508,7 +522,7 @@ impl Library {
         // Follow names in the actual captured closures and transformers too.
         // For instance rebinding uvar changes how or expands, even though
         // none of the arithmetic bodies calls uvar directly.
-        library.all.expected = reachable_bindings(&bindings, roots.copied().map(public_name).chain(["bel/rev"]));
+        library.all.expected = indexed_bindings(index, 0, &bindings, roots.copied().map(public_name).chain(["bel/rev"]));
         // The public optional predicate differs from the private rest
         // parameter. Recognize only the exact default-taking public wrapper.
         #[cfg(rbel_startup_images)]
@@ -524,19 +538,19 @@ impl Library {
             let operators = ["no", "symbol", "id", "type", "string", "int", "proper", "bel/cons", "list",
                              "nom", "bel/map", "rbel/integer/to-text", "prs"];
             if operators.iter().all(|name| reference.contains_key(*name)) {
-                library.tree_dependencies.expected = reachable_bindings(&reference, operators.into_iter());
+                library.tree_dependencies.expected = indexed_bindings(index, 1, &reference, operators.into_iter());
             }
         }
-        library.cursor.expected = reachable_bindings(&bindings,
+        library.cursor.expected = indexed_bindings(index, 2, &bindings,
             ["while", "loop", "rfn", "yc", "when", "letu", "vmark", "uvar",
              "bquote", "spa", "spd", "do", "fn", "let", "set", "list", "and", "or"].into_iter());
-        library.binding_template.expected = reachable_bindings(&bindings, ["letu", "case", "zap", "uvar", "vmark", "bel/cons", "append", "spa", "spd"].into_iter());
+        library.binding_template.expected = indexed_bindings(index, 3, &bindings, ["letu", "case", "zap", "uvar", "vmark", "bel/cons", "append", "spa", "spd"].into_iter());
         let syntax_helpers = ["letu", "bquote", "uvar", "vmark", "bel/cons", "append", "spa", "spd"];
-        library.source_templates.expected = reachable_bindings(&bindings,
+        library.source_templates.expected = indexed_bindings(index, 4, &bindings,
             base::aot::SOURCE_MACRO_TEMPLATES.iter().map(|(name, _)| *name).chain(syntax_helpers));
-        library.drain_text.expected = reachable_bindings(&bindings,
+        library.drain_text.expected = indexed_bindings(index, 5, &bindings,
             ["drain", "rdc", "forms", "locfns", "virfns"].into_iter());
-        library.characters.expected = reachable_bindings(&bindings,
+        library.characters.expected = indexed_bindings(index, 6, &bindings,
             ["rdc", "peek", "bitc", "forms", "locfns", "virfns"].into_iter());
         if let (Some(Value::Pair(callable)), Some(Value::Closure(host))) =
             (bindings.get("prs"), globals.get("rbel/prs-tree")) {
@@ -552,7 +566,7 @@ impl Library {
         library
     }
 
-    pub(super) fn protect_snapshot(globals: &GlobalBindings, pending: &mut Vec<Value>) {
+    pub(super) fn protect_snapshot(globals: &GlobalBindings, pending: &mut Vec<Value>, prepared: Option<&Self>) {
         let Some(mut entries) = globals.get("rbel/printer-globe").cloned() else { return };
         // The copied dictionary belongs to the renderer. Its values include
         // ordinary mutable library data such as templates. Only values used
@@ -572,13 +586,17 @@ impl Library {
             if let Value::Pair(cell) = cell { cell.compiled_syntax.set(true); }
             entries = tail;
         }
-        let library = Self::prepare(globals);
-        pending.extend(library.all.expected.into_values());
-        pending.extend(library.drain_text.expected.into_values());
-        pending.extend(library.cursor.expected.into_values());
-        pending.extend(library.binding_template.expected.into_values());
-        pending.extend(library.source_templates.expected.into_values());
-        pending.extend(library.tree_dependencies.expected.into_values());
+        let fallback;
+        let library = match prepared {
+            Some(library) => library,
+            None => { fallback = Self::prepare(globals); &fallback }
+        };
+        pending.extend(library.all.expected.values().cloned());
+        pending.extend(library.drain_text.expected.values().cloned());
+        pending.extend(library.cursor.expected.values().cloned());
+        pending.extend(library.binding_template.expected.values().cloned());
+        pending.extend(library.source_templates.expected.values().cloned());
+        pending.extend(library.tree_dependencies.expected.values().cloned());
     }
 
     // A successful guard checked the full spine and the first binding of
@@ -685,6 +703,18 @@ impl LibraryGuard {
         self.checked = Some((revision, globe.clone(), valid));
         valid
     }
+}
+
+fn indexed_bindings<'a>(index: Option<&DependencyIndex<'_>>, group: usize, bindings: &Bindings,
+                        roots: impl Iterator<Item = &'a str>) -> Bindings {
+    if let Some(names) = index.and_then(|groups| groups.get(group)) {
+        if let Some(values) = names.iter().map(|name| {
+            bindings.get_key_value(*name).map(|(key, value)| (key.clone(), value.clone()))
+        }).collect::<Option<Bindings>>() {
+            return values;
+        }
+    }
+    reachable_bindings(bindings, roots)
 }
 
 fn reachable_bindings<'a>(

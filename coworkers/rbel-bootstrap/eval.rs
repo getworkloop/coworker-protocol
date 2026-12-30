@@ -44,6 +44,8 @@ enum Namespace {
 type ExportGroup = Rc<std::cell::RefCell<Vec<std::rc::Weak<super::Pair>>>>;
 
 type Bindings = HashMap<Rc<str>, Value>;
+// RBL1 stores the seven groups in Library::dependency_groups order.
+type DependencyIndex<'a> = [Vec<&'a str>; 7];
 type Result<T> = std::result::Result<T, String>;
 
 // Private closures can share source across evaluators on this thread.
@@ -524,13 +526,15 @@ impl Evaluator {
 
     #[cfg(rbel_startup_images)]
     pub(super) fn restore_embedded(document: Document, image: EmbeddedImage) -> Result<(Self, Value)> {
+        let library = matches!(image, EmbeddedImage::Library);
         let (bytes, repl): (&[u8], bool) = match image {
             EmbeddedImage::Library => (include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/library.rbs")), false),
             EmbeddedImage::Eval => (include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/eval.rbs")), false),
             EmbeddedImage::Repl => (include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/repl.rbs")), true),
         };
+        let (bytes, index) = if library { startup_image::split_library(bytes)? } else { (bytes, None) };
         let (mut evaluator, state) = Self::decode_startup(document, bytes)?;
-        evaluator.activate_bundled_compiler(repl);
+        evaluator.activate_bundled_compiler_with_data(repl, None, index.as_ref());
         evaluator.seal_trusted_bundled_dependencies();
         // Source certification fails closed when a bundled printer-image input changes.
         evaluator.trusted_printer_image = base::aot::has_canonical_prs_sources();
@@ -928,7 +932,7 @@ impl Evaluator {
     pub(super) fn protect_bundled_compiler(&mut self) {
         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
         if self.bundled_compiler.as_ref().is_some_and(|state| state.dependencies.is_none())
-            && self.has_bundled_compiler() && base::aot::protect_dependencies(self, None)
+            && self.has_bundled_compiler() && base::aot::protect_dependencies(self, None, None)
         {
             let dependencies = self.compiler_dependencies();
             self.bundled_compiler.as_mut().unwrap().dependencies = Some(dependencies);
@@ -940,13 +944,13 @@ impl Evaluator {
         // compiler still checks aliases through every other dependency.
         #[cfg(test)]
         if let Some((name, data)) = self.bundled_compiler.as_ref().and_then(|c| c.data_root.clone()) {
-            return self.activate_bundled_compiler_with_data(repl, Some((&name, &data)));
+            return self.activate_bundled_compiler_with_data(repl, Some((&name, &data)), None);
         }
         self.activate_bundled_compiler(repl);
     }
 
     pub(super) fn activate_bundled_compiler(&mut self, _include_repl: bool) {
-        self.activate_bundled_compiler_with_data(_include_repl, None);
+        self.activate_bundled_compiler_with_data(_include_repl, None, None);
     }
 
     // Test recorders hold host-owned output data outside the document. They
@@ -954,10 +958,13 @@ impl Evaluator {
     #[cfg(test)]
     pub(super) fn activate_bundled_compiler_for_test_data(&mut self, name: &str) {
         let data = self.globals.get(name).expect("test data binding").clone();
-        self.activate_bundled_compiler_with_data(false, Some((name, &data)));
+        self.activate_bundled_compiler_with_data(false, Some((name, &data)), None);
     }
 
-    fn activate_bundled_compiler_with_data(&mut self, _include_repl: bool, _data_root: Option<(&str, &Value)>) {
+    fn activate_bundled_compiler_with_data(
+        &mut self, _include_repl: bool, _data_root: Option<(&str, &Value)>,
+        _index: Option<&DependencyIndex<'_>>,
+    ) {
         // Reattaching after a shared syntax edit must expire the same
         // trusted image plans as an edit made through this evaluator.
         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
@@ -977,11 +984,13 @@ impl Evaluator {
             dependencies: None,
         });
         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
-        let full = base::aot::attach(self, _include_repl, _data_root);
+        let prepared = _index.map(|index| library::Library::prepare_indexed(&self.globals, Some(index)));
         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
-        if full || (_include_repl && base::aot::attach(self, false, _data_root)) {
+        let full = base::aot::attach(self, _include_repl, _data_root, prepared.as_ref());
+        #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+        if full || (_include_repl && base::aot::attach(self, false, _data_root, prepared.as_ref())) {
             self.bundled_compiler.as_mut().unwrap().repl = full && _include_repl;
-            let mut library = library::Library::prepare(&self.globals);
+            let mut library = prepared.unwrap_or_else(|| library::Library::prepare(&self.globals));
             library.preserve_comparison_registry(&self.library);
             self.library = library;
             let dependencies = self.compiler_dependencies();
