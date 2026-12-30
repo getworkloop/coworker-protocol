@@ -1,0 +1,17 @@
+mode,size,hot,links,index,batch,phase,ms
+planner,6,6,True,True,3,setup,5085.222
+planner,6,6,True,True,3,parent,24280.782
+planner,6,6,True,True,3,prepare,3.584
+planner,6,6,True,True,3,insert,859.284
+planner,6,6,True,True,3,prepare,0.879
+planner,6,6,True,True,3,insert,775.876
+planner,6,6,True,True,3,append,283.254
+planner,6,6,True,True,3,start,1.874
+planner,6,6,True,True,3,scalar,137.697
+planner,6,6,True,True,3,change,180.52
+planner,6,6,True,True,3,restore,160.536
+planner,6,6,True,True,3,start,0.967
+planner,6,6,True,True,3,scalar,113.689
+planner,6,6,True,True,3,change,196.277
+planner,6,6,True,True,3,restore,202.88
+planner,6,6,True,True,3,verified,79.384

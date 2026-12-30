@@ -1,0 +1,6 @@
+12:57  3 users, load averages: 34.26 29.72 36.49
+12:58  3 users, load averages: 32.76 29.55 36.35
+12:58  3 users, load averages: 32.30 29.51 36.29
+12:58  3 users, load averages: 33.32 29.76 36.34
+12:58  3 users, load averages: 31.93 29.54 36.22
+12:58  3 users, load averages: 31.78 29.54 36.19

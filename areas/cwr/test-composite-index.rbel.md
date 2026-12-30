@@ -166,3 +166,41 @@ or unknown index keys.
   (all? '(nil (unknown) (status status)) invalid-index?))
 => t
 ```
+
+## Preserve exact targets and ordered posting versions
+
+Two project UUIDs select the same branch. A task moves between them
+without changing its assigned-work key. Finishing the middle task
+leaves its neighbors in order and the saved checkpoint untouched.
+
+```rbel example=posting-checkpoints
+(do
+  (require "~@/areas/cwp/memos/task-entity.rbel.md")
+  (set graph (planning/create--graph)
+       p '(release project "01940000-0000-7000-8000-000000000032")
+       q '(release project "01940000-0000-7000-8000-000000000033")
+       a '(release task 1) b '(release task 2) c '(release task 3)
+       pin (cwp/revision-ref planning/published-task)
+       row (function (key data) (list key data '(lee sam pat)))
+       data (record/create 'status 'assigned 'summary "Build" 'manager 'lee 'assignee 'sam
+                           'reviewer 'pat 'project p)
+       moved (record/with data 'project q)
+       posting (function (state)
+                 (cwr/find--posting state 'task (list pin 'assigned-work '(sam assigned))))
+       owners (function (state project)
+                (cwr/reverse-posting state 'task pin 'project project)))
+  (cwr/commit--entities graph (list (row p '((name "A"))) (row q '((name "B")))))
+  (cwr/commit--entities graph (map (list a b c) (function (key) (row key data))))
+  (set saved (cwr/get--graph-state graph))
+  (cwr/commit--entities graph (list (row b moved)))
+  (set changed (cwr/get--graph-state graph))
+  (cwr/commit--entities graph (list (row b (record/with moved 'status 'done))))
+  (set done (cwr/get--graph-state graph))
+  (list (= (owners saved p) (list a b c)) (owners saved q)
+        (= (owners changed p) (list a c)) (= (owners changed q) (list b))
+        (identical? (first (posting saved)) (first (posting changed)))
+        (= (second (posting saved)) (list a b c))
+        (= (second (posting done)) (list a c))
+        (identical? (first (posting changed)) (first (posting done)))))
+=> (t nil t t t t t nil)
+```

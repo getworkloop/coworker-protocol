@@ -1,0 +1,1 @@
+rbel-planner attempts=0 candidates=0 no_capture=0 disabled=0 short=0 fallback=0 builds=0 declines=0 indexed_probes=0 skipped_cells=0 selection_ns=0 build_ns=0 row_builds=0 row_probes=0 conditional_counts=0 row_scan_cells=0 row_probe_cells=0 longest_row_walk=0 keep_skipped=0 projections=0 callback_retries=0
