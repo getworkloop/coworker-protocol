@@ -45,7 +45,9 @@ class Participant(unittest.TestCase):
             self.assertIn('(author "assistant")', response)
             return response
 
-        self.assertIn("@scheduler--list--schedules", invoke())
+        offers = invoke()
+        self.assertIn("@scheduler--list--schedules", offers)
+        self.assertIn("@notifications--register--watch", offers)
         create = "@scheduler--create--schedule"
         plan = dict(due_ms=4102444800000, instruction="check")
         for extra in (dict(owner="randall"), dict(conversation=2), dict(interval_ms=1)):

@@ -325,8 +325,8 @@ export class WorkerTransport {
             : [400, "invalid-action-request"];
           // Let the worker acknowledge the actual status. Serialize the authorized
           // result once here so large contracts avoid a second RBel text walk.
-          if (uuid) {
-            const [status, body] = request
+          if (uuid || value === "cwr_list_actions") {
+            const [status, body] = uuid && request
               ? actionOutput(uuid, current![0], request, result)
               : result;
             actionText = printValue([["status_code", status], [

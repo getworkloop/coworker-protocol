@@ -54,6 +54,9 @@ class Notifications(unittest.TestCase):
                 self.assertEqual(call("idle-wakes", 16, GRANTS), ["idle-wakes", 0])
                 self.assertEqual(call("jobs"), ["jobs", wake])
                 self.assertEqual(call("start-scheduled", wake[0], GRANTS)[1:], [True])
+                rules = GRANTS + [["allow", "assistant", "tree", "archive"]]
+                fields = ["archive", branch, "close", "Close", 0, "-"]
+                self.assertEqual(call("coordinate", wake[0], fields, rules, 1, 16, 1)[1], "denied")
                 call("reply", wake[0], "Reported", 17)
                 self.assertEqual(call("jobs"), ["jobs"])
 

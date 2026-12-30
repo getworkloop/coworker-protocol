@@ -2060,7 +2060,9 @@ the scheduling member’s access on every call, including permission discovery.
                  (= room (third origin))
                  (or (not schedule)
                      (let data (saved-data instance schedule)
-                       (and (= "running" (record/get data 'status))
+                       ; A watch uses Scheduler for delivery only.
+                       (and (identical? 'schedule (second schedule))
+                            (= "running" (record/get data 'status))
                             (= work (record/get data 'response))
                             (= origin (record/get data 'target))
                             (can-schedule? (record/get data 'name) origin))))
