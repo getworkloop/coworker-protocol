@@ -24,7 +24,7 @@ projects/rbel-log/target/debug/rbel-log "$database" projects/cwp-launch/examples
          item (view 'read '(alpha checklist 1)))
     (unless (and (= (record/get item 'checkpoint_ref) version)
                  (= (record/get item 'version_ref) version)
-                 (= (record/get item 'type) '(checklist 20270101))
+                 (= (record/get item 'type) '(checklist (alpha checklist original)))
                  (= (record/get item 'data) (record/create 'label label)))
       (error 'unexpected-checklist))))
 
@@ -39,7 +39,7 @@ projects/rbel-log/target/debug/rbel-log "$database" projects/cwp-launch/examples
           (check--item lee 3 "Reviewed")
           (rbel/write-text "Replayed and updated" rbel/stdout))
         (do
-          (cwr/define--entities lee (team/describe--type 'checklist 'label 'text) '(define))
+          (cwr/define--entities lee (team/describe--type 'alpha 'checklist 'label 'text) '(define))
           (cwr/write--entities lee '(((alpha checklist 1) ((label "Review")) (lee))) '(edit))
           (check--item lee 2 "Review")
           (rbel/write-text "Created" rbel/stdout)))

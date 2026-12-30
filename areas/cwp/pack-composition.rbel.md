@@ -68,9 +68,9 @@ The checks below validate that compiled view before a runtime uses it.
 
 A pack can supply an [entity schema](entity.rbel.md#entity-schemas) on
 its own. The including pack supplies the people who will use it.
-Type and relationship names identify the same records across pack
-namespaces. Including the same declaration twice shares one definition.
-A different revision or shape under the same name is a conflict.
+Resource kinds are permanent across pack namespaces. Including the same
+declaration twice shares one definition. Two publishers can bind the
+same short name to different kinds.
 
 ```rbel code=entity-schema-validation
 (define-function entity-name? (name)
@@ -496,7 +496,9 @@ different namespaces is allowed; recursive inclusion is an error.
              (set combined
                (append combined (list (list field
                  (if (identical? field 'capabilities) (unique values) values))))))))
-    (each part parts
+    ; An including pack can name definitions exported by its dependencies.
+    ; A child resolves its own declarations before the parent sees them.
+    (each part (append (rest parts) (list local))
       (let schema (record/get part 'entity_schema)
         (when schema
           (set combined (record/with combined 'entity_schema

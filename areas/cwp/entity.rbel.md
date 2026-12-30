@@ -54,7 +54,16 @@ That declaration belongs to the graph and travels with its checkpoints.
 It requires no change to the pack or the protocol.
 
 An entity schema groups the declarations a runtime uses to index a graph.
-Each pin pairs a name with a numeric revision in YYYYMMDD form.
+A pin such as `(task (planning task original))` pairs a permanent resource
+kind with a definition ref. The publisher and logical key `(planning task)`
+identify the type across revisions. The publisher assigns a symbolic
+revision once and checks it into the pack. A graph-local author uses the
+graph ref as publisher and saves the declaration in a checkpoint.
+Each graph reserves the kind for that ref forever. A second publication
+could use `(task_next (planning task expanded))`. A different publisher
+can expose the same short name using `(ticket (support task original))`.
+The kind in a record ref such as `(alpha task 9)` selects its exact
+definition through this immutable mapping.
 
 - `types` is a record keyed by type name. Each definition has a `pin` and
   a `fields` record mapping projected field names to value kinds.
@@ -67,6 +76,37 @@ The [project schema](../../projects/cwp-launch/examples/projects/pack.rbel.md) a
 [conversation schema](entities/conversation.rbel.md#conversation-schema)
 use the same contract. The declarations supply the names of both link
 fields, which are separate from the fields an app receives in a projection.
+
+## Resolve names before publication
+
+Use literal strings in a declaration. A relationship can say
+`'from "~project" 'to "~task"`. An optional `depends` list on a type can
+name other types the same way. The publisher supplies the local scope.
+`"~planning/task"` selects a publisher, and `"~@/types/task"` searches
+the graph root. A missing name or multiple candidates fail resolution.
+RBel module loading has its own namespace. No declaration calls `require`
+or evaluates the contents of a name.
+
+A compiled schema exposes `bindings` as triples of publisher, alias and
+pin. By default the alias is the logical key. Supply explicit bindings
+to rename it. A registration's `unbind` list must match existing triples
+exactly. A stale removal aborts publication. The [planning checks](../../projects/cwp-launch/examples/projects/test-pins.rbel.md)
+show a new revision, a rename and a query that still uses the original
+pins. New code can pass the resolved kind to `cwr/create--ref`.
+Each kind has its own record key space. Moving a record to another
+publication requires an explicit migration.
+
+## Upgrade a date-based graph
+
+This experimental format rejects numeric pins. Keep the previous reader
+and original pack for an existing log. Export under that reader and map
+each old pack, kind and date to a reviewed definition ref, preserving
+the old kind for its records. Rewrite endpoints and dependencies with
+the same table and regenerate i2 operations. Import into a fresh log and
+compare projections and access checks before switching. If two definitions
+shared a date, recover their source declarations before assigning refs.
+There is no automatic date conversion. New graph logs include the initial
+compiled schema in their header and frozen registrations in the changes.
 
 ## Read and write policies
 

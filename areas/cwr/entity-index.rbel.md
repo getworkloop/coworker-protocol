@@ -38,7 +38,7 @@ exercise both roles and replay the saved definition.
     '((ref local) (runtime_ref here) (bindings ((lee app)))
       (grants ((register lee (define-entities)))))))
   (cwr/define--entities (cwr/open--session labels 'lee)
-    '((types ((label ((pin (label 20270101)) (fields ((title text)))))))
+    '((types ((label ((pin (label (local label original))) (fields ((title text)))))))
       (relationships nil)) '(register)))
 => 1
 ```

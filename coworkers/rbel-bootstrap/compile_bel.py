@@ -1529,7 +1529,7 @@ PRS_IMAGE_SOURCES = {
     'areas/cwp/cwp.rbel.md': '5d006c6fbe711de5b769a97ad383ca2aec2db71192dff90f39ae73da0c1a5ef1',
     'areas/cwp/declarations.rbel.md': '6c2bc2f27ed88c416f852fca629ec1973ac25a8d1caada1bc70523c4841eeee9',
     'areas/cwp/grants.rbel.md': '8998c8d0d02c3cb090071bc7d05e8820452b2b1f2be8dff74caea5c8cb1ab567',
-    'areas/cwp/pack-composition.rbel.md': '737048a9c72ae0a73a227d2169f80bb755b74e844bd31eb4c06b61d2516ad36a',
+    'areas/cwp/pack-composition.rbel.md': 'bb03863e566fa050839802781c622ad7e5fb96a2cefb6deae9548b7881550104',
     'areas/cwr/runtime.rbel.md': 'd41932062c1f0882792a7945fb8ed35dc0a08c982b07e0b172d0b96d62c84cab',
     'areas/cwr/builtin.rbel.md': '09c93796cd2dfa5c34d7ab7ec9817071269ff89d2ab4f463604f6436da571a8a',
     'areas/cwr/discovery.rbel.md': 'e2d9c8d746f6bbad3b4e84afeb9bc645f80bed49694a59502fd6e9e8dca8963b',
