@@ -5,7 +5,7 @@ import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
 // temporary sibling so imports, RBel documents and the store stay real.
 const dir = import.meta.dirname!;
 const source = await Deno.readTextFile(dir + "/io.ts");
-const hook = "if (p?.pid && a === watched) storeTimer = watchStore(c, p.pid);";
+const hook = "storeTimer = watchStore(c, p.pid);";
 assert(source.includes(hook));
 const root = await Deno.makeTempDir();
 const script = await Deno.makeTempFile({ dir, suffix: ".ts" });
@@ -14,7 +14,8 @@ await Deno.writeTextFile(
   "let catalogs = 0;\n" + source.replace(
     hook,
     `
-  if (a === watched && c === "desktop-catalog") {
+  if (c === "reaction-history") console.error(JSON.stringify({event:"reactions"}));
+  if (c === "desktop-catalog") {
     console.error(JSON.stringify({event:"catalog", count:++catalogs}));
     if (catalogs === 2) await Deno.stdin.read(new Uint8Array(1));
   }
@@ -37,6 +38,11 @@ async function until(event: string) {
     const { value } = await logs.read();
     assert(value, "host exited waiting for " + event);
     const row = JSON.parse(value);
+    assert.notEqual(
+      row.event,
+      "reactions",
+      "queried reactions for a closed socket",
+    );
     if (row.event === "catalog") catalogs = row.count;
     if (row.event === event) return row;
   }
@@ -87,6 +93,7 @@ try {
     assert.equal((await until("disconnected")).firstLine, "queued");
     dropped.close();
   }
+  await send(writer, "subscribe-reactions");
   for (const id of ["first", "second"]) {
     await send(writer, JSON.stringify([id, "queued " + id, 1]));
   }

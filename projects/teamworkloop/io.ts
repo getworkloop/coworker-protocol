@@ -22,7 +22,7 @@ import {
 import { watchStore } from "./slow_store.ts";
 import { MentionTiming } from "./latency.ts";
 import { activityNote } from "./activity.ts";
-import { ReplayWindow } from "./resume.ts";
+import { DesktopDispatch, isSubscription, ReplayWindow } from "./resume.ts";
 import { recovery } from "./restart.ts";
 import { Attachments } from "./attachments.ts";
 import { serveStatus } from "./status.ts";
@@ -578,6 +578,13 @@ async function replaySnapshot(
   }
 }
 
+const desktopDispatch = new DesktopDispatch();
+function readyDesktop(peer: number) {
+  const state = connections.get(peer);
+  return state?.stage === "ready" && state.metrics.offered && !state.rbel &&
+    !state.terminal && !state.history;
+}
+
 // Each reader has at most one page queued. The interpreter is waiting for
 // its next event here, so the page has exclusive use of the store pipe.
 async function nextEvent(): Promise<unknown[]> {
@@ -588,7 +595,10 @@ async function nextEvent(): Promise<unknown[]> {
     // Alternate normal work and pages under contention. An arriving send
     // needn't wait for one page from every reconnecting client.
     if (queue.length && !pageDue) {
-      const row = queue.shift()!;
+      const row = desktopDispatch.take(
+        queue,
+        (peer) => sockets.has(peer) && readyDesktop(peer),
+      );
       if (row[0] === "snapshot-ready") {
         const peer = Number(row[1]);
         const connection = connections.get(peer);
@@ -602,8 +612,13 @@ async function nextEvent(): Promise<unknown[]> {
       if (row[0] === "line") {
         const peer = Number(row[1]);
         const state = connections.get(peer);
+        // Old clients subscribe even on disposable history sockets. Once the
+        // socket is gone the snapshot has no consumer. Never discard a send.
+        if (
+          !sockets.has(peer) && readyDesktop(peer) && isSubscription(row[2])
+        ) continue;
         // Until first dispatch, all buffered lines belong to an unopened
-        // session. Keep the close event and all previously dispatched sessions.
+        // session. Keep the close event.
         if (
           state?.stage === "invitation" && state.firstLine === "queued" &&
           !sockets.has(peer)

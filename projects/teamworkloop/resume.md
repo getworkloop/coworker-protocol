@@ -21,6 +21,8 @@ Hosts accept `resume-v1` by default. Existing clients on `desktop-v2` still rece
 
 With resume enabled, ordinary Desktop v2 joins and resets receive the catalog first. The host alternates queued events with history pages and rotates between readers. Each page reads up to 32 visible messages from one conversation. A slow socket waits for its output buffer to drain. Closing a socket drops the rest of its replay after any store read in progress.
 
+After `ready`, a `history-page-v1` read can pass a contiguous group of other connections’ queued subscriptions within the first 32 events. Each subscription yields once at most. A send, a control event, an earlier command from the same connection or an unknown command stops the scan. Work already running completes first. When a Desktop socket closes, the host skips its queued subscriptions and still processes its queued sends.
+
 During replay, a new post in a pending conversation will appear in a later page. The final page switches that conversation to live delivery before another event can run. A new conversation uses live delivery immediately. The host holds incoming client commands until `ready` and sends the resume cursor only when every conversation is current. A page can still take time to find visible messages or encode a large attachment manifest. The page size bounds message count, not elapsed time.
 
 Maintenance probes and hosts with resume disabled keep the original serialized replay. The host keeps the last 256 authorized message frames per participating member, capped at 1,048,576 UTF-16 code units each member. Replay omits sender receipts. A valid cursor skips every per-conversation history request. Catalog and subscription work still scales with the graph.
