@@ -104,6 +104,7 @@ If either script moves, update both the list here and the path in
 (set app "projects/teamworkloop")
 (set runtime-files
   (append (list terminal)
+    (documents-for "areas/rbel" '("turns"))
     (documents-for "areas/cwr" '("runtime"))
     (documents-for manager '("pack" "organization"))
     (paths manager '("server" "chat" "route" "organizations" "recovery" "import_launch" "import_launch_cli") ".ts")

@@ -45,6 +45,34 @@ try {
         ["message"],
       ]);
 
+      // A zero room number is rejected synchronously. This observes the
+      // dispatch point independently of the page reader or writer speed.
+      const joining = await dialDesktop(root, host.port, "dan");
+      try {
+        assert.equal((await joining.next())[0], "desktop-v2");
+        const receipt = crypto.randomUUID();
+        await peer.send("history-page-v1 " + receipt + " 000000000000000000");
+        let indexed = 0;
+        const drain = (async () => {
+          while (true) {
+            const [kind] = await joining.next();
+            if (kind === "history-index") indexed++;
+            if (kind === "ready") return;
+          }
+        })();
+        assert.deepEqual((await peer.next()).slice(0, 3), [
+          "history-page-v1",
+          receipt,
+          "invalid",
+        ]);
+        const atReply = indexed;
+        await drain;
+        assert(atReply < rooms.length, "page waited for the entire sidebar");
+        assert.equal(indexed, rooms.length);
+      } finally {
+        joining.close();
+      }
+
       // Put several opens behind one shared read. As soon as the first
       // greeting arrives, ask the existing client for a page. Use an ordered
       // barrier to observe dispatch independently of reader completion.
@@ -90,6 +118,29 @@ try {
       } finally {
         if (stopped) Deno.kill(background, "SIGCONT");
         for (const client of pending) client.close();
+      }
+
+      // A send racing the handoff must survive a parked adapter event.
+      // An ordered barrier after the acknowledgment bounds the live stream.
+      const racing = await dialDesktop(root, host.port, "dan");
+      try {
+        assert.equal((await racing.next())[0], "desktop-v2");
+        const marker = crypto.randomUUID();
+        await host.a.conversations[0].sendMessage(marker);
+        const barrier = crypto.randomUUID();
+        await racing.send("thread-source-v1 " + barrier + " 1");
+        let ready = false;
+        const messages = [];
+        while (true) {
+          const frame = await racing.next();
+          if (frame[0] === "message") messages.push(frame[3]);
+          if (frame[0] === "ready") ready = true;
+          if (frame[0] === "thread-source-v1" && frame[1] === barrier) break;
+        }
+        assert(ready);
+        assert.deepEqual(messages, ["after the index", marker]);
+      } finally {
+        racing.close();
       }
     } finally {
       peer.close();
