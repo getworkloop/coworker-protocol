@@ -1,0 +1,83 @@
+{
+  "environment": "Local PyEVM, synthetic ASGI routes, unchanged kit pricing, wallet, guard and codecs, CPU Qwen3 1.7B",
+  "results": [
+    {
+      "mode": "off_us_issuer_tab",
+      "chainDepth": 0,
+      "challenge": 402,
+      "graph": "cleared",
+      "tx": "0x6c0708236ca9d15b92a29227cd598b00f4f04135751efb27570213a873045d7a",
+      "gas": 169238,
+      "answer": "2 + 2 = 4",
+      "usage": {
+        "prompt_tokens": 24,
+        "completion_tokens": 8,
+        "total_tokens": 32
+      },
+      "replay": "denied",
+      "scope": "denied",
+      "budget": "denied",
+      "receiptReadback": true,
+      "receipt": {
+        "amount": {
+          "assetCode": "BEL",
+          "assetScale": 0,
+          "value": "100"
+        },
+        "fundingCurrency": "BEL",
+        "method": "arbitrum-bel",
+        "mode": "off_us_issuer_tab",
+        "reference": "0xc29444f3f03ca6882177707cf9543ebb9883982dddfe861f332caf27fe0815a0",
+        "status": "success",
+        "timestamp": "2026-12-30T20:51:37.830665+00:00"
+      },
+      "revokedRead": "denied",
+      "merchantBaseUnits": 97500000,
+      "issuerBaseUnits": 1500000,
+      "protocolBaseUnits": 500000,
+      "acquirerBaseUnits": 500000
+    },
+    {
+      "mode": "on_us",
+      "paid": 0,
+      "transactions": 0,
+      "answer": "2 + 2 = 4"
+    },
+    {
+      "mode": "off_us_eip3009",
+      "chainDepth": 1,
+      "challenge": 402,
+      "graph": "settled",
+      "tx": "0xd2225f6c7cc11e2e16d748757944f39375bf08aa75b808907c94cb91d919b15c",
+      "gas": 147234,
+      "answer": "2 + 2 = 4",
+      "usage": {
+        "prompt_tokens": 24,
+        "completion_tokens": 8,
+        "total_tokens": 32
+      },
+      "replay": "denied",
+      "scope": "denied",
+      "budget": "denied",
+      "receiptReadback": true,
+      "receipt": {
+        "amount": {
+          "assetCode": "BEL",
+          "assetScale": 0,
+          "value": "100"
+        },
+        "fundingCurrency": "BEL",
+        "method": "arbitrum-bel",
+        "mode": "off_us_eip3009",
+        "reference": "0xd2225f6c7cc11e2e16d748757944f39375bf08aa75b808907c94cb91d919b15c",
+        "status": "success",
+        "timestamp": "2026-12-30T20:52:51.970501+00:00"
+      },
+      "revokedRead": "denied",
+      "merchantBaseUnits": 99000000,
+      "issuerBaseUnits": 0,
+      "protocolBaseUnits": 500000,
+      "acquirerBaseUnits": 500000
+    }
+  ]
+}

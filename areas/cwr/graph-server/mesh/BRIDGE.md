@@ -43,7 +43,7 @@ export RBEL_WASM="$private/mesh.wasm"
 sh areas/rbel/integrations/typescript/build-wasm.sh
 cd areas/cwr/graph-server/mesh
 deno test -A bridge_test.ts
-python3 -I reference_test.py /path/to/bells-governance-references.zip
+python3 -I reference_test.py /path/to/mesh-interop-dev-kit.zip
 ```
 
 The Python probe checks the three reviewed file hashes and loads only four

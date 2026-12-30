@@ -1,0 +1,10 @@
+web3==8.0.0
+eth-account==0.14.0
+eth-tester==0.14.0b1
+py-evm==0.12.1b1
+llama-cpp-python==0.3.38
+cryptography==51.0.1
+fastapi==0.170.8
+httpx==0.29.0
+pydantic==2.14.4
+python-dotenv==1.2.5

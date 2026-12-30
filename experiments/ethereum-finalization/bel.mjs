@@ -34,7 +34,7 @@ function compile(zip) {
     const data = execFileSync("unzip", [
       "-p",
       zip,
-      "bells-governance-references/contracts/" + name + ".sol",
+      "mesh-interop-dev-kit/modules/bel-settlement/contracts/src/" + name + ".sol",
     ]);
     assert.equal(
       createHash("sha256").update(data).digest("hex"),
@@ -114,7 +114,7 @@ export function nonceFor(splitter, callId, merchant, issuer, acquirer, amount) {
 export async function withBel(
   run,
   {
-    zip = join(homedir(), "Downloads/bells-governance-references.zip"),
+    zip = join(homedir(), "Downloads/mesh-interop-dev-kit.zip"),
     buyer,
   } = {},
 ) {

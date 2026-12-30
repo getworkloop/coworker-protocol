@@ -8,9 +8,9 @@ import zipfile
 
 from eth_account import Account
 
-archive = Path.home() / "Downloads/bells-governance-references.zip"
+archive = Path.home() / "Downloads/mesh-interop-dev-kit.zip"
 with zipfile.ZipFile(archive) as source:
-    code = source.read("bells-governance-references/implementation/wallet_auth.py")
+    code = source.read("mesh-interop-dev-kit/modules/mesh/src/mesh/wallet_auth.py")
 if hashlib.sha256(code).hexdigest() != "ea465b1a9595319d1000b026044981c2318a764609d5cd2e1331a217100ab363":
     raise RuntimeError("Unexpected verifier version")
 auth = sys.modules["wallet_auth"] = types.ModuleType("wallet_auth")
