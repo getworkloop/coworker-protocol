@@ -11,6 +11,7 @@ parent on the target. Use its local name for a direct lookup.
 (namespace cwr)
 (require "~cwr")
 (require "~@/areas/cwp/entity.rbel.md")
+(require "~@/areas/cwr/entity-count.rbel.md")
 ```
 
 ## Read a page
@@ -354,20 +355,33 @@ Check the session grant even on an unrelated commit.
             (let (tag kind path token) dependency
               (not (identical? token (first (cwr/find--posting state kind path))))))))))
 
-(define-function refresh--query (session grants query bindings receive previous records)
+(define-function affected-count? (views changes)
+  (find views
+    (function ((step saved))
+      (find changes (function (key) (cwr/member-bit (second saved) key))))))
+
+; The writer supplies the exact predecessor. A state replacement outside
+; this listener, a new actor, config or schema, or any ordinary dependency
+; (including the owner of the membership list) requires a fresh projection.
+(define-function refresh--query (session grants query bindings receive previous records before)
   (with ((actor graph) (cwr/authorize--operation session 'read-resource grants)
-         state (cwr/get--graph-state graph) plan (cwr/entity-plan state)
-         config (first graph)
-         (old-config old-plan dependencies result) (or (first previous) (list nil nil nil nil)))
-    (when (or (not (identical? config old-config))
-              (not (identical? plan old-plan))
-              (affected? state dependencies records))
-      (with (reads (list nil)
-             project (cwr/prepare--entity-query session grants query bindings)
-             value (project (open--view session grants reads))
-             changed (or (not (first previous)) (not (= value result))))
-        (bel/xar previous (list config plan (first reads) value))
-        (when changed (receive 'ok (first state) value))))))
+         state (cwr/get--graph-state graph) config (first graph)
+         (old reader setup dependencies result views) (or (first previous) (list nil nil nil nil nil nil))
+         stable (and old (identical? old before) (identical? actor reader)
+                     (identical? config setup) (identical? (cwr/entity-plan state) (cwr/entity-plan old))
+                     (not (affected? state dependencies records)))
+         changes (when views (map records first)))
+    (if (and stable (not (affected-count? views changes)))
+        (bel/xar (first previous) state)
+        (with (project (cwr/prepare--entity-query session grants query bindings)
+               eligible (if old (second previous) (cwr/plan--live-counts? query))
+               context (when eligible (list nil (when stable views) changes))
+               reads (list nil context)
+               value (project (open--view session grants reads))
+               changed (or (not old) (not (= value result))))
+          (bel/xar (rest previous) eligible)
+          (bel/xar previous (list state actor config (first reads) value (first context)))
+          (when changed (receive 'ok (first state) value))))))
 ```
 
 ## Subscribe on the writer
@@ -385,9 +399,9 @@ receivers short and schedule subsequent writes outside commit delivery.
       (filter (first listeners) (function (item) (not (identical? item slot)))))))
 
 (define-function query-listener (session grants query bindings receive previous cell)
-  (function (listeners slot records)
+  (function (listeners slot records before)
     (try reason
-      (refresh--query session grants query bindings receive previous records)
+      (refresh--query session grants query bindings receive previous records before)
       (do (forget--query listeners slot)
           (receive 'unavailable (first (first cell)) nil))
       nil)))
@@ -396,12 +410,12 @@ receivers short and schedule subsequent writes outside commit delivery.
   (require "~@/areas/cwr/entity-query.rbel.md")
   (let (actor graph) (cwr/authorize--operation session 'read-resource grants)
     (unless (third graph) (bel/xdr (rest graph) (list (list nil nil))))
-    (with (listeners (third graph) previous (list nil)
+    (with (listeners (third graph) previous (list nil nil)
            slot (list (query-listener session grants query bindings receive previous (second graph)))
            cancel (function () (forget--query listeners slot)))
       (bel/xar listeners (prepend (first listeners) slot))
       (try reason
-        (refresh--query session grants query bindings receive previous nil)
+        (refresh--query session grants query bindings receive previous nil nil)
         (do (cancel) (error reason))
         cancel))))
 (export subscribe--entity-query)

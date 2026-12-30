@@ -90,22 +90,66 @@ zero. Wrap a successful total in a list so an empty collection is distinct
 from an inaccessible one.
 
 ```rbel code
+(require "~@/areas/cwr/entity-count.rbel.md")
+
+(define-function contribution (graph actor checkpoint dependencies path predicate item)
+  (with ((child definition data current) item
+         columns (cwr/select--columns actor definition data current)
+         visible (filter data (function ((name value)) (get name columns)))
+         row (cwr/derive--columns actor definition data current visible
+               graph child checkpoint dependencies predicate path)
+         entry (get predicate row))
+    (when entry
+      (if (identical? t (second entry)) 1
+          (not (second entry)) 0))))
+
+(define-function member-bit (tree ref)
+  (when (and (pair? ref) (pair? (rest ref))
+             (cwr/local-reference? ref (first ref)))
+    (let entry (cwr/find--entry tree (cwr/key-path (third ref)))
+      (when (and entry (= ref (second entry))) (first entry)))))
+(export member-bit)
+
+(define-function save-bit (tree ref bit)
+  (cwr/with-entry tree (cwr/key-path (third ref)) (list bit ref)))
+
+; The second dependency slot belongs only to a direct live projection.
+; Stage replacements until the complete projection has succeeded. A
+; nested traversal needs its own dependency set, so keep the scan there.
+(define-function evaluate--count (graph actor checkpoint dependencies step path context previous subset)
+  (with ((ref field predicate) step
+         before (first dependencies)
+         children (cwr/derived-children graph actor ref checkpoint field dependencies subset))
+    (when children
+      (with (total 0 complete t entries nil members (first dependencies)
+             nested (prepend path step))
+        (each item (rest children)
+          (let bit (contribution graph actor checkpoint dependencies nested predicate item)
+            (if bit
+                (if context (bel/push (list (first item) bit) entries)
+                    (= bit 1) (set total (+ total 1)))
+                (set complete nil))))
+        (when complete
+          (if (not context) (list total)
+              (let next (and (identical? members (first dependencies))
+                              (cwr/maintain--count previous entries member-bit save-bit))
+                (if next
+                    (do (bel/xar dependencies before)
+                        (bel/xar context (prepend (first context) (list step next)))
+                        (list (first next)))
+                    (unless previous
+                      (each entry entries (set total (+ total (second entry))))
+                      (list total))))))))))
+
 (define-function count--related (graph actor ref checkpoint dependencies filter-form path)
-  (with ((op field predicate) filter-form
-         step (list ref field predicate))
+  (with ((op field predicate) filter-form step (list ref field predicate)
+         context (and (not path) (second dependencies)
+                      (cwr/plan--count (list 'count filter-form)) (second dependencies))
+         previous (when context (record/get (second context) step)))
     (when (contains? path step) (error 'cyclic-derived-field))
-    (let children (cwr/derived-children graph actor ref checkpoint field dependencies)
-      (when children
-        (with (total 0 complete t)
-          (each (child definition data current) (rest children)
-            (with (columns (cwr/select--columns actor definition data current)
-                   visible (filter data (function ((name value)) (get name columns)))
-                   row (cwr/derive--columns actor definition data current visible
-                         graph child checkpoint dependencies predicate (prepend path step))
-                   entry (get predicate row))
-              (if (not entry) (set complete nil)
-                  (identical? t (second entry)) (set total (+ total 1))
-                  (second entry) (set complete nil))))
-          (when complete (list total)))))))
+    (or (when previous
+          (let touched (filter (third context) (function (key) (member-bit (second previous) key)))
+            (evaluate--count graph actor checkpoint dependencies step path context previous (list touched))))
+        (evaluate--count graph actor checkpoint dependencies step path context nil nil))))
 (export count--related)
 ```

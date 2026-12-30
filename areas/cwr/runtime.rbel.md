@@ -493,10 +493,10 @@ batch. Reject nested commits during fan-out so every reader sees the
 same checkpoint. A failed listener cannot undo the write.
 
 ```rbel code
-(define-function publish--changes (listeners records)
+(define-function publish--changes (listeners records before)
   (bel/xar (rest listeners) t)
   (each slot (first listeners)
-    (when (first slot) (safe ((first slot) listeners slot records))))
+    (when (first slot) (safe ((first slot) listeners slot records before))))
   (bel/xar (rest listeners) nil))
 
 (define-function protected? (definition)
@@ -524,7 +524,7 @@ same checkpoint. A failed listener cannot undo the write.
     (when (bel/cdr cell) ((second cell) checkpoint pinned sends (third before)))
     (bel/xar cell after)
     (when configuration (bel/xar instance configuration))
-    (when (first (third instance)) (publish--changes (third instance) pinned))
+    (when (first (third instance)) (publish--changes (third instance) pinned before))
     after))
 
 (define-function action-code (setup action)
@@ -581,6 +581,7 @@ same checkpoint. A failed listener cannot undo the write.
 (export latest-entry)
 (export local-reference?)
 (export find--entry)
+(export with-entry)
 (export key-path)
 
 ; Historical full reads reconstruct the requested list from its last
@@ -742,13 +743,13 @@ same checkpoint. A failed listener cannot undo the write.
 ; traversal if any endpoint is unavailable. The leading t distinguishes
 ; a complete empty collection from denial. The trusted evaluator checks
 ; each predicate's own dependencies against both versions of its row.
-(define-function derived-children (graph actor ref checkpoint field dependencies)
+(define-function derived-children (graph actor ref checkpoint field dependencies (optional subset))
   (with (state (get--graph-state graph) plan (entity-plan state)
          kind (second ref) link (record/get (record/get (third plan) kind) field)
          parent (and link (readable-endpoint graph actor ref kind checkpoint link)))
     (when parent
-      (with (row (cwr/find--record graph ref checkpoint)
-             children (record/get (third (rest row)) field)
+      (with (children (if subset (first subset)
+                        (record/get (third (rest (cwr/find--record graph ref checkpoint))) field))
              target (record/get link 'target) inverse (record/get link 'inverse-one)
              complete t result nil)
         (each child children

@@ -104,4 +104,91 @@ until assignment. Neither may receive a partial count.
   (cwr/mutate--entity lee '(local ticket 2) 'assign '((to sam)) '(manage))
   (list (length dispatcher) (first worker) (length worker) (length observer)))
 => (3 (((title "Release") (open-count 1))) 6 2)
+
+; Compare each delivery, including its checkpoint, with an independent
+; one-shot projection for each reader. Check silence on equal results.
+(do
+  (set count-query (list 'entity-query '(id integer) (list pin '(open-count integer)))
+       watch (function (session grants)
+               (with (events nil expected nil
+                      cancel (cwr/subscribe--entity-query session grants count-query '((id 1))
+                               (function (status at row) (bel/push (list status at row) events))))
+                 (function (action)
+                   (if (= action 'cancel) (cancel)
+                       (let value (cwr/execute--entity-query session grants count-query '((id 1)))
+                         (when (or (not expected) (not (= value (third (first expected)))))
+                           (bel/push (list 'ok (first (cwr/get--graph-state graph)) value) expected))
+                         (unless (= expected events) (error 'live-count-diverged))
+                         value)))))
+       a (watch lee '(manage)) b (watch sam '(work))
+       check (function () (list (a 'read) (b 'read)))
+       saved (first (cwr/latest-entry graph ticket))
+       data (third (rest saved))
+       update-ticket (function (fields readers)
+                       (cwr/commit--entities graph (list (list ticket fields readers)))
+                       (check)))
+  (list (check)
+        (update-ticket (record/with data 'status 'assigned) '(lee sam pat))
+        (update-ticket data '(lee sam pat))
+        (update-ticket (record/with data 'agent 'pat 'observer 'sam) '(lee sam pat))
+        (update-ticket data '(lee pat))
+        (update-ticket data '(lee sam pat))
+        (update-ticket data '(lee sam pat))))
+=> ((((open-count 1)) ((open-count 1)))
+    (((open-count 2)) ((open-count 2)))
+    (((open-count 1)) ((open-count 1)))
+    (((open-count 1)) nil)
+    (((open-count 1)) nil)
+    (((open-count 1)) ((open-count 1)))
+    (((open-count 1)) ((open-count 1))))
+
+; Move the pending ticket, then empty the queue. Neither reader sees
+; intermediate states from the two membership writes and the backlink.
+(do
+  (set other '(local ticket 2)
+       moved (record/with (third (rest (first (cwr/latest-entry graph other)))) 'queue '(local queue 2)))
+  (cwr/commit--entities graph
+    (list '((local queue 1) ((title "Release") (inbox ((local ticket 1)))) (lee sam pat))
+          '((local queue 2) ((title "Other") (inbox ((local ticket 2)))) (lee sam))
+          (list other moved '(lee sam pat))))
+  (let after (check)
+    (cwr/commit--entities graph '(((local queue 1) ((title "Release") (inbox nil)) (lee sam pat))))
+    (list after (check))))
+=> ((((open-count 0)) ((open-count 0))) (((open-count 0)) ((open-count 0))))
+
+; A reader who can follow the link can still lose just the predicate.
+; Grant revocation terminates the subscription on an unrelated write.
+; Restoration needs a new subscription, with no replay to the old one.
+(do
+  (set rules (record/with (record/get authored 'read-policy)
+               'fields '(((status) (dispatcher agent observer)) ((pending?) (dispatcher observer))))
+       restricted (cwp/compile--entity (record/with authored 'read-policy rules) publication allocate)
+       instance (cwr/initialize--graph config restricted)
+       agent (cwr/open--session instance 'sam)
+       events nil
+       listen (function ()
+                (cwr/subscribe--entity-query agent '(work) count-query '((id 1))
+                  (function (status at row) (bel/push (list status at row) events))))
+       write (function (who)
+               (cwr/commit--entities instance
+                 (list (list ticket (record/with data 'observer who) '(lee sam pat))))))
+  (cwr/commit--entities instance
+    '(((local queue 1) ((title "Release") (inbox ((local ticket 1)))) (lee sam pat))))
+  (write 'sam)
+  (set stop (listen))
+  ; An unrelated write must preserve the subscription's dependency on the ticket.
+  (cwr/commit--entities instance '(((local queue 3) ((title "Unrelated") (inbox nil)) (lee))))
+  (write 'pat)
+  (set hidden (cwr/execute--entity-query agent '(work) count-query '((id 1))))
+  (write 'sam)
+  (bel/xar instance (record/with (first instance) 'grants nil))
+  (cwr/commit--entities instance '(((local queue 2) ((title "Other") (inbox nil)) (lee))))
+  (bel/xar instance config)
+  (write 'sam)
+  (set again (listen))
+  (again)
+  (write 'pat)
+  (list hidden (reverse events)))
+=> (nil ((ok 2 ((open-count 0))) (ok 4 nil) (ok 5 ((open-count 0)))
+         (unavailable 6 nil) (ok 7 ((open-count 0)))))
 ```
