@@ -1,0 +1,20 @@
+evaluation	1	begin	record/with-entry
+evaluation	1	end	total_ns=31908542	pending=0	crossings=0	truncated=false	inconsistent=false
+evaluation	2	begin	record/with-entry
+evaluation	2	end	total_ns=1858504791	pending=0	crossings=0	truncated=false	inconsistent=false
+evaluation	3	begin	cwr/index--changes,cwr/indexed-reference?,cwr/key-path,cwr/row-definition,record/with-entry
+evaluation	3	end	total_ns=17486833	pending=0	crossings=0	truncated=false	inconsistent=false
+evaluation	4	begin	cwr/index--changes,cwr/indexed-reference?,cwr/key-path,cwr/row-definition,record/with-entry
+evaluation	4	end	total_ns=90809084	pending=0	crossings=0	truncated=false	inconsistent=false
+evaluation	5	begin	cwr/index--changes,cwr/indexed-reference?,cwr/key-path,cwr/row-definition,record/with-entry
+evaluation	5	end	total_ns=2673767041	pending=0	crossings=0	truncated=false	inconsistent=false
+function	5	record/with-entry	108	108	23548091	9328417
+evaluation	6	begin	cwr/index--changes,cwr/indexed-reference?,cwr/key-path,cwr/row-definition,record/with-entry
+evaluation	6	end	total_ns=760708	pending=0	crossings=0	truncated=false	inconsistent=false
+evaluation	7	begin	cwr/index--changes,cwr/indexed-reference?,cwr/key-path,cwr/row-definition,record/with-entry
+evaluation	7	end	total_ns=11846457875	pending=0	crossings=0	truncated=false	inconsistent=false
+function	7	cwr/index--changes	7	7	2915755168	2532624002
+function	7	cwr/indexed-reference?	27	27	700450834	700450834
+function	7	cwr/key-path	31	31	131336874	131336874
+function	7	cwr/row-definition	14	14	52795165	52795165
+function	7	record/with-entry	571	571	185356071	95706123
