@@ -125,6 +125,41 @@ shows how a denial on one branch leaves a sibling’s grants intact.
   confirms that nobody was asked to work. A failed tool call gives no assurance about delivery.
   Reuse the same request ID and input to recover a receipt.
 
+## Return when a branch goes idle
+
+After sending a descendant a request with `"return_on":"post"`, use
+`cwr_invoke_action` from the same Assistant turn. Substitute the branch
+reference returned by the send.
+
+    {"address":"@notifications--register--watch","input":{"conversation_ref":"<branch ref>","request_id":"standup-42","instruction":"Review the result and report back."}}
+
+Once the receipt says `pending`, finish the turn. When the branch has
+no queued or running responses, Scheduler posts the instruction in the
+original conversation and starts one Assistant turn. The invocation
+includes `watched_conversation_ref`. Browse that conversation before
+reporting. A stop or failure also leaves the branch idle. The watch
+covers that conversation alone, including work queued behind the first
+request. If it already finished, the watch can fire as soon as the
+registering turn ends.
+
+Use a fresh request ID per watch (1–64 letters, digits, underscores or
+hyphens). Retrying the same ID and input returns the saved status for
+this requester here. Changed input conflicts. Use
+`@notifications--list--watches` with `{}` for pending watches and
+`@notifications--cancel--watch` with `{"request_id":"standup-42"}`
+to cancel one. Use Stop once the follow-up has been queued.
+
+Only member mentions can register watches. Both conversations must be
+open with matching audiences and current send and invoke grants.
+The host rechecks access before posting and before starting the turn.
+Choose an instruction everyone here can read. The host never copies
+the branch result into the wake message.
+
+After [building the host](README.md#start-the-host), try the disposable
+graph with a scripted provider from the repository root.
+
+    (cd projects/teamworkloop && python3 -B -m unittest -v test_notifications)
+
 ## Withdraw a delegated request
 
 To keep working while Reviewer checks the build, call `cwr_send_message`

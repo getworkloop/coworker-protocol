@@ -65,7 +65,13 @@ export type Delivery = [
   number?,
   ("upgrade" | "resume")?,
   string?,
-  [string, "mention" | "schedule", [] | [number, string, number], string?]?,
+  [
+    string,
+    "mention" | "schedule",
+    [] | [number, string, number],
+    string?,
+    number?,
+  ]?,
 ];
 
 export function checkpointKey(room: number, actor = "assistant") {
@@ -176,7 +182,7 @@ export class WorkerTransport {
     for (const row of [...messages, current, parent]) {
       for (const [, type, , hash] of row?.[6] ?? []) allowed.set(hash, type);
     }
-    const [title, trigger, parentInfo, summary] = context ?? [];
+    const [title, trigger, parentInfo, summary, watched] = context ?? [];
     const [id, parentTitle, sourceId] = parentInfo ?? [];
     // The fallback graph digest identifies a room but cannot bind a link.
     const refs = (conversation: number, message?: number) =>
@@ -206,6 +212,9 @@ export class WorkerTransport {
             coworker: actor,
             coworker_ref: uuid.ref("coworkers", actor),
             conversation_ref: uuid.ref("conversations", room),
+            watched_conversation_ref: watched
+              ? uuid.ref("conversations", watched)
+              : undefined,
             message_ref: uuid.ref("messages", source),
             title,
             trigger,
@@ -222,6 +231,7 @@ export class WorkerTransport {
             graph: this.graph,
             coworker: actor,
             conversation_id: room,
+            watched_conversation_id: watched || undefined,
             title,
             message_id: source,
             ...refs(room, source),

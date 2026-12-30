@@ -252,3 +252,42 @@ export function* uuidHandoff(
   assert.equal(pending[0].status, "pending");
   return JSON.stringify(pending[0]);
 }
+
+// Only script the provider. The second turn must find the actual reply.
+export function* watchBranch(
+  context: Record<string, unknown>,
+): Generator<Call, string, Row[] | null> {
+  const { conversation_ref, message_ref, watched_conversation_ref } = context;
+  if (watched_conversation_ref) {
+    const history = yield ["cwr_browse_conversation", {
+      conversation_ref: watched_conversation_ref,
+    }];
+    const reply = history?.find((row) => row.text === "Reviewed the launch.");
+    assert(reply);
+    return "Report: " + reply.text;
+  }
+  const branch = yield ["cwr_create_branch", {
+    conversation_ref,
+    message_ref,
+    text: "Standup review",
+    request_id: "branch",
+  }];
+  const child = branch![0].conversation_ref;
+  const work = yield ["cwr_send_message", {
+    conversation_ref: child,
+    text: "@assistant wait",
+    return_on: "post",
+    request_id: "review",
+  }];
+  assert(work?.[0].invocation_ref);
+  const receipt = yield ["cwr_invoke_action", {
+    address: "@notifications--register--watch",
+    input: {
+      conversation_ref: child,
+      request_id: "standup",
+      instruction: "Review the result and report back.",
+    },
+  }];
+  assert.equal(receipt?.[0].status, "pending");
+  return "Delegated and registered";
+}

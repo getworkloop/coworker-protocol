@@ -107,23 +107,77 @@ skips it, tell clients watching for stops which message left the queue.
   (map stop-peers (function (peer) (send-event peer "stopped" thread message))))
 ```
 
+## Wake the caller when a branch goes idle
+
+Check for saved watches at startup. After that, skip the lookup when
+the last check found no pending watches. Registering a watch turns the
+check back on. The registering job stays pending until it finishes or
+someone interrupts it, so the worker gets another chance to check.
+
+```rbel code=watch-registration
+(set watching t)
+(define-function registered () (set watching t))
+(export registered)
+```
+
+Read the current coordination policy when checking watches and again
+when starting scheduled work. Pass an explicit false value to the store
+when coordination is disabled or the policy is unavailable.
+
+```rbel code=watch-policy
+(define-function current-rules ()
+  (or (and (not (contains? arguments "--no-coordination"))
+           (coordination/policy (path "coordination.rbel.md"))) 'false))
+(export current-rules)
+```
+
+While the host accepts work, the store returns the number of watches
+still pending followed by any deliveries. Each delivery identifies the
+original conversation, the new source message and the rows to broadcast.
+Announce the pending reply before broadcasting the message.
+
+```rbel code=watch-delivery
+(define-function check-watches ()
+  (when (and watching (= admission "running"))
+    (let (remaining . deliveries) (store/query store "idle-wakes" (io "now") (current-rules))
+      (set watching (> remaining 0))
+      (map deliveries (function ((n source rows))
+        (map stop-peers (function (peer) (send-event peer "pending" n source)))
+        (broadcast rows nil nil n))))))
+```
+
 ## Take the next request
 
-Try queued mentions first so later posts cannot affect an earlier
-answer. Ask the store to check scheduled work just before it starts.
-Use spare slots for silent deliveries.
+Try queued mentions before silent deliveries so later posts cannot
+affect an earlier answer. Return true if the store skipped any job.
+A skip can leave a watched branch idle without a worker ever calling
+`finish`.
 
-```rbel code=dispatch
-(define-function check-work ()
-  (when enabled
+```rbel code=ready
+(define-function start-ready ()
+  (let skipped nil
     (map (store/query store "jobs" "worker")
       (function ((key question author thread message scheduled-flag actor))
         (when (available? thread)
           (let scheduled (identical? scheduled-flag t)
-            (if (or (not scheduled) (first (store/query store "start-scheduled" key)))
+            (if (or (not scheduled) (first (store/query store "start-scheduled" key (current-rules))))
                 (do (when scheduled (bel/push thread scheduled-threads))
                     (start-job thread key message author question actor))
-                (do (notify-skipped thread message) (publish-schedules)))))))
+                (do (notify-skipped thread message) (publish-schedules) (set skipped t)))))))
+    skipped))
+```
+
+Check watches before starting jobs. If a skip could have made another
+watch ready, check again before using spare slots for silent deliveries.
+For example, skipping the last job in a branch can wake its parent in
+this same pass.
+
+```rbel code=dispatch
+(define-function check-work ()
+  (when enabled
+    (check-watches)
+    (while (and (start-ready) watching (= admission "running"))
+      (check-watches))
     (map waiting (function (thread)
       (when (available? thread)
         (set waiting (filter waiting (function (n) (not (= n thread)))))

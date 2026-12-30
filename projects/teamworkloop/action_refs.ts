@@ -38,7 +38,9 @@ export function actionInput(
     }
     return;
   }
-  if (!details.test(address)) return [address, input];
+  if (!details.test(address) && address !== "@notifications--register--watch") {
+    return [address, input];
+  }
   const { conversation_ref, bullet_ref, before_ref, ...fields } = input;
   if (
     typeof conversation_ref !== "string" ||
@@ -86,6 +88,7 @@ function offer(refs: UuidRefs, row: Pairs) {
   const description = (fields.description as string)
     .replace("[id, section,", "[bullet_ref, section,")
     .replace("before 0", 'before_ref "end"')
+    .replace("[request_id,conversation,", "[request_id,conversation_ref,")
     .replace("[conversation,id,", "[conversation_ref,schedule_ref,")
     .replace("conversation alone", "conversation_ref alone").replaceAll(
       "ID",
@@ -140,6 +143,13 @@ export function actionOutput(
           ];
         case "id":
           return ["schedule_ref", schedule(value as string)];
+        case "watches":
+          return [
+            key,
+            (value as [string, number, string][]).map((
+              [id, room, instruction],
+            ) => [id, refs.ref("conversations", room), instruction]),
+          ];
         case "schedules":
           return [
             key,

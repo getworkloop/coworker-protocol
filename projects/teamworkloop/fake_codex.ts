@@ -1,4 +1,4 @@
-import { coordinate, uuidHandoff } from "./fake_coordination.ts";
+import { coordinate, uuidHandoff, watchBranch } from "./fake_coordination.ts";
 import { strict as assert } from "node:assert";
 import { printValue, readValue } from "./wire.ts";
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
@@ -87,6 +87,13 @@ for await (
         readValue<[string, Row[]][]>(result.contentItems[0].text),
       )
       : null;
+    if (page?.result) {
+      advance(
+        script.next([Object.fromEntries(page.result as unknown as Row)]),
+        id + 1,
+      );
+      continue;
+    }
     if (page && Object.fromEntries(page.results[0] ?? []).conversation_ref) {
       assert.doesNotMatch(
         JSON.stringify(page),
@@ -514,6 +521,12 @@ for await (
       });
     }
     const body = post.text;
+    if (body === "@assistant watch" || invocation?.watched_conversation_ref) {
+      discoveryThread = threadId;
+      script = watchBranch(invocation!);
+      advance(script.next(), 100);
+      continue;
+    }
     if (
       body === "@assistant uuid handoff" ||
       body.startsWith("@assistant uuid stop ")
@@ -694,7 +707,10 @@ for await (
         },
       });
     }
-    if (body.startsWith("@assistant\n") || body === "@reviewer wait") {
+    if (
+      body.startsWith("@assistant\n") || body === "@assistant wait" ||
+      body === "@reviewer wait"
+    ) {
       while (
         !await Deno.stat(root + "/release").then(() => true, () => false)
       ) {
