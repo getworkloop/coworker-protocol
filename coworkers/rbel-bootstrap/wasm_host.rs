@@ -246,6 +246,28 @@ pub unsafe extern "C" fn rbel_eval(input: *const u8, size: usize,
     transfer(result.map(String::into_bytes), output, capacity)
 }
 
+// The child-only entry accepts exactly one datum. It never invokes the
+// source reader or reuses a session with caller-supplied bindings.
+#[cfg(rbel_sandbox_memory)]
+#[no_mangle]
+pub unsafe extern "C" fn rbel_eval_datum(input: *const u8, size: usize,
+                                         output: *mut u8, capacity: usize) -> i32 {
+    let result = (|| -> Result<Vec<u8>, String> {
+        if STEPS.get().is_none() {
+            return Err("expected a step budget".into());
+        }
+        let bytes = std::slice::from_raw_parts(input, size);
+        let data = std::str::from_utf8(bytes).map_err(|_| "invalid UTF-8 datum")?;
+        let form = super::wire::read_datum(data)?;
+        let mut host = RbelHost::new()?;
+        let value = host.evaluator.evaluate_bel(form.0)?;
+        let mut reply = String::from("s");
+        super::wire::write_datum(&super::RbelValue(value), &mut reply, 0)?;
+        Ok(reply.into_bytes())
+    })();
+    transfer(result, output, capacity)
+}
+
 // Retain a completed result once, even if the caller needs a larger buffer.
 unsafe fn transfer(result: Result<Vec<u8>, String>, output: *mut u8, capacity: usize) -> i32 {
     LARGE_RESULT.with(|slot| slot.take());

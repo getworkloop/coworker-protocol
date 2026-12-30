@@ -80,7 +80,7 @@ pub(crate) fn bind_datums(host: &mut crate::RbelHost) {
         write_datum(&value, &mut text, 0)?;
         Ok(Value::text(&text))
     });
-    host.bind_value("read-datum", |input| parse(&input.as_text()?, Input::Datum));
+    host.bind_value("read-datum", |input| read_datum(&input.as_text()?));
 }
 
 pub(crate) fn bind_private(host: &mut crate::RbelHost) {
@@ -97,7 +97,7 @@ pub(crate) fn bind_private(host: &mut crate::RbelHost) {
 // Saved data can contain symbols, including names reserved by the private
 // call protocol. No word here names an operation. Only lists, text, symbols
 // and exact integers are accepted, and no input is evaluated.
-fn write_datum(value: &Value, out: &mut String, depth: usize) -> Result<(), String> {
+pub(crate) fn write_datum(value: &Value, out: &mut String, depth: usize) -> Result<(), String> {
     if depth > 120 {
         return Err("nested RBel data too deep".into());
     }
@@ -128,6 +128,10 @@ fn write_datum(value: &Value, out: &mut String, depth: usize) -> Result<(), Stri
         out.push(')');
     }
     Ok(())
+}
+
+pub(crate) fn read_datum(text: &str) -> Result<Value, String> {
+    parse(text, Input::Datum)
 }
 
 fn plain_symbol(name: &str) -> bool {

@@ -11,8 +11,8 @@ datum.
 
 ```rbel code=description
 (namespace sandbox)
-(define-function new (input grants max-bytes)
-  (list input grants max-bytes))
+(define-function new (input grants . output-limit)
+  (append (list input grants) output-limit))
 (export new)
 ```
 
@@ -44,6 +44,43 @@ the data reader. The reader never evaluates the returned value.
           (= tag 'missing-input) (list tag input)
           (list tag (text-to-symbol value))))))
 ```
+
+## Evaluate a runtime form
+
+For controlled experiments the host can separately enable `sandbox/eval`.
+Use two arguments to `sandbox/new` for this mode. Supply a list of limits
+and an empty grant list. Omitted limits inherit the host ceilings.
+A request can lower a ceiling. Unknown, repeated or excessive limits
+are rejected. `memory-mb` counts MiB of Wasm linear memory.
+
+```lisp
+(let box (sandbox/new '((memory-mb 64) (timeout-ms 1000)) nil)
+  (sandbox/eval box '(map '(1 2 3) (fn (x) (* x x)))))
+```
+
+This returns `(ok (1 4 9))`. The parent passes a single form through
+the datum codec. Only the fresh child evaluates it. A text value stays
+text. The child gets no registered documents, callbacks or child launcher.
+The reply is already inspected. Use `eval-with` for a one-argument
+function and a copied value that must remain data.
+
+```rbel code=evaluate
+(define-function eval (box form)
+  (if (second box) '(denied grant)
+      (= (rbel/capability 'has-capability "sandbox/eval") "missing") '(denied grant)
+      (and (= (length box) 2) (list? (first box)))
+      (let request (append (list (rbel/capability 'write-datum form))
+                           (map (first box) (fn (entry) (rbel/capability 'write-datum entry))))
+        (decode-reply (rbel/capability 'sandbox/eval request) nil))
+      '(denied request)))
+(export eval)
+
+(define-function eval-with (box receiver input)
+  (eval box (list receiver (list 'quote input))))
+(export eval-with)
+```
+
+## Run a registered program
 
 Keep the description and program alongside the reply. A blank input field
 on the wire identifies a direct datum. The host checks the program's input

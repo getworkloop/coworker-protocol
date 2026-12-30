@@ -162,6 +162,14 @@ export function sandboxRunner(
   return run;
 }
 
+export interface EvaluationJob {
+  module: WebAssembly.Module;
+  form: string;
+  max: number;
+  maxSteps: number;
+  maxMemoryPages: number;
+}
+
 export interface SandboxJob {
   module: WebAssembly.Module;
   sources: ReadonlyMap<string, string>;
@@ -175,20 +183,30 @@ export interface SandboxJob {
 }
 
 export async function evaluateChild(
-  job: SandboxJob,
+  job: SandboxJob | EvaluationJob,
   capabilities: Record<string, Capability>,
 ) {
-  const { module, sources, receiver, args, max, maxSteps, maxMemoryPages } =
-    job;
+  const { module, max, maxSteps, maxMemoryPages } = job;
+  const dynamic = "form" in job;
   try {
     const child = await RBel.create(module, {
-      datums: true,
+      datums: !dynamic,
       maxSteps,
-      sources,
+      sources: dynamic ? undefined : job.sources,
       maxMemoryPages,
-      capabilities,
+      capabilities: dynamic ? {} : capabilities,
     });
     try {
+      if (dynamic) {
+        if (!child.evalDatum) return ["failed", "configuration"];
+        const result = await child.evalDatum(job.form);
+        if (typeof result !== "string") return ["failed", "result"];
+        if (new TextEncoder().encode(result).length > max) {
+          return ["limit", "bytes"];
+        }
+        return ["datum", result];
+      }
+      const { sources, receiver, args } = job;
       for (const path of sources.keys()) await child.load(path);
       // Only the registered receiver is code. Keep every argument in the
       // text channel and decode direct inputs as data inside the child.
@@ -222,7 +240,7 @@ export async function evaluateChild(
 // A host timer stays runnable even when the evaluator is computing
 // synchronously. Never register a callback that wasn't selected for this run.
 function runWorker(
-  job: SandboxJob,
+  job: SandboxJob | EvaluationJob,
   capabilities: Record<string, Capability>,
   ms: number,
   signal: AbortSignal,
@@ -279,4 +297,108 @@ function runWorker(
       finish(["failed", "worker"]);
     }
   });
+}
+
+/** Experimental sandbox/eval for controlled runs. No application grants. */
+export function sandboxEvaluator(
+  module: WebAssembly.Module,
+  limits: {
+    launches: number;
+    maxInputBytes: number;
+    maxBytes: number;
+    maxSteps: number;
+    maxMemoryPages: number;
+    timeoutMs: number;
+  },
+): Capability {
+  const {
+    launches,
+    maxInputBytes,
+    maxBytes,
+    maxSteps,
+    maxMemoryPages,
+    timeoutMs,
+  } = limits;
+  if (
+    ![launches, maxInputBytes, maxBytes, maxSteps, maxMemoryPages, timeoutMs]
+      .every(validLimit) ||
+    maxMemoryPages < 128 || maxMemoryPages > 65536 || timeoutMs > 2147483647
+  ) {
+    throw Error("Invalid evaluation limits");
+  }
+  if (
+    !WebAssembly.Module.exports(module).some((x) =>
+      x.name === "rbel_eval_datum" && x.kind === "function"
+    ) ||
+    !WebAssembly.Module.imports(module).some((x) =>
+      x.module === "env" && x.name === "memory" && x.kind === "memory"
+    )
+  ) {
+    throw Error("Rebuild the sandbox module for runtime forms");
+  }
+
+  // One disposable worker at a time per parent. Each accepted attempt
+  // consumes a launch even when parsing or evaluation fails.
+  let active: AbortController | undefined;
+  let remaining = launches;
+  let closed = false;
+  const evaluate: Capability = async (request) => {
+    if (closed) return ["failed", "closed"];
+    if (
+      !Array.isArray(request) || !request.length || request.length > 4 ||
+      !request.every((x) => typeof x === "string" && x.isWellFormed())
+    ) return ["denied", "request"];
+    const [form, ...options] = request;
+    if (new TextEncoder().encode(form).length > maxInputBytes) {
+      return ["limit", "input"];
+    }
+    const job: EvaluationJob = {
+      module,
+      form,
+      max: maxBytes,
+      maxSteps,
+      maxMemoryPages,
+    };
+    let deadline = timeoutMs;
+    const seen = new Set<string>();
+    for (const option of options) {
+      const match = /^\((steps|timeout-ms|memory-mb) (0|[1-9][0-9]*)\)$/.exec(
+        option,
+      );
+      if (!match || seen.has(match[1])) return ["denied", "limits"];
+      const [, key, digits] = match;
+      seen.add(key);
+      const value = Number(digits);
+      if (!validLimit(value)) return ["denied", "limits"];
+      switch (key) {
+        case "steps":
+          if (value > maxSteps) return ["denied", "limits"];
+          job.maxSteps = value;
+          break;
+        case "timeout-ms":
+          if (value > timeoutMs) return ["denied", "limits"];
+          deadline = value;
+          break;
+        case "memory-mb":
+          if (value < 8 || value * 16 > maxMemoryPages) {
+            return ["denied", "limits"];
+          }
+          job.maxMemoryPages = value * 16;
+      }
+    }
+    if (active) return ["limit", "busy"];
+    if (!remaining) return ["limit", "launches"];
+    remaining--;
+    active = new AbortController();
+    try {
+      return await runWorker(job, Object.create(null), deadline, active.signal);
+    } finally {
+      active = undefined;
+    }
+  };
+  evaluate.close = async () => {
+    closed = true;
+    active?.abort();
+  };
+  return evaluate;
 }

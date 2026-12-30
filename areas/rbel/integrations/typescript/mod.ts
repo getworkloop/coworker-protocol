@@ -29,6 +29,8 @@ export interface HostOptions {
 export interface AsyncRBel {
   load(path: string): Promise<void>;
   eval(source: string): Promise<unknown>;
+  /** Evaluate a single encoded datum in a new evaluator on the child build. */
+  evalDatum?(form: string): Promise<unknown>;
   evalList(source: string, ...texts: string[]): Promise<unknown[]>;
   evalText(receiver: string, text: string, ...more: string[]): Promise<unknown>;
   close(): Promise<void>;
@@ -37,6 +39,7 @@ export interface AsyncRBel {
 type Operation =
   | "rbel_load"
   | "rbel_eval"
+  | "rbel_eval_datum"
   | "rbel_eval_list"
   | "rbel_eval_text"
   | "rbel_eval_texts";
@@ -282,13 +285,18 @@ export class RBel {
     const vm = new RBel(bridge);
     if (!capabilities) return vm;
 
-    return RBel.#asyncSession(vm, capabilities, jspi.promising);
+    const allowForms = Boolean(
+      bounded && maxSteps !== undefined &&
+        !sources && capabilities.size === 0 && bridge.rbel_eval_datum,
+    );
+    return RBel.#asyncSession(vm, capabilities, jspi.promising, allowForms);
   }
 
   static #asyncSession(
     vm: RBel,
     capabilities: Map<string, Capability>,
     promising: Promising,
+    allowForms: boolean,
   ): AsyncRBel {
     // One Wasm stack can be suspended at a time per persistent evaluator.
     let active = false;
@@ -314,6 +322,9 @@ export class RBel {
         await invoke("rbel_load", path);
       },
       eval: (source) => invoke("rbel_eval", source),
+      evalDatum: allowForms
+        ? (form) => invoke("rbel_eval_datum", form)
+        : undefined,
       evalList: (source, ...texts) =>
         invoke("rbel_eval_list", source, texts) as Promise<unknown[]>,
       evalText: (receiver, ...texts) =>

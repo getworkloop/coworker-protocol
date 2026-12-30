@@ -241,6 +241,54 @@ The internal bridge uses two strings. The byte limit covers raw UTF-8
 for nonempty text and the encoded datum for other values after evaluation.
 The parent decodes only replies tagged `datum`. Use trusted code only.
 
+### Evaluate a form selected at runtime
+
+For controlled experiments, register `sandbox/eval` separately from
+`sandbox/run`. This path has no program registry. Supply the bounded
+child build from [Memory and deadlines](#memory-and-deadlines) and the
+ordinary parent module. All host ceilings are mandatory.
+
+```ts
+import { RBel } from "./mod.ts";
+import { sandboxEvaluator } from "./sandbox.ts";
+
+const evaluate = sandboxEvaluator(childModule, {
+  launches: 10, maxInputBytes: 4096, maxBytes: 512,
+  maxSteps: 1_000_000, maxMemoryPages: 1024, timeoutMs: 3000,
+});
+const parent = await RBel.create(module, {
+  datums: true,
+  sources: new Map([["sandbox.rbel.md", libraryText]]),
+  capabilities: { "sandbox/eval": evaluate },
+});
+try {
+  await parent.load("sandbox.rbel.md");
+  console.log(await parent.evalList(
+    "(sandbox/eval (sandbox/new nil nil) '(map '(1 2 3) (fn (x) (* x x))))",
+  )); // ["ok", [1, 4, 9]]
+} finally {
+  await parent.close();
+}
+```
+
+The two-argument constructor takes limits and an empty grant list.
+Limits are pairs such as `(steps 5000)`, `(timeout-ms 1000)` and
+`(memory-mb 32)`. Omit a field to accept the host ceiling.
+Use host settings for large numbers. The parent expression reader can
+hit its depth limit on large decimal literals.
+The host accepts one encoded form at a time. A launch creates a fresh worker
+and evaluator with no application callbacks, documents or nested launcher.
+Input and output limits count UTF-8 bytes of the encoded data.
+Use `sandbox/eval-with` for a function form and an argument that must stay
+data. The worker reads exactly one datum and evaluates it directly. It
+never combines a supplied text string with a source template.
+
+The [tests](sandbox_eval_test.ts) include generated variants of the
+experiment 010 stopping rule. This is a prototype for trusted fixtures.
+The worker shares the host process. The Wasm ceiling excludes JavaScript
+memory, and encoding the form in the parent precedes worker startup.
+Keep untrusted workloads disabled.
+
 ### Preview graph changes with one read grant
 
 The [RBel parent](../../sandbox-preview.rbel.md) shows how a trusted caller
@@ -275,7 +323,7 @@ the repository root.
 ```sh
 deno test --allow-env=RBEL_WASM,RBEL_SANDBOX_WASM \
   --allow-read=areas/cwr,areas/rbel/sandbox.rbel.md,areas/rbel/sandbox-preview.rbel.md,areas/rbel/integrations/typescript,"$RBEL_WASM","$RBEL_SANDBOX_WASM" \
-  areas/rbel/integrations/typescript/{sandbox_test,sandbox_memory_test,sandbox_preview_test,test}.ts
+  areas/rbel/integrations/typescript/{sandbox_eval_test,sandbox_test,sandbox_memory_test,sandbox_preview_test,test}.ts
 ```
 
 ### Evaluator step budgets

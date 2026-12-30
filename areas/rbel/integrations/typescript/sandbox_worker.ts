@@ -1,15 +1,21 @@
 // One fresh worker per deadline. The evaluator makes one host call at a time.
-import { evaluateChild, type SandboxJob } from "./sandbox.ts";
+import {
+  evaluateChild,
+  type EvaluationJob,
+  type SandboxJob,
+} from "./sandbox.ts";
 
 const port = globalThis as unknown as {
   onmessage: (event: MessageEvent) => void;
   postMessage(value: unknown): void;
 };
 
-port.onmessage = async ({ data }: { data: { job: SandboxJob } }) => {
+port.onmessage = async (
+  { data }: { data: { job: SandboxJob | EvaluationJob } },
+) => {
   const job = data.job;
   const capabilities = Object.fromEntries(
-    job.grants.map((
+    ("form" in job ? [] : job.grants).map((
       name,
     ) => [name, (value: unknown) =>
       new Promise((resolve) => {
