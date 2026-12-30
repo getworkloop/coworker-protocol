@@ -98,9 +98,10 @@ would turn it into a composition. Only loader paths use strings here.
   (require "~cwp")
   (define-function reject (value)
     (try reason (cwp/resolve--entity-name nil 'planning value) reason 'unexpected))
-  (list (reject "~task") (reject "~cwp") (reject '(compose no task))
-        (reject "cwp://0194e1b7-6cc4-7c93-9458-354552a4d908")))
-=> (invalid-entity-name invalid-entity-name invalid-entity-name invalid-entity-name)
+  (let identity 'cwp://0194e1b7-6cc4-7c93-9458-354552a4d908
+    (list (symbol? identity) (reject identity) (reject "~task")
+          (reject "~cwp") (reject '(compose no task)))))
+=> (t invalid-entity-name invalid-entity-name invalid-entity-name invalid-entity-name)
 
 (do
   (set local-schema
