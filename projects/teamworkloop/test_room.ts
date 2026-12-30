@@ -7,6 +7,7 @@ export async function startTestRoom(
   diagnostic?: (line: string) => void,
   resume = true,
   coordination = true,
+  prototypeWatch = false,
 ) {
   const folder = root + "/room";
   Deno.writeTextFileSync(
@@ -30,6 +31,7 @@ exec deno run -A "${import.meta.dirname}/fake_codex.ts" "$@" ${
       "--port",
       "0",
       "--assistant",
+      ...(prototypeWatch ? ["--prototype-watch"] : []),
       ...(coordination ? [] : ["--no-coordination"]),
       ...(resume ? [] : ["--no-resume-prototype"]),
       ...(status === "control" ? ["--control"] : status ? ["--status"] : []),

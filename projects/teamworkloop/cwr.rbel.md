@@ -2187,6 +2187,13 @@ content. The serialized store runs this read at one checkpoint.
          ("text" (("type" "string"))))))))
 ; End generated thread source
 
+; Begin generated history page
+(define-function i2-page (member room before)
+  (let (continuation page) (history-turn member (list room) before "recent")
+    (let result (record/create 'room (first page) 'rows (or (drop page 2) 'empty-list) 'start (second continuation))
+      (list (record/get result 'room) (record/get result 'start) (record/get result 'rows)))))
+; End generated history page
+
 (define-function thread-source (name room)
   (with (session (member-session name member-sessions)
          row (get room (room-directory))
@@ -2249,6 +2256,11 @@ value selects the conversation and defaults to room 1.
         (= op "catalog-read")
         (catalog-rows name history-row)
         (= op "reaction-history") (reaction-history name)
+        (= op "i2-historyPage")
+        (try problem
+             (let (room start rows) (i2-page name key text)
+               (list "ok" start rows))
+             (if (access-denied? problem) '("unavailable") '("error")) problem)
         (= op "i2-threadSource")
         (try problem (let payload (thread-source name key)
                        (if payload (list "ok" payload) '("unavailable")))
