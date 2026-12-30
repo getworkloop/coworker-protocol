@@ -1,6 +1,6 @@
 # CWP decisions on views, authority, execution and graph identity
 
-Design record · December 30, 2026 · Decisions 1–76, including 8a and 8b
+Design record · December 30, 2026 · Decisions 1–86, including 8a and 8b
 
 These decisions guide pack authors and runtime implementers. They describe
 agreed behavior. Some features still need implementation and tests. The
@@ -422,6 +422,51 @@ project from its first render through Back and Forward.
     Preserve work and keep messaging, graph browsing, task management and
     deterministic workflows available. Offer authorized alternatives
     without silently changing who pays or where data goes.
+
+## Conversations, approvals and attention
+
+77. **Conversations are an inference-independent CWP pack.** Sending a
+    message commits a graph mutation. Schedule any responses separately.
+    A sender can see that a message was saved even if no coworker replies.
+78. **Standing intents guide participation.** A new message can activate
+    work. A personal coworker might answer each message while a coworker
+    in a group waits for a mention. Participation requires authority to
+    read the relevant messages and perform the resulting actions.
+79. **Mentions support scoped delegation.** A participant can address a
+    request to a coworker outside the conversation. By default, share only
+    the request, subject to disclosure permissions. Additional context
+    and ongoing membership require separate authorization.
+80. **Conversations and intents persist independently.** Link them through
+    explicit many-to-many relationships. One conversation can establish
+    several objectives. Several conversations can contribute evidence to
+    one objective. Archiving a conversation leaves its intents intact.
+81. **Coworkers can recognize work in ordinary conversation.** Consider
+    clarity and delegated authority when deciding whether to keep a remark
+    as context, propose an intent or establish one. Creating an intent
+    confers no additional authority to execute it.
+82. **Messages can embed interactive CWP views.** Render an intent card,
+    document or dashboard through the same authorization, composition
+    and demand mechanisms as a standalone view. Each reader sees only
+    the information and actions available to them.
+83. **Workflows choose live or pinned embeds.** Progress and dashboards
+    usually follow the latest revision. Proposals, approvals and evidence
+    usually pin a revision. Apply current access policy to both forms.
+84. **Preserve the basis of a decision.** For evidence-bearing interactions,
+    record the data, view and relevant dependency revisions alongside
+    the actor, authorization context and receipt. Historical presentation
+    definitions help explain what was shown without guaranteeing identical
+    pixels or granting continued access.
+85. **Approval requests are entities.** Give each request a lifecycle,
+    policies, views and mutations. Humans and authorized coworkers can
+    resolve the same request across surfaces. Bind any resulting grant
+    to the approved operation. Revalidate material changes such as a
+    different recipient or attachment before proceeding.
+86. **Derive the attention inbox from actionable entities.** Combine
+    authorized items across graphs, including approvals, questions and
+    escalations. Unread activity alone does not require action. Opening
+    an approval leaves it actionable. Resolving it in a conversation
+    removes it from the inbox. A personal coworker can prioritize, group
+    or resolve items within its authority.
 
 ## Examples to keep testing
 
