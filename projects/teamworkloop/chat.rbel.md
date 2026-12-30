@@ -182,13 +182,30 @@ disable resume because their membership or history can change.
         (send-event peer "conversation" row 'null)
         (unless paged (io "desktop-history" store peer name (first row)))))
       (if (and paged conversations (not delta))
-          (io "queue-history" store peer name (history-plan (map conversations first)) (if resume t 'false))
+          (with (rooms (map conversations first)
+                 lazy (and resume (rest rooms) (not (= (second resume) "full-v1"))
+                           (not (starts-with? (second resume) "recent-"))))
+            (when lazy
+              (map (store/query store "history-index" name)
+                   (function (row) (send-event peer "history-index" row))))
+            (io "queue-history" store peer name (history-plan (if lazy (take rooms 1) rooms))
+                (if resume t 'false)))
           (finish--desktop peer name resume)))))
 ```
 
 For example, if a reader reconnects after message 12, the host can
 send just the missing messages when it accepts the resume plan.
-Otherwise it sends the full visible history. Register the client before
+On multi-room resets, resume-v1 sends a visible history index and
+the newest 32 messages of the first room. A recent-v2-ROOM-END reset
+reads just that room through the requested visible count. Only rooms
+from this member's catalog can enter a plan. Use recent-v2-0-0 for a page in every room or full-v1 for a complete
+reset. Plain desktop-v2 and maintenance probes retain full replay.
+
+After ready, subscribe-attention requests ownership IDs and notification
+previews. A pinned reader can scan them independently of the writer.
+Desktop reconciles these with messages it already received live.
+
+Register the client before
 yielding so it also receives changes to the catalog during replay.
 
 ```rbel code
@@ -595,6 +612,10 @@ the usual request checks.
               (send-event peer "coworkers" (or roster 'empty-list))))
         (starts-with? line "(request")
         (io "write" peer (to-text (reply--duplicate line name)))
+        (and resumable (= line "subscribe-attention"))
+        (when (identical? t (io "serial-attention" peer name))
+          (map (store/query store "history-attention" name)
+            (function (row) (send-event peer "history-attention" row))))
         (= line "subscribe-progress") (io "subscribe" peer)
         (= line "subscribe-observations")
         (unless (contains? observation-peers peer)

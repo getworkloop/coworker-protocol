@@ -2075,6 +2075,46 @@ The greeting lists the operations the host supports. Only a room with
 an assistant can invite another coworker or run scheduled work.
 
 ```rbel code=desktop-catalog
+; The sidebar needs the latest post and the latest non-self post even
+; when the newest message is our own. Never count pre-join references.
+(define-function history-index (name attention)
+  (with (session (member-session name member-sessions)
+         (actor graph) (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
+         checkpoint (first (cwr/get--graph-state graph))
+         data (function (ref) (third (rest (cwr/read--record graph actor ref checkpoint)))))
+    (replay-rows (member-directory name) (function ((room . metadata))
+      (with (thread (data (cwr/create--ref graph 'conversation room))
+             refs (thread-messages name thread)
+             tail (reverse refs)
+             latest (if tail (third (first tail)) 0)
+             posted 0 other 0 own nil alerts nil)
+        (if attention
+          (do
+            ; Preserve attribution and bounded notification previews even when
+            ; the referenced requests have not been paged into the timeline.
+            (map refs (function (ref)
+              (with (message (data ref)
+                     author (record/get message 'author_ref)
+                     schedule (record/get message 'schedule_ref)
+                     owner (if (and schedule (identical? author 'scheduler)) (first (third schedule)) author)
+                     source (record/get message 'reply_to_message_ref)
+                     text (record/get message 'text))
+                (set latest (third ref) posted (or (room-store/posted-time message) 0))
+                (when (= name (symbol-to-text owner)) (set own (prepend own latest)))
+                (unless (= name (symbol-to-text author))
+                  (set other latest)
+                  (when (if source (contains? own (third source)) (starts-with? text "@"))
+                    (set alerts (prepend alerts (list latest (symbol-to-text author) (take text 180)
+                                                       (if source (third source) 0) posted))))))))
+            (list room (or own 'empty-list) (or (reverse alerts) 'empty-list)))
+          (do
+            (while (and tail (= other 0))
+              (with (ref (first tail) message (data ref))
+                (when (= latest (third ref)) (set posted (or (room-store/posted-time message) 0)))
+                (unless (= name (symbol-to-text (record/get message 'author_ref))) (set other (third ref))))
+              (set tail (rest tail)))
+            (list room (length refs) latest other posted))))))))
+
 (define-function desktop-catalog (name enabled)
   (let capabilities '("capabilities-v1" "conversation-metadata-v1" "conversation-intent-v1"
                       "observations-v1" "observation-stream-v1" "reactions-v1" "reaction-stream-v1"
@@ -2145,6 +2185,8 @@ value selects the conversation and defaults to room 1.
         (safe (discover name key (read--list-field text) target))
         (and enabled (= op "undelivered"))
         (undelivered target name key text (second extra))
+        (= op "history-index") (history-index name nil)
+        (= op "history-attention") (history-index name t)
         (= op "positions")
         (replay-rows (member-directory name) (function ((room . metadata))
           (list room (read-position name room nil))))
@@ -2449,6 +2491,7 @@ before it announces that the graph is ready.
   (let enabled (configure-room role)
     (set instance (create--graph enabled)
        sync (graph-log/reader instance "log" (log-revision enabled))
+       first-conversation (cwr/create--ref instance 'conversation 1)
        member-sessions (map room-members (function (name) (cwr/open--session instance name)))))
   (write--reply "ready" nil)
   nil)
@@ -2461,7 +2504,7 @@ before it announces that the graph is ready.
     (when line
       (let command (read--command line)
         (if (= command '("pin")) (write--reply "pin" (list (sync)))
-            (contains? '("history-page" "history-pages" "history-turn") (first command))
+            (contains? '("history-page" "history-pages" "history-turn" "history-attention") (first command))
             (write--reply (first command) (handle--request command nil))
             (error 'invalid-reader-command)))
       t)))

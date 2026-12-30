@@ -250,7 +250,22 @@ The planner took 7.410, 7.556 and 8.020 seconds. The median dropped
 from 9.372 to 7.556 seconds (19%). All six digests matched. This last
 comparison measures store replay only.
 
-## Opt-in recent history
+## Desktop history windows
+
+The default resume-v1 reset with `-` sends the newest 32 messages in the
+first visible conversation. A multi-room reset also sends one
+`["history-index",[room,count,last,other,posted]]` per authorized room.
+Count includes all visible messages. Last and other identify the latest
+post and latest non-self post. Posted is the last post time in milliseconds.
+A missing reference or time is zero.
+
+To open a deferred room, send `recent-v2-R-N` with the indexed count as N
+and check the last ID. Prepend that page ahead of any newer live posts.
+After ready, `subscribe-attention` returns per-room ownership IDs and
+notification previews for the unloaded prefix. This scan can occupy the
+writer if a snapshot reader is unavailable. Use `full-v1` for full replay.
+
+### Explicit page requests
 
 An authenticated resume-v1 greeting can use recent-v1-0 in place of a
 UUID cursor to request a reset with the last 32 visible messages. With
