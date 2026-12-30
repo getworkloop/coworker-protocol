@@ -312,3 +312,21 @@ This step creates an empty files-SLOT. Shared files, assistant sessions,
 public signing, distribution of Desktop invitations and live cutover are
 separate operations. For this profile preserve the full registry and room
 together. The Playground snapshot command expects a different store.
+
+## Serve an authenticated room view
+
+[RoomViews](views.ts) is available as `server.views`. Bind a fresh trusted
+session for every open, subscription, invocation and unsubscribe. Derive
+principal and device from verified authentication. The session supplies a
+grant abort signal, a current-grant check and a transaction callback. Never
+deserialize that session. The callback owns membership and pack authorization,
+CWR projection, stale version rejection, idempotent writes and room durability.
+Run it under the same serialization boundary as the other room operations.
+
+Call `server.views.committed(graphRef)` after any accepted journal append,
+including removals. A signed long poll registers before its first read,
+then wakes on a commit or after ten seconds. It obtains a fresh authorized
+projection before returning. Cancellation keys include the graph, principal,
+device and subscription ID. No room credentials are returned. A single
+Graph Server instance owns the in-memory waiters. The room journal remains
+the source of truth on restart.

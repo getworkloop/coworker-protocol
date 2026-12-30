@@ -1,3 +1,4 @@
+import { RoomViews } from "./views.ts";
 import { installLaunch, type LaunchImport } from "./import_launch.ts";
 import { type Organization, Organizations } from "./organizations.ts";
 import { DatabaseSync } from "node:sqlite";
@@ -53,6 +54,7 @@ export type Session = {
 };
 
 export class GraphServer {
+  readonly views = new RoomViews();
   private db: DatabaseSync;
   private organizations: Organizations;
   private lock: Deno.FsFile;
@@ -482,6 +484,7 @@ export class GraphServer {
 
   async close() {
     this.closed = true;
+    this.views.close();
     await this.tail;
     await Promise.all(Array.from(this.hosts.values(), (host) => host.stop()));
     this.db.close();
