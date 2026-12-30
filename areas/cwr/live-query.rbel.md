@@ -4,7 +4,13 @@ Call `(cwr/subscribe--entity-query session grants query bindings receive)`
 with a [query value](entity-query.rbel.md) and a trusted local receiver.
 The receiver gets `(status checkpoint result)` as three arguments.
 Replace the whole view on `ok`, including an empty result. Clear it and
-stop on `unavailable`. Call the returned function to cancel.
+stop on `unavailable`. Call the returned function to cancel. Invalid
+initial requests raise the same error as a one-shot query.
+
+This API watches the local checkpoint writer, including a graph opened
+with `graph-log/open`. Subscriptions live in memory. Reopen them after
+recovery. Staged drafts and external log refreshes use separate state
+replacement paths outside this API.
 
 ```rbel code
 (namespace cwr)
@@ -51,20 +57,19 @@ receivers short and schedule subsequent writes outside commit delivery.
     (bel/xar listeners
       (filter (first listeners) (function (item) (not (identical? item slot)))))))
 
-(define-function query-listener (session grants query bindings receive previous)
+(define-function query-listener (session grants query bindings receive previous cell)
   (function (listeners slot records)
     (try reason
       (refresh--query session grants query bindings receive previous records)
       (do (forget--query listeners slot)
-          (let (actor graph) (cwr/resolve--session session)
-            (receive 'unavailable (first (cwr/get--graph-state graph)) nil)))
+          (receive 'unavailable (first (first cell)) nil))
       nil)))
 
 (define-function subscribe--entity-query (session grants query bindings receive)
   (let (actor graph) (cwr/authorize--operation session 'read-resource grants)
     (unless (third graph) (bel/xdr (rest graph) (list (list nil nil))))
     (with (listeners (third graph) previous (list nil)
-           slot (list (query-listener session grants query bindings receive previous))
+           slot (list (query-listener session grants query bindings receive previous (second graph)))
            cancel (function () (forget--query listeners slot)))
       (bel/xar listeners (prepend (first listeners) slot))
       (try reason

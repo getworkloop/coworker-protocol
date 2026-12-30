@@ -1,6 +1,6 @@
 # Live query lifecycle
 
-Run `coworkers/bin/rbel test --dir areas/cwr live-label`. The receiver
+Run `coworkers/bin/rbel test --dir areas/cwr live-label live-cancel`. The receiver
 creates a missing label during the initial delivery. The subscription
 must already be active at that point.
 
@@ -47,4 +47,42 @@ must already be active at that point.
   (cancel)
   (list (length events) (first events)))
 => (5 (unavailable 6 nil))
+```
+
+## Cancel during delivery
+
+The newer receiver can cancel the older one before its turn. A failed
+receiver must also leave the writer usable. The replacement for the
+next commit reaches the remaining receiver exactly once.
+
+```rbel example=live-cancel
+(do
+  (require "live-query.rbel.md")
+  (set graph (cwr/initialize--graph
+               '((ref local) (runtime_ref here) (bindings ((lee app)))
+                 (grants ((access lee (write-entities read-resource)))))
+               '((types ((label ((pin (label 20270101)) (fields ((title text)))))))
+                 (relationships nil)))
+       lee (cwr/open--session graph 'lee) visits nil)
+  (define-function watch (receive)
+    (cwr/subscribe--entity-query lee '(access)
+      '(entity-query (id integer) ((label 20270101) (title text))) '((id 1)) receive))
+  (define-function replace--title (title)
+    (cwr/write--entities lee
+      (list (list '(local label 1) (record/create 'title title) '(lee))) '(access)))
+  (set stop (watch (function (status checkpoint value) (bel/push 'older visits)))
+       keep (watch (function (status checkpoint value)
+                     (when (> checkpoint 0) (stop))
+                     (bel/push checkpoint visits)))
+       broken (watch (function (status checkpoint value)
+                       (when (> checkpoint 0) (error 'closed)))))
+  (list (replace--title "One") (replace--title "Two") (reverse visits)))
+=> (1 2 (older 0 1 2))
+
+(do
+  (keep)
+  (broken)
+  (replace--title "Three")
+  (reverse visits))
+=> (older 0 1 2)
 ```

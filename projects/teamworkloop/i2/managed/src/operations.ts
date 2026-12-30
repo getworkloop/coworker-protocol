@@ -30,3 +30,13 @@ export const current = iso(`
     }
   }
 `);
+
+export const task = iso(`
+  fn(id: Number) => {
+    lookup_task(id) {
+      assignee
+      manager
+      status
+    }
+  }
+`);
