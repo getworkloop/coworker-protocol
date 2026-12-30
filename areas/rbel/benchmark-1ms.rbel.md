@@ -25,6 +25,16 @@ case before the REPL submissions load their own evaluator state.
 => nil
 ```
 
+## Read a googol
+
+Parse a 101-digit integer through the source reader. Compare this with
+the [eight-digit revision and googol addition](benchmark-0-micro.rbel.md#read-and-increment-large-integers).
+
+```rbel id=integer-read-googol example timing=read-one calls=10
+"10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+=> (lit num foreign integer (foreign-integer "10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"))
+```
+
 ## REPL reader and checked submissions
 
 These cases exercise the REPL path from a checked single example through a complete 256-example submission. The reader-only case measures a paste of 2,000 examples.
