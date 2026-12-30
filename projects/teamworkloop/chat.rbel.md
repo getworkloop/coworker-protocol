@@ -20,7 +20,7 @@ asks the adapter to create the room directory.
 (require "~@/areas/cwr/adapters/graph-terminal.rbel.md")
 (require "~@/projects/teamworkloop/worker.rbel.md")
 (set nl (list \lf) clients nil observers nil observer-token nil
-     observation-peers nil observation-watches nil page-watches nil page-pool nil page-jobs nil page-id 0
+     observation-peers nil observation-watches nil page-watches nil page-pool nil page-jobs nil opening-jobs nil page-id 0
      reaction-peers nil typing-peers nil typing-rooms nil
      personal nil read-peers nil stop-peers nil schedule-peers nil)
 (define-function initialize ()
@@ -164,9 +164,9 @@ disable resume because their membership or history can change.
       (set rooms (drop rooms 8)))
     (reverse tasks)))
 
-(define-function replay--desktop (peer name resume)
+(define-function replay--desktop (peer name resume (optional snapshot nil))
   (with (live (= admission "running")
-         catalog (store/query store (if live "desktop-catalog" "catalog-read") name)
+         catalog (or snapshot (store/query store (if live "desktop-catalog" "catalog-read") name))
          capabilities (when live
                         (append (first catalog)
                           (when (and resumable (not (pair? personal)))
@@ -192,7 +192,7 @@ disable resume because their membership or history can change.
                  lazy (and resume (rest rooms) (not (= (second resume) "full-v1"))
                            (not (starts-with? (second resume) "recent-"))))
             (when lazy
-              (map (store/query store "history-index" name)
+              (map (if snapshot (list-values (third snapshot)) (store/query store "history-index" name))
                    (function (row) (send-event peer "history-index" row))))
             (io "queue-history" store peer name (history-plan (if lazy (take rooms 1) rooms))
                 (if resume t 'false)))
@@ -232,14 +232,50 @@ yielding so it also receives changes to the catalog during replay.
         (not name) (do (io "rejected" peer) (io "stop" peer))
       (do
         (io "authenticated" peer (if (identical? desktop 'v2) t 'false))
-        (if (identical? desktop 'v2)
-          (replay--desktop peer name resume)
-          (let history (history-for name 1)
-            (if desktop (send-welcome peer "desktop-v1" name people enabled (length history))
-                (send-event peer "joined" name))
-            (map history (function (row) (send-message peer row desktop nil 1)))
-            (io "ready" peer)))
-        (set clients (prepend clients (list peer name desktop)))))))
+        (if (and resume (= (second resume) "-") (integer? page-pool))
+            (start-opening peer name resume)
+            (join-peer peer name resume desktop nil))))))
+
+(define-function join-peer (peer name resume desktop snapshot)
+  (if (identical? desktop 'v2)
+      (replay--desktop peer name resume snapshot)
+      (let history (history-for name 1)
+        (if desktop (send-welcome peer "desktop-v1" name people enabled (length history))
+            (send-event peer "joined" name))
+        (map history (function (row) (send-message peer row desktop nil 1)))
+        (io "ready" peer)))
+  (set clients (prepend clients (list peer name desktop))))
+
+; A fresh reset has no valid cursor. Keep it off the broadcast roster
+; until catalog and index match the writer, then register in the same
+; host turn as the history pin. A raced write invalidates the whole read.
+(define-function start-opening (peer name resume)
+  (let position (first (store/query store "log-position"))
+    (io "hold-input" peer)
+    (set page-id (+ page-id 1)
+         opening-jobs (prepend opening-jobs (list page-id peer name resume position)))
+    (io "write" page-pool (append "background " (rbel/integer/to-text page-id) " "
+      (rbel/integer/to-text position) " "
+      (rbel/capability "write-call" (list "desktop-bootstrap" name))))))
+
+(define-function finish-opening (id line)
+  (let (key peer name resume position) (get id opening-jobs)
+    (set opening-jobs (filter opening-jobs (function (j) (not (= id (first j))))))
+    (if (not (= admission "running")) (io "stop" peer)
+        (let reply (when (and (not (= line "busy"))
+                              (= position (first (store/query store "log-position"))))
+                      (rbel/capability "read-call" line))
+          (join-peer peer name resume 'v2
+            (when (= (first reply) "desktop-bootstrap") (rest reply)))
+          (io "release-input" peer)))))
+
+(define-function cancel-peer-reads (peer)
+  (let keep (function (j) (not (= peer (second j))))
+    (when (integer? page-pool)
+      (map (append opening-jobs page-jobs) (function (job)
+        (unless (keep job)
+          (io "write" page-pool (append "cancel " (rbel/integer/to-text (first job))))))))
+    (set opening-jobs (filter opening-jobs keep) page-jobs (filter page-jobs keep))))
 ```
 
 ## Share a conversation change
@@ -654,9 +690,13 @@ the member. The caller receives one correlated reply and no history frames.
         (set page-watches (prepend page-watches (list peer name receipt request (+ sequence 1))))))))
 
 (define-function refresh-pages (room)
-  (map page-watches (function ((peer name receipt request sequence))
-    (when (= room (record/get request 'ref))
-      (publish-page peer name receipt request sequence t)))))
+  ; A pending read checks the latest writer position at publication, so
+  ; further invalidations can be folded into that same refresh.
+  (map page-watches (function ((peer name receipt request sequence . pending))
+    (when (and (not pending) (= room (record/get request 'ref)))
+      (if (and (integer? page-pool) (= admission "running"))
+          (submit-page peer name receipt request sequence t)
+          (publish-page peer name receipt request sequence t))))))
 
 (define-function request-page (peer name input watch)
   (with (receipt (take input 36)
@@ -665,20 +705,24 @@ the member. The caller receives one correlated reply and no history frames.
                       (identical? t (io "valid-request-id" receipt))
                       (safe (i2-page-request (drop input 37)))))
     (when (and watch request (not (= (record/get request 'before) 0))) (set request nil))
-    (if (and request (not watch) (integer? page-pool) (= admission "running"))
-        (submit-page peer name receipt request)
+    (if (and request (integer? page-pool) (= admission "running"))
+        (submit-page peer name receipt request 1 watch)
         (publish-page peer name receipt request 1 watch))))
 
 ; Internal IDs are independent of client receipts. Only the chat process
 ; owns connections. A disconnected peer can never receive a late completion.
-(define-function submit-page (peer name receipt request)
+(define-function submit-page (peer name receipt request sequence watch)
   (with (started (io "now")
          position (first (store/query store "log-position"))
          command (rbel/capability "write-call"
                    (list (record/get request 'operation) name
                          (record/get request 'ref) (record/get request 'before))))
     (set page-id (+ page-id 1)
-         page-jobs (prepend page-jobs (list page-id peer name receipt request started (io "line-wait"))))
+         page-jobs (prepend page-jobs (list page-id peer name receipt request started
+                                             (io "line-wait") sequence watch position)))
+    (when watch
+      (forget-page peer)
+      (set page-watches (prepend page-watches (list peer name receipt request sequence page-id))))
     (io "write" page-pool (append (rbel/integer/to-text page-id) " "
                           (rbel/integer/to-text position) " " command))))
 
@@ -686,10 +730,13 @@ the member. The caller receives one correlated reply and no history frames.
   (let job (get id page-jobs)
     (when job
       (set page-jobs (filter page-jobs (function (j) (not (= id (first j))))))
-      (let (key peer name receipt request started wait-ms) job
-        (when (= name (second (get peer clients)))
-          (let reply (unless (= line "busy") (rbel/capability "read-call" line))
-            (finish-page peer name receipt request 1 nil started
+      (let (key peer name receipt request started wait-ms sequence watch position) job
+        (when (and (= name (second (get peer clients)))
+                   (or (not watch) (= id (first (drop (get peer page-watches) 5)))))
+          (let reply (when (and (not (= line "busy"))
+                                (or (not watch) (= position (first (store/query store "log-position")))))
+                       (rbel/capability "read-call" line))
+            (finish-page peer name receipt request sequence watch started
               ; Saturation, a changed pin or pool loss requires a fresh
               ; authorized read. Desktop treats busy as a disconnect.
               (if (not (= admission "running")) '("busy")
@@ -810,6 +857,7 @@ above.
 
 ```rbel code
 (define-function handle--event (kind peer line extra)
+  (when (= kind "closed") (cancel-peer-reads peer))
   (if (= kind "closed")
       (set page-watches (filter page-watches (function (w) (not (= peer (first w)))))
            observers (filter observers (function (p) (not (= p peer))))
@@ -822,9 +870,11 @@ above.
            stop-peers (filter stop-peers (function (p) (not (= p peer))))
            clients (filter clients (function (c) (not (= peer (first c))))))
       (= kind "pool-ready") (set page-pool peer)
-      (= kind "pool-reply") (complete-page peer line)
+      (= kind "pool-reply")
+      (if (get peer opening-jobs) (finish-opening peer line) (complete-page peer line))
       (= kind "pool-closed")
       (do (set page-pool nil)
+          (map opening-jobs (function (job) (finish-opening (first job) "busy")))
           (map page-jobs (function (job) (complete-page (first job) "busy"))))
       (= kind "project-post")
       (let (name n receipt text) line

@@ -1,4 +1,7 @@
 #[cfg(feature = "scheduling")]
+#[path = "scheduling/processes.rs"]
+pub mod processes;
+#[cfg(feature = "scheduling")]
 #[path = "scheduling/queue.rs"]
 mod queue;
 #[cfg(feature = "scheduling")]

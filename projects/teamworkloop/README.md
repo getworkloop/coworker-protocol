@@ -1376,24 +1376,31 @@ reader until restart. Unset the flag and restart to reclaim its memory.
 Run `python3 projects/teamworkloop/test_snapshot_reads.py -v` with the
 debug store built. The tests use temporary graphs and a loopback TLS host.
 
-## Experimental history page processes
+## Scheduled Desktop reads
 
-By default, resumable shared hosts route one-shot `history-page-v1` requests through
-`rbel-log --project-pool`. Budget for two additional read-only copies of
-the graph, independent of any snapshot replay readers. The host serves serial reads
-while the pool warms up or if startup fails. To use the serial path and skip these two readers,
-set `TEAMWORKLOOP_PROCESS_READS=0` and restart the host.
+Resumable shared hosts start `rbel-log --project-pool` by default. Budget
+for three extra read-only copies of the graph, independent of any replay
+readers. Two serve interactive history pages and optional watch refreshes.
+One handles catalog and history index for fresh `resume-v1` resets with
+cursor `-`. The host uses serial reads while the pool warms or if startup
+fails. Set `TEAMWORKLOOP_PROCESS_READS=0` and restart to disable the pool.
 
-Chat validates the request and records the authenticated peer, receipt
-and writer position. The runtime admits up to two jobs and schedules each
-pin and query on the same reader. A busy pool or changed position triggers
-a fresh authorized read on the writer while the host is running. After a pipe failure or a 60 second job timeout the
-pool closes, pending pages retry on the writer and future requests use the serial
-path until restart. Disconnects discard late results. The read can still
-occupy its slot until it finishes or times out.
+Chat authenticates the peer and captures the writer position. Each RBEL
+process receives the expected pin and a data-only command through its
+mailbox. It owns one pipe until completion. Only identical background
+requests at the same position for the same member share work. During
+setup, socket input stays behind ready. Chat checks the writer position
+again before publishing the catalog and joining live broadcasts. A changed
+position, unavailable reader or full queue triggers a fresh authorized
+writer read while the host is running.
 
-The writer position lookup, connection setup, watches and writes still
-use the existing host loop. A blocked writer can still delay dispatch.
+The background deadline is 15 seconds including queue time. Interactive
+jobs expire after 60 seconds. An expired job or failed pipe retires only
+its own reader. On disconnect chat drops pending deliveries and cancels
+the peer's reads. Shared setup may finish for another peer. The runtime
+replaces lost readers asynchronously. The single writer, position checks,
+serial fallback, live publication and other resume modes can still delay
+dispatch. No write is retried by the reader pool.
 
 Run `deno run -A projects/teamworkloop/test_process_reads.ts` on Unix with
 an optimized rbel-log at the usual test path. The fixture starts a disposable

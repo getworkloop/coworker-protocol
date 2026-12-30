@@ -38,8 +38,11 @@ updating the cache. Older servers retain the authenticated snapshot path.
 ## Subscription lifecycle
 
 The prototype is behind `--prototype-watch`. It has one active room per
-connection. The host serializes the initial read and registration with
-broadcasts. On a message broadcast for that room RBEL reruns the bounded
+connection. The host registers the pending watch before dispatch.
+While a read is pending, broadcasts coalesce into its next publication.
+Chat checks the internal request ID and writer position before publishing.
+A changed position requires a fresh authorized read. A replaced or
+cancelled watch discards its late result. On a message broadcast for that room RBEL reruns the bounded
 projection under the member session, including the join cutoff, and sends
 a full replacement. An empty successful result clears the visible window.
 Other rooms do not invalidate this selection. Disconnect removes the watch.
