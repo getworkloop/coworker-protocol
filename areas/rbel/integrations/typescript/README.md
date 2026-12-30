@@ -181,3 +181,53 @@ Only the entry uses the saved JSON format.
 
 Give each trusted graph its own SQLite file. The native log host can open
 the same file. Close the VM to release the database and stop waiting readers.
+
+## Worlds
+
+Use [world.rbel.md](../../world.rbel.md) when a trusted parent wants to
+compare answers from fresh children. Register [worldRunner](world.ts)
+once per parent. The host copies the program registry and named input
+arrays at registration. Each receiver is a trusted RBel function expression.
+Its arguments cross as text values, so input strings stay data.
+
+```ts
+import { RBel } from "./mod.ts";
+import { worldRunner } from "./world.ts";
+
+// Supply a compiled module and the text of areas/rbel/world.rbel.md.
+const run = worldRunner(module, new Map([["echo", {
+  receiver: "(fn (x) x)",
+  inputs: new Map([["sample", ["hello"] as const]]),
+}]]), { launches: 3, maxBytes: 64 });
+const parent = await RBel.create(module, {
+  sources: new Map([["world.rbel.md", libraryText]]),
+  capabilities: { "world/run": run },
+});
+try {
+  await parent.load("world.rbel.md");
+  console.log(await parent.evalList(
+    '(world/inspect (world/run (world/new "sample" nil 64) "echo"))',
+  )); // ["ok", "hello"]
+} finally {
+  await parent.close();
+}
+```
+
+Each program can supply a map of source documents to load in order and a
+map of allowed grants. Only requested, registered callbacks are installed.
+The host retains ownership of callbacks and must close any shared resources.
+A callback can change external state. Closing a child cannot roll that back.
+
+The reply is a pair of texts. Check the first field before using the second.
+An `ok` carries the answer. Other statuses are `denied`, `missing-input`,
+`limit`, and `failed`. Rejected requests consume no launches. Each accepted
+attempt counts, including failed evaluations and oversized answers.
+The byte limit checks the returned text after evaluation. CPU time and
+memory remain unbounded. Use trusted code only.
+
+Run the [world tests](world_test.ts) from the repository root after building
+the Wasm module as above.
+
+```sh
+deno test --allow-env=RBEL_WASM --allow-read=areas/cwr,areas/rbel/world.rbel.md,"$RBEL_WASM" areas/rbel/integrations/typescript/world_test.ts
+```
