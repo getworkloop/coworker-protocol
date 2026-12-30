@@ -24,7 +24,7 @@ the same link in either direction.
 | Notification for message 1 | Where was this posted? | `conversation_ref` |
 
 The [conversation and message definitions](../../cwp/entities/conversation.rbel.md) give these fields
-a shared meaning. They describe existing records using revision 1 of each
+a shared meaning. They describe existing records using revision `20270101` of each
 type. Future writers could save the exact type revision with each record,
 so later changes to the definition leave old messages interpretable.
 

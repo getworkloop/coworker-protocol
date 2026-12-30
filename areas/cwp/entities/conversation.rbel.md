@@ -18,16 +18,16 @@ The app needs an author and some text. The message type names those
 fields and their expected values. A conversation has no display fields
 in this first example. Its messages come from a relationship.
 
-Each definition has a **pin**, a type name paired with a revision number.
-The pair `(message 1)` means revision 1 of the message type. This reader
-uses revision 1 for existing records that predate explicit
-[type revisions](../cwp.rbel.md#what-does-a-version-mean).
+A **pin** pairs a name with a [definition revision](../cwp.rbel.md#what-does-a-version-mean).
+For example, `(message 20270101)` identifies the January 1, 2027 message
+definition. The index uses this definition for messages stored before
+records carried explicit pins.
 
 ```rbel code
 (define-function define--conversation-types ()
   (record/create
-    'conversation (record/create 'pin '(conversation 1) 'fields nil)
-    'message (record/create 'pin '(message 1)
+    'conversation (record/create 'pin '(conversation 20270101) 'fields nil)
+    'message (record/create 'pin '(message 20270101)
                             'fields (record/create 'author_ref 'symbol 'text 'text))))
 (export define--conversation-types)
 ```
@@ -38,7 +38,7 @@ to use the name itself.
 
 ```rbel example=conversation-message-type
 (record/get (cwp/define--conversation-types) 'message)
-=> ((pin (message 1)) (fields ((author_ref symbol) (text text))))
+=> ((pin (message 20270101)) (fields ((author_ref symbol) (text text))))
 ```
 
 ## Which fields the app receives
@@ -82,16 +82,20 @@ its own audience would need a separate permission check.
 
 ```rbel code
 (define-function define--message-relationship ()
-  (record/create 'pin '(contains 1)
-                 'from '(conversation 1) 'to '(message 1)
+  (record/create 'pin '(contains 20270101)
+                 'from '(conversation 20270101) 'to '(message 20270101)
                  'ordered-many 'message_refs 'inverse-one 'conversation_ref))
 (export define--message-relationship)
 ```
 
-When a reader opens a notification for Dan’s message, the app follows
-`conversation_ref` back to conversation 0 in the demo graph.
+The relationship has its own revision. When a reader opens a notification
+for Dan’s message, the app follows `conversation_ref` back to conversation
+0 in the demo graph.
 
 ```rbel example=conversation-message-link
+(record/get (cwp/define--message-relationship) 'pin)
+=> (contains 20270101)
+
 (with (link (cwp/define--message-relationship)
        post '((author_ref dan) (text "Meet at noon") (conversation_ref (demo conversation 0))))
   (record/get post (record/get link 'inverse-one)))

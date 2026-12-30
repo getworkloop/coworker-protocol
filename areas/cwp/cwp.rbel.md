@@ -83,22 +83,27 @@ revision that explains its **content**, stored as RBel data. Reading a
 note that looks like a program leaves it as text. A host must explicitly
 select an evaluator to run a rule.
 
-Here a plan at revision 4 uses the first definition of a meeting plan.
-That definition allows 30 or 60 minutes. Revision 2 drops the shorter
-option. The old plan still means exactly what it meant when saved.
+A type or relationship revision is the publication date written as an
+eight-digit number in `YYYYMMDD` order. A pin identifies one exact
+definition. Readers compare pins for equality, even when a newer
+definition exists.
+
+Revision 4 of the plan below uses the January 1, 2027 definition, which
+allows 30 or 60 minutes. The February 1 definition allows only 60 minutes.
+The original plan remains valid under its January definition.
 
 ```rbel example=plan-definition
-(do (set meeting/plan '((ref sync) (revision 4) (type (plan 1))
+(do (set meeting/plan '((ref sync) (revision 4) (type (plan 20270101))
                         (content ((minutes 30)))))
-    (set meeting/v1 '((pin (plan 1)) (durations (30 60))))
+    (set meeting/january-definition '((pin (plan 20270101)) (durations (30 60))))
     (define-function meeting/valid-plan? (row definition)
       (and (= (record/get row 'type) (record/get definition 'pin))
            (contains? (record/get definition 'durations)
                       (record/get (record/get row 'content) 'minutes))))
-    (meeting/valid-plan? meeting/plan meeting/v1))
+    (meeting/valid-plan? meeting/plan meeting/january-definition))
 => t
 
-(meeting/valid-plan? meeting/plan '((pin (plan 2)) (durations (60))))
+(meeting/valid-plan? meeting/plan '((pin (plan 20270201)) (durations (60))))
 => nil
 ```
 
