@@ -105,3 +105,26 @@ version pin, plus reuse of the same runner and admission slot. It does
 not interrupt an in-progress database operation or inspect native
 allocator internals. The trusted supervisor explicitly pairs the grant
 change with cancellation. These results apply to the synthetic fixture.
+
+## Final Linux verification
+
+The runtime lead rebuilt both modules at `38c3b780` and reran the
+unchanged fixture with `--quantum`. The archived `verify.sh` uses
+`set -eu` and `verify.exit` contains 0. The full event sequence in
+`verified-acceptance.log` matched the portable control after excluding
+timings and sampled RSS. The retrieved runtime archive had SHA-256
+`0746ed69a925853aabbbd0b6732d75dfdafe66019bd2f806ecceeafa678b3bb9`.
+
+```text
+Checkpoint 3, restricted reviewer page, denied role and direct write
+Pending read cancelled, wait and pin released
+Late reply ignored across reuse, scoped pack proposal, changed session and revoked commit denied
+steps [ "limit", "steps" ] 1210 ms
+Lee read checkpoint 3 during worker evaluation
+time [ "limit", "time" ] 2503 ms
+allocate [ "limit", "memory" ] 78 ms
+calls [ "limit", "calls" ] 59 ms
+Single completion, stale replay denied [null,[["ok",4,0],["ok",3,1]],[["ok",4,null],["ok",3,[[["summary","Build the release"],["status","assigned"],["assignee","sam"]]]]],[["name","Launch"],["backlog",null]]]
+Closed graph and subscriptions
+outer elapsed 76.2s, sampled peak 224108 KiB
+```
