@@ -881,7 +881,11 @@ above.
              (starts-with? line "history-page-v1 "))
         (do (handle--desktop-line (get peer clients) line) t)
         (and (= kind "pool-reply") (get peer page-jobs))
-        (do (complete-page peer line) t))))
+        (do (complete-page peer line) t)
+        ; A previously pinned peer may publish its cursor and ready as
+        ; soon as its replay drains. It cannot change the writer position.
+        (and (= kind "history-ready") (get peer clients))
+        (do (finish--desktop peer line (identical? (first extra) t)) t))))
 
 (define-function poll-host ()
   (let event (io "event" "poll")
