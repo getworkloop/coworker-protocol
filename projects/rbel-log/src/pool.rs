@@ -46,6 +46,11 @@ struct Batch {
 }
 
 impl Batch {
+    fn complete_if_current(self, value: &str) {
+        let expired = Instant::now() >= self.deadline;
+        self.complete(if expired { "busy" } else { value });
+    }
+
     fn complete(self, value: &str) {
         for id in self.ids {
             println!("{id} {value}");
@@ -67,7 +72,7 @@ fn open(args: &[OsString], events: mpsc::SyncSender<Message>) -> Result<Driver> 
         .spawn()?;
     let mut writer = child.stdin.take().unwrap();
     let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
-    if lines.next().transpose()?.as_deref() != Some("(ready)") {
+    if !matches!(lines.next(), Some(Ok(line)) if line == "(ready)") {
         let _ = child.kill();
         let _ = child.wait();
         return Err("reader startup failed".into());
@@ -228,7 +233,6 @@ pub(super) fn run(args: &[OsString]) -> Result<()> {
         jobs: HashMap::new(),
         pending: VecDeque::new(),
     };
-    let mut symbols = RbelHost::new()?;
     let warm = |background| {
         let args = args.to_owned();
         let events = tx.clone();
@@ -255,10 +259,12 @@ pub(super) fn run(args: &[OsString]) -> Result<()> {
     });
     loop {
         pool.dispatch()?;
-        if let Some((pid, event)) = pool.runtime.run_one(&mut symbols) {
+        let ran = if let Some((pid, event)) = pool.runtime.tick() {
             match event {
                 Event::Waiting { token, input, .. } => {
-                    if pool.jobs[&pid].driver.tx.send((token, input)).is_err() {
+                    if !pool.runtime.authorized(pid, &token)
+                        || pool.jobs[&pid].driver.tx.send((token, input)).is_err()
+                    {
                         pool.runtime.cancel(pid);
                     }
                 }
@@ -266,7 +272,8 @@ pub(super) fn run(args: &[OsString]) -> Result<()> {
                 Event::ExpressionComplete(host, result) => {
                     let Job { batch, driver } = pool.jobs.remove(&pid).unwrap();
                     pool.idle.push((batch.background, driver, *host));
-                    batch.complete(&result.as_text()?);
+                    let value = result.as_text()?;
+                    batch.complete_if_current(&value);
                 }
                 Event::Failed(_) | Event::Cancelled => {
                     let Job { batch, driver } = pool.jobs.remove(&pid).unwrap();
@@ -278,21 +285,33 @@ pub(super) fn run(args: &[OsString]) -> Result<()> {
                 }
                 _ => return Err("unexpected reader event".into()),
             }
-            continue;
-        }
+            true
+        } else {
+            false
+        };
+        // Service one input between turns so a busy continuation cannot
+        // starve a cancellation or a sibling's completed pipe read.
         let deadline = pool
             .runtime
             .deadline()
             .into_iter()
             .chain(pool.pending.iter().map(|b| b.deadline))
             .min();
-        let message = match deadline {
-            None => rx.recv()?,
-            Some(end) => match rx.recv_timeout(end.saturating_duration_since(Instant::now())) {
+        let message = if ran {
+            match rx.try_recv() {
                 Ok(message) => message,
-                Err(mpsc::RecvTimeoutError::Timeout) => continue,
-                Err(e) => return Err(e.into()),
-            },
+                Err(mpsc::TryRecvError::Empty) => continue,
+                Err(mpsc::TryRecvError::Disconnected) => return Ok(()),
+            }
+        } else {
+            match deadline {
+                None => rx.recv()?,
+                Some(end) => match rx.recv_timeout(end.saturating_duration_since(Instant::now())) {
+                    Ok(message) => message,
+                    Err(mpsc::RecvTimeoutError::Timeout) => continue,
+                    Err(e) => return Err(e.into()),
+                },
+            }
         };
         match message {
             Message::Stop => return Ok(()),

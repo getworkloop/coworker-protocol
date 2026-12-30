@@ -2,6 +2,10 @@
 use super::{document_repl, eval, json, RbelHost, Value};
 use std::cell::{Cell, RefCell};
 
+#[cfg(feature = "scheduling")]
+#[path = "scheduling/wasm.rs"]
+mod process;
+
 thread_local! {
     // One counter per Wasm instance across loads, nested calls and JSPI resumes.
     static STEPS: Cell<Option<u64>> = const { Cell::new(None) };
@@ -286,10 +290,15 @@ pub unsafe extern "C" fn rbel_eval_datum(input: *const u8, size: usize,
         let data = std::str::from_utf8(bytes).map_err(|_| "invalid UTF-8 datum")?;
         let form = super::wire::read_datum(data)?;
         let prepared = PREPARED.with(|slot| slot.borrow().is_some());
-        let mut host = match PREPARED.with(|slot| slot.take()) {
+        let host = match PREPARED.with(|slot| slot.take()) {
             Some(host) => host,
             None => RbelHost::new()?,
         };
+        #[cfg(feature = "scheduling")]
+        let (host, value) = process::evaluate(host, form.0)?;
+        #[cfg(not(feature = "scheduling"))]
+        let mut host = host;
+        #[cfg(not(feature = "scheduling"))]
         let value = host.evaluator.evaluate_bel(form.0)?;
         let mut reply = String::from("s");
         super::wire::write_datum(&super::RbelValue(value), &mut reply, 0)?;
@@ -391,6 +400,11 @@ fn read_texts(mut data: &[u8]) -> Result<Vec<&str>, String> {
 pub unsafe extern "C" fn rbel_eval_list(input: *const u8, size: usize,
                                         output: *mut u8, capacity: usize, receiver_size: usize) -> i32 {
     let input = std::slice::from_raw_parts(input, size);
+    #[cfg(feature = "scheduling")]
+    if process::enabled() {
+        let result = process::list(input, receiver_size);
+        return transfer(result, output, capacity);
+    }
     let result = with_evaluator(|host| {
         let value = if size == receiver_size {
             host.eval_value(std::str::from_utf8(input).map_err(|_| "invalid UTF-8 expression")?)?

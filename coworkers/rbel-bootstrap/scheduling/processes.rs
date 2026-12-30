@@ -2,7 +2,7 @@
 //! the owner thread. Child names select trusted factories, never source text.
 use crate::{Event, HostScheduler, RbelHost, ReplyToken, Request, RequestId};
 use std::{
-    collections::{HashMap, VecDeque},
+    collections::{HashMap, HashSet, VecDeque},
     num::NonZeroUsize,
     time::Instant,
 };
@@ -17,7 +17,17 @@ pub enum Delivery {
     Closed,
 }
 
+/// Explicit authority for a fresh trusted evaluation. Descendants may
+/// request only subsets of both sets. Fuel is per invocation.
+#[derive(Clone, Debug, Default)]
+pub struct Policy {
+    pub grants: HashSet<String>,
+    pub children: HashSet<String>,
+    pub fuel: u64,
+}
+
 struct Process {
+    policy: Option<Policy>,
     parent: Option<Pid>,
     mailbox: VecDeque<String>,
     bytes: usize,
@@ -32,6 +42,7 @@ pub struct Processes {
     scope: u64,
     queue: HostScheduler,
     live: HashMap<Pid, Process>,
+    programs: HashMap<&'static str, (&'static str, Policy)>,
     children: HashMap<&'static str, Factory>,
     messages: usize,
     bytes: usize,
@@ -49,6 +60,7 @@ impl Processes {
             queue: HostScheduler::new(slots, budget),
             live: HashMap::new(),
             children: HashMap::new(),
+            programs: HashMap::new(),
             messages,
             bytes,
         }
@@ -60,13 +72,58 @@ impl Processes {
         self.children.insert(name, factory);
     }
 
+    /// Managed programs never call a host factory. This prevents a child
+    /// from silently installing additional synchronous bindings.
+    pub fn program(&mut self, name: &'static str, source: &'static str, policy: Policy) {
+        self.programs.insert(name, (source, policy));
+    }
+
+    pub fn launch(
+        &mut self,
+        source: &str,
+        policy: Policy,
+        deadline: Option<Instant>,
+    ) -> Result<Pid, String> {
+        self.managed(source, policy, deadline, None)
+    }
+
+    fn managed(
+        &mut self,
+        source: &str,
+        policy: Policy,
+        deadline: Option<Instant>,
+        parent: Option<Pid>,
+    ) -> Result<Pid, String> {
+        self.check_capacity()?;
+        let mut host = RbelHost::new()?;
+        for name in &policy.grants {
+            if name.starts_with("process/") {
+                return Err("reserved process grant".into());
+            }
+            host.bind_request(name);
+        }
+        host.evaluator.process_fuel = Some(policy.fuel);
+        self.start(host, source, deadline, parent, Some(policy))
+    }
+
+    pub fn outstanding(&self) -> usize {
+        self.queue.outstanding()
+    }
+
+    fn check_capacity(&self) -> Result<(), String> {
+        if self.queue.full() {
+            return Err("process capacity exhausted".into());
+        }
+        Ok(())
+    }
+
     pub fn spawn(
         &mut self,
         host: RbelHost,
         source: &str,
         deadline: Option<Instant>,
     ) -> Result<Pid, String> {
-        self.start(host, source, deadline, None)
+        self.start(host, source, deadline, None, None)
     }
 
     fn start(
@@ -75,7 +132,9 @@ impl Processes {
         source: &str,
         deadline: Option<Instant>,
         parent: Option<Pid>,
+        policy: Option<Policy>,
     ) -> Result<Pid, String> {
+        self.check_capacity()?;
         for name in [
             "process/self",
             "process/parent",
@@ -85,7 +144,27 @@ impl Processes {
         ] {
             host.bind_request(name);
         }
-        let task = Request::Expression(host.start_evaluation(source)?);
+        self.admit(host.start_evaluation(source)?, deadline, parent, policy)
+    }
+
+    /// Admit an already parsed host without installing messaging or spawn
+    /// bindings. Useful for a dedicated worker with its own data protocol.
+    pub fn submit(
+        &mut self,
+        task: crate::Evaluation,
+        deadline: Option<Instant>,
+    ) -> Result<Pid, String> {
+        self.admit(task, deadline, None, None)
+    }
+
+    fn admit(
+        &mut self,
+        task: crate::Evaluation,
+        deadline: Option<Instant>,
+        parent: Option<Pid>,
+        policy: Option<Policy>,
+    ) -> Result<Pid, String> {
+        let task = Request::Expression(task);
         let pid = Pid(
             self.queue
                 .submit(task)
@@ -95,6 +174,7 @@ impl Processes {
         self.live.insert(
             pid,
             Process {
+                policy,
                 parent,
                 mailbox: VecDeque::new(),
                 bytes: 0,
@@ -127,7 +207,31 @@ impl Processes {
         Delivery::Sent
     }
 
+    /// Revoke the whole subtree. Disposal still occupies admission slots.
     pub fn cancel(&mut self, pid: Pid) -> bool {
+        if !self.cancel_one(pid) {
+            return false;
+        }
+        self.cancel_children(pid);
+        true
+    }
+
+    fn cancel_children(&mut self, pid: Pid) {
+        let mut stack = vec![pid];
+        while let Some(owner) = stack.pop() {
+            let children: Vec<_> = self
+                .live
+                .iter()
+                .filter_map(|(&id, p)| (p.parent == Some(owner)).then_some(id))
+                .collect();
+            for child in children {
+                self.cancel_one(child);
+                stack.push(child);
+            }
+        }
+    }
+
+    fn cancel_one(&mut self, pid: Pid) -> bool {
         if pid.1 != self.scope || !self.queue.cancel(pid.0) {
             return false;
         }
@@ -143,15 +247,49 @@ impl Processes {
         self.live.values().filter_map(|p| p.deadline).min()
     }
 
+    #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
+    pub(crate) fn exchange(&mut self, pid: Pid, token: ReplyToken) -> bool {
+        self.authorized(pid, &token) && self.queue.resolve(token, crate::Evaluation::exchange)
+    }
+
     pub fn reply(&mut self, token: ReplyToken, result: Result<String, String>) -> bool {
+        let Some(id) = self.queue.pending(&token) else {
+            return false;
+        };
+        let pid = Pid(id, self.scope);
+        if !self.authorized(pid, &token) {
+            self.cancel(pid);
+            return false;
+        }
+        let result = if self.live[&pid].policy.is_some()
+            && match &result {
+                Ok(v) | Err(v) => v.len() > self.bytes,
+            } {
+            Err("process reply too large".into())
+        } else {
+            result
+        };
         self.queue.reply(token, result)
+    }
+
+    /// Check immediately before committing a driver operation on the owner
+    /// thread. The driver must also check application grants and version.
+    pub fn authorized(&self, pid: Pid, token: &ReplyToken) -> bool {
+        self.live
+            .get(&pid)
+            .is_some_and(|p| !p.closing && p.deadline.is_none_or(|d| Instant::now() < d))
+            && self.queue.pending(token) == Some(pid.0)
     }
 
     /// One fair turn. Expiration wins before the next evaluator dispatch,
     /// including when a completion has just been queued.
-    pub fn run_one(&mut self, symbols: &mut RbelHost) -> Option<(Pid, Event)> {
-        let now = Instant::now();
-        if self.deadline().is_some_and(|end| end <= now) {
+    pub fn run_one(&mut self, _symbols: &mut RbelHost) -> Option<(Pid, Event)> {
+        self.tick()
+    }
+
+    pub fn tick(&mut self) -> Option<(Pid, Event)> {
+        if self.deadline().is_some_and(|end| end <= Instant::now()) {
+            let now = Instant::now();
             let expired: Vec<_> = self
                 .live
                 .iter()
@@ -161,7 +299,7 @@ impl Processes {
                 self.cancel(pid);
             }
         }
-        let (key, event) = self.queue.run_one(symbols)?;
+        let (key, event) = self.queue.dispatch(None)?;
         let pid = Pid(key, self.scope);
         let event = match event {
             Event::Waiting {
@@ -194,9 +332,19 @@ impl Processes {
                 self.queue.reply(token, result);
                 Event::Suspended
             }
+            Event::Waiting { token, input, .. }
+                if self.live[&pid].policy.is_some() && input.len() > self.bytes =>
+            {
+                self.queue
+                    .reply(token, Err("process request too large".into()));
+                Event::Suspended
+            }
             ev @ (Event::Waiting { .. } | Event::Suspended | Event::Cleaning) => ev,
             terminal => {
-                self.live.remove(&pid);
+                let process = self.live.remove(&pid).unwrap();
+                if process.policy.is_some() {
+                    self.cancel_children(pid);
+                }
                 terminal
             }
         };
@@ -204,9 +352,28 @@ impl Processes {
     }
 
     fn child(&mut self, parent: Pid, name: &str) -> Result<Pid, String> {
+        self.check_capacity()?;
+        let owner = &self.live[&parent];
+        if let Some(policy) = &owner.policy {
+            let (source, child) = self.programs.get(name).ok_or("unknown child")?;
+            if !policy.children.contains(name)
+                || !child.grants.is_subset(&policy.grants)
+                || !child.children.is_subset(&policy.children)
+                || child.fuel > policy.fuel
+            {
+                return Err("child authority denied".into());
+            }
+            return self.managed(source, child.clone(), owner.deadline, Some(parent));
+        }
         let make = self.children.get(name).ok_or("unknown child")?;
         let (host, source) = make()?;
-        self.start(host, source, self.live[&parent].deadline, Some(parent))
+        self.start(
+            host,
+            source,
+            self.live[&parent].deadline,
+            Some(parent),
+            None,
+        )
     }
 
     fn route(&mut self, from: Pid, input: &str) -> Result<String, String> {

@@ -20,9 +20,10 @@ else
     esac
 fi
 # Match the Cargo default for native Rust libraries, including CWR's rlib.
-# Keep the CLI, Wasm and startup image builder on their existing paths.
+# The embedding also uses the queue for disposable sandbox calls.
 if [ "${RBEL_SCHEDULING:-1}" != 0 ]; then
     case " $* " in
+        *" --cfg rbel_wasm_embed "*) set -- "$@" --cfg 'feature="scheduling"' ;;
         *" --target wasm"*|*" --target=wasm"*) ;;
         *" --crate-type lib "*|*" --crate-type=lib "*|*" --crate-type rlib "*|*" --crate-type=rlib "*)
             set -- "$@" --cfg 'feature="scheduling"' ;;

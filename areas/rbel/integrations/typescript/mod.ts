@@ -50,6 +50,7 @@ type Operation =
 type Bridge =
   & {
     memory: WebAssembly.Memory;
+    rbel_process_grant?(ptr: number, size: number): number;
     rbel_process_quantum?(quantum: number): void;
     rbel_prepare_datum?(): number;
     rbel_set_step_limit?(limit: bigint): void;
@@ -292,6 +293,18 @@ export class RBel {
         throw Error("Invalid RBel process configuration");
       }
       bridge.rbel_process_quantum(process.quantum);
+      for (const name of capabilities!.keys()) {
+        const bytes = encoder.encode(name);
+        const ptr = bridge.rbel_alloc(bytes.length);
+        try {
+          new Uint8Array(memory.buffer, ptr, bytes.length).set(bytes);
+          if (!bridge.rbel_process_grant?.(ptr, bytes.length)) {
+            throw Error("Invalid RBel process grant");
+          }
+        } finally {
+          bridge.rbel_free(ptr, bytes.length);
+        }
+      }
     }
     if (maxSteps !== undefined) {
       if (!bridge.rbel_set_step_limit || !bridge.rbel_step_limit_exceeded) {

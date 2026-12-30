@@ -1,14 +1,9 @@
 //! Optional round-robin policy. A queue slot follows a request through
 //! cancellation, so a rush of disconnects cannot evade admission control.
+use crate::ReplyToken;
 use crate::{Cleanup, Evaluation, RbelHost, RbelValue, SymbolRead, SymbolTurn, Turn};
 use std::collections::VecDeque;
 use std::num::NonZeroUsize;
-use std::sync::Arc;
-
-/// Opaque identity for one capability invocation. May cross threads. Only
-/// the first reply to a live wait is accepted, even if the token was cloned.
-#[derive(Clone, Debug)]
-pub struct ReplyToken(Arc<()>);
 
 struct Waiting {
     id: RequestId,
@@ -21,7 +16,9 @@ struct Waiting {
 pub struct RequestId(u64);
 
 impl RequestId {
-    pub(crate) fn number(self) -> u64 { self.0 }
+    pub(crate) fn number(self) -> u64 {
+        self.0
+    }
 }
 
 pub enum Request {
@@ -78,9 +75,13 @@ impl HostScheduler {
         self.slots.len() + self.waiting.len()
     }
 
+    pub(crate) fn full(&self) -> bool {
+        self.outstanding() == self.capacity.get()
+    }
+
     /// On saturation or ID exhaustion the caller keeps the unstarted request.
     pub fn submit(&mut self, request: Request) -> Result<RequestId, Request> {
-        if self.outstanding() == self.capacity.get() {
+        if self.full() {
             return Err(request);
         }
         let Some(number) = self.last_id.checked_add(1) else {
@@ -92,18 +93,31 @@ impl HostScheduler {
         Ok(id)
     }
 
+    pub(crate) fn pending(&self, token: &ReplyToken) -> Option<RequestId> {
+        self.waiting
+            .iter()
+            .find(|w| w.token.same(token))
+            .map(|w| w.id)
+    }
+
     /// Wake exactly one continuation at the back of the runnable queue.
     /// Unknown, duplicate, stale and foreign replies have no effect.
     pub fn reply(&mut self, token: ReplyToken, result: Result<String, String>) -> bool {
-        let Some(index) = self
-            .waiting
-            .iter()
-            .position(|w| Arc::ptr_eq(&w.token.0, &token.0))
-        else {
+        self.resolve(token, |task| task.reply(result))
+    }
+
+    pub(crate) fn resolve(
+        &mut self,
+        token: ReplyToken,
+        finish: impl FnOnce(&mut Evaluation) -> Result<(), String>,
+    ) -> bool {
+        let Some(index) = self.waiting.iter().position(|w| w.token.same(&token)) else {
             return false;
         };
         let Waiting { id, mut task, .. } = self.waiting.swap_remove(index);
-        let work = match task.reply(result) {
+        let outcome = finish(&mut task);
+        token.retire();
+        let work = match outcome {
             Ok(()) => Work::Running(Request::Expression(task)),
             Err(error) => Work::Failed(task, error),
         };
@@ -116,6 +130,7 @@ impl HostScheduler {
     pub fn cancel(&mut self, id: RequestId) -> bool {
         if let Some(index) = self.waiting.iter().position(|w| w.id == id) {
             let wait = self.waiting.swap_remove(index);
+            wait.token.retire();
             self.slots.push_back((id, Work::Discard(wait.task)));
             return true;
         }
@@ -140,12 +155,16 @@ impl HostScheduler {
     /// external completions or cancellations instead of spinning. The borrowed host
     /// services pure symbol reads only. Each expression carries its own host.
     pub fn run_one(&mut self, reader: &mut RbelHost) -> Option<(RequestId, Event)> {
+        self.dispatch(Some(reader))
+    }
+
+    pub(crate) fn dispatch(&mut self, reader: Option<&mut RbelHost>) -> Option<(RequestId, Event)> {
         let (id, work) = self.slots.pop_front()?;
         let event = match work {
             Work::Running(Request::Expression(read)) => match read.run_scheduled(self.budget) {
                 Ok(Turn::Suspended(next)) => {
                     if let Some((capability, input)) = next.request().cloned() {
-                        let token = ReplyToken(Arc::new(()));
+                        let token = ReplyToken::new();
                         self.waiting.push(Waiting {
                             id,
                             token: token.clone(),
@@ -167,7 +186,10 @@ impl HostScheduler {
                 Ok(Turn::Complete(host, value)) => Event::ExpressionComplete(host, value),
                 Err(message) => Event::Failed(message),
             },
-            Work::Running(Request::Symbol(read)) => match reader.resume_symbol(read, self.budget) {
+            Work::Running(Request::Symbol(read)) => match reader
+                .expect("symbol queue needs a reader")
+                .resume_symbol(read, self.budget)
+            {
                 Ok(SymbolTurn::Suspended(next)) => {
                     self.slots
                         .push_back((id, Work::Running(Request::Symbol(next))));
@@ -195,5 +217,13 @@ impl HostScheduler {
             }
         };
         Some((id, event))
+    }
+}
+
+impl Drop for HostScheduler {
+    fn drop(&mut self) {
+        for wait in &self.waiting {
+            wait.token.retire();
+        }
     }
 }
