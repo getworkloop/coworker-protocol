@@ -72,11 +72,9 @@ neither direction of the link can reveal the restricted message.
       (resources (((demo conversation 1) ((message_refs ((demo message 1)))) (lee sam))
                   ((demo message 1) ((conversation_ref (demo conversation 1))
                                      (author_ref lee) (text "old")) (lee sam)))))))
-  (bel/xar (second graph)
-    (cwr/index--changes 'demo (cwr/get--graph-state graph)
-      (list 1 (prepend (second (cwr/get--graph-state graph))
-                     '((demo message 1) 1 (sam) ((conversation_ref (demo conversation 1))
-                                                (author_ref sam) (text "new")))) nil)))
+  (cwr/commit--entities graph
+    '(((demo message 1) ((conversation_ref (demo conversation 1))
+                        (author_ref sam) (text "new")) (sam))))
   (set sam (cwr/open--conversation-index (cwr/open--session graph 'sam) '(s))
        lee (cwr/open--conversation-index (cwr/open--session graph 'lee) '(l)))
   (list (sam 'outgoing '(demo conversation 1)) (lee 'outgoing '(demo conversation 1))
@@ -85,6 +83,19 @@ neither direction of the link can reveal the restricted message.
 
 (record/get (sam 'read '(demo message 1)) 'data)
 => ((author_ref sam) (text "new"))
+
+(do
+  (set reader (cwr/open--session graph 'lee))
+  (list (record/get (cwr/read--resource reader '(demo conversation 1)) 'message_refs)
+        (try reason (cwr/read--resource-version reader '(demo message 1) 0 '(l))
+             reason 'unexpected)))
+=> (nil resource-unavailable)
+
+(do
+  (bel/xar graph (record/with (first graph) 'grants nil))
+  (list (try reason (sam 'read '(demo message 1)) reason 'unexpected)
+        (try reason (cwr/open--entity-index reader '(l)) reason 'unexpected)))
+=> (stale-entity-index permission-denied)
 ```
 
 ## An empty grant list

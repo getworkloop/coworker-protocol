@@ -1,0 +1,124 @@
+# Entity checkpoint checks
+
+These checks use the [graph log adapter](adapters/graph-log.rbel.md) with
+a list in place of SQLite. The writer records only the same header and
+changes that cross the host boundary. Reopening starts from an empty graph.
+
+```sh
+coworkers/bin/rbel test --dir areas/cwr entity-registration entity-append
+```
+
+## Define a type in one graph
+
+Lee can define a label and use it immediately. Sam can inspect labels
+and cannot change them. A rejected registration leaves the open view
+and the writer position intact.
+
+```rbel example=entity-registration
+(do
+  (require "entity-index.rbel.md")
+  (require "adapters/graph-log.rbel.md")
+  (set entries nil
+       log/read (function (cap position)
+         (let rows (drop entries position)
+           (when rows (list (+ position 1) (first rows)))))
+       log/append (function (cap position value)
+         (if (= (length entries) position)
+             (do (set entries (append entries (list value))) (+ position 1))
+             'stale)))
+  (define-function fresh ()
+    (cwr/initialize--graph
+      '((ref local) (runtime_ref here) (bindings ((lee app) (sam app)))
+        (grants ((edit lee (define-entities write-entities read-resource))
+                 (inspect sam (read-resource)))))))
+  (set graph (graph-log/open (fresh) "test" "one")
+       lee (cwr/open--session graph 'lee) sam (cwr/open--session graph 'sam)
+       schema '((types ((label ((pin (label 20270101)) (fields ((title text)))))))
+                (relationships nil))
+       rows '(((local label 7) ((title "Ready")) (lee sam)))
+       before (cwr/get--graph-state graph))
+  (list (try reason (cwr/define--entities sam schema '(edit)) reason 'unexpected)
+        (try reason (cwr/write--entities sam rows '(edit)) reason 'unexpected)
+        (identical? before (cwr/get--graph-state graph)) (length entries)))
+=> (permission-denied permission-denied t 1)
+
+(list (cwr/define--entities lee schema '(edit)) (cwr/write--entities lee rows '(edit)))
+=> (1 2)
+
+(do
+  (set view (cwr/open--entity-index sam '(inspect))
+       saved (cwr/get--graph-state graph))
+  (list (try reason
+          (cwr/define--entities lee
+            '((types ((label ((pin (label 20270102)) (fields nil))))) (relationships nil)) '(edit))
+          reason 'unexpected)
+        (identical? saved (cwr/get--graph-state graph)) (length entries)
+        (view 'read '(local label 7))))
+=> (conflicting-entity-definition t 3 ((checkpoint_ref 2) (version_ref 2) (type (label 20270101)) (data ((title "Ready")))))
+
+(do
+  (set other (fresh)
+       recovered (graph-log/open (fresh) "test" "one")
+       restored (cwr/open--entity-index (cwr/open--session recovered 'sam) '(inspect)))
+  (list ((cwr/open--entity-index (cwr/open--session other 'sam) '(inspect)) 'read '(local label 7))
+        (= (view 'read '(local label 7)) (restored 'read '(local label 7)))
+        (length entries)))
+=> (nil t 3)
+
+(do
+  (cwr/write--entities lee '(((local label 7) ((title "Private")) (lee))) '(edit))
+  (list (try reason (view 'read '(local label 7)) reason 'unexpected)
+        ((cwr/open--entity-index sam '(inspect)) 'read '(local label 7))
+        (try reason
+          (cwr/write--entities (cwr/open--session recovered 'lee) rows '(edit))
+          reason 'unexpected)
+        (first (cwr/get--graph-state recovered))))
+=> (stale-entity-index nil stale-graph 2)
+```
+
+## Append one link
+
+A second post shares the original ordered tail, identity entry and
+history. The log receives a single reference for the change. Replaying
+the batch restores both directions and the original send receipt.
+
+```rbel example=entity-append
+(do
+  (require "conversation-index.rbel.md")
+  (require "adapters/graph-log.rbel.md")
+  (set entries nil
+       log/read (function (cap position)
+         (let rows (drop entries position)
+           (when rows (list (+ position 1) (first rows)))))
+       log/append (function (cap position value)
+         (do (set entries (append entries (list value))) (+ position 1))))
+  (define-function fresh ()
+    (cwr/initialize--conversation-graph
+      '((ref demo) (runtime_ref here) (bindings ((lee app)))
+        (grants ((edit lee (send-message read-resource))))
+        (resources (((demo conversation 0) ((message_refs nil)) (lee)))))))
+  (set graph (graph-log/open (fresh) "test" "two")
+       room '(demo conversation 0) lee (cwr/open--session graph 'lee))
+  (define-function post (session id)
+    (cwr/send--message session room (record/create 'send_id id 'text id) '(edit)))
+  (define-function ordered ()
+    (first (record/get (second (cwr/latest-entry graph room)) 'message_refs)))
+  (set receipt (post lee "first") tail (ordered) original (cwr/latest-entry graph '(demo message 1))
+       first-state (cwr/get--graph-state graph))
+  (post lee "second")
+  (list (identical? tail (rest (ordered)))
+        (identical? original (cwr/latest-entry graph '(demo message 1)))
+        (identical? (second first-state) (drop (second (cwr/get--graph-state graph)) 4))
+        (third (rest (second (third (third entries)))))))
+=> (t t t ((message_refs (append-link (demo message 2)))))
+
+(do
+  (set recovered (graph-log/open (fresh) "test" "two")
+       reader (cwr/open--session recovered 'lee)
+       view (cwr/open--entity-index reader '(edit)))
+  (list (view 'latest room 'contains 1) (view 'incoming '(demo message 1) 'contains)
+        (= receipt (post reader "first")) (length entries)
+        (record/get (cwr/read--resource reader room) 'message_refs)
+        (record/get (record/get (cwr/read--resource-version reader room 1 '(edit)) 'data) 'message_refs)))
+=> (((demo message 2)) (demo conversation 0) t 3 ((demo message 1) (demo message 2)) ((demo message 1)))
+```

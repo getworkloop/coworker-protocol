@@ -1,7 +1,9 @@
 # Entity indexes
 
-A graph takes a CWP schema as the second argument to
-`cwr/initialize--graph`. Each type owns a tree of current versions.
+Entity indexes follow the [types and relationships](../cwp/entity.rbel.md#entity-schemas)
+that a pack supplies in `entity_schema`. An authorized graph member can
+also register definitions with `(cwr/define--entities session schema grants)`.
+A trusted fixture can pass the same schema to `cwr/initialize--graph`. Each type owns a tree of current versions.
 A relationship names an ordered field on the source and a single
 parent on the target. Use the first element of its pin as the name.
 
@@ -40,6 +42,7 @@ remove their own read access.
              definition (and (cwr/local-reference? ref (record/get (first graph) 'ref))
                              (record/get (first plan) (second ref))))
         (unless definition (error 'unknown-entity-type))
+        (unless (and (record? data) (list? readers)) (error 'invalid-entity-row))
         (when (and prior (not (contains? (third prior) actor))) (error 'permission-denied))
         (cwp/project--entity-fields data definition)))
     (cwr/commit--entities graph rows)))

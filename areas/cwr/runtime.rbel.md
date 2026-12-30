@@ -138,6 +138,10 @@ exact revision. A change to an existing definition needs a migration.
         (set outgoing (add--direction outgoing source link (record/get link 'ordered-many) types)
              incoming (add--direction incoming target link (record/get link 'inverse-one) types))
         (bel/push (list name link) links)))
+    (each source outgoing
+      (each field (second source)
+        (when (get (first field) (record/get incoming (first source)))
+          (error 'invalid-relationship-field))))
     (list types links outgoing incoming)))
 
 (define-function entity-plan (state) (third (rest state)))
@@ -171,6 +175,7 @@ an edit to one endpoint never requires rewriting the other endpoint.
          prior (when change previous)
          (ordered members history) (or prior (list nil nil nil))
          pending (if change (rest refs) refs))
+    (when (and change (not (= (length refs) 2))) (error 'invalid-link-change))
     (while pending
       (let ref (bel/pop pending)
         (bel/push ref history)
@@ -438,6 +443,42 @@ returns data with the checkpoint and version for a historical or latest read.
 (define-function read--resource (session ref (optional grants (get--session-grants session)))
   (record/get (cwr/read--resource-version session ref 'latest grants) 'data))
 
+; Full resource reads retain the original field names. Check both
+; endpoints at the requested checkpoint and require continued access.
+; Indexed pages avoid expanding these complete lists.
+(define-function readable-endpoint (graph actor ref kind checkpoint)
+  (with (state (get--graph-state graph)
+         entry (and (local-reference? ref (record/get (first graph) 'ref))
+                    (identical? (second ref) kind) (latest-entry graph ref)))
+    (when (and entry (contains? (third (first entry)) actor))
+      (if (= checkpoint (first state)) entry
+          (let row (find--record graph ref checkpoint)
+            (when (and row (contains? (third row) actor))
+              (index--entity (entity-plan state) (record/get (first graph) 'ref) row nil)))))))
+
+(define-function visible-fields (graph actor ref checkpoint data)
+  (with (plan (entity-plan (get--graph-state graph)) space (record/get (first graph) 'ref))
+    (when (and plan (pair? ref) (pair? (rest ref)) (get (second ref) (first plan)))
+      (unless (and (indexed-reference? ref space plan)
+                   (contains? (third (first (latest-entry graph ref))) actor))
+        (error 'resource-unavailable))
+      (each direction (record/get (third plan) (second ref))
+        (with ((field link) direction pending (record/get data field)
+               kind (first (record/get link 'to)) inverse (record/get link 'inverse-one)
+               visible nil)
+          (while pending
+            (with (key (bel/pop pending) child (readable-endpoint graph actor key kind checkpoint))
+              (when (and child (= ref (record/get (third child) inverse)))
+                (bel/push key visible))))
+          (when (get field data) (set data (record/with data field (reverse visible))))))
+      (each direction (record/get (third (rest plan)) (second ref))
+        (with ((field link) direction key (record/get data field)
+               parent (readable-endpoint graph actor key (first (record/get link 'from)) checkpoint)
+               links (record/get (second parent) (record/get link 'ordered-many)))
+          (when (and key (not (find--entry (second links) (key-path (third ref)))))
+            (set data (record/with data field nil))))))
+    data))
+
 (define-function read--resource-version (session ref at grants)
   (let (actor instance) (authorize--operation session 'read-resource grants)
     (let latest (first (get--graph-state instance))
@@ -446,7 +487,7 @@ returns data with the checkpoint and version for a historical or latest read.
             (let (ref version readers data) (read--record instance actor ref checkpoint)
               (list (list 'checkpoint_ref checkpoint)
                     (list 'version_ref version)
-                    (list 'data data)))
+                    (list 'data (visible-fields instance actor ref checkpoint data))))
             (error 'unknown-checkpoint))))))
 (export open--session)
 (export get--session-binding)
@@ -657,20 +698,20 @@ text raises a conflict.
        (list (append (record/get data field) (list ref)))
        data))
 
-(define-function read--thread (instance actor conversation)
-  (let row (if (get (second conversation) (first (entity-plan (get--graph-state instance))))
-               (first (latest-entry instance conversation))
-               (find--record instance conversation (first (get--graph-state instance))))
+(define-function read--editable-row (instance actor ref)
+  (let row (if (get (second ref) (first (entity-plan (get--graph-state instance))))
+               (first (latest-entry instance ref))
+               (find--record instance ref (first (get--graph-state instance))))
     (if (and row (contains? (third row) actor)) row (error 'resource-unavailable))))
 
-(define-function with-post (instance ref data message)
-  (if (get 'message_refs (record/get (third (entity-plan (get--graph-state instance))) (second ref)))
-      (record/with data 'message_refs (list 'append-link message))
-      (append--ref data 'message_refs message)))
+(define-function append--link (instance ref data field child)
+  (if (get field (record/get (third (entity-plan (get--graph-state instance))) (second ref)))
+      (record/with data field (list 'append-link child))
+      (append--ref data field child)))
 
 (define-function post--message (instance actor conversation send-id text)
   (let (latest records sends . indexes) (get--graph-state instance)
-    (let (ref version members data) (read--thread instance actor conversation)
+    (let (ref version members data) (read--editable-row instance actor conversation)
       (let checkpoint (+ latest 1)
         (bel/with (message (create--ref instance 'message checkpoint)
                invocation (create--ref instance 'post checkpoint)
@@ -688,7 +729,7 @@ text raises a conflict.
                           (list 'conversation_ref conversation)
                           (list 'text text)))
                   (list conversation checkpoint members
-                    (with-post instance conversation data message))
+                    (append--link instance conversation data 'message_refs message))
                   (list invocation checkpoint members (create--completed-invocation outcome))
                   (list outcome checkpoint members
                     (create--outcome 200 invocation checkpoint
@@ -835,7 +876,7 @@ completes the response and the reply action together.
                     (commit--checkpoint instance checkpoint
                       (if (= status 200)
                           (let (ref version readers thread)
-                               (read--thread instance actor conversation)
+                               (read--editable-row instance actor conversation)
                             (list
                               (list reply checkpoint members
                                 (append
@@ -846,7 +887,7 @@ completes the response and the reply action together.
                                         (list 'text text))
                                   (if evidence (list (list 'evidence_refs evidence)))))
                               (list conversation checkpoint readers
-                                (with-post instance conversation thread reply))
+                                (append--link instance conversation thread 'message_refs reply))
                               (list response checkpoint members
                                 (put 'final_outcome_ref (list response-outcome)
                                   (put 'state '(completed) data)))
