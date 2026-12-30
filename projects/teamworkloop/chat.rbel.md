@@ -165,12 +165,8 @@ disable resume because their membership or history can change.
       (set rooms (drop rooms 8)))
     (reverse tasks)))
 
-; One adapter round trip per bounded group. Keep Desktop's line protocol
-; and the catalog-before-index ordering, including across batch boundaries.
-(define-function send-batches (peer rows frame)
-  (while rows
-    (io "frames" peer (map (take rows 32) frame))
-    (set rows (drop rows 32))))
+(define-function send-batches (peer batches)
+  (map (list-values batches) (function (frames) (io "frames" peer frames))))
 
 (define-function replay--desktop (peer name resume (optional snapshot nil))
   (with (live (= admission "running")
@@ -180,7 +176,8 @@ disable resume because their membership or history can change.
                           (when (and resumable (not (pair? personal)))
                             (append '("history-page-v1")
                               (when (contains? arguments "--prototype-watch") '("history-watch-v1"))))))
-         conversations (if live (list-values (second catalog)) catalog))
+         conversations (unless snapshot (if live (list-values (second catalog)) catalog))
+         rooms (when snapshot (list-values (second snapshot))))
     (apply send-welcome
       (append (list peer "desktop-v2" name people enabled
                     "progress" "stop" "create-channel" "read-positions" "attachments-v1")
@@ -188,23 +185,23 @@ disable resume because their membership or history can change.
                 (list (if (and enabled (identical? t (io "customer-operator" peer name)))
                           (append capabilities (list "customers-v1"))
                           capabilities) "typing-v1"))))
-    (when live (set typing-rooms (map (filter conversations
-      (function (row) (= "open" (first (drop row 4))))) first)))
+    (when live
+      (set typing-rooms (if snapshot (list-values (third snapshot))
+        (map (filter conversations (function (row) (= "open" (first (drop row 4))))) first))))
     (with (paged (and live resumable)
            delta (and resume (identical? t (io "resume-plan" peer name (second resume)))))
       (if snapshot
-          (send-batches peer conversations (function (row) (list "conversation" row 'null)))
+          (send-batches peer (fourth snapshot))
           (map conversations (function (row)
             (send-event peer "conversation" row 'null)
             (unless paged (io "desktop-history" store peer name (first row))))))
-      (if (and paged conversations (not delta))
-          (with (rooms (map conversations first)
+      (if (and paged (or rooms conversations) (not delta))
+          (with (rooms (or rooms (map conversations first))
                  lazy (and resume (rest rooms) (not (= (second resume) "full-v1"))
                            (not (starts-with? (second resume) "recent-"))))
             (when lazy
               (if snapshot
-                  (send-batches peer (list-values (third snapshot))
-                    (function (row) (list "history-index" row)))
+                  (send-batches peer (first (drop snapshot 4)))
                   (map (store/query store "history-index" name)
                        (function (row) (send-event peer "history-index" row)))))
             (io "queue-history" store peer name (history-plan (if lazy (take rooms 1) rooms))

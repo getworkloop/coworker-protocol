@@ -2609,12 +2609,30 @@ before it announces that the graph is ready.
   nil)
 (export open-reader)
 
+; Prepare the immutable event groups once, off the connection loop.
+; Socket-specific capabilities, UUID conversion and replay stay per peer.
+(define-function sidebar-batches (rows frame)
+  (let batches nil
+    (while rows
+      (set batches (prepend batches (map (take rows 32) frame))
+           rows (drop rows 32)))
+    (or (reverse batches) 'empty-list)))
+
+(define-function prepare-sidebar ((capabilities catalog index))
+  (with (rows (unless (identical? catalog 'empty-list) catalog)
+         rooms (map rows first)
+         open (map (filter rows (function (row) (= "open" (first (drop row 4))))) first))
+    (list capabilities (or rooms 'empty-list) (or open 'empty-list)
+          (sidebar-batches rows (function (row) (list "conversation" row 'null)))
+          (sidebar-batches (unless (identical? index 'empty-list) index)
+            (function (row) (list "history-index" row))))))
+
 ; At most one authorized result per roster member for this reader's current
 ; pin. Revalidate the writer position in chat even when this lookup hits.
 (define-function pinned-sidebar (member)
   (let hit (get member sidebar-cache)
     (if hit (second hit)
-      (let value (i2-sidebar member reader-enabled)
+      (let value (prepare-sidebar (i2-sidebar member reader-enabled))
         (set sidebar-cache (prepend sidebar-cache (list member value)))
         value))))
 

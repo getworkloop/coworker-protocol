@@ -43,8 +43,16 @@ class SnapshotReads(unittest.TestCase):
                 writer("create-channel", "dan", "empty", "#empty", 0, 0)
 
                 def expected(member):
-                    return ["i2-sidebar", *writer("desktop-catalog", member)[1:],
-                            writer("history-index", member)[1:]]
+                    _, caps, rows = writer("desktop-catalog", member)
+                    index = writer("history-index", member)[1:]
+
+                    def batches(frames):
+                        return [frames[i:i+32] for i in range(0, len(frames), 32)]
+
+                    return ["i2-sidebar", caps, [r[0] for r in rows],
+                            [r[0] for r in rows if r[4] == "open"],
+                            batches([["conversation", r, None] for r in rows]),
+                            batches([["history-index", r] for r in index])]
 
                 with reader(db) as read:
                     read("pin")
