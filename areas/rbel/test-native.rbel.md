@@ -4776,6 +4776,13 @@ Character reader restores outer context when private call errors.
 => t
 ```
 
+Cold tuple scan skips long stored text before a short match.
+
+```rbel example=native-cold-tuple-scan-skips-long-stored-text-before-a-short-match
+(rust/test "eval::library::tests::cold_tuple_scan_skips_long_stored_text_before_a_short_match")
+=> t
+```
+
 Compact decimal order declines after registry cell mutation.
 
 ```rbel example=native-compact-decimal-order-declines-after-registry-cell-mutation
