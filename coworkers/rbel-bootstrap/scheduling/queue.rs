@@ -20,6 +20,10 @@ struct Waiting {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct RequestId(u64);
 
+impl RequestId {
+    pub(crate) fn number(self) -> u64 { self.0 }
+}
+
 pub enum Request {
     Expression(Evaluation),
     Symbol(SymbolRead),

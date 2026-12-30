@@ -120,3 +120,33 @@ latency when all readers are occupied or when a query itself consumes CPU.
 Start with dedicated hosts for correctness. Measure resident memory and
 startup cost before introducing a host per connection. Reusing immutable
 code and graph data is essential before treating these as cheap processes.
+
+## Scheduled mailboxes
+
+The opt-in `rbel_host::processes::Processes` driver adds process messaging
+to the expression scheduler. An embedding registers named factories, spawns
+a trusted root and polls one turn at a time. Each factory explicitly grants
+its child's capabilities on a fresh host. The registration list applies to
+every process in that driver. Use separate drivers for different trust
+domains. Never register a factory accepting arbitrary source.
+
+| RBEL request capability | Text argument | Reply |
+| --- | --- | --- |
+| `process/self` | ignored | Local process address |
+| `process/parent` | ignored | Parent address, empty for root |
+| `process/spawn` | Registered name | Child address |
+| `process/send` | Address, one space, then text | sent, full or closed |
+| `process/receive` | ignored | Next text, parking on an empty mailbox |
+
+Only self and direct parent–child pairs can exchange messages. Addresses
+are local to a driver, monotonically assigned and never recycled. Rust
+handles also carry a scope ID. Mailboxes count UTF-8 bytes and messages.
+Delivery is FIFO in scheduler admission order. A successful send means
+accepted, with no guarantee a recipient will finish processing the text.
+A cancelled or exited recipient rejects new messages.
+
+Children inherit the parent's absolute deadline. The embedding waits until
+the next event or the earliest `deadline()`, then calls `run_one` even on
+timeout. Expiration wins at the next turn, including over a queued reply.
+An embedding must reap driver operations on cancellation. Exiting a parent
+does not automatically terminate or restart its children.
