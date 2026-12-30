@@ -58,3 +58,18 @@ writer once. Lee manages both tasks. Pat reviews only the first.
                                (reviewer lee) (project_ref (alpha project 1))) (lee sam pat))))
 (export shared--rows)
 ```
+
+## Publish a new task definition
+
+The `task_next` kind keeps the original logical task identity. Replace the
+binding only if it still selects the original publication. The dependency
+on the project resolves when the graph accepts this change.
+
+```rbel code
+(define-function expand--task ()
+    '((types ((task_next ((pin (task_next (planning task expanded)))
+                         (depends ("~project")) (fields ((title text)))))))
+      (unbind ((planning task (task (planning task original)))))
+      (relationships nil)))
+(export expand--task)
+```

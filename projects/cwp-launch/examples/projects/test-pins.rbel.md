@@ -41,11 +41,7 @@ adapter with an in-memory log so the example can reopen the graph.
 => ((backlog (((status ready) (summary "Build")))) (name "Release"))
 
 (do
-  (set publication
-    '((types ((task_next ((pin (task_next (planning task expanded)))
-                         (depends ("~project")) (fields ((title text)))))))
-      (unbind ((planning task (task (planning task original)))))
-      (relationships nil)))
+  (set publication (team/expand--task))
   (cwr/define--entities lee publication '(define))
   (set latest (resolve graph "~task"))
   (cwr/write--entities lee
@@ -54,6 +50,10 @@ adapter with an in-memory log so the example can reopen the graph.
         (record/get (record/get (record/get (schema graph) 'types) 'task_next) 'depends)
         (record/get (first (record/get (schema graph) 'relationships)) 'to)))
 => ((task_next (planning task expanded)) t ((project (planning project original))) (task (planning task original)))
+
+(cwr/execute--entity-query lee '(inspect)
+  (list 'entity-query '(id integer) (list latest '(title text))) '((id 9)))
+=> ((title "Deploy"))
 
 (list (try reason (cwr/define--entities lee publication '(define)) reason 'unexpected)
       (try reason (graph-log/open (team/create--graph 'alpha t t) "test" "planning")
@@ -98,14 +98,22 @@ name. Even a fresh kind cannot reuse an existing definition ref.
                            (relationships nil)))))
        bundle (cwp/define--pack
          (record/create 'ref 'team 'includes
-           (record/create 'work (planning/define--pack) 'help support)))
+           (record/create 'work (planning/define--pack) 'help support)
+           'entity_schema
+           '((types ((report ((pin (report (team report initial))) (fields nil)
+                              (depends ("~planning/task" "~support/task"))))))
+             (relationships nil))))
        schema (record/get (cwp/compose--pack bundle) 'entity_schema))
   (define-function lookup (scope name)
-    (try reason (cwp/resolve--entity-name schema scope name) reason))
+    (let result nil
+      (try reason (set result (cwp/resolve--entity-name schema scope name)) reason result)))
   (list (lookup 'planning "~task") (lookup 'support "~task")
         (lookup 'team "~planning/task") (lookup 'team "~task")
         (lookup 'team "~@/types/task") (lookup 'team "~missing")))
 => ((task (planning task original)) (ticket (support task original)) (task (planning task original)) ambiguous-entity-name ambiguous-entity-name missing-entity-name)
+
+(record/get (record/get (record/get schema 'types) 'report) 'depends)
+=> ((task (planning task original)) (ticket (support task original)))
 
 (try reason
   (cwp/merge--entity-schemas schema
