@@ -79,9 +79,10 @@ a tree with a new path to that entry. The other branches stay shared.
 (define-function with-entry (tree digits entry)
   (if digits
       (let digit (first digits)
-        (record/with tree digit
-          (with-entry (record/get tree digit) (rest digits) entry)))
-      (record/with tree 'entry entry)))
+        (record/with-entry
+          (list digit (with-entry (when tree (record/get tree digit)) (rest digits) entry))
+          tree))
+      (record/with-entry (list 'entry entry) tree)))
 ```
 
 Adding item 10 leaves item 1 intact. The original tree still
@@ -293,7 +294,14 @@ no reverse entry, though it can participate in an explicit nil filter.
 (define-function reverse-digits (definition field target)
   (let revision (record/get (cwp/relationship-pin definition field) 'definition_ref)
     (when (and revision target)
-      (append (list 'reverse revision) (to-text target) (list target)))))
+      ; For an entity target, branch like the identity index. Keep the
+      ; complete target at the leaf, including its space and kind.
+      (append (list 'reverse revision)
+              (if (and (pair? target) (local-reference? target (first target))
+                       (not (integer? (third target))))
+                  (take (drop (third target) 24) 4)
+                  (to-text target))
+              (list target)))))
 
 (define-function reverse-posting (state kind pin field target)
   (with (definition (cwp/pinned-definition (compiled--schema (entity-plan state)) pin)
@@ -308,39 +316,46 @@ keeps its position and is tracked by the usual reference dependency.
 
 ```rbel code
 (define-function move--posting (tree ref old new)
-  (unless (= old new)
-    (when old
-      (let remaining (filter (second (find--entry tree old))
-                       (function (key) (not (= key ref))))
-        (set tree (with-entry tree old (when remaining (list (list t) remaining))))))
-    (when new
-      (let refs (second (find--entry tree new))
-        (set tree (with-entry tree new (list (list t) (prepend refs ref)))))))
+  ; Each owner occurs once per posting. Stop at the owner and share
+  ; the remaining immutable suffix with the previous checkpoint.
+  (when old
+    (let remaining (second (find--entry tree old))
+      (with (prefix nil)
+        (while (and remaining (not (= (first remaining) ref)))
+          (bel/push (bel/pop remaining) prefix))
+        (when remaining (set remaining (rest remaining)))
+        (while prefix (bel/push (bel/pop prefix) remaining)))
+      (set tree (with-entry tree old (when remaining (list (list t) remaining))))))
+  (when new
+    (let refs (second (find--entry tree new))
+      (set tree (with-entry tree new (list (list t) (prepend refs ref))))))
   tree)
 
-(define-function row-path (definition name keys row)
-  (when row
-    (let data (third (rest row))
-      (posting-digits definition name
-        (map keys (function (key) (record/get data key)))))))
-
+; Compare key values before resolving columns and constructing paths.
+; A missing prior row is distinct from a tuple of unset values.
 (define-function index--keys (tree definition row prior)
-  (each index (record/get definition 'indexes)
-    (with ((name spec) index keys (record/get spec 'keys))
-      (set tree (move--posting tree (first row)
-                  (row-path definition name keys prior)
-                  (row-path definition name keys row)))))
-  (each publication (record/get definition 'relationship-publications)
-    (let field (first publication)
-      (set tree (move--posting tree (first row)
-                  (reverse-digits definition field (record/get (third (rest prior)) field))
-                  (reverse-digits definition field (record/get (third (rest row)) field))))))
+  (with (before (third (rest prior)) after (third (rest row)))
+    (each index (record/get definition 'indexes)
+      (with ((name spec) index keys (record/get spec 'keys)
+             old (when prior (map keys (function (key) (record/get before key))))
+             new (map keys (function (key) (record/get after key))))
+        (unless (and prior (= old new))
+          (set tree (move--posting tree (first row)
+                      (when prior (posting-digits definition name old))
+                      (posting-digits definition name new))))))
+    (each publication (record/get definition 'relationship-publications)
+      (with (field (first publication) old (record/get before field) new (record/get after field))
+        (unless (= old new)
+          (set tree (move--posting tree (first row)
+                      (reverse-digits definition field old)
+                      (reverse-digits definition field new)))))))
   tree)
 
 (define-function index--row (trees plan space checkpoint row)
   (let (ref version readers data . metadata) row
-    (when (and metadata (not (indexed-reference? ref space plan))) (error 'invalid-record-pin))
-    (if (and (indexed-reference? ref space plan) (<= version checkpoint))
+    (let indexed (indexed-reference? ref space plan)
+      (when (and metadata (not indexed)) (error 'invalid-record-pin))
+      (if (and indexed (<= version checkpoint))
         (with (kind (second ref) path (key-path (third ref))
                tree (record/get trees kind) previous (find--entry tree path)
                definition (row-definition plan kind row))
@@ -351,7 +366,7 @@ keeps its position and is tracked by the usual reference dependency.
               (record/with trees kind
                 (with-entry (index--keys tree definition row (first previous))
                             path (index--entity plan space row previous)))))
-        trees)))
+          trees))))
 ```
 
 ## Publish a checkpoint
