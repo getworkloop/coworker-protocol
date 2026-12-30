@@ -153,16 +153,29 @@ fn lower<P: CompilationProfile>(
          optional-data (function (ref)
            (let row (cwr/visible--record graph actor ref checkpoint)
              (when row (third (rest row)))))
-         rows (room-directory) conversations nil summaries nil)
-    (while rows
-      (let batch (cwr/read--visible-batch graph actor checkpoint 'conversation (take rows 32))
+         rows (room-directory) conversations nil summaries nil
+         joined (safe (rbel/capability "room/sidebar-join"
+                  (list (second (cwr/get--graph-state graph)) (record/get (first graph) 'ref)
+                        actor checkpoint rows member
+                        (if (= member "justin") 'justin-joined (= member "jose") 'jose-joined)))))
+    (if joined
+      (let batch (first joined)
         (while batch
-          (let (entry thread) (first batch)
-            (set conversations (prepend conversations (catalog-row (desktop-row entry) optional-data))
+          (let (entry visible origin count latest other message) (first batch)
+            (set conversations (prepend conversations
+                   (joined-catalog-row (desktop-row entry) visible origin optional-data))
                  summaries (prepend summaries
-                   (index-summary member (first entry) (thread-messages member thread) data))))
+                   (list (first entry) count latest other (if message (or (room-store/posted-time message) 0) 0)))))
           (set batch (rest batch))))
-      (set rows (drop rows 32)))
+      (while rows
+        (let batch (cwr/read--visible-batch graph actor checkpoint 'conversation (take rows 32))
+          (while batch
+            (let (entry thread) (first batch)
+              (set conversations (prepend conversations (catalog-row (desktop-row entry) optional-data))
+                   summaries (prepend summaries
+                     (index-summary member (first entry) (thread-messages member thread) data))))
+            (set batch (rest batch))))
+        (set rows (drop rows 32))))
     (let result (record/create {})
       (list (record/get result 'capabilities) (record/get result 'conversations)
             (record/get result 'historyIndex)))))"#,

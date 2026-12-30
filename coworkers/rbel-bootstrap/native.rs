@@ -62,3 +62,8 @@ impl RbelValue {
         eval::exact_integer_text(&self.0).or_else(|| eval::integer(&self.0).map(|n| n.to_string()))
     }
 }
+
+/// A query-local versioned join is available only in planner builds.
+#[path = "planner/versioned.rs"]
+mod versioned;
+pub use versioned::VersionedRows;

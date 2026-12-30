@@ -17,11 +17,19 @@ for one-shot history and the opt-in live prototype.
 
 For a fresh Desktop reset the background reader runs the parameterless
 selection in sidebar/src. The host supplies the authenticated member and the
-reader supplies its capabilities. The i2 plan reads up to 32 directory
-entries per batch at the pinned position. CWR selects each version before
-checking its readers. Only visible entries feed the catalog and history
-summary. A batch can produce fewer than 32 rows, so the plan advances by
-input count and assembles delivery frames separately.
+reader supplies its capabilities. On a cold read the generated plan asks the
+pinned reader for a versioned join. The planner scans newest-first rows
+once for conversation and message keys in this graph. The join selects
+the first version at or below the checkpoint before testing membership.
+It discards the index after this call. The native projection supports only
+these two record kinds with plain reader lists. Changes to CWR visibility
+or history cutoffs must also be checked against this path.
+
+RBEL still authorizes the session, resolves announcements, checks source
+ownership, renders timestamps and constructs the response. If the planner
+is disabled, the capability is absent or the join declines, the query runs
+the original sequence of 32-entry CWR batches. A successful empty join
+is distinct from a declined join.
 
 Parent, source and announcement reads omit unavailable data. Required
 message reads still fail on denied access. Only projected fields leave the

@@ -11,7 +11,7 @@ pub use eval::{Cleanup, Evaluation, SymbolRead, SymbolTurn, Turn};
 mod data_cache;
 mod native;
 pub mod wire;
-pub use native::RbelValue;
+pub use native::{RbelValue, VersionedRows};
 pub use json::schema::JsonSchema;
 /// An embedded RBel evaluator with host-supplied capabilities.
 /// Each host owns its evaluator and registrations; callbacks are not stored in startup images.

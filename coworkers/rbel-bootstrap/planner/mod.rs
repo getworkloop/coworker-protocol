@@ -3,7 +3,7 @@
 mod adaptive_index;
 pub(super) use adaptive_index::AdaptiveIndex;
 
-pub(super) fn enabled() -> bool {
+pub(crate) fn enabled() -> bool {
     static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ENABLED.get_or_init(|| enabled_for(std::env::var_os("RBEL_BUILD_MODE").as_deref()))
 }

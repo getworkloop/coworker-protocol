@@ -2,6 +2,7 @@ mod pool;
 mod timing;
 mod graph_output;
 mod room;
+mod sidebar;
 mod snapshot;
 use rbel_host::{wire, JsonSchema, RbelHost, RbelValue as Value};
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
@@ -277,6 +278,7 @@ fn initialize(
     let db = std::rc::Rc::new(db);
     wire::bind(host);
     room::bind(host);
+    if read_only { sidebar::bind(host); }
     if document.is_none() && !read_only {
         let store = db.clone();
         host.bind_value("records", move |input| {

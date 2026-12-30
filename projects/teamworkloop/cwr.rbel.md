@@ -639,6 +639,15 @@ because they arrive without the directory check.
                       (if (and message (= origin (record/get message 'conversation_ref))) source 0)
                       state (if posted announcement 0)) actions)))))
 
+; An announcement needs the original independent read check.
+(define-function joined-catalog-row (row visible origin read-data)
+  (let (id title parent source state announcement . actions) row
+    (if (not (> source 0)) row
+        (> announcement 0) (catalog-row row read-data)
+        (append (list id title (if visible parent 0)
+                      (if (and visible origin (= origin (cwr/create--ref instance 'conversation parent))) source 0)
+                      state announcement) actions))))
+
 (define-function directory-catalog (name render rows)
   (if (not name) (replay-rows rows render)
     (with (session (member-session name member-sessions)
@@ -2179,16 +2188,29 @@ an assistant can invite another coworker or run scheduled work.
          optional-data (function (ref)
            (let row (cwr/visible--record graph actor ref checkpoint)
              (when row (third (rest row)))))
-         rows (room-directory) conversations nil summaries nil)
-    (while rows
-      (let batch (cwr/read--visible-batch graph actor checkpoint 'conversation (take rows 32))
+         rows (room-directory) conversations nil summaries nil
+         joined (safe (rbel/capability "room/sidebar-join"
+                  (list (second (cwr/get--graph-state graph)) (record/get (first graph) 'ref)
+                        actor checkpoint rows member
+                        (if (= member "justin") 'justin-joined (= member "jose") 'jose-joined)))))
+    (if joined
+      (let batch (first joined)
         (while batch
-          (let (entry thread) (first batch)
-            (set conversations (prepend conversations (catalog-row (desktop-row entry) optional-data))
+          (let (entry visible origin count latest other message) (first batch)
+            (set conversations (prepend conversations
+                   (joined-catalog-row (desktop-row entry) visible origin optional-data))
                  summaries (prepend summaries
-                   (index-summary member (first entry) (thread-messages member thread) data))))
+                   (list (first entry) count latest other (if message (or (room-store/posted-time message) 0) 0)))))
           (set batch (rest batch))))
-      (set rows (drop rows 32)))
+      (while rows
+        (let batch (cwr/read--visible-batch graph actor checkpoint 'conversation (take rows 32))
+          (while batch
+            (let (entry thread) (first batch)
+              (set conversations (prepend conversations (catalog-row (desktop-row entry) optional-data))
+                   summaries (prepend summaries
+                     (index-summary member (first entry) (thread-messages member thread) data))))
+            (set batch (rest batch))))
+        (set rows (drop rows 32))))
     (let result (record/create 'capabilities (desktop-capabilities enabled)
                                'conversations (or (reverse conversations) 'empty-list)
                                'historyIndex (or (reverse summaries) 'empty-list))
