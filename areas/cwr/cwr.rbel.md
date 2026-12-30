@@ -16,7 +16,7 @@ own work. In the [office walkthrough](scenarios/office/graph-walkthrough.rbel.md
 Randall owns the graph and can read Chief’s confirmation. The exchanges
 between Chief and the guest calendars remain private.
 
-See [what a graph remembers](memos/graph-persistence.md) for how coworkers
+[What a graph remembers](memos/graph-persistence.md) explains how coworkers
 can continue work after a restart. The proposed
 [graph query architecture](memos/graph-query-architecture.md) shows how
 CWR can derive indexes from CWP definitions and rebuild them after replay.

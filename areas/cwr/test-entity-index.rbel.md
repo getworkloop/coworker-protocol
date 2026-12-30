@@ -1,8 +1,21 @@
-# Check the discussion indexes
+# Discussion index checks
 
-Run `coworkers/bin/rbel test --dir areas/cwr graph-index-posts graph-index-readers graph-index-grants graph-index-order` from the repository root.
+Dan can open a message from a notification. What happens when he posts
+again or a teammate loses access? These checks exercise the
+[discussion view](entity-index.rbel.md) across those changes. Loading the
+view in a test also checks the inline examples in both libraries.
 
-## Follow actual sends and rebuild after a commit
+Run the checks from the repository root.
+
+```sh
+coworkers/bin/rbel test --dir areas/cwr graph-index-posts graph-index-readers graph-index-grants graph-index-order
+```
+
+## A second post changes the checkpoint
+
+Dan posts twice through the normal send operation. After the second
+post, his old view expires. The new view shows both messages in order.
+The first message still has version 1 at checkpoint 2.
 
 ```rbel example=graph-index-posts
 (do
@@ -43,7 +56,11 @@ Run `coworkers/bin/rbel test --dir areas/cwr graph-index-posts graph-index-reade
 => t
 ```
 
-## Never recover a revoked version
+## Lee loses access
+
+Lee and Sam could both read the original message. The fixture installs
+a newer version for Sam alone. Lee still sees the conversation, but
+neither direction of the link can reveal the restricted message.
 
 ```rbel example=graph-index-readers
 (do
@@ -68,7 +85,10 @@ Run `coworkers/bin/rbel test --dir areas/cwr graph-index-posts graph-index-reade
 => ((author_ref sam) (text "new"))
 ```
 
-## Require an explicit read grant
+## An empty grant list
+
+Dan has a read grant. Passing an empty list withholds it for this query,
+so CWR refuses to open a view.
 
 ```rbel example=graph-index-grants
 (do
@@ -79,7 +99,13 @@ Run `coworkers/bin/rbel test --dir areas/cwr graph-index-posts graph-index-reade
 => permission-denied
 ```
 
-## Check direction, identity and order
+## A conversation with inconsistent references
+
+Message 10 precedes message 1 in the conversation. A repeated reference
+to 10 leaves that order intact. Message 2 points to a hidden conversation,
+message 3 is missing and the final reference belongs to another graph.
+Only 10 and 1 remain. Their links can be checked even though the fixture
+omits the fields needed to display the message body.
 
 ```rbel example=graph-index-order
 (do

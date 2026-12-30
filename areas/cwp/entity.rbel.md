@@ -9,7 +9,7 @@ and the objective. It returns the full path only if the reviewer and
 everyone who will see the answer can read every entity and every link.
 Even a partial answer could reveal a private connection.
 
-See the [discussion types](discussion.rbel.md) for an executable
+The [discussion types](discussion.rbel.md) give an executable
 definition of the relationship between a conversation and its messages.
 
 ## What connects the request to the objective?

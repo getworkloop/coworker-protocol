@@ -1,107 +1,118 @@
-# From CWP types to indexed graph reads
+# Graph queries
 
-**Proposed architecture, with an executable first slice.** A sidebar needs
-the latest readable message in each conversation. Fetching each conversation,
-checking its readers, then searching the same history for every parent and
-post repeats work proportional to the number of results. We want to
-describe that traversal once and let CWR choose how to answer it.
+Dan posts “Meet at noon” in the planning conversation. Lee opens the
+notification, reads the post and follows it back to the discussion.
+The sidebar also needs to show the latest post in every other conversation
+Lee can read. How can the app answer both requests without searching
+the entire graph for each message?
 
-## Where each decision belongs
+This proposal starts with a [working RBel example](../entity-index.rbel.md#from-a-notification-to-the-conversation).
+It builds a temporary index for one reader. The sections on persistence,
+query planning and live updates describe the next steps.
 
-| Layer | Owns | Example |
+## What connects a post to its conversation?
+
+The Coworker Protocol (CWP) defines the meaning of the records. A message
+has an author and text. It belongs to one conversation, which lists its
+messages in posting order. That gives Lee two ways to follow the same link.
+
+| Lee starts with | Question | Stored field |
 | --- | --- | --- |
-| CWP | Identity, type revisions, relationship semantics and visibility contracts | A message belongs to one conversation. |
-| CWR | Physical storage, commit and recovery, checkpoint reads, enforcement, derived indexes and query planning | Find visible messages in conversation order. |
-| RBel | General computation, execution planning, collections, scheduling and I/O primitives | Use a map for repeated key probes or yield between batches. |
-| i2 | Compile a client selection to a declarative RBel query and a result shape | Select the latest post and unread metadata together. |
+| Planning conversation | Which messages belong here, and in what order? | `message_refs` |
+| Notification for message 1 | Where was this posted? | `conversation_ref` |
 
-CWP should be useful to two hosts that choose different storage layouts.
-A relationship declaration supplies direction, endpoint types, order and
-cardinality. CWR can derive candidate indexes from these facts. It decides
-which ones to build, persist or discard based on actual reads and write
-costs. A physical index choice never changes the meaning of a query.
+The [discussion definitions](../../cwp/discussion.rbel.md) give these fields
+a shared meaning. They describe existing records using revision 1 of each
+type. Future writers could save the exact type revision with each record,
+so later changes to the definition leave old messages interpretable.
 
-## Storage and recovery
+The Coworker Runtime (CWR) decides how to store and retrieve those records.
+A small host could follow the lists directly. A larger host could maintain
+an ordered index. Both hosts owe Lee the same answer.
 
-Keep [committed facts](graph-persistence.md) authoritative. The current
-graph log can continue using its SQLite adapter. The graph query interface
-uses RBel values and requires no SQL translation. CWR owns the format and
-can replace the adapter independently of clients.
+## How does Lee open the notification?
 
-For a durable index, publish a new root only when all changes in a commit
-are covered. Identify it by graph identity, schema revisions, index format
-and covered checkpoint. Track the replay position separately because one
-log entry can contain several checkpoints. On recovery, discard incompatible
-roots and replay missing commits before serving reads. A reader must either
-see one complete snapshot, use the reference traversal at that snapshot,
-or retry. A partial update must never mix an old membership with a new post.
+CWR checks Lee's read grant and opens a view at one **checkpoint**, the
+graph position that all reads in this query share. The view builds a tree
+for each type. The digits of a message number form a path through the tree.
+Message 1 and conversation 1 occupy separate trees.
 
-Initially a full rebuild is fine for a reference implementation. Large
-graphs will need incremental updates and storage-backed pages so a reader
-can seek directly to a range without loading the entire history. Durable
-indexes must receive the same access protection as the records they cover.
+The runtime visits the stored versions newest first. The first version
+at the checkpoint determines whether Lee can read that record. If Lee
+lost access, searching farther back could reveal the old text. CWR marks
+that key as denied and stops considering earlier versions.
 
-## First slice on existing records
+After selecting the records, CWR follows each conversation's message list.
+It records a link only when both records are visible and the message
+points back to the same conversation. The result gives Lee an ordered
+list in one direction and a single parent in the other. A relationship
+with its own audience would require a separate check.
 
-The [discussion definitions](../../cwp/discussion.rbel.md) describe the two
-existing resource kinds and one ordered relationship. The
-[index module](../entity-index.rbel.md) builds a current, session-scoped
-view from CWR's newest-first rows. There is no log migration or change to
-writes. Legacy records use the explicit revision-one interpretation in the
-module. Future writers should pin type revisions in the records themselves.
+The [notification example](../entity-index.rbel.md#from-a-notification-to-the-conversation)
+shows the three calls for a reader with access. The [access checks](../test-entity-index.rbel.md#lee-loses-access)
+show how the answer changes for Lee and Sam when only Sam retains access.
 
-A caller with a CWR session can load the module from the repository root
-and run a traversal like this inside trusted RBel code.
+## What happens when Dan posts again?
 
-```lisp
-(require "~@/areas/cwr/entity-index.rbel.md")
-(let view (cwr/open--discussion-index session (cwr/get--session-grants session))
-  (let messages (view 'outgoing '(demo conversation 0))
-    (when messages (view 'read (first messages)))))
-```
+The first implementation builds the view from memory. A lookup follows
+the digits of one key, but opening the view still visits the graph history
+and the selected message lists. Several lookups can share that cost.
+The next commit expires the view. A new query builds a fresh one.
 
-The view uses a decimal tree for each declared kind. A node for ID 1
-can also hold the path to ID 10. One pass selects the newest version of
-each key at the current checkpoint. A second pass joins the endpoints.
-The ordered adjacency list preserves the first occurrence of each
-consistent link. A reverse slot records its parent. A key lookup follows
-the digits of the ID, and traversing an adjacency list costs work
-proportional to the returned links. Building the view still visits the
-history and the selected forward lists, so share it across a query.
+The [second post example](../test-entity-index.rbel.md#a-second-post-changes-the-checkpoint)
+shows why the checkpoint matters. The conversation now lists two posts.
+The first post still has its original version. A reader combining an old
+conversation with new membership could get a misleading or private result.
 
-The view requires a read grant and tests the selected version's audience.
-A denied latest version hides the key. Falling back to a readable older
-version would disclose revoked data. A link is visible only if both
-endpoints are visible and both fields agree. Independent relationship
-permissions would require a third check. Projected data omits raw link
-fields. Queries for other recipients need their own authorization.
+For larger graphs, CWR could update just the affected index entries at
+commit time. Readers would switch to the new snapshot only after every
+change in that commit was reflected in the indexes. Shared indexes would
+still require a visibility check for each reader.
 
-The view expires on graph state or configuration replacement. Open a new
-view after a commit. This prototype assumes CWR's commit discipline and
-trusted callers that treat returned values as immutable. It provides no
-historical reads or client-transferable handles. TeamWorkloop's join
-cutoffs, branch metadata and announcement checks remain application rules.
-The existing Desktop query stays in place.
+## What survives a restart?
 
-## Next vertical slices
+The [committed records](graph-persistence.md) preserve Dan's posts.
+CWR can rebuild the indexes from those records. The current SQLite log
+adapter can keep handling persistence while callers use RBel values for
+queries. This implementation needs no data migration.
 
-1. Compare the indexed traversal to ordinary CWR reads across checkpoint
-   replay and permission changes. Measure build and probe costs separately
-   on the frozen graph before choosing a longer-lived representation.
-2. Derive shared identity and ordered relationship indexes at commit time.
-   Keep visibility checks tied to the requesting session. For historical
-   reads, enforce both current and historical access as in
-   [reference resolution](../refs.rbel.md).
-3. Lower an i2 selection into typed RBel operations for traversal, filters,
-   ordering, limits and projection. CWR can choose a keyed join or a scan.
-   RBel can optimize the chosen operations without knowing domain names.
-   An explain report should include selected indexes, rows examined,
-   fallback reasons and timing without private field values.
-4. Record dependencies for live queries. A message append can invalidate
-   one conversation's summary. A membership change must also invalidate
-   affected subscriptions and cached results before another delivery.
+A future host could persist index pages to avoid loading the full graph
+into memory. Each saved index would identify the graph, type revisions,
+index format and checkpoint it covers. The host also needs the replay
+position because a single log entry can contain multiple checkpoints.
 
-Use the [native sidebar experiment](https://github.com/getworkloop/coworker-protocol/pull/842)
-as a performance reference. The acceptance test for replacing it is equal
-ordered results and authorization behavior on the same snapshot, competitive
-cold time to ready, and no conversation-specific logic in Rust.
+On restart CWR would discard incompatible indexes and replay missing
+commits before serving a snapshot. If recovery is incomplete, it can
+use the original traversal at that checkpoint or ask the caller to retry.
+Stored indexes need the same protection as the records they describe.
+
+## How could the sidebar use this?
+
+Lee needs the latest readable message in each conversation. Here is
+how that request would move through the proposed system.
+
+| Layer | Decision |
+| --- | --- |
+| CWP | Which types, relationships and access rules describe the discussion? |
+| Isograph (i2) | Which fields and relationships does the client select? The compiler expresses them as a declarative RBel query. |
+| CWR query planner | Is it cheaper to follow each ordered list or look up the requested keys together? Which indexes cover this checkpoint? |
+| RBel execution planner and scheduler | How can general collection operations run efficiently and yield to other work? |
+
+CWR enforces access whichever plan it chooses. TeamWorkloop supplies
+application rules such as when Lee joined and which branch announcements
+to display. The current Desktop query remains unchanged.
+
+The next experiment should measure index construction and lookup
+separately on the frozen graph. The [native sidebar experiment](https://github.com/getworkloop/coworker-protocol/pull/842)
+provides a timing target. A replacement should preserve the ordered
+results and access checks, achieve comparable cold time to ready and
+keep conversation-specific logic in RBel. An explain report could show
+which indexes the planner chose, how many rows it examined, where it
+spent time and why it fell back, without logging private field values.
+
+For live updates, the planner could remember which records each result
+depends on. Dan's next message would change one conversation's summary.
+A change to Lee's access would also invalidate affected subscriptions
+and cached results before the next delivery. Historical queries would
+need both current and historical access, as in
+[reference resolution](../refs.rbel.md#resolve-a-relative-ref).
