@@ -1,6 +1,6 @@
-# CWP decisions on views, disclosure, capabilities, intents and grants
+# CWP decisions on views, authority, execution and graph identity
 
-Design record · December 30, 2026 · Decisions 1–24, including 8a and 8b
+Design record · December 30, 2026 · Decisions 1–34, including 8a and 8b
 
 These decisions guide pack authors and runtime implementers. They describe
 agreed behavior. Some features still need implementation and tests. The
@@ -161,6 +161,58 @@ See [intents, roles and grading](intents-roles-and-grading.md).
     Reconcile the original invocation before retrying. A grant to investigate
     its outcome does not authorize repeating the operation.
 
+25. **Declare retry semantics per external operation.** Keep one stable
+    invocation identity across attempts and restarts. Recheck current
+    authority before each attempt. Distinguish repeatable reads, retries
+    under a provider-enforced idempotency key, reconciliation before retry,
+    retries requiring approval and operations that never retry automatically.
+    If an effect is uncertain and the provider cannot guarantee deduplication,
+    escalate. A new attempt must not silently create a second obligation.
+26. **Every invocation leaves a durable receipt.** Record the requester,
+    intent revision, capabilities, connection, grants, chosen provider,
+    cost, outcome and supporting evidence where applicable. Distinguish
+    provider claims from independent checks. Configure detail and retention
+    by policy. Redact, omit or separately protect sensitive inputs and
+    outputs. Reading a receipt grants no access to its underlying resources.
+27. **Preserve immutable observations.** Append attributable attestations
+    instead of overwriting earlier evidence. Each graph derives status
+    under its own trust policy. A payment can settle, a client can time out
+    and a provider can attest to completion. Those facts can coexist
+    without proving delivery to the client.
+
+## Identity and graph participation
+
+28. **A coworker persists across implementations.** Record which human,
+    model, program or service performed each execution. A change of
+    implementation preserves the coworker's identity, relationships and
+    history. Enforce grant restrictions on eligible implementations.
+    Authorize and disclose changes between human and automated operation.
+29. **Identity applies to people, organizations, agents, software, appliances
+    and graphs.** Express control, responsibility, representation and
+    vouching through ordinary relationships and attestations. These are
+    examples. Leave the vocabulary open for graphs and packs to evolve.
+    No universal owner or fixed relationship schema is required.
+30. **Identities can span graphs.** Each graph decides what it knows about
+    a participant, what it trusts and what it permits. Support local
+    identities and distinct identifiers across contexts. Participation
+    need not reveal a globally linkable identifier.
+31. **Prefer minimal identity disclosure.** This is a direction for design.
+    Allow anonymous access where appropriate and request only the evidence
+    an operation needs. Leave evidence formats and verification levels
+    open. A pseudonym alone cannot guarantee anonymity.
+32. **A graph can participate as a coworker.** Metal can address Workloop,
+    grant it capabilities, delegate an objective and receive results.
+    Workloop can route work internally without exposing its organization.
+33. **Graph nesting is a relationship.** A recruiting graph can serve
+    Engineering and Sales at once. Nesting and navigation confer no
+    implicit data access or administrative rights in either direction.
+    Joining or leaving a graph preserves the participant's identity.
+34. **Graphs declare their external interfaces.** Expose selected views,
+    capabilities, entities, events and intents to authorized audiences.
+    A graph can present different interfaces to different participants.
+    Discovery alone grants no right to invoke an operation or read its data.
+    Keep internal implementation details private.
+
 ## Examples to keep testing
 
 - **Motherboard.** Authenticate the Sendblue sender, read authorized Gmail
@@ -170,10 +222,7 @@ See [intents, roles and grading](intents-roles-and-grading.md).
   and disclose an approved recommendation in Slack. Require a separate
   grant for external outreach. Reject stale approvals after the message changes.
 
-## Still open
+## Next review
 
-- What evidence makes an automatic retry safe after reconciliation?
-- How should i2 represent authorized picker options and match live changes
-  to pending actions? Who can replace a graph's default view?
-- How should CWR represent a coworker's identity across multiple processes,
-  and how should graphs install, upgrade and override pack definitions?
+[Open questions and proposed answers](design-review-agenda.md) are separate
+from this record. Move an answer here only after agreement.
