@@ -166,6 +166,10 @@ fn main() -> Result<(), String> {
 ```
 
 - Submit a prepared `Request::Expression` or `Request::Symbol`. A rejected submission returns ownership to the caller. Check capacity before preparing large inputs. The limit counts jobs, not bytes.
-- Track the returned ID within this queue. A pending cancellation retains its position and slot until `Cancelled`. Repeated cancellation returns false. Cancelling scans the queue, so choose a modest capacity.
-- New work goes to the back. A suspended job or an unfinished cleanup batch also goes to the back. With capacity N, each outstanding job gets another turn within N calls to `run_one`. A turn can still block on a callback, a native operation or destruction of an isolated evaluator.
+- Track the returned ID within this queue. A pending cancellation retains its slot until `Cancelled`. Cancelling a parked wait puts disposal at the back of the runnable queue. Repeated cancellation returns false. Cancelling scans the queue, so choose a modest capacity.
+- New work goes to the back. A suspended job or an unfinished cleanup batch also goes to the back. With capacity N, each runnable job gets another turn within N calls to `run_one`. A turn can still block on a callback, a native operation or destruction of an isolated evaluator.
 - Handle each terminal event once. An expression returns its host on success. After a disconnect, keep driving the queue so cancellation can finish. Dropping the queue releases everything synchronously.
+
+## Waiting for host operations
+
+See the [process model and acceptance test](PROCESSES.md) for opt-in text requests that park a scheduled evaluation until its driver replies.

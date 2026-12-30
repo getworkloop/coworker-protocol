@@ -2,7 +2,7 @@
 #[path = "scheduling/queue.rs"]
 mod queue;
 #[cfg(feature = "scheduling")]
-pub use queue::{Event, HostScheduler, Request, RequestId};
+pub use queue::{Event, HostScheduler, ReplyToken, Request, RequestId};
 #[cfg(feature = "scheduling")]
 pub use eval::{Cleanup, Evaluation, SymbolRead, SymbolTurn, Turn};
 mod data_cache;
