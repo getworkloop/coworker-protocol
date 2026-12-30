@@ -7,25 +7,29 @@ show how a type describes both.
 
 ```rbel code
 (namespace cwp)
+(unless (get 'cwp/entity-columns globe identical?)
+  (require "pack-composition.rbel.md"))
 ```
 
 ## Which fields an app receives
 
 A projection selects the fields declared by the type and returns them
 in declaration order. The runtime checks access before projecting a
-record. The result omits undeclared fields. A missing declared field
-or a value of the wrong type raises `invalid-entity-field`.
+record. The result omits undeclared fields. An absent optional field in the selection returns a pair with
+value `nil`. A missing required field or a value of the wrong type raises `invalid-entity-field`.
 
 ```rbel code
 (define-function project--entity-fields (data definition)
-  (map (record/get definition 'fields)
-    (function ((key kind))
-      (with (entry (get key data) value (and entry (second entry)))
-        (unless (and entry (= (length entry) 2)
-                     (if (identical? kind 'symbol) (and value (symbol? value))
-                         (identical? kind 'text) (string? value)))
-          (error 'invalid-entity-field))
-        (list key value)))))
+  (with (result nil)
+    (each field (record/get definition 'fields)
+      (with ((key kind) field entry (get key data))
+        (if entry
+            (do (unless (and (= (length entry) 2) (cwp/valid-field? kind (second entry)))
+                  (error 'invalid-entity-field))
+                (bel/push entry result))
+            (cwp/optional-field? kind) (bel/push (list key nil) result)
+            (error 'invalid-entity-field))))
+    (reverse result)))
 (export project--entity-fields)
 ```
 
@@ -36,6 +40,18 @@ only the title, so the projection leaves out the reminder.
 (cwp/project--entity-fields '((reminder "Noon") (title "Planning"))
                             '((fields ((title text)))))
 => ((title "Planning"))
+```
+
+A selection lists only authorized fields. A false flag and an unset
+note both have a value of `nil`. The selection excludes the private tag.
+
+```rbel example=entity-optional-selection
+(cwp/project--entity-fields '((paid nil) (tag "internal"))
+                            '((fields ((paid boolean) (note (optional text))))))
+=> ((paid nil) (note nil))
+
+(try reason (cwp/project--entity-fields nil '((fields ((paid boolean))))) reason 'unexpected)
+=> invalid-entity-field
 ```
 
 ## How entities connect
@@ -176,7 +192,8 @@ and [session tests](../../projects/cwp-launch/examples/projects/test-policy.rbel
 
 `cwp/parse--entity-ref` takes an address symbol. A bare UUIDv7 selects
 the current entity. Adding `@<revision-uuidv7>` selects one revision.
-A path names exposed fields. Parsing grants no access. The caller must
+A path names exposed fields, including hyphenated names like
+`remaining-count`. Parsing grants no access. The caller must
 resolve the address in its authorized graph.
 
 The [TeamWorkloop graph parser](../../projects/teamworkloop/graph_ref.ts)
@@ -187,7 +204,9 @@ does not interpret a checkpoint as an entity revision.
 ```rbel code
 (define-function path-field? (text)
   (and text (contains? "abcdefghijklmnopqrstuvwxyz" (first text))
-       (all? text (function (c) (contains? "abcdefghijklmnopqrstuvwxyz_0123456789" c)))))
+       (not (and (= (length text) 36)
+                 (= (map (bel/tokens text \-) length) '(8 4 4 4 12))))
+       (all? text (function (c) (contains? "abcdefghijklmnopqrstuvwxyz_0123456789-" c)))))
 
 (define-function parse--entity-ref (value)
   (unless (and value (symbol? value)) (error 'invalid-entity-ref))

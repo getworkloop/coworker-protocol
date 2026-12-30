@@ -1,0 +1,168 @@
+# Watch a relationship and a status
+
+Run `coworkers/bin/rbel test --dir areas/cwr live-composite`. The starting
+graph uses the session mutation contracts. Pat can see status but cannot
+filter by courier. Sam starts with no matches. Replay the committed
+rows into an empty tree and inspect the recovered posting. Only one
+shipment should be visited despite 16 other assignments. The issuer supplies
+fresh UUIDs for this publication. None of the three relationships exposes
+an inverse. Verify that moving the courier still updates the private
+reverse posting and leaves the recipient posting alone.
+
+A second subscription filters on an unset optional relationship. Lee
+must receive the selected pair while Pat must see no match, even
+though Pat can see the matching status. After Sam loses the read grant,
+Pat completes an unrelated shipment. That commit must terminate Sam’s
+subscription. Finally, check that schema installation rejects ambiguous
+or unknown index keys.
+
+```rbel example=live-composite
+(do
+  (require "live-query.rbel.md")
+  (require "~@/areas/cwp/compile-entity.rbel.md")
+  (set pin 'cwp://01a2c7e6-dd36-7683-8cbe-73fcabc65913@01a2c7e6-dd36-7683-8cbe-73fd9a675cc0
+       participant
+         '((publisher local) (participant t) (fields nil)
+           (pin ((type_ref cwp://01940000-0000-7000-8000-000000000003)
+                 (definition_ref cwp://01940000-0000-7000-8000-000000000003@01940000-0000-7000-8000-000000000013))))
+       person (cwp/revision-ref participant)
+       issuer
+         '((sender ((logical "01940000-0000-7000-8000-000000000004")
+                     (revision "01940000-0000-7000-8000-000000000014")))
+           (courier ((logical "01940000-0000-7000-8000-000000000005")
+                      (revision "01940000-0000-7000-8000-000000000015")))
+           (recipient ((logical "01940000-0000-7000-8000-000000000006")
+                      (revision "01940000-0000-7000-8000-000000000016"))))
+       metadata
+         '((publisher local)
+           (pin ((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73fcabc65913)
+                 (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73fcabc65913@01a2c7e6-dd36-7683-8cbe-73fd9a675cc0))))
+       publication (record/create 'types (record/create 'shipment metadata 'coworker participant))
+       authored
+         '((name ~shipment)
+           (fields ((status (enum ready assigned done))))
+           (relationships ((sender (one ~coworker)) (courier (optional-one ~coworker))
+                           (recipient (optional-one ~coworker))))
+           (indexes ((deliveries ((keys (courier status))))))
+           (read-policy ((allow (sender courier recipient))
+                         (fields (((status) (sender courier recipient))))
+                         (links ((sender (sender courier)) (courier (sender courier))
+                                 (recipient (sender courier))))))
+           (mutations
+             ((assign ((mode update) (allow sender)
+                       (input ((to (ref ~coworker))))
+                       (require (and (= status (constant ready)) (participant? (input to))))
+                       (set ((status (constant assigned)))) (link ((courier (input to))))))
+              (transfer ((mode update) (allow sender) (input ((to (ref ~coworker))))
+                         (set ((status (constant done)))) (link ((courier (input to))))))
+              (complete ((mode update) (allow courier) (require (= status (constant assigned)))
+                         (set ((status (constant done)))))))))
+       config '((ref local) (runtime_ref here) (bindings ((lee app) (sam app) (pat app)))
+                (grants ((manage lee (read-resource write-entities assign transfer))
+                         (work sam (read-resource write-entities complete))
+                         (review pat (read-resource write-entities complete))))
+                (resources (((local shipment "01a2c7e6-dd36-7683-8cbe-73fcabc65914")
+                             ((sender lee) (recipient pat) (status ready)) (lee pat)))))
+       allocate (function (owner key purpose) (record/get (record/get issuer key) purpose))
+       schema (cwp/compile--entity authored publication allocate)
+       rows (record/get config 'resources) number 17)
+  (while (> number 1)
+    (bel/push (list (list 'local 'shipment number)
+                    '((sender lee) (courier pat) (status assigned)) '(lee sam pat)) rows)
+    (set number (- number 1)))
+  (set graph (cwr/initialize--graph (record/with config 'resources rows) schema)
+       lee (cwr/open--session graph 'lee) sam (cwr/open--session graph 'sam)
+       pat (cwr/open--session graph 'pat) shipment '(local shipment "01a2c7e6-dd36-7683-8cbe-73fcabc65914")
+       query (list 'entity-query '(where courier status) (list pin '(status (enum ready assigned done))))
+       bindings '((courier sam) (status assigned)) events nil reviews nil
+       blank (list 'entity-query '(where courier status)
+                (list pin (list 'courier (list 'optional-one person))))
+       filter-values '((courier nil) (status ready)) unassigned nil hidden nil
+       close-empty (cwr/subscribe--entity-query lee '(manage) blank filter-values
+                     (function (status checkpoint value) (bel/push value unassigned)))
+       close-hidden (cwr/subscribe--entity-query pat '(review) blank filter-values
+                      (function (status checkpoint value) (bel/push value hidden)))
+       cancel (cwr/subscribe--entity-query sam '(work) query bindings
+                (function (status checkpoint value) (bel/push (list status checkpoint value) events)))
+       stop (cwr/subscribe--entity-query pat '(review) query bindings
+              (function (status checkpoint value) (bel/push value reviews))))
+  (list events reviews))
+=> (((ok 0 nil)) (nil))
+
+(do
+  (cwr/mutate--entity lee shipment 'assign '((to sam)) '(manage))
+  (set assigned (cwr/get--graph-state graph))
+  (list (reverse events) reviews
+        (record/get (cwr/read--resource pat shipment) 'status)
+        (cwr/execute--entity-query pat '(review) query bindings)
+        (try reason (cwr/mutate--entity pat shipment 'complete nil '(review)) reason 'unexpected)
+        (identical? assigned (cwr/get--graph-state graph)) (length events)))
+=> (((ok 0 nil) (ok 1 (((status assigned))))) (nil) assigned nil permission-denied t 2)
+
+(list (reverse unassigned) hidden)
+=> (((((courier nil))) nil) (nil))
+
+(do
+  (define-function replay (snapshot)
+    (let initial (list 0 nil nil (cwr/entity-plan snapshot))
+      (list config (list (cwr/index--changes 'local initial (take snapshot 3)
+                          (record/get config 'bindings))))))
+  (set rebuilt (replay assigned) recovered (cwr/open--session rebuilt 'sam))
+  (list (cwr/execute--entity-query recovered '(work) query bindings)
+        (second (cwr/find--posting (cwr/get--graph-state rebuilt) 'shipment
+                  (cwr/posting-path pin 'deliveries '(sam assigned))))
+        (try reason
+          (cwr/execute--entity-query recovered '(work)
+            (list 'entity-query '(where status courier) (third query)) bindings)
+          reason 'unexpected)))
+=> ((((status assigned))) ((local shipment "01a2c7e6-dd36-7683-8cbe-73fcabc65914")) invalid-entity-query)
+
+(do
+  (cwr/mutate--entity sam shipment 'complete nil '(work))
+  (set reopened (cwr/open--session (replay (cwr/get--graph-state graph)) 'sam))
+  (list (reverse events) reviews (record/get (cwr/read--resource sam shipment) 'status)
+        (cwr/execute--entity-query reopened '(work) query bindings)))
+=> (((ok 0 nil) (ok 1 (((status assigned)))) (ok 2 nil)) (nil) done nil)
+
+(list (reverse unassigned) hidden)
+=> (((((courier nil))) nil) (nil))
+
+(do
+  (set direct (list 'entity-query '(id uuid)
+                (list pin '(status (enum ready assigned done))
+                      (list 'courier (list 'optional-one person))))
+       identity-binding (record/create 'id (third shipment)))
+  (list (cwr/execute--entity-query sam '(work) direct identity-binding)
+        (cwr/execute--entity-query pat '(review) direct identity-binding)
+        (try reason (cwr/execute--entity-query sam '(work) direct '((id "invalid")))
+             reason 'unexpected)))
+=> (((status done) (courier sam)) ((status done)) invalid-entity-query)
+
+(do
+  (define-function owners (instance field who)
+    (cwr/reverse-posting (cwr/get--graph-state instance) 'shipment pin field who))
+  (cwr/mutate--entity lee shipment 'transfer '((to lee)) '(manage))
+  (list (= (owners rebuilt 'courier 'sam) (list shipment))
+        (= (owners graph 'recipient 'pat) (list shipment))
+        (owners graph 'courier 'sam)
+        (= (owners graph 'courier 'lee) (list shipment))
+        (length events) reviews))
+=> (t t nil t 3 (nil))
+
+(do
+  (bel/xar graph (record/with (first graph) 'grants
+                   '((review pat (read-resource write-entities complete)))))
+  (cwr/mutate--entity pat '(local shipment 2) 'complete nil '(review))
+  (list (first events) reviews hidden))
+=> ((unavailable 4 nil) (nil) (nil))
+
+(do
+  (define-function invalid-index? (keys)
+    (let invalid (record/with authored 'indexes
+                    (record/create 'lookup (record/create 'keys keys)))
+      (try reason
+        (cwp/compile--entity invalid publication allocate)
+        (identical? reason 'invalid-entity-schema) nil)))
+  (all? '(nil (unknown) (status status)) invalid-index?))
+=> t
+```
