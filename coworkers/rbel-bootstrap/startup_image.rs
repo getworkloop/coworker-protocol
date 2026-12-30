@@ -433,7 +433,7 @@ impl Evaluator {
         Ok(bytes)
     }
 
-    pub(in super::super) fn decode_startup(mut document: Document, bytes: &[u8]) -> Result<(Self, Value)> {
+    fn decode_values(document: &mut Document, bytes: &[u8]) -> Result<(GlobalBindings, Value)> {
         let mut input = Input(bytes);
         let magic = input.take(MAGIC.len())?;
         if magic != MAGIC && magic != b"RBR1" { return Err("bad startup image magic".into()); }
@@ -487,6 +487,18 @@ impl Evaluator {
         }
         let state = decoder.value(state)?;
         let globals = GlobalBindings { values: decoder.bindings(&bindings)?, ..GlobalBindings::default() };
+        Ok((globals, state))
+    }
+
+    // Decode a data block without constructing another evaluator.
+    pub(super) fn decode_data(bytes: &[u8]) -> Result<Value> {
+        let (bindings, value) = Self::decode_values(&mut Document::stdin()?, bytes)?;
+        if !bindings.values.is_empty() { return Err("unexpected bindings in data block".into()); }
+        Ok(value)
+    }
+
+    pub(in super::super) fn decode_startup(mut document: Document, bytes: &[u8]) -> Result<(Self, Value)> {
+        let (globals, state) = Self::decode_values(&mut document, bytes)?;
         let reference_equality = match globals.get("=") {
             Some(Value::Closure(reference)) => Some(reference.clone()),
             _ => None,

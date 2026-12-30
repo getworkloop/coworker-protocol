@@ -3085,6 +3085,15 @@ impl Evaluator {
             declined_tail = saved.tail.take();
         }
         loop {
+            // Cooperative deadline for long-lived native readers. Check the
+            // clock infrequently and leave ordinary evaluators unbudgeted.
+            #[cfg(all(rbel_startup_images, unix))]
+            if let Some(deadline) = self.snapshots.deadline {
+                self.snapshots.ticks = self.snapshots.ticks.wrapping_add(1);
+                if self.snapshots.ticks == 0 && std::time::Instant::now() >= deadline {
+                    return Err("snapshot reader deadline exceeded".into());
+                }
+            }
             #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
             super::super::wasm_host::charge_step()?;
             #[cfg(feature = "scheduling")]

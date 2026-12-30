@@ -19,6 +19,7 @@ bootstrap="$repo/coworkers/rbel-bootstrap"
 sources=(
   "${0:A}"
   "$bootstrap/build.sh"
+  "$repo/experiments/block-tree/store.rs"
   "$bootstrap/compile_bel.py"
   "$bootstrap"/**/*.rs
   "$repo"/areas/rbel/**/*.(bel|rbel.md)

@@ -1,6 +1,8 @@
 //! Native CLI snapshot reads. Only bytes and cancellation flags cross threads.
 //! A fresh process per job also releases cyclic evaluator graphs on every exit.
 use super::*;
+mod shared;
+pub(crate) use shared::bind_writer;
 use std::io::{Read, Write};
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex, mpsc, atomic::{AtomicBool, Ordering}};
@@ -108,6 +110,10 @@ impl Pool {
 #[derive(Default)]
 pub(super) struct Scheduler {
     pool: Option<Pool>,
+    shared: Option<shared::Arena>,
+    readers: Option<shared::Readers>,
+    pub(super) deadline: Option<Instant>,
+    pub(super) ticks: u16,
     pending: HashMap<u64, (Value, Arc<AtomicBool>)>,
     next: u64,
 }
@@ -124,6 +130,9 @@ pub(super) fn dispatch(e: &mut Evaluator, op: &Value, arg: &Value) -> Result<Val
     let n = std::env::var("RBEL_SNAPSHOT_WORKERS").ok()
         .and_then(|v| v.parse::<usize>().ok()).unwrap_or(0).min(8);
     if n == 0 { return Ok(Value::Nil) }
+    if e.snapshots.shared.is_some() && !matches!(op.as_ref(), "enabled" | "submit" | "cancel" | "poll" | "wait") {
+        return shared::dispatch(e, op, arg, n);
+    }
     match op.as_ref() {
         "enabled" => Ok(symbol("t")),
         "submit" => {
@@ -138,6 +147,9 @@ pub(super) fn dispatch(e: &mut Evaluator, op: &Value, arg: &Value) -> Result<Val
                 let [read, finish] = pair.as_slice() else { return Err("expected read and finish".into()) };
                 reads.push(read.clone());
                 callbacks.push(finish.clone());
+            }
+            if e.snapshots.shared.is_some() {
+                return shared::submit(&mut e.snapshots, reads, callbacks);
             }
             let start = Instant::now();
             let image = Arc::new(e.encode_graph(&list(reads), true, true)?);
@@ -166,14 +178,15 @@ pub(super) fn dispatch(e: &mut Evaluator, op: &Value, arg: &Value) -> Result<Val
         }
         "poll" | "wait" => {
             if e.snapshots.pending.is_empty() { return Ok(Value::Nil) }
-            let replies = &e.snapshots.pool.as_ref().unwrap().replies;
+            let replies = if let Some(pool) = &e.snapshots.readers { &pool.replies }
+                else { &e.snapshots.pool.as_ref().unwrap().replies };
             let (id, bytes) = if op.as_ref() == "wait" {
                 replies.recv().map_err(|_| "snapshot pool stopped")?
             } else if let Ok(reply) = replies.try_recv() { reply } else { return Ok(Value::Nil) };
             let (callback, cancelled) = e.snapshots.pending.remove(&id).unwrap();
             if !cancelled.load(Ordering::Relaxed) {
-                let result = bytes.and_then(|bytes| Evaluator::decode_startup(Document::stdin().ok()?, &bytes).ok())
-                    .map(|(_, value)| list([value])).unwrap_or(Value::Nil);
+                let result = bytes.and_then(|bytes| Evaluator::decode_data(&bytes).ok())
+                    .map(|value| list([value])).unwrap_or(Value::Nil);
                 return Ok(list([callback, result]));
             }
             Ok(list([Value::Nil]))
