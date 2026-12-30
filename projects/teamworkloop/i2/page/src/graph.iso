@@ -1,0 +1,8 @@
+struct DesktopMessage {
+  id: Number @id
+}
+struct Page {
+  room: Number @id
+  start: Number
+  rows: Array<DesktopMessage>
+}

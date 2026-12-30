@@ -309,7 +309,9 @@ function writeSocket(socket: TLSSocket, lines: string) {
 function desktopRefs(frame: unknown[]) {
   if (!uuidRefs) return;
   const [kind, id] = frame;
-  if (kind === "message" && Array.isArray(id) && id[1] === "message") {
+  if (kind === "history-page-v1" || kind === "history-watch-v1") {
+    for (const row of frame[6] as unknown[][]) desktopRefs(row);
+  } else if (kind === "message" && Array.isArray(id) && id[1] === "message") {
     frame[12] = uuidRefs.ref("messages", id[2]);
   } else if (kind === "conversation" && Array.isArray(id)) {
     const row = [...id];
@@ -724,6 +726,7 @@ const readOnly = new Set([
   "undelivered",
   "discover",
   "positions",
+  "i2-historyPage",
   "i2-threadSource",
   "history-index",
   "history-attention",
@@ -1199,11 +1202,14 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
     case "query-timing":
       console.error(JSON.stringify({
         event: "graph_query",
+        lineWaitMs: a === "history-page" ? lineWaitMs : undefined,
         operation: a,
         outcome: b,
         hostBuildSha: Deno.env.get("TEAMWORKLOOP_HOST_BUILD_SHA"),
         elapsedMs: Math.max(0, Date.now() - c),
-        resultBytes: typeof d === "string"
+        resultBytes: Array.isArray(d)
+          ? new TextEncoder().encode(JSON.stringify(d)).length
+          : typeof d === "string"
           ? new TextEncoder().encode(d).length
           : 0,
       }));

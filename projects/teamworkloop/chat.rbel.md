@@ -20,7 +20,7 @@ asks the adapter to create the room directory.
 (require "~@/areas/cwr/adapters/graph-terminal.rbel.md")
 (require "~@/projects/teamworkloop/worker.rbel.md")
 (set nl (list \lf) clients nil observers nil observer-token nil
-     observation-peers nil observation-watches nil
+     observation-peers nil observation-watches nil page-watches nil
      reaction-peers nil typing-peers nil typing-rooms nil
      personal nil read-peers nil stop-peers nil schedule-peers nil)
 (define-function initialize ()
@@ -69,7 +69,8 @@ reference and a receipt only on the connection that posted the message.
           (send-message peer (second delivery) desktop (when (= peer sender) receipt) n)))))
   ; Advance live cursors only after sending the corresponding message.
   (when (pair? personal) (io "project-broadcast" deliveries n sender receipt))
-  (when resumable (resume-post deliveries n)))
+  (when resumable (resume-post deliveries n))
+  (when page-watches (refresh-pages n)))
 ```
 
 ## Catch up before joining the live conversation
@@ -166,14 +167,19 @@ disable resume because their membership or history can change.
 (define-function replay--desktop (peer name resume)
   (with (live (= admission "running")
          catalog (store/query store (if live "desktop-catalog" "catalog-read") name)
+         capabilities (when live
+                        (append (first catalog)
+                          (when (and resumable (not (pair? personal)))
+                            (append '("history-page-v1")
+                              (when (contains? arguments "--prototype-watch") '("history-watch-v1"))))))
          conversations (if live (list-values (second catalog)) catalog))
     (apply send-welcome
       (append (list peer "desktop-v2" name people enabled
                     "progress" "stop" "create-channel" "read-positions" "attachments-v1")
               (when live
                 (list (if (and enabled (identical? t (io "customer-operator" peer name)))
-                          (append (first catalog) (list "customers-v1"))
-                          (first catalog)) "typing-v1"))))
+                          (append capabilities (list "customers-v1"))
+                          capabilities) "typing-v1"))))
     (when live (set typing-rooms (map (filter conversations
       (function (row) (= "open" (first (drop row 4))))) first)))
     (with (paged (and live resumable)
@@ -609,6 +615,54 @@ the member. The caller receives one correlated reply and no history frames.
     (record/create 'operation "i2-threadSource" 'ref (rbel/integer/from-text input))))
 ; End generated thread source
 
+; Begin generated history page
+(define-function i2-page-request (input)
+  (when (and (= (length input) 18)
+             (all? input (function (c) (contains? "0123456789" c))))
+    (with (room (rbel/integer/from-text (take input 9))
+           before (rbel/integer/from-text (drop input 9)))
+      (when (> room 0) (record/create 'operation "i2-historyPage" 'ref room 'before before)))))
+; End generated history page
+
+(define-function page-frame (room row)
+  (let (author text quote ref source . timing) row
+    (append (list "message" ref author text (or (list-values source) 'null) 'null room)
+            timing)))
+
+(define-function forget-page (peer)
+  (set page-watches (filter page-watches (function (w) (not (= peer (first w)))))))
+
+(define-function publish-page (peer name receipt request sequence watch)
+  (with (started (io "now")
+         room (record/get request 'ref 0)
+         result (if (not request) '("invalid")
+                    (not (= admission "running")) '("busy")
+                    (store/query store (record/get request 'operation) name room (record/get request 'before)))
+         status (first result) start (second result) rows (third result)
+         frames (when (= status "ok")
+                  (or (map (list-values rows) (function (row) (page-frame room row))) 'empty-list)))
+    (send-event peer (if watch "history-watch-v1" "history-page-v1")
+                receipt status sequence room (or start 0) (or frames 'empty-list))
+    (io "query-timing" (if watch "history-watch" "history-page") status started frames)
+    (when watch
+      (forget-page peer)
+      (when (= status "ok")
+        (set page-watches (prepend page-watches (list peer name receipt request (+ sequence 1))))))))
+
+(define-function refresh-pages (room)
+  (map page-watches (function ((peer name receipt request sequence))
+    (when (= room (record/get request 'ref))
+      (publish-page peer name receipt request sequence t)))))
+
+(define-function request-page (peer name input watch)
+  (with (receipt (take input 36)
+         request (and resumable (not (pair? personal))
+                      (= (length input) 55) (identical? (first (drop input 36)) \sp)
+                      (identical? t (io "valid-request-id" receipt))
+                      (safe (i2-page-request (drop input 37)))))
+    (when (and watch request (not (= (record/get request 'before) 0))) (set request nil))
+    (publish-page peer name receipt request 1 watch)))
+
 (define-function send-thread-source (peer name input)
   (with (started (io "now")
          receipt (take input 36)
@@ -632,7 +686,13 @@ the usual request checks.
 ```rbel code
 (define-function handle--desktop-line (client line)
   (let (peer name mode) client
-    (if (starts-with? line "thread-source-v1 ")
+    (if (starts-with? line "history-page-v1 ") (request-page peer name (drop line 16) nil)
+        (and (contains? arguments "--prototype-watch") (starts-with? line "history-watch-v1 "))
+        (request-page peer name (drop line 17) t)
+        (starts-with? line "history-unwatch-v1 ")
+        (let id (drop line 19)
+          (when (= id (third (get peer page-watches))) (forget-page peer)))
+        (starts-with? line "thread-source-v1 ")
         (send-thread-source peer name (drop line 17))
         (= line "thread-source-fallback-v1")
         (io "query-timing" "thread-source" "fallback" (io "now") nil)
@@ -716,7 +776,8 @@ above.
 ```rbel code
 (define-function handle--event (kind peer line extra)
   (if (= kind "closed")
-      (set observers (filter observers (function (p) (not (= p peer))))
+      (set page-watches (filter page-watches (function (w) (not (= peer (first w)))))
+           observers (filter observers (function (p) (not (= p peer))))
            typing-peers (filter typing-peers (function (p) (not (= p peer))))
            read-peers (filter read-peers (function (p) (not (= p peer))))
            observation-peers (filter observation-peers (function (p) (not (= p peer))))

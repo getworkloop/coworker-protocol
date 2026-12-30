@@ -1,4 +1,4 @@
-// Extra backend for the single threadSource operation. Only trusted templates
+// Extra backend for the Desktop operations. Only trusted templates
 // below become code. Unsupported i2 steps must never disappear silently.
 use common_lang_types::{Diagnostic, DiagnosticResult};
 use intern::Lookup;
@@ -12,10 +12,7 @@ use pico_macros::memo;
 use prelude::{ErrClone, Postfix};
 
 fn unsupported() -> Diagnostic {
-    Diagnostic::new(
-        "Unsupported RBel threadSource selection or arguments.",
-        None,
-    )
+    Diagnostic::new("Unsupported RBEL query selection or arguments.", None)
 }
 
 fn nested<'a, P: CompilationProfile>(
@@ -87,7 +84,7 @@ pub(crate) fn response_artifact<P: CompilationProfile>(
 ) -> DiagnosticResult<(ArtifactPath, String)> {
     let (_, response) = lower(db, client).clone_err()?;
     Ok((
-        ArtifactPath::try_from("threadSource.rbel".to_owned())?,
+        ArtifactPath::try_from("response.rbel".to_owned())?,
         response.clone(),
     ))
 }
@@ -110,7 +107,6 @@ fn lower<P: CompilationProfile>(
             .parameter_types
             .iter()
             .all(|ty| ty.to_string() == "Number")
-        || !entry.parameters.iter().map(|v| v.lookup()).eq(["ref"])
     {
         return Err(unsupported());
     }
@@ -120,13 +116,62 @@ fn lower<P: CompilationProfile>(
         return Err(unsupported());
     };
     if call.field.entity().to_string() != "Root"
-        || call.field.selectable.lookup() != "threadSource"
         || call.data.is_some()
         || output.0.len() != 1
         || !output
             .0
             .iter()
-            .any(|(k, i)| k.lookup() == "threadSource" && i.0 == 0)
+            .any(|(k, i)| k.lookup() == call.field.selectable.lookup() && i.0 == 0)
+    {
+        return Err(unsupported());
+    }
+    let params = entry.parameters.iter().map(|v| v.lookup());
+    if call.field.selectable.lookup() == "historyPage" {
+        if !params.eq(["ref", "before"])
+            || !matches!(
+                call.arguments[..],
+                [
+                    Variable(Local(PlanVariable(0))),
+                    Variable(Local(PlanVariable(1)))
+                ]
+            )
+        {
+            return Err(unsupported());
+        }
+        let mut projection = Vec::new();
+        for (name, field) in fields(nested(db, client, call)?, "Page")? {
+            scalar(field)?;
+            let expr = match name {
+                "room" => "(first page)",
+                "start" => "(second continuation)",
+                "rows" => "(or (drop page 2) 'empty-list)",
+                _ => return Err(unsupported()),
+            };
+            projection.push(format!("'{name} {expr}"));
+        }
+        if projection.len() != 3 {
+            return Err(unsupported());
+        }
+        let response = format!(
+            r#"(define-function i2-page (member room before)
+  (let (continuation page) (history-turn member (list room) before "recent")
+    (let result (record/create {})
+      (list (record/get result 'room) (record/get result 'start) (record/get result 'rows)))))"#,
+            projection.join(" ")
+        );
+        let request = format!(
+            r#"(define-function i2-page-request (input)
+  (when (and (= (length input) 18)
+             (all? input (function (c) (contains? "0123456789" c))))
+    (with (room (rbel/integer/from-text (take input 9))
+           before (rbel/integer/from-text (drop input 9)))
+      (when (> room 0) (record/create 'operation "i2-{}" 'ref room 'before before)))))"#,
+            call.field.selectable.lookup()
+        );
+        return Ok((request, response));
+    }
+    if call.field.selectable.lookup() != "threadSource"
+        || !params.eq(["ref"])
         || !matches!(call.arguments[..], [Variable(Local(PlanVariable(0)))])
     {
         return Err(unsupported());

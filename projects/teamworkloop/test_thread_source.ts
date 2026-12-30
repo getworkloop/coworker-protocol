@@ -33,7 +33,7 @@ const timeout = setTimeout(() => {
   throw Error("source timeout");
 }, 60000);
 try {
-  const host = await startTestRoom(root);
+  const host = await startTestRoom(root, false, undefined, true, true, true);
   try {
     const channel = host.b.conversations[0];
     const text = 'hello 🌊 "quoted"\nnext';
@@ -71,7 +71,90 @@ try {
         reply: 0,
         files: [],
       });
-      console.log("source passed");
+      assert.ok(welcome[9].includes("history-watch-v1"));
+      const first = crypto.randomUUID(), second = crypto.randomUUID();
+      const request = (kind: string, id: string, room: number, before = 0) =>
+        socket.send(
+          kind + " " + id + " " + String(room).padStart(9, "0") +
+            String(before).padStart(9, "0"),
+        );
+      const read = async () => {
+        while (true) {
+          const frame = await socket.next();
+          if (["history-page-v1", "history-watch-v1"].includes(frame[0])) {
+            return frame;
+          }
+        }
+      };
+      await request("history-watch-v1", first, 1);
+      const initial = await read();
+      assert.deepEqual(initial.slice(0, 6), [
+        "history-watch-v1",
+        first,
+        "ok",
+        1,
+        1,
+        0,
+      ]);
+      assert.equal(initial[6][0][3], text);
+      await branch.sendMessage("unrelated");
+      await channel.sendMessage("next");
+      const next = await read();
+      assert.deepEqual(next.slice(0, 6), [
+        "history-watch-v1",
+        first,
+        "ok",
+        2,
+        1,
+        0,
+      ]);
+      assert.deepEqual(next[6].map((row: unknown[]) => row[3]), [text, "next"]);
+      await request("history-watch-v1", second, branch.ref[2]);
+      assert.deepEqual((await read()).slice(0, 6), [
+        "history-watch-v1",
+        second,
+        "ok",
+        1,
+        branch.ref[2],
+        0,
+      ]);
+      await socket.send("history-unwatch-v1 " + first);
+      await branch.sendMessage("still active");
+      assert.deepEqual((await read()).slice(0, 4), [
+        "history-watch-v1",
+        second,
+        "ok",
+        2,
+      ]);
+      await socket.send("history-unwatch-v1 " + second);
+      await request("history-page-v1", first, 1, 1);
+      const page = await read();
+      assert.deepEqual(page.slice(0, 6), [
+        "history-page-v1",
+        first,
+        "ok",
+        1,
+        1,
+        0,
+      ]);
+      assert.deepEqual(page[6], initial[6]);
+      await branch.sendMessage("after cancellation");
+      await request("history-page-v1", first, 0);
+      assert.deepEqual((await read()).slice(0, 3), [
+        "history-page-v1",
+        first,
+        "invalid",
+      ]);
+      await request("history-watch-v1", first, 1);
+      assert.equal((await read())[2], "ok");
+      await request("history-watch-v1", second, 999999);
+      const missing = await read();
+      assert.ok(["error", "unavailable"].includes(missing[2]));
+      assert.deepEqual(missing[6], []);
+      await channel.sendMessage("no stale watch");
+      await request("history-page-v1", first, 1, 1);
+      assert.equal((await read())[0], "history-page-v1");
+      console.log("source and live page passed");
     } finally {
       socket.close();
     }
