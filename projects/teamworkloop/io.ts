@@ -208,6 +208,7 @@ const connections = new Map<
     recent?: number;
     recentRoom?: number;
     history?: DesktopHistory;
+    opening?: unknown[][];
     following?: string;
     attention?: boolean;
   }
@@ -608,6 +609,12 @@ async function nextEvent(): Promise<unknown[]> {
           state?.stage === "invitation" && state.firstLine === "queued" &&
           !sockets.has(peer)
         ) continue;
+        // Apply the same socket backpressure during async authentication
+        // follow-up as during replay. RBEL decides when to release input.
+        if (state?.opening) {
+          state.opening.push(row);
+          continue;
+        }
         const history = state?.history;
         if (history) {
           // Hold early subscriptions until ready. Leave socket backpressure
@@ -717,7 +724,7 @@ async function openPool(store: number) {
   const id = start([bin, "--project-pool", ...args.slice(2)], here, {}, false);
   try {
     const ready = await read(id, 1200000);
-    if (!ready || !/^ready [0-9]+ [0-9]+$/.test(ready)) return;
+    if (!ready || !/^ready [0-9]+ [0-9]+ [0-9]+$/.test(ready)) return;
     emit("pool-ready", id);
     console.error("Read pool " + ready);
     const pipe = readers.get(id)!;
@@ -2086,6 +2093,19 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         });
       }
       return;
+    case "hold-input": {
+      const state = connections.get(a);
+      if (state) state.opening = [];
+      return;
+    }
+    case "release-input": {
+      const state = connections.get(a);
+      if (state?.opening) {
+        queue = state.opening.concat(queue);
+        delete state.opening;
+      }
+      return;
+    }
     case "resume-login": {
       const match = /^resume-v1 (\S{1,128}) (\S{1,128})$/.exec(a);
       return match ? ["desktop-v2 " + match[1], match[2]] : null;

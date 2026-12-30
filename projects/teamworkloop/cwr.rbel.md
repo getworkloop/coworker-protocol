@@ -2583,7 +2583,7 @@ before it announces that the graph is ready.
 ; graph, run recovery, or install writers and executors on this path.
 (define-function open-reader ((optional role nil))
   (let enabled (configure-room role)
-    (set instance (create--graph enabled)
+    (set reader-enabled enabled instance (create--graph enabled)
        sync (graph-log/reader instance "log" (log-revision enabled))
        first-conversation (cwr/create--ref instance 'conversation 1)
        member-sessions (map room-members (function (name) (cwr/open--session instance name)))))
@@ -2598,6 +2598,11 @@ before it announces that the graph is ready.
     (when line
       (let command (read--command line)
         (if (= command '("pin")) (write--reply "pin" (list (sync)))
+            (= (first command) "desktop-bootstrap")
+            (let name (second command)
+              (write--reply "desktop-bootstrap"
+                (append (desktop-catalog name reader-enabled)
+                        (list (or (history-index name nil) 'empty-list)))))
             (contains? '("history-page" "history-pages" "history-turn" "history-attention" "i2-historyPage") (first command))
             (write--reply (first command) (handle--request command nil))
             (error 'invalid-reader-command)))
