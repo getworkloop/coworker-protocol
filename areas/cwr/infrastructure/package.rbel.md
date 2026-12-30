@@ -109,7 +109,7 @@ If either script moves, update both the list here and the path in
     (paths manager '("server" "chat" "route" "organizations" "recovery") ".ts")
     (documents-for app '("chat" "common" "coordination-input" "worker" "cwr"
                      "pack" "assistant" "directory" "intent"))
-    (paths app '("graph_manager" "io" "intent" "customer_setup" "wire" "existing_graph" "hosted_refs"
+    (paths app '("graph_manager" "io" "connection_metrics" "intent" "customer_setup" "wire" "existing_graph" "hosted_refs"
                  "uuid_refs" "projects" "graph_ref" "worker_transport" "action_refs" "codex_checkpoint"
                  "attachments" "latency" "graph_base" "room_host" "graph_protocol" "slow_store"
                  "activity" "resume" "restart" "status") ".ts")))

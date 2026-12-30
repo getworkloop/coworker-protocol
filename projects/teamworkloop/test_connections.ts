@@ -41,6 +41,23 @@ async function expect(
   assert.equal(new Date(time).toISOString(), time);
   if (event === "ready") {
     assert(Number.isInteger(historyMs) && historyMs >= 0);
+    if (fields.replayMode) {
+      assert.equal(fields.replayMode, "full");
+      assert.equal(fields.catalogMs + fields.replayMs, historyMs);
+      assert(fields.roomsCount >= 1);
+      for (
+        const k of [
+          "replayMode",
+          "catalogMs",
+          "replayMs",
+          "queueMs",
+          "authMs",
+          "messagesReplayed",
+          "roomsCount",
+          "hostBuildSha",
+        ]
+      ) delete fields[k];
+    }
   } else assert.equal(historyMs, undefined);
   assert.deepEqual(fields, stage ? { event, stage } : { event });
   return connection;
@@ -102,6 +119,13 @@ try {
     assert(frame);
     if (JSON.parse(frame)[0] === "ready") break;
   }
+  await send(client, "desktop-interactive-v1 secret bad private 12");
+  await send(client, "desktop-interactive-v1 2026.12.29 - canary 321");
+  const metrics = JSON.parse((await logs.read()).value!);
+  assert.equal(metrics.event, "desktop_interactive");
+  assert.equal(metrics.desktopVersion, "2026.12.29");
+  assert.equal(metrics.interactiveMs, 321);
+  await send(client, "desktop-interactive-v1 1.2.3 - beta 322");
   client.close();
   await expect("disconnected", "ready", id);
   console.log("Connection diagnostics passed");
