@@ -52,6 +52,7 @@ The RBel execution planner can optimize the language operations in
 either data plan. It has no graph-specific rule here. The CWR writer
 keeps delivery serial. No scheduler or VM change is required.
 
+
 ## Reuse and delivery
 
 Outside the specialized count plan, a subscription retains one generation
@@ -93,3 +94,47 @@ This helper consumes trusted in-process events and returns a new
       (error 'missing-query-base)))
 (export apply--query-event)
 ```
+
+## Opt-in CLI snapshot delivery
+
+For a trusted native CLI program, set `RBEL_SNAPSHOT_WORKERS` to a
+positive integer and give the writer a completion loop. Registration
+still delivers synchronously. After a commit, call
+`(cwr/pump--read 'poll)` to handle one ready result, or
+`(cwr/pump--read 'wait)` to wait for one pending read. Either returns
+nil when there is nothing to handle. `(cwr/drain--reads)` waits for all
+pending reads in this evaluator. With workers off, these calls are no-ops.
+Use the default synchronous mode for existing callers and every-commit
+event consumers.
+
+This mode publishes full replacement views. A later commit cancels a
+slot's outstanding read and supersedes its undelivered checkpoint. To
+observe every intermediate view, drain between commits. The writer runs
+receivers one at a time in completion order. Keep receivers short.
+Nested writes during a receiver remain invalid. Cancellation removes
+the receiver immediately. An unavailable worker or failed authorization
+clears the subscription. Unsupported snapshots and excess admission fall
+back to the writer's synchronous path.
+
+Visibility depends on the session, grants, configuration and committed
+state. Each independent reader runs the full authorized query. The writer
+checks the slot, state identity, configuration identity, actor, instance
+and operation grant before calling the receiver. This assumes immutable
+committed rows and configuration, with changes made by replacement
+through the writer. Arbitrary in-place mutation, other authorities outside
+the graph, external log replacement and untrusted callbacks are outside
+this experiment. A grant change without a commit does not itself schedule
+a new read. The test covers grant withdrawal between dispatch and emission.
+
+The [native scheduler](../../coworkers/rbel-bootstrap/scheduling/snapshot.rs)
+shares a serialized evaluator image across the batch. It copies all
+reachable globals, including other sessions, into trusted child processes.
+This isolates evaluator mutation and allows cyclic heaps to be reclaimed
+on exit. It is not a security sandbox. Use only trusted, read-only thunks
+without external effects, additional module loads or host resources.
+The writer retains callback functions. The child returns plain projection
+data and never invokes a receiver. A supervisor runs up to eight children,
+with at most 32 unfinished jobs per evaluator, a 60 second timeout per
+running child and a 64 MiB ceiling per encoded image or response.
+The queue includes cancelled jobs until the writer pumps their replies.
+The limits do not cap scratch memory during encoding or evaluation.

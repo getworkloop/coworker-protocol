@@ -227,6 +227,10 @@
      (cons (cons 'rbel/read-line rbel/read-line) bootstrap-primitives))
 (rbel/publish 'rbel/read-line '(lit prim rbel/read-line) '(rbel/read-line))
 
+(set bootstrap-primitives
+     (cons (cons 'rbel/snapshot rbel/snapshot) bootstrap-primitives))
+(rbel/publish 'rbel/snapshot '(lit prim rbel/snapshot) '(rbel/snapshot))
+
 (def rbel/warning-line (message)
   (append (rbel/prnice-text message) (list \lf)))
 

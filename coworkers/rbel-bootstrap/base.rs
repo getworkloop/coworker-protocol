@@ -698,7 +698,7 @@ impl Primitive {
         let arity = match self {
             Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine | Self::Subprocess | Self::Trace | Self::CompactIs | Self::CompactCandidate | Self::DecimalIs | Self::ExactIs | Self::ExactFormat | Self::ExactMaterialize | Self::ExactDecimalText | Self::CharFromCodepoint | Self::CharCodepoint | Self::ReplaceFiles | Self::Printable => 1,
             Self::Coin => 0,
-            Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost | Self::FileMatches | Self::WriteText | Self::RegionBindPrefix | Self::Capability | Self::CompactMembership | Self::ExactArithmetic | Self::ExactPart | Self::ExactCompare => 2,
+            Self::Snapshot | Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost | Self::FileMatches | Self::WriteText | Self::RegionBindPrefix | Self::Capability | Self::CompactMembership | Self::ExactArithmetic | Self::ExactPart | Self::ExactCompare => 2,
             Self::Load | Self::Require | Self::Loaded | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary | Self::CompactEqual | Self::UnicodeStreamEntry | Self::UnicodeCharOrder => unreachable!(),
         };
         if args.len() > arity {
@@ -810,6 +810,12 @@ impl Primitive {
                     return Err("invalid compiled binding literal".into());
                 }
                 region_prefix_arguments(evaluator, steps, subject)
+            }
+            Self::Snapshot => {
+                #[cfg(all(rbel_startup_images, unix))]
+                return super::snapshot::dispatch(evaluator, first, second);
+                #[cfg(not(all(rbel_startup_images, unix)))]
+                Ok(Value::Nil)
             }
             Self::ReadLine => evaluator.streams.read_line(first),
             Self::Subprocess => super::super::subprocess::request(&mut evaluator.streams, first, evaluator.trace.as_ref()),
@@ -2068,6 +2074,7 @@ impl Evaluator {
         globals.insert(Rc::from("rbel/integer/contains-candidate"), Value::Primitive(Primitive::CompactCandidate));
         globals.insert(Rc::from("rbel/integer/native-equal"), Value::Primitive(Primitive::CompactEqual));
         globals.insert(Rc::from("rbel/primitive-result"), Value::Primitive(Primitive::PrimitiveResult));
+        globals.insert(Rc::from("rbel/snapshot"), Value::Primitive(Primitive::Snapshot));
         globals.insert(Rc::from("rbel/read-line"), Value::Primitive(Primitive::ReadLine));
         globals.insert(Rc::from("rbel/write-text"), Value::Primitive(Primitive::WriteText));
         globals.insert(Rc::from("rbel-bind"), Value::Primitive(Primitive::BindHost));
@@ -2096,6 +2103,8 @@ impl Evaluator {
             private_case: None,
             #[cfg(rbel_startup_images)]
             repl_field_bindings: None,
+            #[cfg(all(rbel_startup_images, unix))]
+            snapshots: Default::default(),
             trace: None, profile_control: Default::default(), streams: Default::default(), character_guard: None, compiled_character_check: false, character_stream_context: None, capabilities: Default::default(),
             #[cfg(feature = "scheduling")]
             request_capabilities: Default::default(),

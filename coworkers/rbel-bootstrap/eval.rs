@@ -3,6 +3,9 @@ pub use base::{Cleanup, Evaluation, SymbolRead, SymbolTurn, Turn};
 #[cfg(any(rbel_startup_builder, rbel_startup_images))]
 #[path = "startup_image.rs"]
 mod startup_image;
+#[cfg(all(rbel_startup_images, unix))]
+#[path = "scheduling/snapshot.rs"]
+pub(super) mod snapshot;
 #[path = "base.rs"]
 mod base;
 pub(super) use base::{exact_integer_text, json_number, json_number_text};
@@ -286,7 +289,7 @@ pub(super) enum Primitive {
     Xar, Sym, Nom, Wrb, Rdb, Ops, Cls, Stat, Coin,
     SourceMetadata, PrimitiveResult, WriteText, FastLibrary, Sys, ReadLine,
     RegionBindPrefix, Subprocess, Capability, Trace, CompactEqual, CompactIs, CompactCandidate, CompactMembership, DecimalIs, ExactIs, ExactArithmetic, ExactFormat, ExactPart, ExactCompare, ExactMaterialize, ExactDecimalText,
-    CharFromCodepoint, CharCodepoint, UnicodeStreamEntry, UnicodeCharOrder, FileMatches, ReplaceFiles, Printable, Require, Loaded,
+    CharFromCodepoint, CharCodepoint, UnicodeStreamEntry, UnicodeCharOrder, FileMatches, ReplaceFiles, Printable, Require, Loaded, Snapshot,
 }
 
 struct BundledCompiler {
@@ -307,6 +310,8 @@ struct PublicCellIndex {
 }
 
 pub(super) struct Evaluator {
+    #[cfg(all(rbel_startup_images, unix))]
+    snapshots: snapshot::Scheduler,
     globals: GlobalBindings,
     reference_equality: Option<Rc<Closure>>,
     reference_example_result: Option<Rc<Closure>>,

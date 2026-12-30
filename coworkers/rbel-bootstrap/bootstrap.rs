@@ -700,6 +700,15 @@ fn main() -> Result<(), String> {
 
 #[cfg(not(rbel_startup_builder))]
 fn main() -> ExitCode {
+    #[cfg(all(rbel_startup_images, unix))]
+    if std::env::args().nth(1).as_deref() == Some("--snapshot-worker") {
+        return match eval::snapshot::worker() {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => { eprintln!("snapshot worker: {e}"); ExitCode::FAILURE }
+        };
+    }
+    #[cfg(all(rbel_startup_images, unix))]
+    eval::snapshot::CLI.store(true, std::sync::atomic::Ordering::Relaxed);
     #[cfg(rbel_startup_images)]
     let _planner_report = eval::planner_stats::Report;
     #[cfg(unix)]

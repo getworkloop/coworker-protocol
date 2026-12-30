@@ -426,8 +426,8 @@ Check the session grant even on an unrelated commit.
                cache (unless eligible (list (when continuous rows) nil records))
                reads (list nil context)
                value (project (open--view session grants reads cache))
-               changed (or (not old) (not (= value result)))
-               edits (when (and changed continuous deltas value result
+               changed (or (not (first previous)) (not (= value result)))
+               edits (when (and changed continuous deltas (not (rbel/snapshot 'enabled nil)) value result
                                 (= 'id (first (second query))))
                        (projection-edits result value (third query))))
           (bel/xar (rest previous) eligible)
@@ -446,26 +446,77 @@ calling the receiver. No pending result can outlive cancellation. Keep
 receivers short and schedule subsequent writes outside commit delivery.
 
 ```rbel code
+; One callback belongs to one slot generation. New writes supersede
+; unobserved full views. Workers never run a receiver or retain its state.
+(define-function retire--read (slot)
+  (when (third slot)
+    (rbel/snapshot 'cancel (third slot))
+    (bel/xar (rest (rest slot)) nil)))
+
 (define-function forget--query (listeners slot)
   (when (first slot)
+    (retire--read slot)
     (bel/xar slot nil)
     (bel/xar listeners
       (filter (first listeners) (function (item) (not (identical? item slot)))))))
 
 (define-function query-listener (session grants query bindings receive previous cell deltas)
   (function (listeners slot records before)
+    (retire--read slot)
     (try reason
       (refresh--query session grants query bindings receive previous records before deltas)
       (do (forget--query listeners slot)
           (receive 'unavailable (first (first cell)) nil))
       nil)))
 
+(define-function snapshot-listener (session grants query bindings receive previous graph)
+  (function (listeners slot)
+    (retire--read slot)
+    ; Check every commit, even when the next write supersedes its reply.
+    ; Denial forces synchronous refresh and terminal unavailability.
+    (cwr/authorize--operation session 'read-resource grants)
+    (with (state (cwr/get--graph-state graph) config (first graph)
+           actor (first (cwr/resolve--session session))
+           read (function () (cwr/execute--entity-query session grants query bindings))
+           finish (function (reply)
+             (when (and (first slot) (identical? state (cwr/get--graph-state graph)))
+               (bel/xar (rest (rest slot)) nil)
+               (bel/xar (rest listeners) t)
+               (safe
+                 (try reason
+                   (with ((current instance) (cwr/authorize--operation session 'read-resource grants)
+                          value (first reply))
+                     (unless (and reply (identical? actor current) (identical? graph instance)
+                                  (identical? config (first graph)))
+                       (error 'unavailable))
+                     ; No worker-local dependency identities enter writer caches.
+                     (let changed (not (= value (third (rest (rest (first previous))))))
+                       (bel/xar previous (list nil nil nil nil value nil nil nil nil))
+                       (when changed (receive 'ok (first state) value))))
+                   (do (forget--query listeners slot)
+                       (receive 'unavailable (first state) nil))
+                   nil))
+               (bel/xar (rest listeners) nil))))
+      (bel/xar (rest (rest slot)) finish)
+      (list read finish))))
+
+(define-function pump--read (mode)
+  (let event (rbel/snapshot mode nil)
+    (when (first event) ((first event) (second event)))
+    event))
+(export pump--read)
+
+(define-function drain--reads ()
+  (while (pump--read 'wait) nil))
+(export drain--reads)
+
 (define-function subscribe--entity-query (session grants query bindings receive (optional deltas))
   (require "~@/areas/cwr/entity-query.rbel.md")
   (let (actor graph) (cwr/authorize--operation session 'read-resource grants)
     (unless (third graph) (bel/xdr (rest graph) (list (list nil nil))))
     (with (listeners (third graph) previous (list nil nil)
-           slot (list (query-listener session grants query bindings receive previous (second graph) deltas))
+           slot (list (query-listener session grants query bindings receive previous (second graph) deltas)
+                      (snapshot-listener session grants query bindings receive previous graph) nil)
            cancel (function () (forget--query listeners slot)))
       (bel/xar listeners (prepend (first listeners) slot))
       (try reason
