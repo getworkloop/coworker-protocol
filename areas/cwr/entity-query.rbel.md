@@ -95,3 +95,49 @@ a later checkpoint leaves an existing query valid.
                     (cwr/create--ref graph (first (first selection)) key) selection)))
 (export execute--entity-query)
 ```
+
+## Invoke a named mutation
+
+The input triples map each declared argument and kind to a caller's
+parameter. Check the contract and result selection before allowing any
+write. The installed definition owns all effects and authorization rules.
+
+```rbel code
+(define-function bind--mutation (spec mode arguments parameter bindings)
+  (unless (and spec (identical? mode (record/get spec 'mode))
+               (= (map arguments (function ((key kind variable)) (list key kind)))
+                  (record/get spec 'input)))
+    (error 'incompatible-mutation))
+  (with (variables (prepend (map arguments third) (first parameter))
+         key (record/get bindings (first parameter)))
+    (unless (and (record? bindings) (integer? key)
+                 (= (length parameter) 2) (identical? (second parameter) 'integer)
+                 (all? variables (function (name)
+                   (and name (symbol? name) (get name bindings))))
+                 (all? bindings (function ((name value)) (contains? variables name))))
+      (error 'invalid-mutation-bindings))
+    (map arguments (function ((name kind variable))
+                     (list name (record/get bindings variable))))))
+```
+
+A successful mutation publishes a checkpoint. Open a fresh view for the
+result so fields or links that the caller cannot read stay out of the
+projection. Retain the invocation reference for the receipt.
+
+```rbel code
+(define-function execute--entity-mutation (session grants operation bindings)
+  (with ((actor graph) (cwr/authorize--operation session 'read-resource grants)
+         (tag parameter name mode arguments selection) operation
+         plan (cwr/entity-plan (cwr/get--graph-state graph))
+         owner (first (first selection))
+         definition (record/get (first plan) owner)
+         actions (record/get (record/get definition 'policy) 'mutations))
+    (unless (identical? tag 'entity-mutation) (error 'invalid-entity-mutation))
+    (check--selection plan selection)
+    (with (input (bind--mutation (record/get actions name) mode arguments parameter bindings)
+           ref (cwr/create--ref graph owner (record/get bindings (first parameter)))
+           invocation (cwr/mutate--entity session ref name input grants)
+           view (cwr/open--entity-index session grants))
+      (record/create 'invocation_ref invocation 'result (select--entity view ref selection)))))
+(export execute--entity-mutation)
+```

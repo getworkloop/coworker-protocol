@@ -1,12 +1,12 @@
 // Backend for entity data and Desktop operations. Only trusted templates
 // below become code. Unsupported i2 steps must never disappear silently.
-use common_lang_types::{Diagnostic, DiagnosticResult};
+use common_lang_types::{Diagnostic, DiagnosticResult, LoadableText};
 use intern::Lookup;
 use isograph_compiler::{
     ArgumentValue::Variable, ArtifactPath, ClientId, CompilationProfile, ExecutionPlanStep,
     ExecutionPlanStepTarget::To, FieldOwner, IsographDb, LocalOrGlobal::Local, NestedPlan,
     PlanReader, PlanStep, PlanVariable, RecordPlanReader, anonymous_field, keys_for_entity,
-    loadable_literals, loadable_record_plan_key, nested_record_plan,
+    loadable_literals, loadable_record_plan_key, nested_record_plan, selectable_named,
 };
 use pico_macros::memo;
 use prelude::{ErrClone, Postfix};
@@ -166,20 +166,104 @@ fn lower<P: CompilationProfile>(
     client: ClientId,
 ) -> DiagnosticResult<(String, Option<String>)> {
     let entries = loadable_literals(db, client);
-    if entries.len() != 1 {
-        return Err(unsupported());
+    let mut operations = std::collections::BTreeMap::new();
+    for text in entries.iter() {
+        match lower_one(db, client, *text)? {
+            Operation::Desktop(request, response) if entries.len() == 1 => {
+                return Ok((request, Some(response)));
+            }
+            Operation::Entity(name, value) => {
+                if operations.insert(name, value).is_some() {
+                    return Err(unsupported());
+                }
+            }
+            _ => return Err(unsupported()),
+        }
     }
-    let text = entries.first().ok_or_else(unsupported)?;
-    let entry = anonymous_field(db, client, *text).clone_err()?;
-    if !entry.captured.is_empty()
-        || !entry
-            .parameter_types
+    let data = match operations.len() {
+        0 => return Err(unsupported()),
+        1 => operations.into_values().next().ok_or_else(unsupported)?,
+        _ => {
+            let rows = operations
+                .into_iter()
+                .map(|(name, value)| format!("({name} {value})"))
+                .collect::<Vec<_>>();
+            format!("({})", rows.join("\n       "))
+        }
+    };
+    Ok((data, None))
+}
+
+enum Operation {
+    Desktop(String, String),
+    Entity(&'static str, String),
+}
+
+// Input names belong to the declaration. Parameter names belong to the
+// caller. Resolve the latter through the checked plan's argument indices.
+fn mutation<P: CompilationProfile>(
+    db: &IsographDb<P>,
+    client: ClientId,
+    call: &ExecutionPlanStep,
+    parameters: &[&str],
+) -> DiagnosticResult<Operation> {
+    let field = selectable_named(db, client, call.field).clone_err()?;
+    let description = field.description.ok_or_else(unsupported)?.lookup();
+    let words = description.split_ascii_whitespace().collect::<Vec<_>>();
+    let [mode @ ("create" | "update"), kind, name, inputs @ ..] = words.as_slice() else {
+        return Err(unsupported());
+    };
+    let root = call.field.selectable.lookup();
+    if root != format!("mutate_{kind}_{name}")
+        || inputs.len() % 2 != 0
+        || call.arguments.len() != 1 + inputs.len() / 2
+        || !inputs
             .iter()
-            .all(|ty| ty.to_string() == "Number")
+            .all(|s| s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'))
     {
         return Err(unsupported());
     }
-    let key = loadable_record_plan_key(db, client, *text).clone_err()?;
+    let mut used = std::collections::BTreeSet::new();
+    let mut parameter = |index: usize| {
+        let Variable(Local(PlanVariable(position))) = call.arguments[index] else {
+            return Err(unsupported());
+        };
+        used.insert(position);
+        parameters.get(position).copied().ok_or_else(unsupported)
+    };
+    let key = parameter(0)?;
+    let mut args = Vec::new();
+    for (index, pair) in inputs.chunks_exact(2).enumerate() {
+        args.push(format!(
+            "({} {} {})",
+            pair[0],
+            pair[1],
+            parameter(index + 1)?
+        ));
+    }
+    if used.len() != parameters.len() {
+        return Err(unsupported());
+    }
+    let result = selection(db, client, call, kind)?;
+    Ok(Operation::Entity(
+        root,
+        format!(
+            "(entity-mutation ({key} integer) {name} {mode} ({}) {result})",
+            args.join(" ")
+        ),
+    ))
+}
+
+fn lower_one<P: CompilationProfile>(
+    db: &IsographDb<P>,
+    client: ClientId,
+    text: LoadableText,
+) -> DiagnosticResult<Operation> {
+    let entry = anonymous_field(db, client, text).clone_err()?;
+    if !entry.captured.is_empty() {
+        return Err(unsupported());
+    }
+    let key = loadable_record_plan_key(db, client, text).clone_err()?;
     let root = nested_record_plan(db, client, key.clone()).clone_err()?;
     let [PlanStep::Field(call), PlanStep::SelectionSet(output)] = &root.steps.0[..] else {
         return Err(unsupported());
@@ -195,7 +279,18 @@ fn lower<P: CompilationProfile>(
         return Err(unsupported());
     }
     let params = entry.parameters.iter().map(|v| v.lookup());
-    if let Some(kind) = call.field.selectable.lookup().strip_prefix("lookup_") {
+    let name = call.field.selectable.lookup();
+    if name.starts_with("mutate_") {
+        return mutation(db, client, call, &params.collect::<Vec<_>>());
+    }
+    if !entry
+        .parameter_types
+        .iter()
+        .all(|ty| ty.to_string() == "Number")
+    {
+        return Err(unsupported());
+    }
+    if let Some(kind) = name.strip_prefix("lookup_") {
         let [parameter] = entry.parameters.as_slice() else {
             return Err(unsupported());
         };
@@ -203,9 +298,9 @@ fn lower<P: CompilationProfile>(
             return Err(unsupported());
         }
         let data = selection(db, client, call, kind)?;
-        return Ok((
+        return Ok(Operation::Entity(
+            name,
             format!("(entity-query ({} integer) {data})", parameter.lookup()),
-            None,
         ));
     }
     if call.field.selectable.lookup() == "sidebar" {
@@ -236,7 +331,7 @@ fn lower<P: CompilationProfile>(
         );
         let request = r#"(define-function i2-sidebar-request (member)
   (list "i2-sidebar" member))"#;
-        return Ok((request.to_owned(), Some(response)));
+        return Ok(Operation::Desktop(request.to_owned(), response));
     }
     if call.field.selectable.lookup() == "historyPage" {
         if !params.eq(["ref", "before"])
@@ -280,7 +375,7 @@ fn lower<P: CompilationProfile>(
       (when (> room 0) (record/create 'operation "i2-{}" 'ref room 'before before)))))"#,
             call.field.selectable.lookup()
         );
-        return Ok((request, Some(response)));
+        return Ok(Operation::Desktop(request, response));
     }
     if call.field.selectable.lookup() != "threadSource"
         || !params.eq(["ref"])
@@ -342,5 +437,5 @@ fn lower<P: CompilationProfile>(
     (record/create 'operation "i2-{}" 'ref (rbel/integer/from-text input))))"#,
         call.field.selectable.lookup()
     );
-    Ok((request, Some(response)))
+    Ok(Operation::Desktop(request, response))
 }

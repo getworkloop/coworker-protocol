@@ -51,20 +51,53 @@ end so a query can check both directions even if a graph reuses a pin.
     (append "struct Cwp_" (identifier name) " {" (list \lf) (apply append keys) "}" (list \lf))))
 ```
 
-The second source declares root lookups. Only CWR implements them.
+## Root operations
+
+Each named mutation takes the local key followed by the declared inputs.
+Its return type is the entity itself. Keep participants distinct from
+arbitrary symbols. CWR checks membership and the current policy.
+
+```rbel code
+(define-function root (name parameters target metadata)
+  (append "export const " name " = iso(`field Root." name
+          "(id: Number" parameters ") to Cwp_" target metadata
+          "`)(() => { throw Error(\"graph store only\"); });" (list \lf)))
+
+(define-function describe--mutation (target name spec)
+  (with (operation (identifier name) inputs (record/get spec 'input)
+         parameters nil
+         description (append (identifier (record/get spec 'mode)) " " target " " operation))
+    (each entry inputs
+      (with ((key kind) entry
+             type (record/get '((text "String") (symbol "CwpSymbol")
+                                (participant "CwpParticipant")) kind))
+        (unless type (error 'unsupported-i2-input))
+        (set parameters (append parameters ", input_" (identifier key) ": " type)
+             description (append description " " (identifier key) " " (identifier kind)))))
+    (root (append "mutate_" target "_" operation) parameters target
+          (append " @description(\"" description "\")"))))
+
+(define-function describe--roots (name definition)
+  (with (target (identifier name)
+         actions (record/get (record/get definition 'policy) 'mutations)
+         roots (root (append "lookup_" target) nil target nil))
+    (each action actions
+      (set roots (append roots (describe--mutation target (first action) (second action)))))
+    roots))
+```
+
+The two sources contain the types and the root operations respectively.
 
 ```rbel code
 (define-function describe--schema (schema)
   (with (types (record/get schema 'types) links (record/get schema 'relationships))
     (list
       (append "struct CwpSymbol(String)" (list \lf)
+              "struct CwpParticipant(String)" (list \lf)
         (apply append (map types (function ((name definition))
           (describe--type name definition links)))))
       (append "import { iso } from \"./__isograph/iso\";" (list \lf)
         (apply append (map types (function ((name definition))
-          (let key (identifier name)
-            (append "export const lookup_" key " = iso(`field Root.lookup_" key
-                    "(id: Number) to Cwp_" key
-                    "`)(() => { throw Error(\"graph store only\"); });" (list \lf))))))))))
+          (describe--roots name definition))))))))
 (export describe--schema)
 ```

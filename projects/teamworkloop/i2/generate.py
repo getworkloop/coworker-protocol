@@ -19,13 +19,13 @@ def compile_project(project):
         subprocess.run([args.compiler, "stop"], check=True, cwd=project)
 
 
-def derive(project):
+def derive(project, managed):
     # The RBel printer quotes strings but keeps literal newlines.
-    expression = """(do
+    expression = f"""(do
       (require "projects/teamworkloop/i2/schema.rbel.md")
       (require "projects/cwp-launch/examples/projects/pack.rbel.md")
       (i2/describe--schema
-        (record/get (cwp/compose--pack (planning/define--pack)) 'entity_schema)))"""
+        (record/get (cwp/compose--pack (planning/define--pack {managed})) 'entity_schema)))"""
     sources = subprocess.check_output(
         [args.rbel.resolve(), "--eval", expression], cwd=here.parents[2], text=True
     ).strip()
@@ -39,10 +39,10 @@ def derive(project):
     assert remaining == ")"
 
 
-def embed(target, name, code, indent=""):
+def embed(target, name, code):
     original = target.read_text()
-    start = f"{indent}; Begin generated {name}\n"
-    end = f"{indent}; End generated {name}"
+    start = f"; Begin generated {name}\n"
+    end = f"; End generated {name}"
     assert original.count(start) == original.count(end) == 1
     new = original.split(start)[0] + start + code + "\n" + end + original.split(end)[1]
     if new != original:
@@ -51,11 +51,12 @@ def embed(target, name, code, indent=""):
         target.write_text(new)
 
 
-planning = here / "planning"
-derive(planning)
-compile_project(planning)
-value = (planning / "src/__isograph/query.rbel").read_text().strip()
-embed(planning / "test-query.rbel.md", "query", f"  (set query '{value})", "  ")
+for name, managed, variable in [("planning", "nil", "query"), ("managed", "t", "operations")]:
+    project = here / name
+    derive(project, managed)
+    compile_project(project)
+    value = (project / "src/__isograph/query.rbel").read_text().strip()
+    embed(here / "planning/operations.rbel.md", variable, f"(set {variable} '{value})")
 
 for project, name in [(here, "thread source"), (here / "page", "history page"), (here / "sidebar", "sidebar")]:
     compile_project(project)

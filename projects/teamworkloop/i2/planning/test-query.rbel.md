@@ -20,9 +20,8 @@ A private task sits between the two visible tasks.
 => 1
 
 (do
-  ; Begin generated query
-  (set query '(entity-query (id integer) ((project 20270101) (backlog ordered-many (tracks 20270101) project_ref ((task 20270101) (status symbol) (summary text))) (name text))))
-  ; End generated query
+  (require "~@/projects/teamworkloop/i2/planning/operations.rbel.md")
+  (set query planning-i2/query)
   (define-function run (value key)
     (cwr/execute--entity-query session '(inspect) value (record/create 'id key)))
   (set result (run query 1))
