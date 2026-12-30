@@ -406,3 +406,45 @@ messages. Worker startup failure returns `["failed", "worker"]`.
 Keep callbacks nonblocking. The parent event loop drives the timer.
 Synchronous work there can delay termination, and callbacks already
 started may continue after the child exits. Use trusted programs only.
+
+### Process and capability contract
+
+**Today.** Use trusted programs only. A launch gets a fresh evaluator and
+private Wasm memory. The parent owns the launch allowance. A registered
+program gets only the callbacks requested from its allowlist. Dynamic
+evaluation gets none. Preparing an unused worker does not reuse a previous
+child. Closing the runner stops admission and signals cancellation. Host
+callbacks must cooperate and remain responsible for their own effects.
+
+A step counts an evaluator dispatch, not a CPU instruction. Wasm charges
+before dispatch across loads and resumes. The worker deadline and linear
+memory ceiling cover different resources, as described above. Registered
+runs can omit these limits. Dynamic evaluation requires all three.
+
+**Contract for future pooled execution.** A logical process owns its
+identity, generation, grants and budgets. A worker is an execution resource.
+A trusted replica may keep private caches within one authority domain.
+Changing domains requires a fresh or verifiably reset evaluator. Discard
+poisoned evaluators. Exchange bounded data only, never live pairs, closures
+or callback tokens.
+
+* The sandbox owns Wasm `charge_step` in the `base.rs` loop. The scheduler
+  owns the independently gated native reader deadline and the combined
+  smoke test. Preserve both guards before turn suspension. Test zero fuel,
+  resume and native expiry separately. A cooperative deadline cannot replace
+  dispatch accounting. Keep time, memory and admission limits independent.
+* Trusted CWR holds an immutable version pin for the authenticated process
+  generation and job. A pin fixes data and confers no authority. Expose
+  only approved queries returning bounded projections. Keep root selection,
+  raw block reads, append and graph callbacks inside the trusted broker.
+  Recheck current scope at dispatch and ordered delivery.
+* On cancellation, revocation, expiry or exit, invalidate grants and waits
+  immediately. Reject new work and ignore late replies, even after slot
+  reuse. Release the broker pin on every terminal path. Charge outstanding
+  work until reaped. In-flight borrows end on completion or abort. Releasing
+  a pin need not reclaim the underlying arena.
+* Treat child proposals as data. At commit the writer must recheck the
+  authenticated generation, session, integration, grant, current policy and
+  required state and configuration versions. Reject stale proposals.
+
+The pool, snapshot broker and writer checks are separate integration work.

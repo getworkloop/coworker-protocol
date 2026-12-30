@@ -5318,6 +5318,13 @@ Image restores prepared static expansion and uses live registry.
 => t
 ```
 
+Indexed dependencies match live walk in each fresh library.
+
+```rbel example=native-indexed-dependencies-match-live-walk-in-each-fresh-library
+(rust/test "eval::startup_image::tests::indexed_dependencies_match_live_walk_in_each_fresh_library")
+=> t
+```
+
 Restored library keeps setup and globals independent.
 
 ```rbel example=native-restored-library-keeps-setup-and-globals-independent
