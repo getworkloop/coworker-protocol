@@ -14,6 +14,16 @@ for how to measure the native planner alongside LLVM PGO.
 
 Planner and VM changes follow the [ordinary PR process](../../../../../coworkers/rbel-bootstrap/README.md#who-reviews-changes).
 
+## Graph workloads
+
+For graph workloads, start with the [CWR data planner](../../../../cwr/memos/graph-query-architecture.md#data-planning-and-execution-planning).
+It can remove work using facts about graph relationships, reader access
+and checkpoints. Then profile the remaining RBel program. A reusable
+execution rule must justify its behavior from language semantics alone.
+For example, CWR decides which task changes invalidate a reader's count.
+RBel can fuse a filter and a count wherever evaluation order, effects
+and errors are preserved.
+
 ## Moving planning decisions into RBel
 
 The goal is to add useful optimizations by changing RBel alone. RBel
