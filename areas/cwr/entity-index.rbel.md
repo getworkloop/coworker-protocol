@@ -145,20 +145,24 @@ remain under host control.
 
 A newer version can remove access. The identity tree selects it before
 the reader check so an older visible version cannot reappear. A parent
-must list the child and the child must point to that parent.
+must list the child and the child must point to that parent. A live
+query records each candidate before checking visibility or agreement.
+A missing child can appear and a hidden parent can become readable.
+The dependency cell stays inside the trusted runtime.
 
 ```rbel code
-(define-function visible-entry (graph actor ref kind (optional link))
+(define-function visible-entry (graph actor ref kind (optional link) (optional dependencies))
   (when (and (cwr/local-reference? ref (record/get (first graph) 'ref))
              (identical? (second ref) kind))
+    (when dependencies (bel/xar dependencies (prepend (first dependencies) ref)))
     (let entry (cwr/latest-entry graph ref)
       (when (and entry (cwr/row-visible? actor (first entry)
                           (record/get (first (cwr/entity-plan (cwr/get--graph-state graph))) kind) link)) entry))))
 
-(define-function find--parent (graph actor ref entry link)
+(define-function find--parent (graph actor ref entry link dependencies)
   (when (identical? (second ref) (first (record/get link 'to)))
     (with (parent (record/get (third entry) (record/get link 'inverse-one))
-           source (visible-entry graph actor parent (first (record/get link 'from)) link)
+           source (visible-entry graph actor parent (first (record/get link 'from)) link dependencies)
            links (record/get (second source) (record/get link 'ordered-many)))
       (when (and source (cwr/find--entry (second links) (cwr/key-path (third ref))))
         parent))))
@@ -168,23 +172,23 @@ An ordered page starts at the newest child. Each readable reference
 goes to the front of the answer. A hidden child consumes no page slot.
 
 ```rbel code
-(define-function collect--children (graph actor ref entry link remaining)
+(define-function collect--children (graph actor ref entry link remaining dependencies)
   (when (identical? (second ref) (first (record/get link 'from)))
     (with (pending (first (record/get (second entry) (record/get link 'ordered-many)))
            target (first (record/get link 'to)) inverse (record/get link 'inverse-one)
            results nil)
       (while (and pending (or (not remaining) (> remaining 0)))
-        (with (key (bel/pop pending) child (visible-entry graph actor key target link))
+        (with (key (bel/pop pending) child (visible-entry graph actor key target link dependencies))
           (when (and child (= ref (record/get (third child) inverse)))
             (bel/push key results)
             (when remaining (set remaining (- remaining 1))))))
       results)))
 
-(define-function query--entity (graph actor state operation ref name limit)
+(define-function query--entity (graph actor state operation ref name limit dependencies)
   (when (cwr/local-reference? ref (record/get (first graph) 'ref))
     (with (plan (cwr/entity-plan state) kind (second ref)
            definition (record/get (first plan) kind)
-           entry (and definition (visible-entry graph actor ref kind)))
+           entry (and definition (visible-entry graph actor ref kind nil dependencies)))
       (when entry
         (if (identical? operation 'read)
             (let (key version readers data) (first entry)
@@ -196,11 +200,11 @@ goes to the front of the answer. A hidden child consumes no page slot.
             (let link (or (record/get (second plan) name) (error 'unknown-relationship))
               (when (cwr/row-visible? actor (first entry) definition link)
                 (if (identical? operation 'link-visible) t
-                  (identical? operation 'incoming) (find--parent graph actor ref entry link)
-                  (identical? operation 'outgoing) (collect--children graph actor ref entry link nil)
+                  (identical? operation 'incoming) (find--parent graph actor ref entry link dependencies)
+                  (identical? operation 'outgoing) (collect--children graph actor ref entry link nil dependencies)
                   (identical? operation 'latest)
                   (if (and (integer? limit) (>= limit 0))
-                      (collect--children graph actor ref entry link limit)
+                      (collect--children graph actor ref entry link limit dependencies)
                       (error 'invalid-page-size))
                   (error 'unknown-index-operation)))))))))
 ```
@@ -211,7 +215,7 @@ Every operation checks the captured checkpoint, configuration, session
 and read grant before resolving a reference.
 
 ```rbel code
-(define-function open--entity-index (session grants)
+(define-function open--entity-index (session grants (optional dependencies))
   (with ((actor graph) (cwr/authorize--operation session 'read-resource grants)
          config (first graph) state (cwr/get--graph-state graph))
     (function (operation ref (optional name) (optional limit))
@@ -221,6 +225,6 @@ and read grant before resolving a reference.
       (let (reader instance) (cwr/authorize--operation session 'read-resource grants)
         (unless (and (identical? reader actor) (identical? instance graph))
           (error 'invalid-session))
-        (query--entity graph actor state operation ref name limit)))))
+        (query--entity graph actor state operation ref name limit dependencies)))))
 (export open--entity-index)
 ```

@@ -81,7 +81,7 @@ Only the selected definitions participate in validation. A new type in
 a later checkpoint leaves an existing query valid.
 
 ```rbel code
-(define-function execute--entity-query (session grants query bindings)
+(define-function execute--entity-query (session grants query bindings (optional dependencies))
   (with ((actor graph) (cwr/authorize--operation session 'read-resource grants)
          (tag parameter selection) query
          key (record/get bindings (first parameter)))
@@ -91,7 +91,7 @@ a later checkpoint leaves an existing query valid.
                  (record? bindings) (= (length bindings) 1) (integer? key))
       (error 'invalid-entity-query))
     (check--selection (cwr/entity-plan (cwr/get--graph-state graph)) selection)
-    (select--entity (cwr/open--entity-index session grants)
+    (select--entity (cwr/open--entity-index session grants dependencies)
                     (cwr/create--ref graph (first (first selection)) key) selection)))
 (export execute--entity-query)
 ```
