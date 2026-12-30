@@ -119,6 +119,29 @@ try {
         if (stopped) Deno.kill(background, "SIGCONT");
         for (const client of pending) client.close();
       }
+
+      // A send racing the handoff must survive a parked adapter event.
+      // An ordered barrier after the acknowledgment bounds the live stream.
+      const racing = await dialDesktop(root, host.port, "dan");
+      try {
+        assert.equal((await racing.next())[0], "desktop-v2");
+        const marker = crypto.randomUUID();
+        await host.a.conversations[0].sendMessage(marker);
+        const barrier = crypto.randomUUID();
+        await racing.send("thread-source-v1 " + barrier + " 1");
+        let ready = false;
+        const messages = [];
+        while (true) {
+          const frame = await racing.next();
+          if (frame[0] === "message") messages.push(frame[3]);
+          if (frame[0] === "ready") ready = true;
+          if (frame[0] === "thread-source-v1" && frame[1] === barrier) break;
+        }
+        assert(ready);
+        assert.deepEqual(messages, ["after the index", marker]);
+      } finally {
+        racing.close();
+      }
     } finally {
       peer.close();
     }
