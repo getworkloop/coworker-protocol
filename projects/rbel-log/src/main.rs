@@ -1,3 +1,4 @@
+mod pool;
 mod timing;
 mod graph_output;
 mod room;
@@ -133,6 +134,9 @@ fn records(db: &Connection, input: Value) -> Result<Value> {
 
 fn main() -> Result<()> {
     let args: Vec<_> = env::args_os().collect();
+    if args.get(1).is_some_and(|a| a == "--project-pool") {
+        return pool::run(&args[2..]);
+    }
     let reader = args.get(1).is_some_and(|arg| arg == "--project-reader");
     let graph_cli = args.get(1).is_some_and(|arg| arg == "--graph");
     let json_output = graph_cli && args.get(3).is_some_and(|arg| arg == "--json");

@@ -711,6 +711,38 @@ function start(
   );
   return id;
 }
+// Transport only. The runtime owns admission, pinning and all reader pipes.
+async function openPool(store: number) {
+  const args = children.get(store)!.spawnargs;
+  const id = start([bin, "--project-pool", ...args.slice(2)], here, {}, false);
+  const ready = await read(id);
+  if (!ready || !/^ready [0-9]+ [0-9]+$/.test(ready)) {
+    throw Error("Read pool unavailable");
+  }
+  console.error("Read pool " + ready);
+  const pipe = readers.get(id)!;
+  void (async () => {
+    try {
+      while (true) {
+        const { done, value } = await pipe.next();
+        if (done) break;
+        const space = value.indexOf(" ");
+        if (space < 1) break;
+        emit(
+          "pool-reply",
+          Number(value.slice(0, space)),
+          value.slice(space + 1),
+        );
+      }
+    } catch {
+      // Pipe errors retire the pool just like EOF.
+    } finally {
+      emit("pool-closed", id);
+      await stop(id);
+    }
+  })();
+  return id;
+}
 let watched = -1;
 let storeTimer: ReturnType<typeof watchStore> | undefined;
 let snapshotStartup = "unknown";
@@ -1199,10 +1231,12 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         );
       }
       return;
+    case "line-wait":
+      return lineWaitMs ?? 0;
     case "query-timing":
       console.error(JSON.stringify({
         event: "graph_query",
-        lineWaitMs: a === "history-page" ? lineWaitMs : undefined,
+        lineWaitMs: a === "history-page" ? (e ?? lineWaitMs) : undefined,
         operation: a,
         outcome: b,
         hostBuildSha: Deno.env.get("TEAMWORKLOOP_HOST_BUILD_SHA"),
@@ -2049,6 +2083,9 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
           throw Error("Expected 1-4 snapshot readers");
         }
         for (let i = 0; i < Number(readerCount); ++i) void warmReader(a);
+      }
+      if (hosting && Deno.env.get("TEAMWORKLOOP_PROCESS_READS") === "1") {
+        return await openPool(a);
       }
       return;
     case "resume-login": {
