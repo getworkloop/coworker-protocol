@@ -105,6 +105,28 @@ until assignment. Neither may receive a partial count.
   (list (length dispatcher) (first worker) (length worker) (length observer)))
 => (3 (((title "Release") (open-count 1))) 6 2)
 
+; Compare the opt-in subscription to fresh authorized reads, including
+; hidden children, restored field visibility and changed membership.
+(do
+  (set child-pin (cwp/revision-ref (record/get (record/get schema 'types) 'ticket))
+       edge (cwp/revision-ref (first (record/get schema 'relationships)))
+       nested (list 'entity-query '(id integer)
+                (list pin '(title text) '(open-count integer)
+                  (list 'inbox 'ordered-many edge 'queue
+                    (list child-pin '(status (enum ready assigned done))))))
+       snapshot nil deliveries nil
+       cancel-rows (cwr/subscribe--entity-query sam '(work) nested '((id 1))
+         (function (status at payload)
+           (bel/push status deliveries)
+           (set snapshot (cwr/apply--query-event snapshot status at payload))) t)
+       verify-rows (function ()
+                     (unless (= (second snapshot)
+                                (cwr/execute--entity-query sam '(work) nested '((id 1))))
+                       (error 'rows-diverged))))
+  (verify-rows)
+  (list (first snapshot) deliveries))
+=> (7 (ok))
+
 ; Compare each delivery, including its checkpoint, with an independent
 ; one-shot projection for each reader. Check silence on equal results.
 (do
@@ -126,6 +148,7 @@ until assignment. Neither may receive a partial count.
        data (third (rest saved))
        update-ticket (function (fields readers)
                        (cwr/commit--entities graph (list (list ticket fields readers)))
+                       (verify-rows)
                        (check)))
   (list (check)
         (update-ticket (record/with data 'status 'assigned) '(lee sam pat))
@@ -151,10 +174,18 @@ until assignment. Neither may receive a partial count.
     (list '((local queue 1) ((title "Release") (inbox ((local ticket 1)))) (lee sam pat))
           '((local queue 2) ((title "Other") (inbox ((local ticket 2)))) (lee sam))
           (list other moved '(lee sam pat))))
+  (verify-rows)
   (let after (check)
     (cwr/commit--entities graph '(((local queue 1) ((title "Release") (inbox nil)) (lee sam pat))))
+    (verify-rows)
     (list after (check))))
 => ((((open-count 0)) ((open-count 0))) (((open-count 0)) ((open-count 0))))
+
+(do
+  (cancel-rows)
+  (list (if (contains? deliveries 'patch) t nil)
+        (try reason (cwr/apply--query-event snapshot 'patch 99 '(0 nil)) reason 'unexpected)))
+=> (t missing-query-base)
 
 ; A reader who can follow the link can still lose just the predicate.
 ; Grant revocation terminates the subscription on an unrelated write.

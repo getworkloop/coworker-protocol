@@ -90,3 +90,47 @@ next commit reaches the remaining receiver exactly once.
   (reverse visits))
 => (older 0 1 2)
 ```
+
+## Missing predecessor and patch bases
+
+Simulate a writer replacement outside the delivery path. The next
+unrelated commit must invalidate the old projection and deliver a full
+snapshot. A later patch names the last *delivered* checkpoint.
+
+```rbel example=live-row-gap
+(do
+  (require "live-query.rbel.md")
+  (set graph (cwr/initialize--graph
+               '((ref local) (runtime_ref here) (bindings ((lee app)))
+                 (grants ((access lee (write-entities read-resource)))))
+               '((types ((label ((publisher local)
+                                 (pin ((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73fcabc65913)
+                                       (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73fcabc65913@01a2c7e6-dd36-7683-8cbe-73fd9a675cc0))) (fields ((title text)))))))
+                 (relationships nil)))
+       lee (cwr/open--session graph 'lee) log nil current nil)
+  (define-function write-label (id text)
+    (cwr/write--entities lee
+      (list (list (list 'local 'label id) (record/create 'title text) '(lee))) '(access)))
+  (write-label 1 "First")
+  (set stop (cwr/subscribe--entity-query lee '(access)
+        '(entity-query (id integer) (cwp://01a2c7e6-dd36-7683-8cbe-73fcabc65913@01a2c7e6-dd36-7683-8cbe-73fd9a675cc0 (title text)))
+        '((id 1))
+        (function (status at value)
+          (set current (cwr/apply--query-event current status at value))
+          (bel/push (list status at value) log)) t)
+       listeners (third graph) saved (first listeners))
+  (bel/xar listeners nil)
+  (write-label 1 "Skipped")
+  (bel/xar listeners saved)
+  (write-label 2 "Other")
+  (write-label 2 "Other again")
+  (write-label 1 "Final")
+  (stop)
+  (list current (reverse log)))
+=> ((5 ((title "Final"))) ((ok 1 ((title "First"))) (ok 3 ((title "Skipped"))) (patch 5 (3 ((title nil "Final"))))))
+
+; A replacement removes a hidden field while preserving an authorized nil.
+(cwr/apply--query-event '(1 ((rows (((name "A") (private "X"))))))
+  'patch 2 '(1 ((rows 0 ((name "A") (owner nil))))))
+=> (2 ((rows (((name "A") (owner nil))))))
+```
