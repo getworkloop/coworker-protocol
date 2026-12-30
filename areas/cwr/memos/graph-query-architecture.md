@@ -23,7 +23,7 @@ the same link in either direction.
 | Planning conversation | Which messages belong here, and in what order? | `message_refs` |
 | Notification for message 1 | Where was this posted? | `conversation_ref` |
 
-The [conversation and message definitions](../../cwp/conversation.rbel.md) give these fields
+The [conversation and message definitions](../../cwp/entities/conversation.rbel.md) give these fields
 a shared meaning. They describe existing records using revision 1 of each
 type. Future writers could save the exact type revision with each record,
 so later changes to the definition leave old messages interpretable.

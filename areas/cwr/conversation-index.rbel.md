@@ -11,7 +11,8 @@ shows how the app follows the links in both directions.
 ```rbel code
 (namespace cwr)
 (require "~cwr")
-(require "~@/areas/cwp/conversation.rbel.md")
+(require "~@/areas/cwp/entity.rbel.md")
+(require "~@/areas/cwp/entities/conversation.rbel.md")
 ```
 
 ## How a reference leads to a record
@@ -59,7 +60,7 @@ answers only the first lookup.
 => (one ten nil)
 ```
 
-The index holds one tree for each [declared type](../cwp/conversation.rbel.md).
+The index holds one tree for each [declared type](../cwp/entities/conversation.rbel.md).
 A new tree starts empty. Its named field distinguishes it from a kind
 that the view does not support.
 

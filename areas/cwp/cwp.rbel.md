@@ -842,7 +842,7 @@ unchanged.
 
 ## Further reading
 
-- [The planning example](entity.rbel.md) runs a graph traversal in both
+- [The planning example](entity-path.rbel.md) runs a graph traversal in both
   directions and checks which paths the audience may see.
 - [Hosted intent tools](../../projects/teamworkloop/README.md#trace-a-conversation-to-an-objective)
   shows how to create and follow links across a restart.

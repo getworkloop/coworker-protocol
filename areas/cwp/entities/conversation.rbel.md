@@ -5,7 +5,7 @@ to one conversation and records who wrote it and what they said.
 
 The Coworker Protocol (CWP) defines the fields and links that apps use
 to display messages and open the conversation they belong to. The
-[runtime](../cwr/conversation-index.rbel.md) checks which records the reader
+[runtime](../../cwr/conversation-index.rbel.md) checks which records the reader
 can see.
 
 ```rbel code
@@ -21,7 +21,7 @@ in this first example. Its messages come from a relationship.
 Each definition has a **pin**, a type name paired with a revision number.
 The pair `(message 1)` means revision 1 of the message type. This reader
 uses revision 1 for existing records that predate explicit
-[type revisions](cwp.rbel.md#what-does-a-version-mean).
+[type revisions](../cwp.rbel.md#what-does-a-version-mean).
 
 ```rbel code
 (define-function define--conversation-types ()
@@ -43,23 +43,9 @@ to use the name itself.
 
 ## Which fields the app receives
 
-A projection is the part of a stored record that the type exposes.
-For a message it contains the author and text in declaration order.
-The app can rely on both fields being present. A missing field or a
-value of the wrong type raises `invalid-entity-field`.
-
-```rbel code
-(define-function project--entity-fields (data definition)
-  (map (record/get definition 'fields)
-    (function ((key kind))
-      (with (entry (get key data) value (and entry (second entry)))
-        (unless (and entry (= (length entry) 2)
-                     (if (identical? kind 'symbol) (and value (symbol? value))
-                         (identical? kind 'text) (string? value)))
-          (error 'invalid-entity-field))
-        (list key value)))))
-(export project--entity-fields)
-```
+The [field projection](../entity.rbel.md#which-fields-an-app-receives)
+returns the author and text in declaration order. The app can rely on
+both fields being present.
 
 Dan posts “Meet at noon”. Adding the conversation reference to the stored
 record leaves the displayed message unchanged.
@@ -67,6 +53,7 @@ An empty text field is valid. Omitting that field has a different meaning.
 
 ```rbel example=conversation-message-fields
 (do
+  (require "../entity.rbel.md")
   (set message-type (record/get (cwp/define--conversation-types) 'message)
        noon-post (record/create 'author_ref 'dan 'text "Meet at noon"))
   (cwp/project--entity-fields noon-post message-type))
