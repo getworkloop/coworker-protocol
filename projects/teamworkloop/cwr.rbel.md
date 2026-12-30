@@ -2598,7 +2598,7 @@ before it announces that the graph is ready.
     (when line
       (let command (read--command line)
         (if (= command '("pin")) (write--reply "pin" (list (sync)))
-            (contains? '("history-page" "history-pages" "history-turn" "history-attention") (first command))
+            (contains? '("history-page" "history-pages" "history-turn" "history-attention" "i2-historyPage") (first command))
             (write--reply (first command) (handle--request command nil))
             (error 'invalid-reader-command)))
       t)))

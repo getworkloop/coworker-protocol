@@ -1376,6 +1376,32 @@ reader until restart. Unset the flag and restart to reclaim its memory.
 Run `python3 projects/teamworkloop/test_snapshot_reads.py -v` with the
 debug store built. The tests use temporary graphs and a loopback TLS host.
 
+## Experimental history page processes
+
+By default, resumable shared hosts route one-shot `history-page-v1` requests through
+`rbel-log --project-pool`. Budget for two additional read-only copies of
+the graph, independent of any snapshot replay readers. The host serves serial reads
+while the pool warms up or if startup fails. To use the serial path and skip these two readers,
+set `TEAMWORKLOOP_PROCESS_READS=0` and restart the host.
+
+Chat validates the request and records the authenticated peer, receipt
+and writer position. The runtime admits up to two jobs and schedules each
+pin and query on the same reader. A busy pool or changed position triggers
+a fresh authorized read on the writer while the host is running. After a pipe failure or a 60 second job timeout the
+pool closes, pending pages retry on the writer and future requests use the serial
+path until restart. Disconnects discard late results. The read can still
+occupy its slot until it finishes or times out.
+
+The writer position lookup, connection setup, watches and writes still
+use the existing host loop. A blocked writer can still delay dispatch.
+
+Run `deno run -A projects/teamworkloop/test_process_reads.ts` on Unix with
+an optimized rbel-log at the usual test path. The fixture starts a disposable
+TLS room, stops its first reader for 30 seconds and requires a second
+connection to reach a matching page in under one second. It also checks
+that a third request succeeds under saturation and a delayed pin retries
+after an intervening write.
+
 ## Check replay and thread isolation
 
 After building the log host, run `deno run -A projects/teamworkloop/test_replay.ts`

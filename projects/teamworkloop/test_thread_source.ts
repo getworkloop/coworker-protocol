@@ -1,34 +1,6 @@
 import { strict as assert } from "node:assert";
-import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
-import { startTestRoom } from "./test_room.ts";
+import { dialDesktop, startTestRoom } from "./test_room.ts";
 const root = Deno.makeTempDirSync();
-const encode = (s: string) => new TextEncoder().encode(s);
-const ticket = (name: string) =>
-  JSON.parse(Deno.readTextFileSync(root + "/room/" + name + ".invite"));
-async function dial(
-  port: number,
-  name: string,
-) {
-  const { cert, token } = ticket(name);
-
-  const socket = await Deno.startTls(
-    await Deno.connect({ hostname: "127.0.0.1", port }),
-    { hostname: "launch.local", caCerts: [cert] },
-  );
-  const reader = socket.readable.pipeThrough(new TextDecoderStream())
-    .pipeThrough(new TextLineStream()).getReader();
-  const send = async (line: string) => {
-    let data = encode(line + "\n");
-    while (data.length) data = data.subarray(await socket.write(data));
-  };
-  await send("resume-v1 " + token + " -");
-  async function next() {
-    const { value } = await reader.read();
-    if (value === undefined) throw Error("closed");
-    return JSON.parse(value);
-  }
-  return { next, send, close: () => socket.close() };
-}
 const timeout = setTimeout(() => {
   throw Error("source timeout");
 }, 60000);
@@ -43,7 +15,7 @@ try {
       channel.ref[2],
       sent.messageRef[2],
     );
-    const socket = await dial(host.port, "randall");
+    const socket = await dialDesktop(root, host.port, "randall");
     try {
       const welcome = await socket.next();
       assert.ok(welcome[9].includes("thread-source-v1"));

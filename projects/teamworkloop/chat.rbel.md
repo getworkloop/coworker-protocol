@@ -20,7 +20,7 @@ asks the adapter to create the room directory.
 (require "~@/areas/cwr/adapters/graph-terminal.rbel.md")
 (require "~@/projects/teamworkloop/worker.rbel.md")
 (set nl (list \lf) clients nil observers nil observer-token nil
-     observation-peers nil observation-watches nil page-watches nil
+     observation-peers nil observation-watches nil page-watches nil page-pool nil page-jobs nil page-id 0
      reaction-peers nil typing-peers nil typing-rooms nil
      personal nil read-peers nil stop-peers nil schedule-peers nil)
 (define-function initialize ()
@@ -637,13 +637,17 @@ the member. The caller receives one correlated reply and no history frames.
          room (record/get request 'ref 0)
          result (if (not request) '("invalid")
                     (not (= admission "running")) '("busy")
-                    (store/query store (record/get request 'operation) name room (record/get request 'before)))
+                    (store/query store (record/get request 'operation) name room (record/get request 'before))))
+    (finish-page peer name receipt request sequence watch started result nil)))
+
+(define-function finish-page (peer name receipt request sequence watch started result wait-ms)
+  (with (room (record/get request 'ref 0)
          status (first result) start (second result) rows (third result)
          frames (when (= status "ok")
                   (or (map (list-values rows) (function (row) (page-frame room row))) 'empty-list)))
     (send-event peer (if watch "history-watch-v1" "history-page-v1")
                 receipt status sequence room (or start 0) (or frames 'empty-list))
-    (io "query-timing" (if watch "history-watch" "history-page") status started frames)
+    (io "query-timing" (if watch "history-watch" "history-page") status started frames (or wait-ms 'null))
     (when watch
       (forget-page peer)
       (when (= status "ok")
@@ -661,7 +665,38 @@ the member. The caller receives one correlated reply and no history frames.
                       (identical? t (io "valid-request-id" receipt))
                       (safe (i2-page-request (drop input 37)))))
     (when (and watch request (not (= (record/get request 'before) 0))) (set request nil))
-    (publish-page peer name receipt request 1 watch)))
+    (if (and request (not watch) (integer? page-pool) (= admission "running"))
+        (submit-page peer name receipt request)
+        (publish-page peer name receipt request 1 watch))))
+
+; Internal IDs are independent of client receipts. Only the chat process
+; owns connections. A disconnected peer can never receive a late completion.
+(define-function submit-page (peer name receipt request)
+  (with (started (io "now")
+         position (first (store/query store "log-position"))
+         command (rbel/capability "write-call"
+                   (list (record/get request 'operation) name
+                         (record/get request 'ref) (record/get request 'before))))
+    (set page-id (+ page-id 1)
+         page-jobs (prepend page-jobs (list page-id peer name receipt request started (io "line-wait"))))
+    (io "write" page-pool (append (rbel/integer/to-text page-id) " "
+                          (rbel/integer/to-text position) " " command))))
+
+(define-function complete-page (id line)
+  (let job (get id page-jobs)
+    (when job
+      (set page-jobs (filter page-jobs (function (j) (not (= id (first j))))))
+      (let (key peer name receipt request started wait-ms) job
+        (when (= name (second (get peer clients)))
+          (let reply (unless (= line "busy") (rbel/capability "read-call" line))
+            (finish-page peer name receipt request 1 nil started
+              ; Saturation, a changed pin or pool loss requires a fresh
+              ; authorized read. Desktop treats busy as a disconnect.
+              (if (not (= admission "running")) '("busy")
+                  (not reply) (store/query store (record/get request 'operation) name
+                                (record/get request 'ref) (record/get request 'before))
+                  (= (first reply) (record/get request 'operation)) (rest reply)
+                  '("error")) wait-ms)))))))
 
 (define-function send-thread-source (peer name input)
   (with (started (io "now")
@@ -786,6 +821,11 @@ above.
            schedule-peers (filter schedule-peers (function (row) (not (= peer (first row)))))
            stop-peers (filter stop-peers (function (p) (not (= p peer))))
            clients (filter clients (function (c) (not (= peer (first c))))))
+      (= kind "pool-ready") (set page-pool peer)
+      (= kind "pool-reply") (complete-page peer line)
+      (= kind "pool-closed")
+      (do (set page-pool nil)
+          (map page-jobs (function (job) (complete-page (first job) "busy"))))
       (= kind "project-post")
       (let (name n receipt text) line
         (if (= admission "running")
@@ -845,7 +885,7 @@ can slip between them.
   (when (and enabled (contains? arguments "--assistant-observer"))
     (unless (path/exists? (invite "assistant-observer")) (issue--invitation "assistant-observer"))
     (set observer-token (record/get (read-invitation (invite "assistant-observer")) "token")))
-  (io "watch" store)
+  (io "watch" store (if (and resumable (not (pair? personal))) t 'false))
   (when (= admission "restarting")
     (unless (and (= frozen (first (store/query store "log-position")))
                  (= 0 (first (worker/counts))))
