@@ -161,3 +161,18 @@ mod tests {
         assert!(matches!(invoke(&mut e), Value::Nil));
     }
 }
+
+// A closed forwarding call needs only its operand's outer pair. The VM
+// verifies the current operator and stack before executing this plan.
+pub(crate) fn unary_projection(param: &str, op: &str, arg: &Value)
+    -> Option<(&'static str, super::super::Primitive)>
+{
+    if !super::enabled() || !matches!(arg, Value::Symbol(input) if input.as_ref() == param) {
+        return None;
+    }
+    match op {
+        "bel/car" => Some(("car", super::super::Primitive::Car)),
+        "bel/cdr" => Some(("cdr", super::super::Primitive::Cdr)),
+        _ => None,
+    }
+}
