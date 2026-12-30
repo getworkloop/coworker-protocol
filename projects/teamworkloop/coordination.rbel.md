@@ -84,7 +84,13 @@ shows how a denial on one branch leaves a sibling’s grants intact.
   delegation to existing branches available. Inviting another reader to
   just the parent blocks that delegation.
   The tool is available during mentions, including delegated turns.
-  Scheduled turns cannot initiate work.
+  During a running scheduled turn, Assistant can create a branch in the
+  scheduling conversation and archive an idle, open direct child. For
+  example, a daily standup can branch from today’s delivery and archive
+  yesterday’s discussion. Each call rechecks the scheduling member’s
+  access and the grants above, including any required inclusion grant.
+  Permissions show only these eligible operations. Scheduled turns cannot
+  send, delegate, stop work, rename or restore branches.
 - To manage a descendant branch, the operator can grant `rename`,
   `archive` and `restore` independently. For example, add
   `("allow" "assistant" 7 "restore")` to the policy list to let Assistant

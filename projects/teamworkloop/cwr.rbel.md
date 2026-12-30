@@ -1870,7 +1870,8 @@ Creating a branch with other responders also requires permission to
 include them. Compare the same readers used for provider history. Scheduler
 joins a conversation for delivery and never receives provider context.
 Keep it out of both audiences and the list of responders to invite. A
-scheduled turn still cannot coordinate.
+running schedule can rotate branches only in its own conversation. Recheck
+the scheduling member’s access on every call, including permission discovery.
 
 ```rbel code=coordinate
 ; Save each edit and receipt together. Only pending turns can retry.
@@ -1895,6 +1896,7 @@ scheduled turn still cannot coordinate.
          turn (cwr/read--resource assistant-reader work)
          origin (record/get turn 'conversation_ref)
          input (cwr/read--resource assistant-reader (record/get turn 'source_message_ref))
+         schedule (record/get input 'schedule_ref)
          rows (room-directory)
          (op id request text source mention) fields
          path (room-store/ancestry rows id)
@@ -1906,7 +1908,10 @@ scheduled turn still cannot coordinate.
          rules (map rules (function ((effect actor scope action))
                   (list effect actor (if (= scope "tree") (first (or origin-path path)) scope) action)))
          allowed (function (cap)
-                   (and (cwp/grants/permits? rules "assistant" path cap)
+                   (and (or (not schedule)
+                            (and (= room id) (contains? '("branch" "include") cap))
+                            (and (= cap "archive") (= room (third (get id rows)))))
+                        (cwp/grants/permits? rules "assistant" path cap)
                         (or (not origin-path)
                             (cwp/grants/permits? rules "assistant" origin-path cap))))
          responders (filter members (function (actor)
@@ -1927,7 +1932,13 @@ scheduled turn still cannot coordinate.
          recipient (unless (= mention "-") (text-to-symbol mention)))
     (unless (and coordination-enabled (identical? 'assistant (record/get turn 'executor_ref))
                  (identical? 'pending (record/get turn 'state))
-                 (= room (third origin)) (not (record/get input 'schedule_ref))
+                 (= room (third origin))
+                 (or (not schedule)
+                     (let data (saved-data instance schedule)
+                       (and (= "running" (record/get data 'status))
+                            (= work (record/get data 'response))
+                            (= origin (record/get data 'target))
+                            (can-schedule? (record/get data 'name) origin))))
                  (= (length members) (length audience))
                  (all? members (function (actor) (contains? audience actor)))
                  (contains? members 'assistant)
@@ -1939,7 +1950,7 @@ scheduled turn still cannot coordinate.
         (and (= op "permissions") (not open)) '(permissions (restore))
         (= op "permissions")
         (list 'permissions (append (when send '(send)) (when invoke '(invoke))
-                                   (when branch '(branch)) (when include '(include))
+                                   (when branch '(branch)) (when (and include (not schedule)) '(include))
                                    (when (and descendant (allowed "rename")) '(rename))
                                    (when idle '(archive))))
         (and (= op "branch") branch admit)
