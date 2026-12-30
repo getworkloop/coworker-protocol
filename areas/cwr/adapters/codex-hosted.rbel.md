@@ -125,8 +125,8 @@ send a separate message beginning with a mention.
                 "immediately and keep working. Otherwise wait for the reply.")
         (list room body key '("return_on" (("type" "string") ("enum" ("post"))))) '("conversation_id" "text" "request_id"))
       (create--conversation-tool "cwr_stop_invocation"
-        (append "Withdraw your pending request in a descendant branch. Use the "
-                "conversation_id and source message_id from cwr_send_message. "
+        (append "Stop visible pending work in a descendant and its visible delegates. Use the "
+                "conversation_id and source message_id. "
                 "Reuse request_id for retries only (1-64 letters, digits, _ or -). "
                 "Stopping suppresses the reply. Earlier effects remain.")
         (list room message key) '("conversation_id" "message_id" "request_id"))

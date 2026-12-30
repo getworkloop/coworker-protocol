@@ -114,9 +114,14 @@ Completed
       (when (get thread requests)
         (set requests (filter requests (function (row) (not (= thread (first row))))))
         (io "discovered" thread 'null))
-      (io "interrupt" thread)))
+      (io "interrupt" thread))))
+(define-function interrupt-group (thread source children)
+  (each row (prepend children (list thread source))
+    (let (target id) row
+      (interrupt target id)
+      (notify-skipped target id)))
   (check-work))
-(export interrupt)
+(export interrupt-group)
 
 ```
 
@@ -175,8 +180,7 @@ request returns `null`.
               (io "coordinated" thread (list "pending" target id))))
         (contains? '("stopped" "replay") status)
         (do (when (= status "stopped")
-              (interrupt target id)
-              (notify-skipped target id))
+              (interrupt-group target id (drop result 2)))
             (io "coordinated" thread (list "stopped" target id)))
         (= status "sent")
         ; A plain note must not occupy the destination's worker slot.

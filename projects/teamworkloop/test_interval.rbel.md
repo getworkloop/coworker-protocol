@@ -86,6 +86,21 @@ the next deadline must still advance to 9:40.
 (action "@scheduler--cancel--schedule" (record/create "id" key) posted)
 (fixture/assert-equal (third (request "get-schedule" "dan" key)) "cancelled")
 (fixture/stop room)
+(reopen)
+(request "ask" "dan" "shared" "@assistant every hour, check" 1 posted)
+(set key (text/join "chat:" (to-text (first (drop (job) 4)))))
+(repeat-task due (rbel/integer/from-text "3600000") posted)
+(request "wake" due)
+(fixture/assert-equal
+  (store/query-fields room "stop-at" "member" "randall" "conversation" 1
+    "message" (first (drop (job) 4)) "receipt" "stop-series" "time" due)
+  '("stopped"))
+(fixture/stop room)
+(reopen)
+(fixture/assert-equal (third (request "get-schedule" "dan" key)) "cancelled")
+(fixture/assert-equal (request "wake" next-slot) nil)
+(fixture/assert-equal (request "jobs") nil)
+(fixture/stop room)
 (say "Passed interval catch-up, restart, distinct runs and cancellation during work")
 ```
 

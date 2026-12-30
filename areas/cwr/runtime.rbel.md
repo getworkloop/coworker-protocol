@@ -665,24 +665,27 @@ Earlier messages keep their original readers, including on a retry.
 
 ```rbel code=stop-pending
 
-; Only the original caller can withdraw its pending response. Completion
+; A current participant with access to the request can stop it. Completion
 ; and withdrawal compete for the same pending state in the graph log.
-(define-function stop--response (session invocation request-id)
+(define-function stop--response (session invocation request-id (optional time))
   (let (actor graph) (authorize--operation session 'respond_to--message (get--session-grants session))
     (let (latest records requests) (get--graph-state graph)
       (let (ref version readers data) (read--record graph actor invocation latest)
         (unless (and (identical? 'response (second ref))
                      (identical? 'respond_to--message (record/get data 'action))
-                     (identical? actor (record/get data 'caller_ref)))
+                     (let (room version audience thread)
+                       (read--record graph actor (record/get data 'conversation_ref) latest)
+                     (and (contains? (record/get thread 'participants) actor)
+                          (read--record graph actor (record/get data 'source_message_ref) latest))))
           (error 'unauthorized-stop))
         (when (identical? 'pending (record/get data 'state))
           (with (checkpoint (+ latest 1) outcome (create--ref graph 'response-outcome checkpoint))
             (commit--checkpoint graph checkpoint
               (list (list invocation checkpoint readers
-                      (put 'stop_request_id (list request-id)
-                        (put 'final_outcome_ref (list outcome) (put 'state '(stopped) data))))
+                      (record/with data 'state 'stopped 'final_outcome_ref outcome
+                        'stop_request_id request-id 'stopped_by actor 'stopped_at_ms time))
                     (list outcome checkpoint readers
-                      (create--outcome 409 invocation checkpoint '((reason stopped-by-caller)))))
+                      (create--outcome 409 invocation checkpoint (record/create 'reason 'stopped-by-participant 'stopped_by actor))))
               requests)))))))
 (export stop--response)
 

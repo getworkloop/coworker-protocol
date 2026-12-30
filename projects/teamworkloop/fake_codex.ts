@@ -326,7 +326,6 @@ for await (
         if (schemas.has("cwr_permissions")) {
           assert.deepEqual(schemas.get("cwr_stop_invocation")?.required, [
             "conversation_ref",
-            "invocation_ref",
             "request_id",
           ]);
         }

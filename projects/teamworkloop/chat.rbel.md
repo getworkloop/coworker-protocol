@@ -275,12 +275,11 @@ without interrupting the worker again.
   (send-event peer "stops-ready"))
 
 (define-function stop-response (peer name receipt n source)
-  (let status (if (= source 0) "denied"
-                  (first (store/query-fields store "stop" "member" name "conversation" n
-                            "message" source "receipt" receipt)))
+  (let (status . children) (if (= source 0) '("denied")
+                  (store/query-fields store "stop-at" "member" name "conversation" n
+                            "message" source "receipt" receipt "time" (io "now")))
     (if (= "stopped" status)
-        (do (worker/interrupt n source) (publish-schedules)
-            (map stop-peers (function (socket) (send-event socket "stopped" n source)))
+        (do (worker/interrupt-group n source children) (publish-schedules)
             (send-event peer "stop-result" receipt "stopped"))
         (= "replay" status) (send-event peer "stop-result" receipt "stopped")
         (send-event peer "stop-result" receipt "denied"))))

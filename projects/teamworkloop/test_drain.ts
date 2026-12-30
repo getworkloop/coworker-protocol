@@ -123,7 +123,6 @@ try {
       await assert.rejects(room.setSummary("Paused", 0), /maintenance/);
       await assert.rejects(room.setIntent([], 0), /maintenance/);
       await assert.rejects(room.readThrough!(source), /maintenance/);
-      assert.equal(await peer.stopResponse!(source, "forbidden"), false);
       const timeout = await cli("wait", "500");
       assert.equal(timeout.code, 1);
       assert.equal(decode(timeout.stdout).activeMentions, 1);
@@ -144,7 +143,7 @@ try {
       assert.equal(original.length, 1 + Number(won));
       await second.a.conversations[0].sendMessage("independent");
       Deno.writeTextFileSync(root + "/hold-interrupt", "");
-      assert.equal(await room.stopResponse!(source, "stop"), true);
+      assert.equal(await peer.stopResponse!(source, "stop"), true);
       await stopped;
       const interrupted = await inspect(folder);
       assert.equal(interrupted.interruptedSlots, 1);

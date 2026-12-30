@@ -131,8 +131,8 @@ in the parent can withdraw the request with `cwr_stop_invocation`.
 
     {"conversation_id":18,"message_id":27,"request_id":"withdraw"}
 
-The store checks current `send` and `invoke` grants, audience and ownership.
-Only Assistant's own pending requests in descendants qualify. The source
+The store checks current `send` and `invoke` grants and audience.
+Assistant can stop another participant’s visible request in a descendant. The source
 message ID identifies one request even when the branch has several.
 A `stopped` receipt means the graph will accept no reply for that request.
 Queued work stays cancelled across restarts. A running worker may take

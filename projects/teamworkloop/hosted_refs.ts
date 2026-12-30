@@ -137,9 +137,9 @@ const tools = new Map<string, [string[], string[], string]>([
     "Post as yourself (up to 4096 characters). To request work in a descendant start with @coworker and a space. If supplied, coworker_ref must match the mention. Use return_on post for a pending invocation_ref or omit to wait. Only reply_message_ref confirms a reply. Your final answer is posted automatically. Send only authorized context.",
   ]],
   ["cwr_stop_invocation", [
-    ["conversation_ref", "invocation_ref", "request_id"],
-    [],
-    "Withdraw your pending request in a descendant using the invocation_ref from send. Earlier effects remain.",
+    ["conversation_ref", "request_id"],
+    ["invocation_ref", "message_ref"],
+    "Stop visible pending work in a descendant and its visible delegates. Supply either invocation_ref or the source message_ref. Earlier effects remain.",
   ]],
 ]);
 
@@ -209,6 +209,10 @@ export class RefTurn {
     if (!spec) return;
     const [required, optional] = spec;
     if (required.some((k) => !Object.hasOwn(args, k))) return;
+    if (
+      name === "cwr_stop_invocation" &&
+      (("invocation_ref" in args) === ("message_ref" in args))
+    ) return;
     if (intentTools.includes(name)) {
       if (
         name === "cwr_create_intent" &&

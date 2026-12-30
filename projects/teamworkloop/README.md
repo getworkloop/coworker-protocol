@@ -244,7 +244,7 @@ deno run -A projects/teamworkloop/status.ts "$ROOM" resume
    without waiting for workers. A coworker on the target graph can request
    a drain and finish its turn. Run `wait` outside the target graph.
 2. While `draining`, new joins fail. Existing Desktop clients keep receiving
-   results and can stop their own requests. New sends and edits receive a
+   results and can stop visible requests. New sends and edits receive a
    conflict with a maintenance reason. Read positions stay unchanged.
    Older clients may display a conflict. Terminal sends disconnect the
    sender. Retry a send with its original receipt and identical files to
@@ -1174,7 +1174,11 @@ The desktop-v2 welcome advertises `stop` after `progress`. Clients opt in
 with `subscribe-stop` and receive visible stopped and pending source IDs
 followed by `stops-ready`. Existing clients can keep using the same host.
 
-Only the original requester can withdraw a pending response. CWR commits
+Any participant can stop a visible pending response. Stop also cancels
+visible pending work delegated by that response, including through a
+finished intermediate turn. Other requests in those branches continue.
+Stopping a scheduled turn cancels its series. The graph records who
+stopped each response and when. CWR commits
 the stopped outcome before the host interrupts the matching turn and sends
 the stopped event. A queued request never starts. A running turn may take
 time to exit and any effects already performed remain. Desktop can retry

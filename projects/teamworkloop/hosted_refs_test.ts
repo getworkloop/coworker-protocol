@@ -170,6 +170,19 @@ Deno.test("UUID projection, canonical retries, opaque continuation and stop afte
       retry.fields("cwr_stop_invocation", { ...stop, invocation_ref: note }),
       undefined,
     );
+    const byMessage = {
+      conversation_ref: room,
+      message_ref: note,
+      request_id: "cancel",
+    };
+    assert.deepEqual(
+      retry.fields("cwr_stop_invocation", byMessage),
+      retry.fields("cwr_stop_invocation", stop),
+    );
+    assert.equal(
+      retry.fields("cwr_stop_invocation", { ...byMessage, ...stop }),
+      undefined,
+    );
     assert.equal(retry.page(resolve, {}, null), null);
   } finally {
     Deno.removeSync(folder, { recursive: true });
