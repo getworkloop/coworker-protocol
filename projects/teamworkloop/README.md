@@ -1378,11 +1378,11 @@ debug store built. The tests use temporary graphs and a loopback TLS host.
 
 ## Experimental history page processes
 
-Set `TEAMWORKLOOP_PROCESS_READS=1` on the host to route one-shot
-`history-page-v1` requests through `rbel-log --project-pool`. Leave it
-unset for the serial path. Budget for two additional read-only copies of
+By default, the host routes one-shot `history-page-v1` requests through
+`rbel-log --project-pool`. Budget for two additional read-only copies of
 the graph, independent of any snapshot replay readers. Both must start
-before the host listens.
+before the host listens. To use the serial path and skip these two readers,
+set `TEAMWORKLOOP_PROCESS_READS=0` and restart the host.
 
 Chat validates the request and records the authenticated peer, receipt
 and writer position. The runtime admits up to two jobs and schedules each

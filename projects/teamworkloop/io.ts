@@ -2084,7 +2084,7 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         }
         for (let i = 0; i < Number(readerCount); ++i) void warmReader(a);
       }
-      if (hosting && Deno.env.get("TEAMWORKLOOP_PROCESS_READS") === "1") {
+      if (hosting && Deno.env.get("TEAMWORKLOOP_PROCESS_READS") !== "0") {
         return await openPool(a);
       }
       return;

@@ -2,7 +2,8 @@
 import { strict as assert } from "node:assert";
 import { dialDesktop, startTestRoom } from "./test_room.ts";
 
-Deno.env.set("TEAMWORKLOOP_PROCESS_READS", "1");
+// Exercise the shipping default even if the invoking shell opts out.
+Deno.env.delete("TEAMWORKLOOP_PROCESS_READS");
 const root = Deno.makeTempDirSync();
 let stopped = false;
 const timer = setTimeout(() => {
