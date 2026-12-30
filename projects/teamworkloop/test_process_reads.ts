@@ -5,17 +5,22 @@ import { dialDesktop, startTestRoom } from "./test_room.ts";
 // Exercise the shipping default even if the invoking shell opts out.
 Deno.env.delete("TEAMWORKLOOP_PROCESS_READS");
 const root = Deno.makeTempDirSync();
-let stopped = false;
+let stopped = false, secondStopped = false;
 const timer = setTimeout(() => {
   if (stopped) Deno.kill(pid, "SIGCONT");
+  if (secondStopped) Deno.kill(second, "SIGCONT");
   throw Error("process test timeout");
 }, 90000);
-let pid = 0;
+let pid = 0, second = 0;
+const pool = Promise.withResolvers<void>();
 try {
   const host = await startTestRoom(root, false, (line) => {
     const ready = /^Read pool ready (\d+) (\d+)$/.exec(line);
-    if (ready) pid = Number(ready[1]);
-    else console.error(line);
+    if (ready) {
+      pid = Number(ready[1]);
+      second = Number(ready[2]);
+      pool.resolve();
+    } else console.error(line);
   });
   try {
     const message = "visible on both snapshots";
@@ -42,7 +47,8 @@ try {
       return frame;
     };
     const slow = await connect("randall");
-    assert.ok(pid > 0);
+    await pool.promise;
+    assert.ok(pid > 0 && second > 0);
     Deno.kill(pid, "SIGSTOP");
     stopped = true;
     try {
@@ -62,7 +68,28 @@ try {
         const elapsed = performance.now() - start;
         console.log("connect through history reply (ms)", elapsed);
         assert.ok(elapsed < 1000);
-        await new Promise((resolve) => setTimeout(resolve, 30000 - elapsed));
+        // With both slots blocked, the third request must still succeed.
+        Deno.kill(second, "SIGSTOP");
+        secondStopped = true;
+        try {
+          await fast.send(request);
+          await fast.send("thread-source-v1 " + barrier + " 1");
+          assert.equal((await fast.next())[1], barrier);
+          const third = await connect("randall");
+          try {
+            await third.send(request);
+            assert.deepEqual(await page(third), result);
+          } finally {
+            third.close();
+          }
+        } finally {
+          Deno.kill(second, "SIGCONT");
+          secondStopped = false;
+        }
+        assert.deepEqual(await page(fast), result);
+        await new Promise((resolve) =>
+          setTimeout(resolve, 30000 - (performance.now() - start))
+        );
         Deno.kill(pid, "SIGCONT");
         stopped = false;
         assert.deepEqual(await page(slow), result);
@@ -81,11 +108,11 @@ try {
         while (true) {
           const frame = await slow.next();
           if (frame[0] !== "history-page-v1") continue;
-          assert.deepEqual(frame.slice(1, 3), [id, "busy"]);
-          assert.deepEqual(frame[6], []);
+          assert.deepEqual(frame.slice(1, 3), [id, "ok"]);
+          assert.equal(frame[6].at(-1)[3], "advance the log");
           break;
         }
-        console.log("stale pin refused");
+        console.log("stale pin retried on writer");
       } finally {
         fast.close();
       }

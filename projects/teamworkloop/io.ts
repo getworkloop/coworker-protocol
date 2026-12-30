@@ -715,33 +715,26 @@ function start(
 async function openPool(store: number) {
   const args = children.get(store)!.spawnargs;
   const id = start([bin, "--project-pool", ...args.slice(2)], here, {}, false);
-  const ready = await read(id);
-  if (!ready || !/^ready [0-9]+ [0-9]+$/.test(ready)) {
-    throw Error("Read pool unavailable");
-  }
-  console.error("Read pool " + ready);
-  const pipe = readers.get(id)!;
-  void (async () => {
-    try {
-      while (true) {
-        const { done, value } = await pipe.next();
-        if (done) break;
-        const space = value.indexOf(" ");
-        if (space < 1) break;
-        emit(
-          "pool-reply",
-          Number(value.slice(0, space)),
-          value.slice(space + 1),
-        );
-      }
-    } catch {
-      // Pipe errors retire the pool just like EOF.
-    } finally {
-      emit("pool-closed", id);
-      await stop(id);
+  try {
+    const ready = await read(id, 1200000);
+    if (!ready || !/^ready [0-9]+ [0-9]+$/.test(ready)) return;
+    emit("pool-ready", id);
+    console.error("Read pool " + ready);
+    const pipe = readers.get(id)!;
+    while (true) {
+      const { done, value } = await pipe.next();
+      if (done) break;
+      const space = value.indexOf(" ");
+      if (space < 1) break;
+      emit("pool-reply", Number(value.slice(0, space)), value.slice(space + 1));
     }
-  })();
-  return id;
+  } catch {
+    // Pipe errors retire the pool just like EOF.
+  } finally {
+    console.error("Read pool unavailable, using serial history");
+    emit("pool-closed", id);
+    await stop(id);
+  }
 }
 let watched = -1;
 let storeTimer: ReturnType<typeof watchStore> | undefined;
@@ -2084,8 +2077,13 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         }
         for (let i = 0; i < Number(readerCount); ++i) void warmReader(a);
       }
-      if (hosting && Deno.env.get("TEAMWORKLOOP_PROCESS_READS") !== "0") {
-        return await openPool(a);
+      if (
+        hosting && b === true &&
+        Deno.env.get("TEAMWORKLOOP_PROCESS_READS") !== "0"
+      ) {
+        void openPool(a).catch(() => {
+          console.error("Could not start read pool, using serial history");
+        });
       }
       return;
     case "resume-login": {

@@ -690,8 +690,13 @@ the member. The caller receives one correlated reply and no history frames.
         (when (= name (second (get peer clients)))
           (let reply (unless (= line "busy") (rbel/capability "read-call" line))
             (finish-page peer name receipt request 1 nil started
-              (if (and (= admission "running") (= (first reply) (record/get request 'operation)))
-                  (rest reply) '("busy")) wait-ms)))))))
+              ; Saturation, a changed pin or pool loss requires a fresh
+              ; authorized read. Desktop treats busy as a disconnect.
+              (if (not (= admission "running")) '("busy")
+                  (not reply) (store/query store (record/get request 'operation) name
+                                (record/get request 'ref) (record/get request 'before))
+                  (= (first reply) (record/get request 'operation)) (rest reply)
+                  '("error")) wait-ms)))))))
 
 (define-function send-thread-source (peer name input)
   (with (started (io "now")
@@ -816,6 +821,7 @@ above.
            schedule-peers (filter schedule-peers (function (row) (not (= peer (first row)))))
            stop-peers (filter stop-peers (function (p) (not (= p peer))))
            clients (filter clients (function (c) (not (= peer (first c))))))
+      (= kind "pool-ready") (set page-pool peer)
       (= kind "pool-reply") (complete-page peer line)
       (= kind "pool-closed")
       (do (set page-pool nil)
@@ -879,7 +885,7 @@ can slip between them.
   (when (and enabled (contains? arguments "--assistant-observer"))
     (unless (path/exists? (invite "assistant-observer")) (issue--invitation "assistant-observer"))
     (set observer-token (record/get (read-invitation (invite "assistant-observer")) "token")))
-  (set page-pool (io "watch" store))
+  (io "watch" store (if (and resumable (not (pair? personal))) t 'false))
   (when (= admission "restarting")
     (unless (and (= frozen (first (store/query store "log-position")))
                  (= 0 (first (worker/counts))))
