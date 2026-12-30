@@ -105,11 +105,19 @@ records own their storage kinds. Compiling the schema checks those
 kinds on installation, graph-local registration and replay. Conversations
 and messages remain indexable.
 
+A kind shares its link indexes across publications. Keep scalar names
+from every publication separate from link names. A self-link must use
+the same publication at both ends because the index selects the endpoint
+pin by kind.
+
 ```rbel code
-(define-function add--direction (directions kind link field types)
+(define-function add--direction (directions kind link field schema)
   (let others (record/get directions kind)
     (when (or (not field) (not (symbol? field))
-              (get field (record/get (record/get types kind) 'fields))
+              (any? (record/get schema 'definitions)
+                (function ((id definition))
+                  (and (get field (record/get definition 'fields))
+                       (= kind (cwp/definition-kind schema id)))))
               (get field others))
       (error 'invalid-relationship-field))
     (record/with directions kind (prepend others (list field link)))))
@@ -137,9 +145,11 @@ and messages remain indexable.
       (with (name (record/get link 'name)
              source (cwp/definition-kind combined (record/get link 'from))
              target (cwp/definition-kind combined (record/get link 'to)))
+        (when (and (= source target) (not (= (record/get link 'from) (record/get link 'to))))
+          (error 'invalid-relationship-field))
         (set link (record/with link 'source source 'target target))
-        (set outgoing (add--direction outgoing source link (record/get link 'ordered-many) types)
-             incoming (add--direction incoming target link (record/get link 'inverse-one) types))
+        (set outgoing (add--direction outgoing source link (record/get link 'ordered-many) combined)
+             incoming (add--direction incoming target link (record/get link 'inverse-one) combined))
         (bel/push (list name link) links)))
     (each source outgoing
       (each field (second source)
@@ -300,7 +310,9 @@ its actor and request ID as the path.
         (if (and (pair? ref) (pair? (rest ref)) (identical? (second ref) 'entity-schema)
                  (= ref (list space 'entity-schema (second row))) (> (second row) 0))
             (set plan (compile--schema plan (third (rest row))) rebuild t)
-            (unless rebuild (set trees (index--row trees plan space checkpoint row))))))
+            ; Check pins at the point of publication, even if a later
+            ; schema change will require rebuilding the trees.
+            (set trees (index--row trees plan space checkpoint row)))))
     ; A new direction can describe already stored rows. Only schema
     ; changes need this backfill. New posts touch just the changed prefix.
     (when rebuild
@@ -794,7 +806,9 @@ remain available when the caller needs the invocation or outcome itself.
                      invocation (create--ref instance 'create-conversation checkpoint)
                      outcome (create--ref instance 'create-conversation-outcome checkpoint)
                      members (or (record/get config 'members) (record/get config 'participants)))
-                (if (and (identical? action (record/get config 'action)) (contains? members actor))
+                (if (and (not (indexed-reference? ref (record/get (first instance) 'ref)
+                                                   (entity-plan (get--graph-state instance))))
+                         (identical? action (record/get config 'action)) (contains? members actor))
                     (do
                       (commit--checkpoint instance checkpoint
                         (list
@@ -815,6 +829,9 @@ remain available when the caller needs the invocation or outcome itself.
   (let (actor instance) (resolve--session session)
     (let (ref version readers data)
          (read--record instance actor invocation (first (get--graph-state instance)))
+      (when (indexed-reference? ref (record/get (first instance) 'ref)
+                                (entity-plan (get--graph-state instance)))
+        (error 'outcome-unavailable))
       (or (record/get data 'final_outcome_ref) (error 'outcome-unavailable)))))
 
 (define-function create--conversation (session collection)
@@ -1033,7 +1050,8 @@ completes the response and the reply action together.
   (let (latest records requests . indexes) (get--graph-state instance)
     (let response (record/get request 'fulfills_invocation_ref)
       (let (ref version members data) (read--record instance actor response latest)
-        (if (not (and (identical? actor (record/get data 'executor_ref))
+        (if (not (and (identical? 'response (second ref))
+                     (identical? actor (record/get data 'executor_ref))
                      (identical? integration (record/get data 'execution_integration_ref))
                      (= conversation (record/get data 'conversation_ref))
                      (identical? 'pending (record/get data 'state))))
@@ -1101,7 +1119,7 @@ own session. Repeating the request returns the original invocation ref.
 (define-function fail--unfinished-response (instance actor invocation)
   (let (latest records requests . indexes) (get--graph-state instance)
     (let (ref version readers data) (read--record instance actor invocation latest)
-      (if (identical? 'pending (record/get data 'state))
+      (if (and (identical? 'response (second ref)) (identical? 'pending (record/get data 'state)))
           (let checkpoint (+ latest 1)
             (let outcome (create--ref instance 'response-outcome checkpoint)
               (commit--checkpoint instance checkpoint
@@ -1310,7 +1328,8 @@ removal.
     (let visible (filter (map (record/get groups source)
               (function (ref)
                 (let (key version readers data . metadata) (find--record instance ref latest)
-                  (when (and (contains? readers actor) (= source (record/get data 'source_message_ref)))
+                  (when (and (identical? 'reaction (second key))
+                             (contains? readers actor) (= source (record/get data 'source_message_ref)))
                     data)))) (function (data) data))
       (bel/dedup visible (function (a b)
         (and (= (record/get a 'author_ref) (record/get b 'author_ref))
@@ -1408,7 +1427,8 @@ completes the response.
     (let (ref version readers response) (read--record instance actor invocation latest)
       (bel/with (audience (record/get request 'audience_ref)
              activity (record/get request 'activity))
-        (if (not (and (identical? actor (record/get response 'executor_ref))
+        (if (not (and (identical? 'response (second ref))
+                     (identical? actor (record/get response 'executor_ref))
                      (identical? 'pending (record/get response 'state))
                      (identical? 'responding activity)
                      (= audience (record/get response 'conversation_ref))))
@@ -1788,7 +1808,8 @@ The parent invocation and call ID identify repeated delivery of the same call.
   (let (actor graph integration) (get--session-binding session)
     (let (ref version readers response)
          (read--record graph actor parent (first (get--graph-state graph)))
-      (if (not (and (identical? actor (record/get response 'executor_ref))
+      (if (not (and (pair? ref) (identical? 'response (second ref))
+                   (identical? actor (record/get response 'executor_ref))
                    (identical? integration (record/get response 'execution_integration_ref))
                    (identical? 'respond_to--message (record/get response 'action))
                    (identical? 'pending (record/get response 'state))))
@@ -1816,12 +1837,12 @@ unchanged.
                (bindings ((gm codex)))
                (resources
                  ((gm ((ref gm)) (gm))
-                  (response ((action respond_to--message)
-                             (state pending)
-                             (executor_ref gm)
-                             (execution_integration_ref codex)) (gm))))))
+                  ((demo response 1) ((action respond_to--message)
+                                      (state pending)
+                                      (executor_ref gm)
+                                      (execution_integration_ref codex)) (gm))))))
   (let session (cwr/open--session graph 'gm 'codex)
-    (list (if (safe (cwr/request--tool session 'response "cwp.roller--roll--die"
+    (list (if (safe (cwr/request--tool session '(demo response 1) "cwp.roller--roll--die"
                      "call-1" '((sides 6)) nil))
               'admitted 'rejected)
           (first (cwr/get--graph-state graph)))))
@@ -1978,7 +1999,8 @@ by the response's audience so the player can follow the reply's evidence.
   (let (actor graph) (resolve--session session)
     (let (ref version readers response)
          (read--record graph actor parent (first (get--graph-state graph)))
-      (if (not (and (identical? 'pending (record/get response 'state))
+      (if (not (and (identical? 'response (second ref))
+                   (identical? 'pending (record/get response 'state))
                    (identical? actor (record/get response 'executor_ref))
                    (identical? (third (get--session-binding session))
                        (record/get response 'execution_integration_ref))))

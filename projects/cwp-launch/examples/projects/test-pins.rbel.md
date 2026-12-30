@@ -55,6 +55,22 @@ adapter with an in-memory log so the example can reopen the graph.
         (record/get (first (record/get (schema graph) 'relationships)) 'to)))
 => (((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73abd3460745)) t (cwp://01a2c7e6-dd36-7683-8cbe-73ae9d0f2732@01a2c7e6-dd36-7683-8cbe-73af06d71261) cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73a9647f760d)
 
+; A task link cannot reuse a retired scalar or confuse the two pins.
+(do
+  (set before (cwr/get--graph-state graph))
+  (define-function try-link (field target)
+    (let link (record/create 'name 'related
+                'pin '((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73b431aa635c)
+                       (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73b431aa635c@01a2c7e6-dd36-7683-8cbe-73b5f819e752))
+                'from (record/get latest 'definition_ref) 'to (record/get target 'definition_ref)
+                'ordered-many field 'inverse-one 'parent)
+      (try reason (cwr/define--entities lee
+                    (record/create 'types nil 'relationships (list link)) '(define))
+           reason 'unexpected)))
+  (list (try-link 'summary latest) (try-link 'children old)
+        (identical? before (cwr/get--graph-state graph)) (= original (backlog graph))))
+=> (invalid-relationship-field invalid-relationship-field t t)
+
 (list (= (record/get old 'type_ref) (record/get latest 'type_ref))
       (not (= (record/get old 'definition_ref) (record/get latest 'definition_ref)))
       (= (record/get old 'type_ref)

@@ -189,3 +189,26 @@ message, a private message, a foreign graph and invalid UUIDs.
       (filter invalid (function (ref) (view 'read ref))))
 => (nil nil nil nil)
 ```
+
+## Keep authors and inboxes under runtime control
+
+An entity writer cannot sign a message as another author or redirect
+deliveries by replacing the conversation. Both failures leave the same
+checkpoint available to readers.
+
+```rbel example=conversation-index-writes
+(do
+  (require "~@/projects/cwp-launch/examples/conversations/index.rbel.md")
+  (set graph (conversation/initialize--conversation-graph
+    '((ref demo) (runtime_ref local) (bindings ((dan desktop)))
+      (grants ((edit dan (write-entities))))
+      (resources (((demo conversation 0) ((message_refs nil)) (dan)))))))
+  (set session (cwr/open--session graph 'dan)
+       before (cwr/get--graph-state graph))
+  (define-function attempt (row)
+    (try reason (cwr/write--entities session (list row) '(edit)) reason 'unexpected))
+  (list (attempt '((demo message 1) ((author_ref sam) (text "Hello")) (dan)))
+        (attempt '((demo conversation 0) ((inboxes ((sam inbox)))) (dan)))
+        (identical? before (cwr/get--graph-state graph))))
+=> (permission-denied permission-denied t)
+```

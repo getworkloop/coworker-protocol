@@ -47,6 +47,18 @@ A private task sits between the two visible tasks.
   (= result (run query 1)))
 => t
 
+; A second relationship named after the original pin has no children.
+; The compiled query must still follow the original backlog.
+(with (schema (record/get (planning/define--pack) 'entity_schema)
+       link (first (record/get schema 'relationships))
+       shadow (record/with link 'name (cwp/revision-ref link)
+                'pin '((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73b431aa634c)
+                       (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73b431aa634c@01a2c7e6-dd36-7683-8cbe-73b5f819e751))
+                'ordered-many 'archived 'inverse-one 'archive_ref))
+  (cwr/define--entities session (record/create 'types nil 'relationships (list shadow)) '(define))
+  (= result (run query 1)))
+=> t
+
 (cwr/execute--entity-query session '(inspect)
   '(entity-query (key integer)
      (cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73a9647f760d (project_ref inverse-one cwp://01a2c7e6-dd36-7683-8cbe-73b431aa634b@01a2c7e6-dd36-7683-8cbe-73b5f819e750 backlog (cwp://01a2c7e6-dd36-7683-8cbe-73ae9d0f2732@01a2c7e6-dd36-7683-8cbe-73af06d71261 (name text)))))

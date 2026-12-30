@@ -51,7 +51,9 @@ For types without a policy, the `write-entities` grant allows creation
 and updates to readable rows. For a protected type the whole batch fails,
 even when the caller also holds a mutation grant.
 Validate the entire batch before publishing a checkpoint. A caller can
-remove their own read access.
+remove their own read access. Conversations and messages use the runtime’s
+dedicated operations so a writer cannot forge an author or change delivery
+routing through an entity update.
 
 ```rbel code
 (define-function write--batch (session rows grants revisions)
@@ -66,7 +68,9 @@ remove their own read access.
              definition (and (cwr/local-reference? ref (record/get (first graph) 'ref))
                              (cwr/row-definition plan (second ref) prior)))
         (unless definition (error 'unknown-entity-type))
-        (when (record/get definition 'policy) (error 'permission-denied))
+        (when (or (contains? '(conversation message) (second ref))
+                  (record/get definition 'policy))
+          (error 'permission-denied))
         (unless (and (record? data) (list? readers)) (error 'invalid-entity-row))
         (when (and prior (not (contains? (third prior) actor))) (error 'permission-denied))
         (cwp/project--entity-fields data definition)))
@@ -123,7 +127,8 @@ remain under host control.
          policy (record/get definition 'policy)
          spec (record/get (record/get policy 'mutations) name))
     (cwr/authorize--operation session 'read-resource grants)
-    (unless (and spec (cwr/indexed-reference? ref (record/get config 'ref) (cwr/entity-plan state)))
+    (unless (and spec (not (contains? '(conversation message) (second ref)))
+                 (cwr/indexed-reference? ref (record/get config 'ref) (cwr/entity-plan state)))
       (error 'permission-denied))
     ; Expand a stored append before copying the row. Reusing the
     ; append instruction would apply the same link a second time.
@@ -178,11 +183,11 @@ A missing child can appear and a hidden parent can become readable.
 The dependency cell stays inside the trusted runtime.
 
 ```rbel code
-(define-function visible-entry (graph actor ref kind (optional link) (optional dependencies))
+(define-function visible-entry (graph actor ref kind (optional link) (optional dependencies) (optional cached))
   (when (and (cwr/local-reference? ref (record/get (first graph) 'ref))
              (identical? (second ref) kind))
     (when dependencies (bel/xar dependencies (prepend (first dependencies) ref)))
-    (let entry (cwr/latest-entry graph ref)
+    (let entry (or cached (cwr/latest-entry graph ref))
       (when (and entry
                  (or (not link) (= (cwr/row-pin (first entry))
                                    (record/get link (if (= kind (record/get link 'source)) 'from 'to))))
@@ -227,11 +232,12 @@ goes to the front of the answer. A hidden child consumes no page slot.
                              'data (cwp/project--entity-fields data
                                      (record/with definition 'fields
                                        (cwr/select--columns actor definition data data)))))
-            (let link (or (record/get (second plan) name)
-                          (second (find (second plan)
+            ; A local name cannot redirect a compiled relationship pin.
+            (let link (or (second (find (second plan)
                             (function ((key item)) (= name (cwp/revision-ref item)))))
-                           (error 'unknown-relationship))
-              (when (visible-entry graph actor ref kind link)
+                          (record/get (second plan) name)
+                          (error 'unknown-relationship))
+              (when (visible-entry graph actor ref kind link nil entry)
                 (if (identical? operation 'link-visible) t
                   (identical? operation 'incoming) (find--parent graph actor ref entry link dependencies)
                   (identical? operation 'outgoing) (collect--children graph actor ref entry link nil dependencies)
@@ -248,7 +254,7 @@ Every operation checks the captured checkpoint, configuration, session
 and read grant before resolving a reference.
 
 ```rbel code
-(define-function open--entity-index (session grants (optional dependencies))
+(define-function open--view (session grants dependencies)
   (with ((actor graph) (cwr/authorize--operation session 'read-resource grants)
          config (first graph) state (cwr/get--graph-state graph))
     (function (operation ref (optional name) (optional limit))
@@ -259,7 +265,74 @@ and read grant before resolving a reference.
         (unless (and (identical? reader actor) (identical? instance graph))
           (error 'invalid-session))
         (query--entity graph actor state operation ref name limit dependencies)))))
+
+(define-function open--entity-index (session grants)
+  (open--view session grants nil))
 (export open--entity-index)
+```
+
+## Decide which queries to run
+
+The index records the references it consulted during one projection.
+Compare them with the whole commit, including both ends of any selected
+link. A configuration or schema change invalidates every selection.
+Check the session grant even on an unrelated commit.
+
+```rbel code
+(define-function affected? (dependencies records)
+  (find records (function (row) (contains? dependencies (first row)))))
+
+(define-function refresh--query (session grants query bindings receive previous records)
+  (with ((actor graph) (cwr/authorize--operation session 'read-resource grants)
+         state (cwr/get--graph-state graph) plan (cwr/entity-plan state)
+         config (first graph)
+         (old-config old-plan dependencies result) (or (first previous) (list nil nil nil nil)))
+    (when (or (not (identical? config old-config))
+              (not (identical? plan old-plan))
+              (affected? dependencies records))
+      (with (reads (list nil)
+             project (cwr/prepare--entity-query session grants query bindings)
+             value (project (open--view session grants reads))
+             changed (or (not (first previous)) (not (= value result))))
+        (bel/xar previous (list config plan (first reads) value))
+        (when changed (receive 'ok (first state) value))))))
+```
+
+## Subscribe on the writer
+
+Registration, the initial read and each commit run on the same RBel
+writer. Register before reading and install the new dependencies before
+calling the receiver. No pending result can outlive cancellation. Keep
+receivers short and schedule subsequent writes outside commit delivery.
+
+```rbel code
+(define-function forget--query (listeners slot)
+  (when (first slot)
+    (bel/xar slot nil)
+    (bel/xar listeners
+      (filter (first listeners) (function (item) (not (identical? item slot)))))))
+
+(define-function query-listener (session grants query bindings receive previous cell)
+  (function (listeners slot records)
+    (try reason
+      (refresh--query session grants query bindings receive previous records)
+      (do (forget--query listeners slot)
+          (receive 'unavailable (first (first cell)) nil))
+      nil)))
+
+(define-function subscribe--entity-query (session grants query bindings receive)
+  (require "~@/areas/cwr/entity-query.rbel.md")
+  (let (actor graph) (cwr/authorize--operation session 'read-resource grants)
+    (unless (third graph) (bel/xdr (rest graph) (list (list nil nil))))
+    (with (listeners (third graph) previous (list nil)
+           slot (list (query-listener session grants query bindings receive previous (second graph)))
+           cancel (function () (forget--query listeners slot)))
+      (bel/xar listeners (prepend (first listeners) slot))
+      (try reason
+        (refresh--query session grants query bindings receive previous nil)
+        (do (cancel) (error reason))
+        cancel))))
+(export subscribe--entity-query)
 ```
 
 ## Write addressable revisions

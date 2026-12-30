@@ -64,7 +64,7 @@ def fixture(count, use_uuid):
   (mark "start")
   (set graph (conversation/initialize--conversation-graph
     '((ref {root}) (runtime_ref local) (bindings ((dan desktop)))
-      (grants ((inspect dan (read-resource write-entities)))) (resources ({" ".join(rows)}))))
+      (grants ((inspect dan (read-resource)))) (resources ({" ".join(rows)}))))
        history (second (cwr/get--graph-state graph))
        session (cwr/open--session graph 'dan)
        keys '({keys}) parents '({expected}))
@@ -75,9 +75,9 @@ def fixture(count, use_uuid):
   (mark "incoming32")
   (set messages (map keys (function (ref) (view 'read ref))))
   (mark "read32")
-  (cwr/write--entities session
+  (cwr/commit--entities graph
     '(({new} ((conversation_ref {rooms[0]}) (author_ref dan) (text "Update")) (dan lee))
-      ({rooms[0]} ((message_refs (append-link {new}))) (dan lee))) '(inspect))
+      ({rooms[0]} ((message_refs (append-link {new}))) (dan lee))))
   (mark "append")
   (set current (conversation/open--conversation-index session '(inspect)))
   (mark "reopen")

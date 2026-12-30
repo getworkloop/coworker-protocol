@@ -36,6 +36,14 @@ are the replacements pushed into each receiver.
   (latest))
 => ((ok 1 ((assignee lee) (manager lee) (status ready))) (ok 1 ((backlog (((assignee lee) (status ready)) ((assignee lee) (status ready)))))) (ok 1 ((backlog nil))))
 
+; Neither public read accepts a caller-owned dependency cell. A hidden
+; task must stay private even though changes to it can refresh the view.
+(with (reads (list nil))
+  (safe (cwr/execute--entity-query sam worker project '((id 1)) reads))
+  (safe ((cwr/open--entity-index sam worker reads) 'outgoing '(alpha project 1) 'tracks))
+  (first reads))
+=> nil
+
 (do
   (define-function attempt (session grants recipient)
     (try reason
