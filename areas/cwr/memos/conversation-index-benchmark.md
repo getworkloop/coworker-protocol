@@ -62,6 +62,13 @@ context for the cost of reopening a view. The runs used different loads.
 | 128 | UUIDv7 | 13,701 | 6.3 | 2,029 | 1,041 | 225 | 6.1 | 1,090 | 36 |
 | 256 | Integer | 10,617 | 6.4 | 1,868 | 1,011 | 221 | 2.6 | 713 | 35 |
 | 256 | UUIDv7 | 16,797 | 2.4 | 1,623 | 819 | 149 | 1.8 | 721 | 35 |
+| 1,024 | Integer | 102,565 | 3.8 | 821 | 534 | 112 | 1.9 | 554 | 36 |
+| 1,024 | UUIDv7 | 147,174 | 3.2 | 2,946 | 1,098 | 286 | 1.8 | 2,073 | 36 |
+
+The largest run used 1,024 messages. Cold load already exceeded a minute
+for each key format. I stopped there because even linear growth would
+put a single 100,000-message trial into hours. This benchmark gives no
+evidence about memory use or latency at that size.
 
 ## Remaining costs
 
