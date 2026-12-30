@@ -16,11 +16,13 @@ asks the adapter to create the room directory.
 
 ```rbel code
 (namespace nil)
+(require "~@/areas/rbel/turns.rbel.md")
 (require "~@/projects/teamworkloop/common.rbel.md")
 (require "~@/areas/cwr/adapters/graph-terminal.rbel.md")
 (require "~@/projects/teamworkloop/worker.rbel.md")
 (set nl (list \lf) clients nil observers nil observer-token nil
      observation-peers nil observation-watches nil page-watches nil page-pool nil page-jobs nil opening-jobs nil page-id 0
+     yield-output nil next-turn nil
      opening-replies nil delivery-budget 8
      reaction-peers nil typing-peers nil typing-rooms nil
      personal nil read-peers nil stop-peers nil schedule-peers nil)
@@ -166,7 +168,7 @@ disable resume because their membership or history can change.
     (reverse tasks)))
 
 (define-function send-batches (peer batches)
-  (map (list-values batches) (function (frames) (io "frames" peer frames))))
+  (map (list-values batches) (function (frames) (io "frames" peer frames) (yield-output))))
 
 (define-function replay--desktop (peer name resume (optional snapshot nil))
   (with (live (= admission "running")
@@ -871,6 +873,20 @@ can finish a drain. Lines from clients go through the connection checks
 above.
 
 ```rbel code
+; Only existing Desktop clients may issue a page during an opening.
+; Hold writes, joins, watches and all other events until history is pinned.
+(define-function during-output (event)
+  (let (kind peer line . extra) (append event (list nil nil))
+    (if (and (= kind "line") (identical? (third (get peer clients)) 'v2)
+             (starts-with? line "history-page-v1 "))
+        (do (handle--desktop-line (get peer clients) line) t)
+        (and (= kind "pool-reply") (get peer page-jobs))
+        (do (complete-page peer line) t))))
+
+(define-function poll-host ()
+  (let event (io "event" "poll")
+    (unless (= (first event) "idle") event)))
+
 ; A coalesced read can wake many peers in one turn. Keep the pin check,
 ; greeting and history handoff atomic for one peer, then check for incoming
 ; work again. Bound both retained replies and foreground turns per delivery.
@@ -975,8 +991,10 @@ can slip between them.
     (io "listenStatus" folder (if (contains? arguments "--control") t 'false)))
   (say "Listening on " bind " " (io "listen" bind port (path "host.pem") (path "host.key") admission))
   (unless (= admission "restarting") (worker/check-work) (when enabled (arm)))
+  (let (checkpoint receive) (turns/scheduler poll-host during-output next-host-event)
+    (set yield-output checkpoint next-turn receive))
   (while t
-    (let (kind peer line . extra) (append (next-host-event) (list nil nil))
+    (let (kind peer line . extra) (append (next-turn) (list nil nil))
       (handle--event kind peer line extra))))
 ```
 
