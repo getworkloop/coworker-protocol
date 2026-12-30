@@ -230,10 +230,12 @@ test("a persistent session spends one budget across evaluations", async () => {
 test("deadline terminates a pending callback and discards its late reply", async () => {
   const inputs = new Map([["sample", ["hello"] as const]]);
   const late = Promise.withResolvers<string>();
+  const signals: AbortSignal[] = [];
   const calls: unknown[] = [];
   const probe: SandboxProgram = {
     inputs,
-    grants: new Map([["mark", (x) => {
+    grants: new Map([["mark", (x, signal) => {
+      signals.push(signal);
       calls.push(x);
       return late.promise;
     }]]),
@@ -249,6 +251,7 @@ test("deadline terminates a pending callback and discards its late reply", async
     "limit",
     "time",
   ]);
+  assert.equal(signals[0].aborted, true);
   late.resolve("reply");
   assert.deepEqual(await run(["echo", "sample", "32"]), ["ok", "hello"]);
   assert.deepEqual(calls, ["hello"]);
@@ -410,6 +413,89 @@ test("nested data crosses a worker in both directions without evaluation", async
       "evaluation",
     ]);
     assert.deepEqual(await run(["wrap", "", "1", "42"]), ["limit", "bytes"]);
+  } finally {
+    await parent.close();
+  }
+});
+
+for (const timeoutMs of [undefined, 3000]) {
+  test(
+    "all grants share a per-child call budget, timeout " + timeoutMs,
+    async () => {
+      const calls: unknown[] = [];
+      const signals: AbortSignal[] = [];
+      const record = (value: unknown, signal: AbortSignal) => {
+        signals.push(signal);
+        calls.push(value);
+        return value;
+      };
+      const one: SandboxProgram = {
+        inputs: new Map([["sample", ["first"]]]),
+        grants: new Map([["lookup", record], ["read", record]]),
+        receiver: "(fn (x) (rbel/capability 'lookup x))",
+      };
+      const two = {
+        ...one,
+        receiver: `(fn (x) (do
+      (rbel/capability 'lookup x) (rbel/capability 'read "second")))`,
+      };
+      const run = sandboxRunner(wasm, new Map([["one", one], ["two", two]]), {
+        launches: 2,
+        maxCalls: 1,
+        maxBytes: 16,
+        timeoutMs,
+      });
+      assert.deepEqual(await run(["two", "sample", "16", "lookup", "read"]), [
+        "limit",
+        "calls",
+      ]);
+      assert.deepEqual(calls, ["first"]);
+      assert.equal(signals[0].aborted, true);
+      assert.deepEqual(await run(["one", "sample", "16", "lookup"]), [
+        "ok",
+        "first",
+      ]);
+      assert.deepEqual(calls, ["first", "first"]);
+      assert.notEqual(signals[1], signals[0]);
+      assert.equal(signals[1].aborted, true);
+    },
+  );
+}
+
+test("closing the parent cancels an active worker and revokes its grants", async () => {
+  const entered = Promise.withResolvers<AbortSignal>();
+  const late = Promise.withResolvers<string>();
+  const program: SandboxProgram = {
+    inputs: new Map([["sample", ["hello"]]]),
+    grants: new Map([["lookup", (_x, signal) => {
+      entered.resolve(signal);
+      return late.promise;
+    }]]),
+    receiver: "(fn (x) (rbel/capability 'lookup x))",
+  };
+  const run = sandboxRunner(wasm, new Map([["read", program]]), {
+    launches: 2,
+    maxBytes: 32,
+    timeoutMs: 5000,
+  });
+  const parent = await RBel.create(wasm, {
+    capabilities: { "sandbox/run": run },
+  });
+  try {
+    const request = ["read", "sample", "32", "lookup"];
+    const pending = Promise.resolve(run(request));
+    const signal = await Promise.race([
+      entered.promise,
+      pending.then(() => {
+        throw Error("Worker failed to start");
+      }),
+    ]);
+    assert.equal(signal.aborted, false);
+    await parent.close();
+    assert.equal(signal.aborted, true);
+    late.resolve("late");
+    assert.deepEqual(await pending, ["failed", "closed"]);
+    assert.deepEqual(await run(request), ["failed", "closed"]);
   } finally {
     await parent.close();
   }

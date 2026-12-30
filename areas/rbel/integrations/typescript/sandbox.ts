@@ -5,6 +5,9 @@ import {
   StepLimitExceeded,
 } from "./mod.ts";
 
+/** The signal expires when this launch ends, including cancellation. */
+export type SandboxGrant = (request: unknown, signal: AbortSignal) => unknown;
+
 export interface SandboxProgram {
   /** Trusted RBel function expression accepting one or more text arguments. */
   receiver: string;
@@ -14,7 +17,7 @@ export interface SandboxProgram {
   /** Loaded in order. Only these documents are visible to this child. */
   sources?: ReadonlyMap<string, string>;
   /** Host-owned callbacks. Their external state is shared across runs. */
-  grants?: ReadonlyMap<string, Capability>;
+  grants?: ReadonlyMap<string, SandboxGrant>;
 }
 
 function validLimit(n: number) {
@@ -29,13 +32,15 @@ export function sandboxRunner(
     launches: number;
     maxBytes: number;
     maxSteps?: number;
+    /** Total calls across all selected grants, per launch. */
+    maxCalls?: number;
     maxMemoryPages?: number;
     timeoutMs?: number;
   },
 ): Capability {
   let remaining = limits.launches;
   const ceiling = limits.maxBytes;
-  const { maxSteps, maxMemoryPages, timeoutMs } = limits;
+  const { maxSteps, maxMemoryPages, timeoutMs, maxCalls } = limits;
   if (
     maxMemoryPages !== undefined &&
     (!validLimit(maxMemoryPages) || maxMemoryPages < 128 ||
@@ -54,6 +59,7 @@ export function sandboxRunner(
   }
   if (
     !validLimit(remaining) || !validLimit(ceiling) ||
+    (maxCalls !== undefined && !validLimit(maxCalls)) ||
     (maxSteps !== undefined && !validLimit(maxSteps))
   ) {
     throw Error("Invalid sandbox limits");
@@ -76,7 +82,10 @@ export function sandboxRunner(
       inputs,
     });
   }
-  return async (request) => {
+  const active = new Set<AbortController>();
+  let closed = false;
+  const run: Capability = async (request) => {
+    if (closed) return ["failed", "closed"];
     if (
       !Array.isArray(request) || request.length < 3 ||
       !request.every((x) => typeof x === "string")
@@ -99,14 +108,30 @@ export function sandboxRunner(
     if (!validLimit(max) || String(max) !== size || max > ceiling) {
       return ["limit", "bytes"];
     }
-    const capabilities: Record<string, Capability> = Object.create(null);
-    for (const grant of requested) {
-      const handler = program.grants.get(grant);
-      if (!handler) return ["denied", "grant"];
-      capabilities[grant] = (value) => handler(value);
+    if (requested.some((name) => !program.grants.has(name))) {
+      return ["denied", "grant"];
     }
     if (!remaining) return ["limit", "launches"];
     remaining--;
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    let calls = 0;
+    let exceeded = false;
+    const capabilities: Record<string, Capability> = Object.create(null);
+    for (const name of requested) {
+      const handler = program.grants.get(name)!;
+      capabilities[name] = (value) => {
+        signal.throwIfAborted();
+        if (maxCalls !== undefined && calls >= maxCalls) {
+          exceeded = true;
+          controller.abort();
+          throw Error("Sandbox call limit exceeded");
+        }
+        calls++;
+        return handler(value, signal);
+      };
+    }
     const job: SandboxJob = {
       module,
       sources: program.sources,
@@ -118,10 +143,23 @@ export function sandboxRunner(
       maxSteps,
       maxMemoryPages,
     };
-    return timeoutMs === undefined
-      ? evaluateChild(job, capabilities)
-      : runWorker(job, capabilities, timeoutMs);
+    active.add(controller);
+    try {
+      const reply = timeoutMs === undefined
+        ? await evaluateChild(job, capabilities)
+        : await runWorker(job, capabilities, timeoutMs, signal);
+      if (exceeded) return ["limit", "calls"];
+      return closed ? ["failed", "closed"] : reply;
+    } finally {
+      active.delete(controller);
+      controller.abort();
+    }
   };
+  run.close = async () => {
+    closed = true;
+    for (const controller of active) controller.abort();
+  };
+  return run;
 }
 
 export interface SandboxJob {
@@ -187,6 +225,7 @@ function runWorker(
   job: SandboxJob,
   capabilities: Record<string, Capability>,
   ms: number,
+  signal: AbortSignal,
 ): Promise<string[]> {
   return new Promise((resolve) => {
     const end = performance.now() + ms;
@@ -201,6 +240,8 @@ function runWorker(
       return resolve(["failed", "worker"]);
     }
     let done = false;
+    const cancel = () => finish(["failed", "closed"]);
+    signal.addEventListener("abort", cancel, { once: true });
     const timer = setTimeout(
       () => finish(timeout),
       Math.max(0, Math.ceil(end - performance.now())),
@@ -208,6 +249,7 @@ function runWorker(
     function finish(result: string[]) {
       if (done) return;
       done = true;
+      signal.removeEventListener("abort", cancel);
       clearTimeout(timer);
       worker.terminate();
       resolve(result);

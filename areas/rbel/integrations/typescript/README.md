@@ -241,6 +241,43 @@ The internal bridge uses two strings. The byte limit covers raw UTF-8
 for nonempty text and the encoded datum for other values after evaluation.
 The parent decodes only replies tagged `datum`. Use trusted code only.
 
+### Preview graph changes with one read grant
+
+The [RBel parent](../../sandbox-preview.rbel.md) shows how a trusted caller
+can review a child's proposal before touching local state. The
+[fixture](sandbox_preview_test.ts) gives the child a single title lookup,
+scoped by the host to the selected conversation. The child can return
+`(send-message ...)` and `(set-title ...)` as data. It has no callback for
+either action.
+
+The parent checks the entire batch, retains the reviewed data as text and
+can discard it. On approval it checks the target and revision again. The
+fixture applies the change to a local value. Replaying the approval against
+the updated value returns `stale`. A real service would have to authorize
+and commit both operations against the expected revision atomically.
+
+Use `maxCalls` to cap total grant invocations per launch. Zero allows
+no calls. A request beyond the cap returns `(limit calls)` without
+invoking that callback. Source loading, built-in codecs and capability
+discovery are separate from this counter. Only register callbacks whose
+effects are acceptable even when a later operation fails.
+
+Each grant receives `(request, signal)`. The host aborts that launch's
+`AbortSignal` on completion, failure, timeout or runner closure. Pass it to
+cancellable work. Closing the owning parent closes the registered runner,
+terminates its active workers and rejects further launches. In-process
+callbacks must cooperate with cancellation. Register a fresh runner per
+parent and avoid sharing callbacks with mutable state.
+
+After building both modules as described below, run the full set from
+the repository root.
+
+```sh
+deno test --allow-env=RBEL_WASM,RBEL_SANDBOX_WASM \
+  --allow-read=areas/cwr,areas/rbel/sandbox.rbel.md,areas/rbel/sandbox-preview.rbel.md,areas/rbel/integrations/typescript,"$RBEL_WASM","$RBEL_SANDBOX_WASM" \
+  areas/rbel/integrations/typescript/{sandbox_test,sandbox_memory_test,sandbox_preview_test,test}.ts
+```
+
 ### Evaluator step budgets
 
 Set `maxSteps` to a nonnegative safe integer. Omitting it preserves unlimited

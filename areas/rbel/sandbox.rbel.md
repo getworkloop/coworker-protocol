@@ -79,6 +79,11 @@ fresh budget if the host still allows another launch. A host can also set a dead
 or a Wasm memory ceiling. Their replies are `(limit time)` and
 `(limit memory)`.
 
+The [conversation preview](sandbox-preview.rbel.md) shows a parent
+delegating one title lookup and reviewing two proposed changes. A host
+can cap grant invocations per child with `maxCalls`. Exceeding it returns
+`(limit calls)`. Proposals are ordinary data and confer no authority.
+
 See the [TypeScript host](integrations/typescript/README.md#sandboxes)
 for registration and limits. Use only trusted programs.
 
@@ -91,9 +96,9 @@ supported host before we accept untrusted programs.
 | Guarantee | What must happen | Current evidence |
 | --- | --- | --- |
 | Independent evaluator state | Changes to child globals leave the parent and the next child unchanged. | Tested with two fresh children. |
-| Explicit grants | Only callbacks requested by the parent and allowed by the host for that program are available. | Tested registration, omission and denial. |
+| Explicit grants | Only callbacks requested by the parent and allowed by the host for that program are available. | Tested registration, omission, denial, a scoped lookup and per-launch call limits. |
 | No implicit parent authority | A child gets no parent callbacks, launcher, sources or other ambient access by default. | Tested a parent callback and the launcher. Broader checks remain open. |
 | Execution deadline | The host can terminate a run during loading, evaluation or a pending callback and accept the next run. | Tested in Deno workers. Blocking host callbacks can delay the timer. |
 | Memory bound | Cap per-run memory during loading, evaluation and transfer. Report exhaustion without terminating the parent. | Partial. The optional child build caps linear memory. JavaScript allocations, worker overhead and host copies remain outside it. |
 | Deterministic instruction budget | With fixed code, inputs, host replies and runtime version, repeated runs exhaust the same budget at the same point. | Tested at consecutive evaluator step limits with fixed asynchronous replies. Optimized operations can do variable work within a step. |
-| Mutable references and effects | No live mutable references cross by default. Only explicitly authorized effects can persist. Test success, failure and cancellation. | Open. Inputs are copied text. Callbacks can share state and saved descriptions can alias mutable lists. |
+| Mutable references and effects | No live mutable references cross by default. Only explicitly authorized effects can persist. Test success, failure and cancellation. | Partial. Tested copied data, cancellation and local approval. Callbacks can share state or ignore cancellation. Saved descriptions can alias mutable lists. |
