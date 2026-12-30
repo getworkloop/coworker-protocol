@@ -1,4 +1,4 @@
-"""Embed both outputs in their existing host documents for native and OCI builds."""
+"""Embed generated outputs in their existing host documents for native and OCI builds."""
 from pathlib import Path
 import argparse
 import subprocess
@@ -8,7 +8,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--compiler", default=here / "target/debug/isograph-test-plugin")
 parser.add_argument("--check", action="store_true")
 args = parser.parse_args()
-for project, name in [(here, "thread source"), (here / "page", "history page")]:
+for project, name in [(here, "thread source"), (here / "page", "history page"), (here / "sidebar", "sidebar")]:
     try:
         subprocess.run([args.compiler, "compile"], check=True, cwd=project)
     finally:

@@ -1,0 +1,11 @@
+struct Conversation {
+  id: Number @id
+}
+struct HistoryIndex {
+  room: Number @id
+}
+struct Sidebar {
+  capabilities: Array<String>
+  conversations: Array<Conversation>
+  historyIndex: Array<HistoryIndex>
+}

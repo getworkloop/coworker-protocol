@@ -246,6 +246,11 @@ yielding so it also receives changes to the catalog during replay.
         (io "ready" peer)))
   (set clients (prepend clients (list peer name desktop))))
 
+; Begin generated sidebar
+(define-function i2-sidebar-request (member)
+  (list "i2-sidebar" member))
+; End generated sidebar
+
 ; A fresh reset has no valid cursor. Keep it off the broadcast roster
 ; until catalog and index match the writer, then register in the same
 ; host turn as the history pin. A raced write invalidates the whole read.
@@ -256,7 +261,7 @@ yielding so it also receives changes to the catalog during replay.
          opening-jobs (prepend opening-jobs (list page-id peer name resume position)))
     (io "write" page-pool (append "background " (rbel/integer/to-text page-id) " "
       (rbel/integer/to-text position) " "
-      (rbel/capability "write-call" (list "desktop-bootstrap" name))))))
+      (rbel/capability "write-call" (i2-sidebar-request name))))))
 
 (define-function finish-opening (id line)
   (let (key peer name resume position) (get id opening-jobs)
@@ -266,7 +271,7 @@ yielding so it also receives changes to the catalog during replay.
                               (= position (first (store/query store "log-position"))))
                       (rbel/capability "read-call" line))
           (join-peer peer name resume 'v2
-            (when (= (first reply) "desktop-bootstrap") (rest reply)))
+            (when (= (first reply) "i2-sidebar") (rest reply)))
           (io "release-input" peer)))))
 
 (define-function cancel-peer-reads (peer)
