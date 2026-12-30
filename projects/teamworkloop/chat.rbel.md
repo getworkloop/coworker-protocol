@@ -21,6 +21,7 @@ asks the adapter to create the room directory.
 (require "~@/projects/teamworkloop/worker.rbel.md")
 (set nl (list \lf) clients nil observers nil observer-token nil
      observation-peers nil observation-watches nil page-watches nil page-pool nil page-jobs nil opening-jobs nil page-id 0
+     opening-replies nil delivery-budget 8
      reaction-peers nil typing-peers nil typing-rooms nil
      personal nil read-peers nil stop-peers nil schedule-peers nil)
 (define-function initialize ()
@@ -873,6 +874,18 @@ can finish a drain. Lines from clients go through the connection checks
 above.
 
 ```rbel code
+; A coalesced read can wake many peers in one turn. Keep the pin check,
+; greeting and history handoff atomic for one peer, then check for incoming
+; work again. Bound both retained replies and foreground turns per delivery.
+(define-function next-host-event ()
+  (if (not opening-replies) (io "event")
+    (let event (when (> delivery-budget 0) (io "event" "poll"))
+      (if (and event (not (= (first event) "idle")))
+          (do (set delivery-budget (- delivery-budget 1)) event)
+          (let delivery (first opening-replies)
+            (set opening-replies (rest opening-replies) delivery-budget 8)
+            delivery)))))
+
 (define-function handle--event (kind peer line extra)
   (when (= kind "closed") (cancel-peer-reads peer))
   (if (= kind "closed")
@@ -888,9 +901,13 @@ above.
            clients (filter clients (function (c) (not (= peer (first c))))))
       (= kind "pool-ready") (set page-pool peer)
       (= kind "pool-reply")
-      (if (get peer opening-jobs) (finish-opening peer line) (complete-page peer line))
+      (if (not (get peer opening-jobs)) (complete-page peer line)
+          (do (set opening-replies (append opening-replies (list (list "deliver" peer line))))
+              (when (= (length opening-replies) 8) (set delivery-budget 0))))
+      (= kind "deliver")
+      (when (get peer opening-jobs) (finish-opening peer line))
       (= kind "pool-closed")
-      (do (set page-pool nil)
+      (do (set page-pool nil opening-replies nil delivery-budget 8)
           (map opening-jobs (function (job) (finish-opening (first job) "busy")))
           (map page-jobs (function (job) (complete-page (first job) "busy"))))
       (= kind "project-post")
@@ -962,7 +979,7 @@ can slip between them.
   (say "Listening on " bind " " (io "listen" bind port (path "host.pem") (path "host.key") admission))
   (unless (= admission "restarting") (worker/check-work) (when enabled (arm)))
   (while t
-    (let (kind peer line . extra) (append (io "event") (list nil nil))
+    (let (kind peer line . extra) (append (next-host-event) (list nil nil))
       (handle--event kind peer line extra))))
 ```
 
