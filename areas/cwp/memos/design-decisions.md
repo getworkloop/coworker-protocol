@@ -1,6 +1,6 @@
 # CWP decisions on views, authority, execution and graph identity
 
-Design record · December 30, 2026 · Decisions 1–56, including 8a and 8b
+Design record · December 30, 2026 · Decisions 1–66, including 8a and 8b
 
 These decisions guide pack authors and runtime implementers. They describe
 agreed behavior. Some features still need implementation and tests. The
@@ -328,6 +328,54 @@ project from its first render through Back and Forward.
     ranking eligible providers, as in decisions 11–12. If a local-only
     summarizer loses its model, report the unmet requirement or escalate.
     Never send the conversation to a remote model on that basis.
+
+## Application permissions and earned autonomy
+
+57. **The personal graph hosts authenticated applications by default.**
+    Its placement policies determine where work runs. The publishing
+    graph can provide the anonymous entrypoint. Signing in preserves
+    each participating graph's authority over its own data.
+58. **Graphs set their own update policies.** A graph can pin a revision,
+    require review or automatically accept compatible updates from trusted
+    publishers. Validate migrations before switching. An update that
+    requests more authority still needs a separate grant for that scope.
+59. **Request granular capabilities.** An application can present its
+    requirements together or ask as features need them. Let the reader
+    inspect, narrow and revoke grants through a trusted interface. For
+    example, allow a calendar availability check for seven days without
+    revealing event details. Unrelated features can continue after denial.
+60. **Allow dynamic requests under graph policy.** A coworker can discover
+    a new capability while pursuing an active intent. Identify the
+    requester, explain the purpose and route the request through the
+    trusted authorization process. A graph can prohibit dynamic requests.
+61. **Grant authority to identities.** Constrain use by application,
+    intent, execution context, resources, duration and delegation rights.
+    A scheduling coworker's calendar grant gives other coworkers in the
+    same application no access. The issuer can explicitly permit use
+    across applications.
+62. **Delegate authorization as work.** A requesting coworker declares
+    its intent. An authorization coworker can handle routine decisions,
+    negotiate narrower access and issue grants within its own delegated
+    authority. Escalate decisions outside that authority. A human prompt
+    is one way to resolve an escalation.
+63. **Give personal graphs a default authorization coworker.** Start with
+    deterministic RBel policies. Let the responsible identity configure
+    or replace the coworker and delegate particular kinds of decisions.
+64. **Grade authorization decisions against outcomes.** Use previous
+    decisions and feedback to evaluate scope, utility, interruptions and
+    privacy. Replay proposed policies against past cases to surface likely
+    mistakes. Repeated approval alone creates no standing authority.
+65. **Grants can depend on independent grading.** The issuer specifies
+    performance conditions, who evaluates them independently of the
+    recipient and how failures narrow, suspend or revoke authority.
+    Specify what happens to work already underway using decision 20.
+66. **Authorize progression in advance.** An optional RBel policy defines
+    the maximum scope and the evidence required to advance or step back.
+    A recruiting coworker might progress from drafting to supervised
+    sending and then autonomous outreach within approved limits. Graders
+    establish eligibility. Only the issuer's policy authorizes a change.
+    Delegating outreach requires its own authorization. Progression cannot
+    override revocation, expiry or a drain. Each issuer chooses the stages.
 
 ## Examples to keep testing
 
