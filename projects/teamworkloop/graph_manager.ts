@@ -82,7 +82,7 @@ export async function startHost(
   port: number,
   args: string[],
   env: Record<string, string>,
-  recovery?: Promise<void>,
+  recovery?: Promise<void> | "replay",
 ) {
   const app = import.meta.dirname!;
   const child = new Deno.Command(Deno.execPath(), {
@@ -106,7 +106,7 @@ export async function startHost(
     await child.status;
   };
   // A restored log may need the full replay window used by switch.py.
-  void recovery?.then(stop);
+  if (recovery !== "replay") void recovery?.then(stop);
   const deadline = setTimeout(() => void stop(), recovery ? 1_200_000 : 45_000);
   try {
     const first = await lines.read();

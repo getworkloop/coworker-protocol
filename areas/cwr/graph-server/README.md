@@ -267,3 +267,48 @@ The chat test uses a free loopback endpoint, checks two child histories,
 rejects swapped pins and tokens, and reopens both after manager restart.
 Run the paired Desktop test from wlp-mono/apps/workloop-desktop with
 `deno run -A test_graph_server.ts /absolute/path/to/coworker-protocol`.
+
+## Rehearse a four-member launch import on loopback
+
+This offline operator command supports the coordinated launch-v4 roster
+(randall, dan, justin, jose). It preserves the graph UUID, legacy base,
+SQLite log, attachment bytes and UUID mappings. It generates four new
+private loopback credentials and a 30-day test certificate. Keep the
+registry outside any shared workspace. There is no remote import action.
+
+1. On the trusted source, use SQLite's backup API to produce a consistent
+   standalone `launch-v4.sqlite`. Never copy the main file out of a running
+   WAL database. Check the source room's `uuid-graph` and `graph-base`
+   against the backup's `uuid_identity`. Record the expected graph UUID,
+   log head and SHA-256 of the standalone backup before transfer. Older
+   stores can share the same UUID.
+2. Stage only that database and the trusted `coordination.rbel.md` policy
+   from the same room. Use a private directory (0700) and files (0600).
+   The expected digest covers the database only. Review the policy separately.
+3. Stop the destination manager. Use its private registry directory and
+   first child port. Set OWNER to the management graph's UUID URI followed
+   by `/members/randall` or another authorized management member. This
+   principal controls lifecycle actions independently of the room roster.
+
+```sh
+deno run -A areas/cwr/graph-server/import_launch_cli.ts \
+  "$REGISTRY" "$FIRST_PORT" "$STAGE" "$GRAPH_ID" "$OWNER" "$HEAD_POSITION" "$SHA256"
+```
+
+The output identifies the allocated slot, port and graph. The import
+holds the manager lock and registers a stopped graph. Duplicate IDs and
+existing paths are rejected. After an interrupted copy inspect unregistered
+slot directories before retrying. Preserve the source and any prior slots.
+
+Use a separate local manager with no real Codex credentials, an empty
+absolute TEAMWORKLOOP_CODEX_HOME and no codex executable on PATH.
+Set TEAMWORKLOOP_PRESTART_WORKER=0. Replaying an assistant room can resume
+pending work. Keep the rehearsal isolated and discard its state afterward.
+List as OWNER, explicitly start the graph, connect on loopback using the
+new member files in room-SLOT, restart the manager and check history again.
+Stop the graph and verify its route disappears.
+
+This step creates an empty files-SLOT. Shared files, assistant sessions,
+public signing, distribution of Desktop invitations and live cutover are
+separate operations. For this profile preserve the full registry and room
+together. The Playground snapshot command expects a different store.
