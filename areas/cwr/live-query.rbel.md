@@ -19,7 +19,7 @@ replacement paths outside this API.
 
 The [index](entity-index.rbel.md#decide-which-queries-to-run) keeps
 the references it consulted private, including hidden candidates.
-It prepares the selection again whenever a commit invalidates the view.
+It reuses the checked selection while the reader, configuration and schema stay fixed across consecutive commits.
 Only the receiver can run application code, after the index determines
 that the authorized result changed.
 
@@ -51,3 +51,45 @@ reads use the ordinary evaluator.
 The RBel execution planner can optimize the language operations in
 either data plan. It has no graph-specific rule here. The CWR writer
 keeps delivery serial. No scheduler or VM change is required.
+
+## Reuse and delivery
+
+Outside the specialized count plan, a subscription retains one generation
+of authorized reads in traversal order. Each read tracks the complete row
+(including audience, fields and roles) and any references visited while
+deriving columns. Any write to a tracked row invalidates that read.
+Membership, order, inverse checks and hidden link candidates are evaluated
+again whenever the query runs. Filter postings keep their existing token
+watches. The cache never serves a public index or historical read.
+
+Pass a final `t` to `subscribe--entity-query` to opt into patches for
+identity queries. The first event is a snapshot. A `patch` carries
+`(last-delivered-checkpoint edits)`. Each edit replaces a field
+`(name nil value)` or an entire visible list item `(name zero-based-index row)`.
+Apply the batch atomically. An omitted field in a replacement row disappears.
+An explicit nil stays present. A change in root keys, collection length or
+writer continuity sends a snapshot on the next changed result. Clear on
+`unavailable`. On a missing base, discard local state and resubscribe.
+This helper consumes trusted in-process events and returns a new
+`(checkpoint value)` pair. Keep it private to that subscription.
+
+```rbel code
+(define-function apply--query-event (prior status at payload)
+  (if (= status 'ok) (list at payload)
+      (= status 'unavailable) nil
+      (and (= status 'patch) prior (= (first prior) (first payload)))
+      (let value (second prior)
+        (each (name position replacement) (second payload)
+          (let next (if position
+                        (let index -1
+                          (map (record/get value name)
+                            (function (row)
+                              (set index (+ index 1))
+                              (if (= index position) replacement row))))
+                        replacement)
+            (set value (map value (function (field)
+              (if (= name (first field)) (list name next) field))))))
+        (list at value))
+      (error 'missing-query-base)))
+(export apply--query-event)
+```

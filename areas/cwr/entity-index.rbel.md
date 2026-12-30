@@ -316,7 +316,38 @@ and read grant before resolving a reference.
             (bel/push (list ref row) results))))
       (reverse results))))
 
-(define-function open--view (session grants dependencies)
+; A posting dependency has four slots. Local references have three.
+; An empty posting still needs a watch for its first insertion.
+(define-function affected? (state dependencies records)
+  (or (find records (function (row) (contains? dependencies (first row))))
+      (find dependencies
+        (function (dependency)
+          (when (= 4 (length dependency))
+            (let (tag kind path token) dependency
+              (not (identical? token (first (cwr/find--posting state kind path))))))))))
+
+; A subscription walks its previous reads in order. A different reference
+; is a miss, even at the same position. This avoids quadratic searches and
+; trades hits after insertions for a bounded, single-generation cache.
+; The query consumes only definition_ref and data. Never reuse the envelope
+; of a public index read, which also includes a checkpoint.
+(define-function read--projection (graph actor state ref dependencies cache)
+  (with ((pending saved records) cache
+         prior (when pending (first pending))
+         local (list nil)
+         item (if (and prior (= ref (first prior)) (second prior)
+                       (not (affected? state (second prior) records)))
+                  prior
+                  (let row (query--entity graph actor state 'read ref nil nil local)
+                    (list ref (first local)
+                      (when row (record/create 'definition_ref (record/get row 'definition_ref)
+                                               'data (record/get row 'data)))))))
+    (bel/xar cache (rest pending))
+    (bel/xar (rest cache) (prepend saved item))
+    (bel/xar dependencies (append (second item) (first dependencies)))
+    (third item)))
+
+(define-function open--view (session grants dependencies (optional cache))
   (with ((actor graph) (cwr/authorize--operation session 'read-resource grants)
          config (first graph) state (cwr/get--graph-state graph))
     (function (operation ref (optional name) (optional limit))
@@ -326,9 +357,13 @@ and read grant before resolving a reference.
       (let (reader instance) (cwr/authorize--operation session 'read-resource grants)
         (unless (and (identical? reader actor) (identical? instance graph))
           (error 'invalid-session))
-        (if (identical? operation 'matching)
+        (if (and cache (identical? operation 'read))
+            (read--projection graph actor state ref dependencies cache)
+            (identical? operation 'matching)
             (matching-rows state (cwr/entity-plan state)
-              (function (op key) (query--entity graph actor state op key nil nil dependencies))
+              (function (op key)
+                (if cache (read--projection graph actor state key dependencies cache)
+                    (query--entity graph actor state op key nil nil dependencies)))
               ref name limit dependencies)
             (query--entity graph actor state operation ref name limit dependencies))))))
 
@@ -345,43 +380,62 @@ link. A configuration or schema change invalidates every selection.
 Check the session grant even on an unrelated commit.
 
 ```rbel code
-; A posting dependency has four slots. Local references have three.
-; An empty posting still needs a watch for its first insertion.
-(define-function affected? (state dependencies records)
-  (or (find records (function (row) (contains? dependencies (first row))))
-      (find dependencies
-        (function (dependency)
-          (when (= 4 (length dependency))
-            (let (tag kind path token) dependency
-              (not (identical? token (first (cwr/find--posting state kind path))))))))))
-
 (define-function affected-count? (views changes)
   (find views
     (function ((step saved))
       (find changes (function (key) (cwr/member-bit (second saved) key))))))
 
+; Describe changes only in terms of the authorized output. A changed
+; collection carries complete replacement rows at zero-based positions.
+; Replacing a row also removes fields the reader can no longer see.
+; A changed root shape or collection length uses a full snapshot.
+(define-function projection-edits (old value selection)
+  (when (= (map old first) (map value first))
+    (with (edits nil valid t)
+      (each (name data) value
+        (let prior (record/get old name)
+          (unless (= prior data)
+            (if (= (second (get name (rest selection))) 'ordered-many)
+                (if (not (= (length prior) (length data))) (set valid nil)
+                    (let index 0
+                      (each row data
+                        (unless (= (bel/pop prior) row)
+                          (bel/push (list name index row) edits))
+                        (set index (+ index 1)))))
+                (bel/push (list name nil data) edits)))))
+      (when valid (reverse edits)))))
+
 ; The writer supplies the exact predecessor. A state replacement outside
 ; this listener, a new actor, config or schema, or any ordinary dependency
 ; (including the owner of the membership list) requires a fresh projection.
-(define-function refresh--query (session grants query bindings receive previous records before)
+(define-function refresh--query (session grants query bindings receive previous records before deltas)
   (with ((actor graph) (cwr/authorize--operation session 'read-resource grants)
          state (cwr/get--graph-state graph) config (first graph)
-         (old reader setup dependencies result views) (or (first previous) (list nil nil nil nil nil nil))
-         stable (and old (identical? old before) (identical? actor reader)
+         (old reader setup dependencies result views rows prepared delivered)
+           (or (first previous) (list nil nil nil nil nil nil nil nil nil))
+         continuous (and old (identical? old before) (identical? actor reader)
                      (identical? config setup) (identical? (cwr/entity-plan state) (cwr/entity-plan old))
-                     (not (affected? state dependencies records)))
+                     records)
+         stable (and continuous (not (affected? state dependencies records)))
          changes (when views (map records first)))
     (if (and stable (not (affected-count? views changes)))
         (bel/xar (first previous) state)
-        (with (project (cwr/prepare--entity-query session grants query bindings)
+        (with (project (if continuous prepared (cwr/prepare--entity-query session grants query bindings))
                eligible (if old (second previous) (cwr/plan--live-counts? query))
                context (when eligible (list nil (when stable views) changes))
+               cache (unless eligible (list (when continuous rows) nil records))
                reads (list nil context)
-               value (project (open--view session grants reads))
-               changed (or (not old) (not (= value result))))
+               value (project (open--view session grants reads cache))
+               changed (or (not old) (not (= value result)))
+               edits (when (and changed continuous deltas value result
+                                (= 'id (first (second query))))
+                       (projection-edits result value (third query))))
           (bel/xar (rest previous) eligible)
-          (bel/xar previous (list state actor config (first reads) value (first context)))
-          (when changed (receive 'ok (first state) value))))))
+          (bel/xar previous (list state actor config (first reads) value (first context)
+                                  (reverse (second cache)) project (if changed (first state) delivered)))
+          (when changed
+            (if edits (receive 'patch (first state) (list delivered edits))
+                (receive 'ok (first state) value)))))))
 ```
 
 ## Subscribe on the writer
@@ -398,24 +452,24 @@ receivers short and schedule subsequent writes outside commit delivery.
     (bel/xar listeners
       (filter (first listeners) (function (item) (not (identical? item slot)))))))
 
-(define-function query-listener (session grants query bindings receive previous cell)
+(define-function query-listener (session grants query bindings receive previous cell deltas)
   (function (listeners slot records before)
     (try reason
-      (refresh--query session grants query bindings receive previous records before)
+      (refresh--query session grants query bindings receive previous records before deltas)
       (do (forget--query listeners slot)
           (receive 'unavailable (first (first cell)) nil))
       nil)))
 
-(define-function subscribe--entity-query (session grants query bindings receive)
+(define-function subscribe--entity-query (session grants query bindings receive (optional deltas))
   (require "~@/areas/cwr/entity-query.rbel.md")
   (let (actor graph) (cwr/authorize--operation session 'read-resource grants)
     (unless (third graph) (bel/xdr (rest graph) (list (list nil nil))))
     (with (listeners (third graph) previous (list nil nil)
-           slot (list (query-listener session grants query bindings receive previous (second graph)))
+           slot (list (query-listener session grants query bindings receive previous (second graph) deltas))
            cancel (function () (forget--query listeners slot)))
       (bel/xar listeners (prepend (first listeners) slot))
       (try reason
-        (refresh--query session grants query bindings receive previous nil nil)
+        (refresh--query session grants query bindings receive previous nil nil deltas)
         (do (cancel) (error reason))
         cancel))))
 (export subscribe--entity-query)
