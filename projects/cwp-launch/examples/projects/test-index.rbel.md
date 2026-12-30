@@ -10,7 +10,10 @@ coworkers/bin/rbel test --dir projects/cwp-launch/examples/projects
 
 Both [teams](team.rbel.md) give Lee the same grants. Alpha includes
 the [planning pack](pack.rbel.md). Beta has no definition for a project
-or a task, even after Lee writes both kinds in alpha.
+or a task, even after Lee writes both kinds in alpha. Appending the
+third task shares the first task’s index entry with the previous
+checkpoint. Reordering the backlog later puts a hidden task between
+two visible tasks. Sam’s page still fills both slots.
 
 ```rbel example=planning-index
 (do
@@ -48,6 +51,7 @@ or a task, even after Lee writes both kinds in alpha.
 
 (do
   (set initial (cwr/open--entity-index sam '(see))
+       untouched (cwr/latest-entry alpha first-task)
        original (initial 'read first-task))
   (list (initial 'outgoing project 'tracks) (initial 'incoming next-task 'tracks)
         (record/get original 'data)))
@@ -61,8 +65,9 @@ or a task, even after Lee writes both kinds in alpha.
 
 (do (set current (cwr/open--entity-index lee '(inspect)))
     (list (current 'latest project 'tracks 2)
-          (record/get (current 'read first-task) 'version_ref)))
-=> (((alpha task 2) (alpha task 5)) 1)
+          (record/get (current 'read first-task) 'version_ref)
+          (identical? untouched (cwr/latest-entry alpha first-task))))
+=> (((alpha task 2) (alpha task 5)) 1 t)
 
 (cwr/write--entities lee
   '(((alpha task 9) ((summary "Build") (status done) (project_ref (alpha project 1))) (lee)))
@@ -98,6 +103,9 @@ or a task, even after Lee writes both kinds in alpha.
 ```
 
 ## Lee adds a type to a running graph
+
+The [replay check](replay.rbel.md) exercises the same declaration across
+two independent log host processes.
 
 Sam cannot use Lee’s grant. Lee can add a checklist and write it through
 the same session. A second definition changes the field kind and fails.
@@ -159,4 +167,45 @@ The view opened before that attempt still reads the same version.
 
 (record/get (cwr/read--resource-version other 'lee 'latest '(inspect)) 'checkpoint_ref)
 => 0
+```
+
+## Indexed operations skip the history search
+
+This isolated example replaces `find` with a guard that rejects a
+search of the graph’s version list. A historical read serves as the
+positive control. An append, a current read, a miss and both directions
+of the relationship must work with the guard in place.
+
+```rbel example=planning-history
+(do
+  (require "team.rbel.md")
+  (require "~@/areas/cwr/entity-index.rbel.md")
+  (set graph (team/create--graph 'alpha t)
+       lee (cwr/open--session graph 'lee)
+       project '(alpha project 1)
+       task '(alpha task 4))
+  (cwr/write--entities lee
+    '(((alpha project 1) ((name "Release") (backlog nil)) (lee))) '(edit))
+  (set history (second (cwr/get--graph-state graph))
+       search find
+       find (function (items predicate)
+              (if (identical? items history) (error 'history-search)
+                  (search items predicate))))
+  (cwr/write--entities lee
+    '(((alpha project 1) ((name "Release") (backlog (append-link (alpha task 4)))) (lee))
+      ((alpha task 4) ((summary "Build") (status ready) (project_ref (alpha project 1))) (lee)))
+    '(edit)))
+=> 2
+
+(do (set history (second (cwr/get--graph-state graph)))
+    (try reason (cwr/read--resource-version lee project 1 '(inspect)) reason 'unexpected))
+=> history-search
+
+(with (view (cwr/open--entity-index lee '(inspect))
+       result (list (record/get (view 'read task) 'data)
+                    (view 'latest project 'tracks 1) (view 'incoming task 'tracks)
+                    (view 'read '(alpha task 999))))
+  (set find search)
+  result)
+=> (((summary "Build") (status ready)) ((alpha task 4)) (alpha project 1) nil)
 ```
