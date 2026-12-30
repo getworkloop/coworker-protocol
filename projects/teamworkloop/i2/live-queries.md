@@ -74,3 +74,24 @@ assistant projections with explicit dependencies and stable record keys.
 Keep existing command receipts until writes have equivalent typed
 bindings. Remove each resolver and its generated GraphQL artifacts once
 no route or recovery flow consumes them.
+
+## Live entity selections
+
+The [managed planning example](managed/test-live.rbel.md) uses a local
+[CWR subscription](../../../areas/cwr/live-query.rbel.md) for each
+compiled task and backlog selection. The host supplies a session, grants,
+bindings and a receiver. CWR publishes an initial replacement and then
+only changed projections. Checkpoints can skip unrelated commits.
+A missing or newly hidden root replaces the result with nil. Losing the
+read grant terminates the subscription and clears the view.
+
+Run these checks from the repository root with the i2 compiler built.
+
+```sh
+python3 projects/teamworkloop/i2/generate.py --check
+coworkers/bin/rbel test --dir areas/cwr live-label live-cancel
+coworkers/bin/rbel test --dir projects/teamworkloop/i2/managed i2-live
+```
+
+Delivery is synchronous on one graph writer. There is no socket protocol,
+background polling or durable subscription state in this example.

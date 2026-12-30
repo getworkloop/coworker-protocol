@@ -40,6 +40,12 @@ coworkers/bin/rbel test transcript-exports transcript-order catalog-empty-values
 Choose a short title that names the subject. Imagine a coworker scanning
 a table of contents six months from now. What words would they look for?
 
+Use the same domain terms in filenames, headings, prose, functions and
+examples. If the model calls a group of messages a conversation, use
+`conversation.rbel.md` and `open--conversation-index`. A synonym like
+“discussion” makes readers wonder whether the model has a second way
+to group messages.
+
 | Original title | Shorter title |
 | --- | --- |
 | Which checks count for RBel? | RBel CI |
@@ -51,6 +57,16 @@ a table of contents six months from now. What words would they look for?
 Introduce the subject to someone new to it. Explain what it does, who
 needs it and why. If the file is a configuration, explain what it describes
 before showing how to edit it or generate outputs.
+
+Name the subject in the first sentence. Avoid opening with a fictional
+scene, a named character or a question the reader needs a story to
+understand. Readers should understand the purpose of the document even
+if they skip every example.
+
+Introduce an example beside the code or rule it explains. Use names
+when they help readers distinguish roles, such as the author of a
+message and the person who can read it. For a walkthrough, state what
+the reader will learn before introducing the scenario.
 
 Show readers how to get started. For example, this opening for
 **RBel CI** helps a developer rename a job.

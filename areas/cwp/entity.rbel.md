@@ -1,171 +1,208 @@
-# Entity paths and read access
+# Entities
 
-A reviewer wants to show a teammate why someone asked for a 30-minute
-meeting in `#planning`. Both can read the request. Can the reviewer
-also share the team objective behind it?
-
-In this example, `trace-path` checks the connections between the request
-and the objective. It returns the full path only if the reviewer and
-everyone who will see the answer can read every entity and every link.
-Even a partial answer could reveal a private connection.
-
-## What connects the request to the objective?
-
-In the [scheduling walkthrough](cwp.rbel.md#why-are-we-working), the team
-wants everyone to take part in planning. Finding a time everyone can
-attend serves that objective. The team uses `#planning` to arrange the
-meeting.
-
-The example names four entities. `planning` is the
-objective, `scheduling` is the intent, `room` is the conversation in
-`#planning`, and `request` is the original message. Each arrow points
-from the source of a link to its target.
-
-```text
-planning ◀──parent── scheduling ◀──advances── room ──contains──▶ request
-```
-
-Starting at the request, the reviewer follows `contains` backward to
-find the conversation. The [advances link](intent-links.rbel.md) leads
-from that conversation to the scheduling intent. Its `parent` is the
-planning objective. The same links also let the reviewer start with
-the objective and find the original request.
-
-## How the reviewer checks a path
-
-The caller supplies a session, the audience, a starting entity and a
-list of steps. Each step names a link and the direction to follow.
-`trace-path` checks that each link starts or ends at the current entity
-and connects the right kinds of entities. For example, a conversation
-can advance an intent. Only another intent can be its parent.
-
-The runtime checks the reviewer’s permission to read resources first.
-The function then reads every record at the same graph position.
-`read-visible` returns the record’s data only when the reviewer and
-all recipients can read it. If a step fails, the path becomes `nil`.
+An entity is a resource with a stable identity. Its type declares the
+fields an app can read from a record and the relationships it can follow
+to other entities. The [conversation and message definitions](entities/conversation.rbel.md)
+show how a type describes both.
 
 ```rbel code
-(namespace nil)
-(require "~cwr")
-(define-function trace-path (session audience start steps)
-  (with ((actor graph) (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
-         root (record/get (first graph) 'ref)
-         at (first (cwr/get--graph-state graph))
-         read-visible (function (ref)
-           (when (and (pair? ref) (= root (first ref)))
-             (let row (safe (cwr/read--record graph actor ref at))
-               (when (and row (all? audience (function (reader) (contains? (third row) reader))))
-                 (third (rest row))))))
-         path (list start))
-    (when (and audience (read-visible start))
-      (each (edge direction) steps
-        (let data (and path (read-visible edge))
-          (set path
-            (when data
-              (with (source (record/get data 'source)
-                     target (record/get data 'target)
-                     forward? (= direction 'forward)
-                     next (if forward? target source))
-                (when (and (contains? '(forward reverse) direction)
-                           (= (first path) (if forward? source target))
-                           (read-visible next)
-                           (contains? '((intent parent intent)
-                                        (intent advances intent)
-                                        (conversation advances intent)
-                                        (conversation contains message))
-                                      (list (second source) (second edge) (second target))))
-                  (prepend path next)))))))
-      (reverse path))))
+(namespace cwp)
 ```
 
-## The planning conversation
+## Which fields an app receives
 
-Each entity and link has a short reference. In RBel,
-the quote in `'(demo message 11)` makes the list a value. Its three
-parts identify the graph, the kind of record and its local number.
-The audience includes the reviewer and one team member.
+A projection selects the fields declared by the type and returns them
+in declaration order. The runtime checks access before projecting a
+record. The result omits undeclared fields. A missing declared field
+or a value of the wrong type raises `invalid-entity-field`.
 
 ```rbel code
-(set planning '(demo intent 1) scheduling '(demo intent 2)
-     room '(demo conversation 10) request '(demo message 11)
-     parent '(demo parent 3) work '(demo advances 4) post '(demo contains 5)
-     audience '(reviewer member))
-(define-function link/create (source target)
-  (record/create 'source source 'target target))
+(define-function project--entity-fields (data definition)
+  (map (record/get definition 'fields)
+    (function ((key kind))
+      (with (entry (get key data) value (and entry (second entry)))
+        (unless (and entry (= (length entry) 2)
+                     (if (identical? kind 'symbol) (and value (symbol? value))
+                         (identical? kind 'text) (string? value)))
+          (error 'invalid-entity-field))
+        (list key value)))))
+(export project--entity-fields)
 ```
 
-Both readers can see the planning request and its links. The last four
-records add an invalid relationship, a private link and a private
-message. Only the reviewer has the `inspect` grant needed to check a path.
+This calendar entry stores a title and a reminder. Its type declares
+only the title, so the projection leaves out the reminder.
+
+```rbel example=entity-field-projection
+(cwp/project--entity-fields '((reminder "Noon") (title "Planning"))
+                            '((fields ((title text)))))
+=> ((title "Planning"))
+```
+
+## How entities connect
+
+The [planning example](entity-path.rbel.md) follows links from a meeting
+request to the team objective. It checks that everyone who will see
+the path can read every entity and link along it.
+
+## Entity schemas
+
+CWP defines how to declare types. Independent packs and individual graphs
+own their definitions. A pack supplies an optional `entity_schema` through
+[composition](pack-composition.rbel.md#entity-definitions). An authorized
+graph member can also declare a schema directly in a running graph.
+That declaration belongs to the graph and travels with its checkpoints.
+It requires no change to the pack or the protocol.
+
+An entity schema groups the declarations a runtime uses to index a graph.
+A type is an entity. Its current address is `cwp://<type-uuidv7>`. Its
+immutable definition address is `cwp://<type-uuidv7>@<revision-uuidv7>`.
+The planning pack checks these values
+into source once. Installing the pack in a second graph or rebuilding
+its i2 operations preserves both addresses.
+
+```lisp
+((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece)
+ (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73a9647f760d))
+```
+
+The `type_ref` stays with the logical task. Each new publication gets
+a fresh `definition_ref`. Graph-local authors supply the same two refs
+when registering a declaration. The graph saves them in the log.
+The publisher, alias and local storage kind are metadata.
+
+- `types` is a record keyed by type name. Each definition has a `pin` and
+  a `fields` record mapping projected field names to value kinds.
+- `relationships` is a list of declarations. Each has its own `pin`.
+  Its `from` and `to` pins identify definitions in `types`. The field named
+  by `ordered-many` holds an ordered list of target references on the source.
+  The field named by `inverse-one` holds one source reference on each target.
+
+The [project schema](../../projects/cwp-launch/examples/projects/pack.rbel.md) and
+[conversation schema](entities/conversation.rbel.md#conversation-schema)
+use the same contract. The declarations supply the names of both link
+fields, which are separate from the fields an app receives in a projection.
+
+## Resolve names before publication
+
+Quote a standalone namespace symbol such as `'~task`. Inside quoted
+data, write `'(ref ~coworker)`. A relationship can say
+`'from '~project 'to '~task`. An optional `depends` list on a type can
+name other types the same way. The publisher supplies the local scope.
+`'~planning/task` selects a publisher, and `'~@/types/task` searches
+the graph root. A missing name or multiple candidates fail resolution.
+A dependency such as `(depends ((ref ~project)))` in a quoted declaration
+becomes a list of exact definition refs. Hosted UUID refs remain identities. Loader
+paths remain strings, as in `(require "~cwp")`. The resolver never loads a
+module or evaluates a name.
+
+A compiled schema exposes `bindings` as triples of publisher, alias and
+`type_ref`. An alias defaults to the local kind. Use `unbind` with the
+exact old triple and supply a new binding to rename a type. The resolver
+follows the selected type to its current `pin`. The `definitions` table
+indexes the immutable declarations by `definition_ref`.
+
+Publish a revision by supplying a declaration under the same local kind
+and a `replaces` entry mapping that kind to the expected old definition
+ref. A stale selection or conflicting UUID reuse aborts the checkpoint.
+A record keeps the same local reference, such as `(alpha task 9)`, and
+a fifth storage field carries only `definition_ref`. CWR looks up the
+immutable definition to derive `type_ref`, then checks the local storage
+kind. Missing definitions and mismatched types fail before publication.
+Edits preserve the record's definition. Newly created tasks use the selected publication. Changing an
+installed policy or migrating records needs a separate migration.
+The [planning checks](../../projects/cwp-launch/examples/projects/test-pins.rbel.md)
+exercise both revisions together.
+
+## Upgrade a date-based graph
+
+The reader rejects dates, symbolic triples and standalone revision UUIDs
+as definition pins. Keep the previous reader and original pack for an
+existing log. For previous pairs, verify the type and revision against
+the original declaration and combine them into one `cwp://type@revision`
+ref per instance, endpoint and compiled dependency. Recover missing
+declarations before import. Export under the original reader and map
+each old type to a stable UUID and each revision to a distinct UUID, preserving
+the old kind for its records. Rewrite endpoints and dependencies with
+the same table and regenerate i2 operations. Import into a fresh log and
+compare projections and access checks before switching. If two definitions
+shared a date, recover their source declarations before assigning refs.
+There is no automatic date conversion. New graph logs include the initial
+compiled schema in their header and frozen registrations in the changes.
+
+## Read and write policies
+
+A type can include a `policy` record. Its presence closes generic writes,
+including creation, changes to readers and relationship moves. Omit it
+for the original audience-based behavior. Both endpoints of a link must
+use the same policy mode.
+
+* `read` is required. The rule `readers` accepts the stored audience.
+  A nonempty list of symbol fields accepts readers whose session actor
+  matches at least one field. Both rules still require a read grant.
+* `fields` maps scalar names to additional rules. Other declared fields
+  inherit the row rule. Undeclared data stays private.
+* `links` maps relationship names to additional rules. Both endpoints
+  must allow the link. Missing rules deny traversal. Historical reads
+  require access at the selected checkpoint and today.
+* `mutations` maps action names to the contracts below. Omit it for
+  a read-only type.
+
+### Named mutations
+
+[Planning](../../projects/cwp-launch/examples/projects/pack.rbel.md#shared-assignments)
+defines the following update inside the task policy.
+
+```lisp
+(assign ((mode update) (allow (manager)) (input ((to participant)))
+         (require ((status ready)))
+         (set ((assignee (input to)) (status (constant assigned))))))
+```
+
+The caller needs the named capability in addition to `write-entities`
+and `read-resource`. CWR uses the current session and checks `allow`
+against the original row. Each `require` entry tests a scalar for equality.
+The exact input record can contain `text`, `symbol` and `participant`
+values. A participant must be bound to this graph and in the row audience.
+
+Each `set` entry assigns one declared field from `(input key)`,
+`(constant value)` or `(session actor)`. The schema accepts no executable
+predicates or handlers. A `create` mutation uses `(allow readers)`, has no
+preconditions, supplies every field and creates a private row for the
+caller. Neither mode can edit links or readers. Hosts can seed shared
+rows with the trusted writer. See the [runtime API](../cwr/entity-index.rbel.md#invoke-a-mutation)
+and [session tests](../../projects/cwp-launch/examples/projects/test-policy.rbel.md).
+
+## Entity addresses
+
+`cwp/parse--entity-ref` takes an address symbol. A bare UUIDv7 selects
+the current entity. Adding `@<revision-uuidv7>` selects one revision.
+A path names exposed fields. Parsing grants no access. The caller must
+resolve the address in its authorized graph.
+
+The [TeamWorkloop graph parser](../../projects/teamworkloop/graph_ref.ts)
+continues to handle `graph@checkpoint/collection/key` separately. This
+parser rejects UUID path segments, empty segments and fragments. It
+does not interpret a checkpoint as an entity revision.
 
 ```rbel code
-(set graph (cwr/initialize--graph
-  (record/create 'ref 'demo 'runtime_ref 'local 'bindings '((reviewer worker) (member client))
-    'grants '((inspect reviewer (read-resource)))
-    'resources (list
-      (list planning '((outcome "Include everyone in planning")) audience)
-      (list scheduling '((outcome "Find a time everyone can attend")) audience)
-      (list room '((title "#planning")) audience)
-      (list request '((text "Can we meet for 30 minutes next week?")) audience)
-      (list parent (link/create scheduling planning) audience)
-      (list work (link/create room scheduling) audience)
-      (list post (link/create room request) audience)
-      (list '(demo parent 6) (link/create room scheduling) audience)
-      (list '(demo advances 7) (link/create room scheduling) '(reviewer))
-      (list '(demo contains 8) (link/create room '(demo message 9)) audience)
-      (list '(demo message 9) '((text "Private")) '(reviewer))))))
-(set reviewer (cwr/open--session graph 'reviewer))
-(define-function trace (start steps) (trace-path reviewer audience start steps))
+(define-function path-field? (text)
+  (and text (contains? "abcdefghijklmnopqrstuvwxyz" (first text))
+       (all? text (function (c) (contains? "abcdefghijklmnopqrstuvwxyz_0123456789" c)))))
+
+(define-function parse--entity-ref (value)
+  (unless (and value (symbol? value)) (error 'invalid-entity-ref))
+  (with (text (symbol-to-text value)
+         qualified (identical? (first (drop text 42)) \@)
+         size (if qualified 79 42)
+         root (text-to-symbol (take text size))
+         suffix (drop text size) fields (bel/tokens suffix \/))
+    (unless (and (if qualified (cwp/publication-ref? root)
+                     (and (starts-with? text "cwp://") (cwp/uuidv7? (drop (take text 42) 6))))
+                 (all? fields path-field?)
+                 (= suffix (apply append (map fields (function (field) (append "/" field))))))
+      (error 'invalid-entity-ref))
+    (record/create 'entity_ref (if qualified (cwp/revision-owner root) root)
+                   'revision_ref (when qualified root)
+                   'path (map fields text-to-symbol))))
+(export parse--entity-ref)
 ```
-
-## From the request to the objective and back
-
-`(trace request up)` calls `trace` with the request and the steps toward
-the objective. It returns `request`, `room`, `scheduling` and `planning`
-in that order. Starting from the objective reverses the order. With
-no steps, the result contains just the starting entity.
-
-```rbel code
-(set down (list (list parent 'reverse) (list work 'reverse) (list post 'forward))
-     up (list (list post 'reverse) (list work 'forward) (list parent 'forward))
-     expected (list planning scheduling room request))
-(unless (and (= (trace planning down) expected)
-             (= (trace request up) (reverse expected))
-             (= (trace scheduling nil) (list scheduling)))
-  (error 'broken-trace))
-```
-
-## When the reviewer can’t share a path
-
-Links 4 and 7 both connect `room` to `scheduling`. Both readers can see
-link 4, but only the reviewer can see link 7. Link 8 shows the other
-case. Both readers can see the link, but only the reviewer can read
-the message it points to.
-In both cases the function returns no path for this audience.
-
-The checks also reject an empty audience, a step in the wrong direction,
-a skipped link and an invalid parent. The final check uses the member’s
-session. The runtime denies the operation because the member lacks the
-grant, and `safe` catches that error.
-
-```rbel code
-(when (or (trace-path reviewer nil planning down)
-          (trace planning (list (list parent 'forward)))
-          (trace planning (list (first down) (third down)))
-          (trace room '(((demo parent 6) forward)))
-          (trace room '(((demo advances 7) forward)))
-          (trace planning (list (first down) (second down) '((demo contains 8) forward)))
-          (safe (trace-path (cwr/open--session graph 'member) audience planning down)))
-  (error 'unexpected-path))
-(rbel/write-text "Entity checks passed" rbel/stdout)
-```
-
-## Run the checks
-
-From the repository root, run the example with an in-memory graph.
-
-```sh
-projects/rbel-log/target/debug/rbel-log :memory: areas/cwp/entity.rbel.md
-```
-
-A successful run prints `Entity checks passed`.

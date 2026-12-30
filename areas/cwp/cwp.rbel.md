@@ -83,22 +83,29 @@ revision that explains its **content**, stored as RBel data. Reading a
 note that looks like a program leaves it as text. A host must explicitly
 select an evaluator to run a rule.
 
-Here a plan at revision 4 uses the first definition of a meeting plan.
-That definition allows 30 or 60 minutes. Revision 2 drops the shorter
-option. The old plan still means exactly what it meant when saved.
+A type is an entity. Its pin pairs `cwp://type` with `cwp://type@revision`. The `type_ref` identifies
+the logical type across renames. Its current `definition_ref` selects
+one immutable publication. A record stores only its `definition_ref`.
+The immutable definition supplies its logical type. Relationships pin
+each endpoint by its exact definition ref.
+Publication dates can help readers find a revision.
+
+Revision 4 of the plan below uses the January 1, 2027 definition, which
+allows 30 or 60 minutes. The February 1 definition allows only 60 minutes.
+The original plan remains valid under its January definition.
 
 ```rbel example=plan-definition
-(do (set meeting/plan '((ref sync) (revision 4) (type (plan 1))
+(do (set meeting/plan '((ref sync) (revision 4) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73f03e7dac76@01a2c7e6-dd36-7683-8cbe-73f12103ba90)
                         (content ((minutes 30)))))
-    (set meeting/v1 '((pin (plan 1)) (durations (30 60))))
+    (set meeting/january-definition '((pin ((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73f03e7dac76) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73f03e7dac76@01a2c7e6-dd36-7683-8cbe-73f12103ba90))) (durations (30 60))))
     (define-function meeting/valid-plan? (row definition)
-      (and (= (record/get row 'type) (record/get definition 'pin))
+      (and (= (record/get row 'definition_ref) (record/get (record/get definition 'pin) 'definition_ref))
            (contains? (record/get definition 'durations)
                       (record/get (record/get row 'content) 'minutes))))
-    (meeting/valid-plan? meeting/plan meeting/v1))
+    (meeting/valid-plan? meeting/plan meeting/january-definition))
 => t
 
-(meeting/valid-plan? meeting/plan '((pin (plan 2)) (durations (60))))
+(meeting/valid-plan? meeting/plan '((pin ((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73f03e7dac76) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73f03e7dac76@01a2c7e6-dd36-7683-8cbe-73f40170d880))) (durations (60))))
 => nil
 ```
 
@@ -526,7 +533,9 @@ branch and its ancestors alongside the runtime’s integration checks.
 
 ### CWP Pack
 
-A pack bundles coworkers, resource templates and setup parameters for reuse.
+A pack bundles coworkers, resource templates, setup parameters and
+[entity definitions](entity.rbel.md#entity-schemas) for reuse. A pack
+can supply just the types and relationships another pack needs.
 The host supplies grants and installed adapters when it creates a graph.
 [Pack composition](pack-composition.rbel.md) gives included packs distinct
 namespaces and collects the actions and integrations declared by coworkers.
@@ -842,7 +851,7 @@ unchanged.
 
 ## Further reading
 
-- [The planning example](entity.rbel.md) runs a graph traversal in both
+- [The planning example](entity-path.rbel.md) runs a graph traversal in both
   directions and checks which paths the audience may see.
 - [Hosted intent tools](../../projects/teamworkloop/README.md#trace-a-conversation-to-an-objective)
   shows how to create and follow links across a restart.
