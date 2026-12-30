@@ -726,7 +726,9 @@ async function openPool(store: number) {
     const ready = await read(id, 1200000);
     if (!ready || !/^ready [0-9]+ [0-9]+ [0-9]+$/.test(ready)) return;
     emit("pool-ready", id);
-    console.error("Read pool " + ready);
+    if (Deno.env.get("TEAMWORKLOOP_READER_TRACE") === "1") {
+      console.error("Read pool " + ready);
+    }
     const pipe = readers.get(id)!;
     while (true) {
       const { done, value } = await pipe.next();

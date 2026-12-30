@@ -4,6 +4,7 @@ import { dialDesktop, startTestRoom } from "./test_room.ts";
 
 // Exercise the shipping default even if the invoking shell opts out.
 Deno.env.delete("TEAMWORKLOOP_PROCESS_READS");
+Deno.env.set("TEAMWORKLOOP_READER_TRACE", "1");
 const root = Deno.makeTempDirSync();
 let stopped = false, secondStopped = false, joining = false;
 const timer = setTimeout(() => {
