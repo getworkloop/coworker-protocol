@@ -2114,6 +2114,18 @@ an assistant can invite another coworker or run scheduled work.
 ```rbel code=desktop-catalog
 ; The sidebar needs the latest post and the latest non-self post even
 ; when the newest message is our own. Never count pre-join references.
+; Both standalone and fused plans use the same latest/non-self rules.
+(define-function index-summary (name room refs data)
+  (with (tail (reverse refs)
+         latest (if tail (third (first tail)) 0)
+         posted 0 other 0)
+    (while (and tail (= other 0))
+      (with (ref (first tail) message (data ref))
+        (when (= latest (third ref)) (set posted (or (room-store/posted-time message) 0)))
+        (unless (= name (symbol-to-text (record/get message 'author_ref))) (set other (third ref))))
+      (set tail (rest tail)))
+    (list room (length refs) latest other posted)))
+
 (define-function directory-index (name attention rows)
   (with (session (member-session name member-sessions)
          (actor graph) (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
@@ -2122,9 +2134,7 @@ an assistant can invite another coworker or run scheduled work.
     (replay-rows rows (function ((room . metadata))
       (with (thread (data (cwr/create--ref graph 'conversation room))
              refs (thread-messages name thread)
-             tail (reverse refs)
-             latest (if tail (third (first tail)) 0)
-             posted 0 other 0 own nil alerts nil)
+             latest 0 posted 0 other 0 own nil alerts nil)
         (if attention
           (do
             ; Preserve attribution and bounded notification previews even when
@@ -2144,13 +2154,7 @@ an assistant can invite another coworker or run scheduled work.
                     (set alerts (prepend alerts (list latest (symbol-to-text author) (take text 180)
                                                        (if source (third source) 0) posted))))))))
             (list room (or own 'empty-list) (or (reverse alerts) 'empty-list)))
-          (do
-            (while (and tail (= other 0))
-              (with (ref (first tail) message (data ref))
-                (when (= latest (third ref)) (set posted (or (room-store/posted-time message) 0)))
-                (unless (= name (symbol-to-text (record/get message 'author_ref))) (set other (third ref))))
-              (set tail (rest tail)))
-            (list room (length refs) latest other posted))))))))
+          (index-summary name room refs data)))))))
 
 (define-function history-index (name attention)
   (directory-index name attention (member-directory name)))
@@ -2168,12 +2172,25 @@ an assistant can invite another coworker or run scheduled work.
 
 ; Begin generated sidebar
 (define-function i2-sidebar (member enabled)
-  (with (rows (member-directory member)
-         result (record/create 'capabilities (desktop-capabilities enabled)
-                               'conversations (or (directory-catalog member desktop-row rows) 'empty-list)
-                               'historyIndex (or (directory-index member nil rows) 'empty-list)))
-    (list (record/get result 'capabilities) (record/get result 'conversations)
-          (record/get result 'historyIndex))))
+  (with (session (member-session member member-sessions)
+         (actor graph) (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
+         checkpoint (first (cwr/get--graph-state graph))
+         data (function (ref) (third (rest (cwr/read--record graph actor ref checkpoint))))
+         optional-data (function (ref) (safe (data ref)))
+         rows (room-directory) conversations nil summaries nil)
+    (while rows
+      (with (entry (first rows) room (first entry))
+        (try thread (data (cwr/create--ref graph 'conversation room))
+          (unless (identical? thread 'resource-unavailable) (error thread))
+          (set conversations (prepend conversations (catalog-row (desktop-row entry) optional-data))
+               summaries (prepend summaries
+                 (index-summary member room (thread-messages member thread) data)))))
+      (set rows (rest rows)))
+    (let result (record/create 'capabilities (desktop-capabilities enabled)
+                               'conversations (or (reverse conversations) 'empty-list)
+                               'historyIndex (or (reverse summaries) 'empty-list))
+      (list (record/get result 'capabilities) (record/get result 'conversations)
+            (record/get result 'historyIndex)))))
 ; End generated sidebar
 ```
 

@@ -135,8 +135,8 @@ fn lower<P: CompilationProfile>(
             scalar(field)?;
             let expr = match name {
                 "capabilities" => "(desktop-capabilities enabled)",
-                "conversations" => "(or (directory-catalog member desktop-row rows) 'empty-list)",
-                "historyIndex" => "(or (directory-index member nil rows) 'empty-list)",
+                "conversations" => "(or (reverse conversations) 'empty-list)",
+                "historyIndex" => "(or (reverse summaries) 'empty-list)",
                 _ => return Err(unsupported()),
             };
             projection.push(format!("'{name} {expr}"));
@@ -146,10 +146,23 @@ fn lower<P: CompilationProfile>(
         }
         let response = format!(
             r#"(define-function i2-sidebar (member enabled)
-  (with (rows (member-directory member)
-         result (record/create {}))
-    (list (record/get result 'capabilities) (record/get result 'conversations)
-          (record/get result 'historyIndex))))"#,
+  (with (session (member-session member member-sessions)
+         (actor graph) (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
+         checkpoint (first (cwr/get--graph-state graph))
+         data (function (ref) (third (rest (cwr/read--record graph actor ref checkpoint))))
+         optional-data (function (ref) (safe (data ref)))
+         rows (room-directory) conversations nil summaries nil)
+    (while rows
+      (with (entry (first rows) room (first entry))
+        (try thread (data (cwr/create--ref graph 'conversation room))
+          (unless (identical? thread 'resource-unavailable) (error thread))
+          (set conversations (prepend conversations (catalog-row (desktop-row entry) optional-data))
+               summaries (prepend summaries
+                 (index-summary member room (thread-messages member thread) data)))))
+      (set rows (rest rows)))
+    (let result (record/create {})
+      (list (record/get result 'capabilities) (record/get result 'conversations)
+            (record/get result 'historyIndex)))))"#,
             projection.join("\n                               ")
         );
         let request = r#"(define-function i2-sidebar-request (member)

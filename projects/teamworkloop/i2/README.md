@@ -17,7 +17,10 @@ for one-shot history and the opt-in live prototype.
 
 For a fresh Desktop reset the background reader runs the parameterless
 selection in sidebar/src. The host supplies the authenticated member and the
-reader supplies its capabilities. The generated response shares one visible
-directory across the catalog and history index at the pinned position.
+reader supplies its capabilities. The generated plan walks the directory
+once at the pinned position. Each authorized conversation supplies both its
+catalog row and its history summary. Parent, source, announcement and message
+reads still check the same member’s access. Only the projected fields leave
+the reader.
 The host checks that position again before publishing. Serial fallback and
 attention reads retain their standalone operations.

@@ -39,7 +39,12 @@ class SnapshotReads(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             db = Path(tmp) / "room.sqlite"
             with store_session(db, "coordinate-assistant") as writer:
-                writer("send", "dan", "one", "first", 1, 1)
+                sent = writer("send", "dan", "one", "first", 1, 1)
+                source = sent[1][1][3][2]
+                branch = writer("create", "dan", "branch", "Topic", 1, source)[1]
+                reply = writer("send", "randall", "reply", "reply", branch, 2)[1][1][3][2]
+                last = writer("send", "dan", "last", "last", branch, 3)[1][1][3][2]
+                writer("archive", "dan", "archive", "", branch, 0)
                 writer("create-channel", "dan", "empty", "#empty", 0, 0)
 
                 def expected(member):
@@ -59,6 +64,11 @@ class SnapshotReads(unittest.TestCase):
                     for member in ("dan", "randall", "dan", "randall"):
                         self.assertEqual(read("pin")[1], writer("log-position")[1])
                         self.assertEqual(read("i2-sidebar", member), expected(member))
+                    # Newest post is Dan's own. The other author's post
+                    # must still determine unread status on the archived branch.
+                    sidebar = read("i2-sidebar", "dan")
+                    self.assertNotIn(branch, sidebar[3])
+                    self.assertIn(["history-index", [branch, 2, last, reply, 3]], sidebar[5][0])
                     original = expected("dan")
                     writer("send", "dan", "two", "second", 1, 2)
                     self.assertEqual(read("i2-sidebar", "dan"), original)
