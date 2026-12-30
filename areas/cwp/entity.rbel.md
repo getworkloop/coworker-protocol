@@ -43,3 +43,20 @@ only the title, so the projection leaves out the reminder.
 The [planning example](entity-path.rbel.md) follows links from a meeting
 request to the team objective. It checks that everyone who will see
 the path can read every entity and link along it.
+
+## Entity schemas
+
+An entity schema groups the declarations a runtime uses to index a graph.
+Each pin pairs a name with a numeric revision in YYYYMMDD form.
+
+- `types` is a record keyed by type name. Each definition has a `pin` and
+  a `fields` record mapping projected field names to value kinds.
+- `relationships` is a list of declarations. Each has its own `pin`.
+  Its `from` and `to` pins identify definitions in `types`. The field named
+  by `ordered-many` holds an ordered list of target references on the source.
+  The field named by `inverse-one` holds one source reference on each target.
+
+The [project schema](entities/project.rbel.md) and
+[conversation schema](entities/conversation.rbel.md#conversation-schema)
+use the same contract. The declarations supply the names of both link
+fields, which are separate from the fields an app receives in a projection.

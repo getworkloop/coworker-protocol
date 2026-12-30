@@ -101,3 +101,20 @@ for Dan’s message, the app follows `conversation_ref` back to conversation
   (record/get post (record/get link 'inverse-one)))
 => (demo conversation 0)
 ```
+
+## Conversation schema
+
+The [schema](../entity.rbel.md#entity-schemas) puts both types and their
+link together so a caller can pass them to the runtime in one value.
+
+```rbel code
+(define-function define--conversation-schema ()
+  (record/create 'types (define--conversation-types)
+                 'relationships (list (define--message-relationship))))
+(export define--conversation-schema)
+```
+
+```rbel example=conversation-schema
+(record/get (cwp/define--conversation-schema) 'relationships)
+=> (((pin (contains 20270101)) (from (conversation 20270101)) (to (message 20270101)) (ordered-many message_refs) (inverse-one conversation_ref)))
+```
