@@ -1,5 +1,8 @@
 # A process model for RBEL
 
+See [verification commands and results](VERIFICATION.md) for the native,
+WASM, snapshot and Project/Task checks.
+
 ## Runtime contract
 
 `Processes::tick()` advances one runnable continuation on HostScheduler.
@@ -83,7 +86,7 @@ project reader yields its OS thread, then resumes the same evaluation.
 TeamWorkloop's store exchange writes a request and synchronously reads
 the next reply on a shared pipe. These are separate bottlenecks.
 
-## First slice in this change
+## Original request and reply interface
 
 One process is one trusted expression on its own RbelHost. The embedding
 grants specific names with `bind_request` and submits expressions to one
@@ -148,7 +151,7 @@ test timeout accommodates CI. The timed variant holds the lock for at least
 This establishes isolation of a pending I/O wait. It does not predict graph
 latency when all readers are occupied or when a query itself consumes CPU.
 
-## Next increments
+## Original roadmap
 
 1. **Run an actual graph read.** Give a trusted graph driver a bounded set
    of independent readers. A single writer serializes graph mutations.
