@@ -22,6 +22,18 @@ directory across the catalog and history index at the pinned position.
 The host checks that position again before publishing. Serial fallback and
 attention reads retain their standalone operations.
 
+## Graph-authored views
+
+The [RBel frontend](views.rbel.md) compiles local view records against
+a published CWP schema. Pass the resulting plan to `i2/read--view` or
+`i2/subscribe--view` with the reader’s session and grants. Run the
+[project and task examples](../../../areas/cwp/memos/task-views.rbel.md)
+and compiler checks from the repository root.
+
+```sh
+coworkers/bin/rbel test --dir areas/cwp/memos task-views compiled-view-composition compiled-view-errors
+```
+
 ## Entity queries
 
 From the repository root, build the compiler and run the first example
