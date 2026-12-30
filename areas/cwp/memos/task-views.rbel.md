@@ -6,9 +6,8 @@ list shows just their open assignments. Both use the same task row.
 
 This draft proposes a vocabulary for views. The [walkthrough](#watch-the-project)
 runs the [task example](task-entity.rbel.md) against CWR and checks the
-records a renderer would receive. The examples use RBel to build the
-selections. Generating them with i2 and drawing controls in Desktop
-are open work.
+records a renderer would receive. The [i2 view compiler](../../../projects/teamworkloop/i2/views.rbel.md)
+reads the declarations below. Drawing controls in Desktop remains open work.
 
 Run the examples from the repository root.
 
@@ -126,71 +125,29 @@ also removes its data requirement.
 ```rbel code
 (require "~@/areas/cwp/memos/task-entity.rbel.md")
 
-(define-function row-selection (name)
-  (with (view (record/get views name)
-         task planning/published-task
-         fields (record/get task 'fields)
-         links (record/get task 'relationships))
-    (unless (= (record/get view 'entity) '~task) (error 'unknown-task-view))
-    (prepend
-      (map (record/get view 'body)
-        (function ((key control))
-          (or (get key fields)
-              (when (get key links)
-                (list key (record/get links key)
-                      (cwp/revision-ref (cwp/published-relationship task key))))
-              (error 'unknown-task-property))))
-      (cwp/revision-ref task))))
-(export row-selection)
+(require "~@/projects/teamworkloop/i2/views.rbel.md")
+
+(define-function compile (name)
+  (i2/compile--view planning/publication 'planning views name))
+(export compile)
 ```
 
 The compact list requests only status. The full row also needs the
 summary and the assignee. Neither asks for the manager or reviewer.
+Inspect the root selection of each compiled query.
 
 ```rbel example=view-selection
 (map '(~assigned-work ~compact-work)
   (function (name)
-    (let view (record/get task-views/views name)
-      (map (rest (task-views/row-selection (record/get view 'row))) first))))
+    (map (rest (third (first (task-views/compile name)))) first)))
 => ((summary status assignee) (status))
 ```
 
 ## Watch the project
 
-The following adapter handles the project page’s heading, number and
-ordered list. It reads the inverse relationship from the published
-task and embeds the row’s selection in a single project query.
-
-```rbel code
-(define-function project-query ()
-  (with (project (record/get (record/get planning/publication 'types) 'project)
-         link (cwp/published-relationship planning/published-task 'project))
-    (list 'entity-query '(id uuid)
-      (prepend
-        (map (record/get project-page 'body)
-          (function ((key control))
-            (if (= key (record/get link 'ordered-many))
-                (list key 'ordered-many (cwp/revision-ref link)
-                      (record/get link 'inverse-one)
-                      (row-selection (record/get (rest control) 'row)))
-                (or (get key (record/get project 'fields))
-                    (list key (record/get (record/get (record/get project 'derived) key) 'type))))))
-        (cwp/revision-ref project)))))
-```
-
-Sam’s subscription uses the same row. Its filter matches the index
-in declaration order. This example has one task, so it exercises
-membership and leaves multi-row sorting to the proposed renderer.
-
-```rbel code
-(define-function assigned-query (view)
-  (list 'entity-query (prepend (map (record/get view 'where) first) 'where)
-        (row-selection (record/get view 'row))))
-
-(define-function bindings (view actor)
-  (map (record/get view 'where)
-    (function ((key value)) (list key (if (= value 'actor) actor value)))))
-```
+The page follows the ordered backlog to the shared row. The list
+uses the same row and binds its index to Sam’s session. CWR delivers
+index order. This one-task example leaves sorting to the renderer.
 
 Lee and Sam subscribe before the project exists. The task example
 creates the project, drafts a task, assigns it, rejects Pat’s request
@@ -203,19 +160,19 @@ Cancel both subscriptions when the views close.
          lee (cwr/open--session graph 'lee)
          sam (cwr/open--session graph 'sam)
          pat (cwr/open--session graph 'pat)
-         id '((id "01940000-0000-7000-8000-000000000032"))
-         page (project-query)
+         id "01940000-0000-7000-8000-000000000032"
+         page (compile '~project-page)
+         assigned (compile '~assigned-work)
          pages nil rows nil
-         close-page (cwr/subscribe--entity-query lee '(manage) page id
-                      (function (status at value) (bel/push (list status at value) pages)))
-         close-list (cwr/subscribe--entity-query sam '(work) (assigned-query assigned-work)
-                      (bindings assigned-work 'sam)
+         close-page (i2/subscribe--view lee '(manage) page
+                      (function (status at value) (bel/push (list status at value) pages)) id)
+         close-list (i2/subscribe--view sam '(work) assigned
                       (function (status at value) (bel/push (list status at value) rows)))
          story (planning/run--story graph))
     (close-list)
     (close-page)
     (record/create 'pages (reverse pages) 'rows (reverse rows) 'story story
-                   'review (cwr/execute--entity-query pat '(review) page id))))
+                   'review (i2/read--view pat '(review) page id))))
 (set observations nil)
 (define-function result (key)
   (unless observations (set observations (watch)))
