@@ -7,6 +7,7 @@ field takes the local integer key of a graph reference.
 
 ```rbel code
 (namespace i2)
+(require "~cwp")
 
 (define-function identifier (name)
   (let text (symbol-to-text name)
@@ -16,8 +17,9 @@ field takes the local integer key of a graph reference.
       (error 'unsupported-i2-name))
     text))
 
-(define-function describe--ref ((owner logical revision))
-  (append (identifier owner) " " (identifier logical) " " (identifier revision)))
+(define-function describe--ref (pin)
+  (unless (cwp/entity-pin? pin) (error 'invalid-i2-pin))
+  (symbol-to-text (record/get pin 'definition_ref)))
 
 (define-function describe--key (name target revision kind)
   (append "  " (identifier name) ": " target " @description(\""
@@ -28,29 +30,28 @@ A relationship contributes two keys. Each names the field at the far
 end so a query can check both directions even if a graph reuses a pin.
 
 ```rbel code
-(define-function describe--link (link revision direction opposite end)
-  (with (target (identifier (first (record/get link end)))
+(define-function describe--link (schema link revision direction opposite end)
+  (with (target (identifier (cwp/definition-kind schema (record/get link end)))
          pin (record/get link 'pin)
          entity (append "Cwp_" target))
     (describe--key (record/get link direction)
       (if (identical? direction 'ordered-many) (append "Array<" entity ">") entity)
       revision
-      (append (symbol-to-text direction) " " (identifier (first pin)) " "
-              (describe--ref (second pin)) " " target " "
+      (append (symbol-to-text direction) " " (describe--ref pin) " " target " "
               (identifier (record/get link opposite))))))
 
-(define-function describe--type (name definition links)
+(define-function describe--type (schema name definition links)
   (with (pin (record/get definition 'pin)
-         revision (describe--ref (second pin))
+         revision (describe--ref pin)
          keys (map (record/get definition 'fields)
                 (function ((field kind))
                   (describe--key field (if (identical? kind 'text) "String" "CwpSymbol")
                                  revision (identifier kind)))))
     (each link links
-      (when (= pin (record/get link 'from))
-        (bel/push (describe--link link revision 'ordered-many 'inverse-one 'to) keys))
-      (when (= pin (record/get link 'to))
-        (bel/push (describe--link link revision 'inverse-one 'ordered-many 'from) keys)))
+      (when (= (record/get pin 'definition_ref) (record/get link 'from))
+        (bel/push (describe--link schema link revision 'ordered-many 'inverse-one 'to) keys))
+      (when (= (record/get pin 'definition_ref) (record/get link 'to))
+        (bel/push (describe--link schema link revision 'inverse-one 'ordered-many 'from) keys)))
     (append "struct Cwp_" (identifier name) " {" (list \lf) (apply append keys) "}" (list \lf))))
 ```
 
@@ -92,13 +93,22 @@ arbitrary symbols. CWR checks membership and the current policy.
 The two sources contain the types and the root operations respectively.
 
 ```rbel code
+; A relationship to an older revision cannot describe the new target.
+; Leave it available to already compiled operations only.
 (define-function describe--schema (schema)
-  (with (types (record/get schema 'types) links (record/get schema 'relationships))
+  (with (types (record/get schema 'types)
+         links (filter (record/get schema 'relationships)
+                 (function (link)
+                   (all? '(from to)
+                     (function (end)
+                       (with (pin (record/get link end)
+                              kind (cwp/definition-kind schema pin))
+                         (= pin (cwp/revision-ref (record/get types kind)))))))))
     (list
       (append "struct CwpSymbol(String)" (list \lf)
               "struct CwpParticipant(String)" (list \lf)
         (apply append (map types (function ((name definition))
-          (describe--type name definition links)))))
+          (describe--type schema name definition links)))))
       (append "import { iso } from \"./__isograph/iso\";" (list \lf)
         (apply append (map types (function ((name definition))
           (describe--roots name definition))))))))

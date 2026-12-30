@@ -46,20 +46,6 @@ Every declared type has its own tree. A reference to
 another graph cannot select a local record.
 
 ```rbel code
-(define-function uuidv7? (key)
-  (and (= (length key) 36)
-       (with (group-two (drop key 8) group-three (drop group-two 5)
-              group-four (drop group-three 5) group-five (drop group-four 5))
-         (and (all? (list group-two group-three group-four group-five)
-                    (function (group) (identical? (first group) \-)))
-              (identical? (second group-three) \7)
-              (contains? "89ab" (second group-four))
-              (all? (list (take key 8) (take (rest group-two) 4)
-                          (take (rest group-three) 4) (take (rest group-four) 4)
-                          (rest group-five))
-                    (function (part)
-                      (all? part (function (digit) (contains? "0123456789abcdef" digit)))))))))
-
 (define-function local-reference? (ref space)
   (and (list? ref) (= 3 (length ref)) (= space (first ref))
        (symbol? (second ref))
@@ -138,8 +124,10 @@ exact revision. A change to an existing definition needs a migration.
                              (function (kind) (get kind types))))) (error 'invalid-entity-schema))
     (when (= current combined) (error 'conflicting-entity-definition))
     (each link (record/get combined 'relationships)
-      (with (name (first (record/get link 'pin))
-             source (first (record/get link 'from)) target (first (record/get link 'to)))
+      (with (name (record/get link 'name)
+             source (cwp/definition-kind combined (record/get link 'from))
+             target (cwp/definition-kind combined (record/get link 'to)))
+        (set link (record/with link 'source source 'target target))
         (set outgoing (add--direction outgoing source link (record/get link 'ordered-many) types)
              incoming (add--direction incoming target link (record/get link 'inverse-one) types))
         (bel/push (list name link) links)))
@@ -156,7 +144,7 @@ exact revision. A change to an existing definition needs a migration.
 
 (define-function indexed-reference? (ref space plan)
   (and plan (local-reference? ref space) (get (second ref) (first plan))
-       (or (integer? (third ref)) (uuidv7? (third ref)))))
+       (or (integer? (third ref)) (cwp/uuidv7? (third ref)))))
 
 (export indexed-reference?)
 
@@ -187,19 +175,58 @@ an edit to one endpoint never requires rewriting the other endpoint.
       (let ref (bel/pop pending)
         (bel/push ref history)
         (when (and (local-reference? ref space) (identical? (second ref) target)
-                   (or (integer? (third ref)) (uuidv7? (third ref))))
+                   (or (integer? (third ref)) (cwp/uuidv7? (third ref))))
           (let path (key-path (third ref))
             (unless (find--entry members path)
               (set members (with-entry members path t))
               (bel/push ref ordered))))))
     (list ordered members history)))
 
+; Entity rows add an exact pin after the four ordinary resource fields.
+; The first write chooses a publication. Updates keep that choice.
+(define-function row-pin (row) (third (drop row 2)))
+(define-function row-address (row) (third (drop row 3)))
+(export row-pin)
+(export row-address)
+
+(define-function row-definition (plan kind row)
+  (let current (record/get (first plan) kind)
+    (if row
+        (let saved (cwp/pinned-definition (compiled--schema plan) (row-pin row))
+          (unless (and (or (= 5 (length row))
+                           (and (= 6 (length row)) (cwp/publication-ref? (row-address row))
+                                (= (third (first row))
+                                   (drop (symbol-to-text (cwp/revision-owner (row-address row))) 6))))
+                       saved current
+                       (= (cwp/logical-ref saved) (cwp/logical-ref current)))
+            (error 'invalid-record-pin))
+          saved)
+        current)))
+(export row-definition)
+
+(define-function pin--rows (space state rows (optional revisions))
+  (let plan (entity-plan state)
+    (if plan
+        (map rows
+          (function (row)
+            (let ref (first row)
+              (if (indexed-reference? ref space plan)
+                  (with (previous (first (lookup (entity-trees state) ref))
+                         address (record/get revisions ref)
+                         pin (or (row-pin previous) (cwp/revision-ref (record/get (first plan) (second ref)))))
+                    (unless (= 4 (length row)) (error 'invalid-entity-row))
+                    (when (and previous (not (= (not address) (not (row-address previous)))))
+                      (error 'revision-required))
+                    (append row (if address (list pin address) (list pin))))
+                  row))))
+        rows)))
+
 (define-function index--entity (plan space row previous)
-  (with ((ref version readers data) row kind (second ref)
+  (with ((ref version readers data . metadata) row kind (second ref)
          forward nil inverse nil)
     (each direction (record/get (third plan) kind)
       (let (field link) direction
-        (bel/push (list field (index--links space (first (record/get link 'to))
+        (bel/push (list field (index--links space (record/get link 'target)
                                (record/get data field) (record/get (second previous) field))) forward)))
     (each direction (record/get (third (rest plan)) kind)
       (let field (first direction)
@@ -207,10 +234,15 @@ an edit to one endpoint never requires rewriting the other endpoint.
     (list row forward inverse)))
 
 (define-function index--row (trees plan space checkpoint row)
-  (let (ref version readers data) row
+  (let (ref version readers data . metadata) row
+    (when (and metadata (not (indexed-reference? ref space plan))) (error 'invalid-record-pin))
     (if (and (indexed-reference? ref space plan) (<= version checkpoint))
         (with (kind (second ref) path (key-path (third ref))
                tree (record/get trees kind) previous (find--entry tree path))
+          (row-definition plan kind row)
+          (when (and previous (or (not (= (row-pin (first previous)) (row-pin row)))
+                                  (not (= (not (row-address (first previous))) (not (row-address row))))))
+            (error 'invalid-record-pin))
           (if (and previous (> (second (first previous)) version)) trees
               (record/with trees kind
                 (with-entry tree path (index--entity plan space row previous)))))
@@ -219,21 +251,42 @@ an edit to one endpoint never requires rewriting the other endpoint.
 
 ## Publish a checkpoint
 
-The last three fields of graph state hold the compiled schema, identity
-trees and retry tree. Walk only the new prefix of each history, oldest
+Graph state retains the compiled schema, identity trees, retry tree and
+revision addresses. Walk only the new prefix of each history, oldest
 first. The first row wins ties within a checkpoint. A receipt uses
 its actor and request ID as the path.
 
 ```rbel code
+; Current entity addresses and immutable revision UUIDs share a registry.
+; Replay recreates the registry from committed rows, including the original
+; checkpoint of every revision. A revision can never move to another entity.
+(define-function entity-addresses (state) (third (drop state 4)))
+(export entity-addresses)
+
+(define-function claim--revision (addresses row reserved)
+  (with (address (row-address row) ref (first row) version (second row))
+    (unless (cwp/publication-ref? address) (error 'invalid-record-pin))
+    (with (owner (cwp/revision-owner address) revision (cwp/revision-key address)
+           prior (record/get addresses owner))
+      (when (or (get revision addresses) (contains? reserved owner) (contains? reserved revision)
+                (and prior (or (not (= owner (first prior))) (not (= ref (second prior)))
+                               (<= version (third prior)))))
+        (error 'conflicting-entity-revision))
+      (let claim (list owner ref version)
+        (record/with addresses owner claim revision claim)))))
+
 (define-function index--changes (space before state)
   (with ((checkpoint rows requests . prior) state
          plan (entity-plan before) trees (entity-trees before)
-         retries (request-tree before) additions nil rebuild nil)
+         retries (request-tree before) addresses (entity-addresses before)
+         additions nil rebuild nil)
     (while (not (identical? rows (second before)))
       (unless rows (error 'missing-record-history))
       (bel/push (bel/pop rows) additions))
     (while additions
       (with (row (bel/pop additions) ref (first row))
+        (when (row-address row)
+          (set addresses (claim--revision addresses row (cwp/schema-keys (compiled--schema plan)))))
         (if (and (pair? ref) (pair? (rest ref)) (identical? (second ref) 'entity-schema)
                  (= ref (list space 'entity-schema (second row))) (> (second row) 0))
             (set plan (compile--schema plan (third (rest row))) rebuild t)
@@ -241,6 +294,8 @@ its actor and request ID as the path.
     ; A new direction can describe already stored rows. Only schema
     ; changes need this backfill. New posts touch just the changed prefix.
     (when rebuild
+      (each key (cwp/schema-keys (compiled--schema plan))
+        (when (get key addresses) (error 'conflicting-entity-revision)))
       (set additions (reverse (second state)) trees nil)
       (while additions
         (set trees (index--row trees plan space checkpoint (bel/pop additions)))))
@@ -251,19 +306,20 @@ its actor and request ID as the path.
       (with (receipt (bel/pop additions) key (first receipt))
         (when (and (pair? key) (= 2 (length key)) (string? (second key)))
           (set retries (with-entry retries (prepend (second key) (first key)) receipt)))))
-    (list checkpoint (second state) (third state) plan trees retries)))
+    (list checkpoint (second state) (third state) plan trees retries addresses)))
 (export index--changes)
 
 (define-function initialize--graph (configuration (optional schema))
   (with (records (map (record/get configuration 'resources)
                    (function ((ref data readers)) (list ref 0 readers data)))
-         initial (list 0 nil nil (when schema (compile--schema nil schema))))
-    (list configuration (list (index--changes (record/get configuration 'ref) initial (list 0 records nil))))))
+         initial (list 0 nil nil (when schema (compile--schema nil schema)))
+         pinned (pin--rows (record/get configuration 'ref) initial records))
+    (list configuration (list (index--changes (record/get configuration 'ref) initial (list 0 pinned nil))))))
 
 (define-function get--graph-state (instance)
   (first (second instance)))
 
-(define-function commit--checkpoint (instance checkpoint records sends (optional trusted))
+(define-function commit--checkpoint (instance checkpoint records sends (optional trusted) (optional revisions))
   (unless trusted
     (let types (first (entity-plan (get--graph-state instance)))
       (when types
@@ -274,9 +330,11 @@ its actor and request ID as the path.
               (error 'permission-denied)))))))
   (with (cell (second instance)
           before (bel/car cell)
-          after (index--changes (record/get (first instance) 'ref) before
-                  (list checkpoint (append records (second before)) sends)))
-    (when (bel/cdr cell) ((second cell) checkpoint records sends (third before)))
+          space (record/get (first instance) 'ref)
+          pinned (pin--rows space before records revisions)
+          after (index--changes space before
+                  (list checkpoint (append pinned (second before)) sends)))
+    (when (bel/cdr cell) ((second cell) checkpoint pinned sends (third before)))
     (bel/xar cell after)))
 
 (define-function action-code (setup action)
@@ -331,7 +389,7 @@ its actor and request ID as the path.
 ; Historical full reads reconstruct the requested list from its last
 ; replacement and the intervening appends. Current reads use the shared tail.
 (define-function expand--links (instance row entry)
-  (with ((ref version readers data) row state (get--graph-state instance)
+  (with ((ref version readers data . metadata) row state (get--graph-state instance)
          plan (entity-plan state) fields (when (and plan (local-reference? ref (record/get (first instance) 'ref)))
                                            (record/get (third plan) (second ref))))
     (while fields
@@ -340,14 +398,14 @@ its actor and request ID as the path.
           (let refs (if entry (reverse (third (record/get (second entry) field)))
                         (with (rows (second state) posts nil done nil)
                           (while (and rows (not done))
-                            (let (key at audience saved) (bel/pop rows)
+                            (let (key at audience saved . metadata) (bel/pop rows)
                               (when (and (= key ref) (<= at version))
                                 (let links (record/get saved field)
                                   (if (link-change? links) (bel/push (second links) posts)
                                       (set posts (append links posts) done t))))))
                           posts))
             (set data (record/with data field refs)
-                 row (list ref version readers data))))))
+                 row (append (list ref version readers data) (drop row 4)))))))
     row))
 
 (define-function find--record (instance ref checkpoint)
@@ -356,7 +414,7 @@ its actor and request ID as the path.
          entry (when current (latest-entry instance ref))
          saved (if current (first entry)
                  (find (second state)
-                   (function ((record-ref version readers data))
+                   (function ((record-ref version readers data . metadata))
                      (and (= ref record-ref) (<= version checkpoint)))))
          row (when saved (expand--links instance saved entry)))
     ; Resolve the exact saved version, including historical reads.
@@ -385,7 +443,7 @@ its actor and request ID as the path.
                (and (admitted? actor data (record/get policy 'read))
                     (or (not link)
                         (admitted? actor data (record/get (record/get policy 'links)
-                                               (first (record/get link 'pin)))))))))))
+                                               (record/get link 'name))))))))))
 (export row-visible?)
 (export admitted?)
 
@@ -402,7 +460,9 @@ its actor and request ID as the path.
          entry (and (local-reference? ref (record/get (first graph) 'ref))
                     (identical? (second ref) kind) (latest-entry graph ref)))
     (let definition (record/get (first (entity-plan state)) kind)
-      (when (and entry (row-visible? actor (first entry) definition link))
+      (when (and entry (= (row-pin (first entry)) (record/get link
+                          (if (= kind (record/get link 'source)) 'from 'to)))
+                 (row-visible? actor (first entry) definition link))
       (if (= checkpoint (first state)) entry
           (let row (find--record graph ref checkpoint)
             (when (row-visible? actor row definition link)
@@ -412,18 +472,20 @@ its actor and request ID as the path.
   (with (plan (entity-plan (get--graph-state graph)) space (record/get (first graph) 'ref))
     (when (and plan (pair? ref) (pair? (rest ref)) (get (second ref) (first plan)))
       (unless (indexed-reference? ref space plan) (error 'resource-unavailable))
-      (with (definition (record/get (first plan) (second ref))
-             current (first (latest-entry graph ref))
+      (with (current (first (latest-entry graph ref))
+             definition (row-definition plan (second ref) current)
              original (list ref checkpoint (list actor) data)
              policy (record/get definition 'policy)
              columns (when policy (select--columns actor definition data (third (rest current))))
              allowed (function (link)
-                       (and (row-visible? actor current definition link)
+                       (and (or (not link) (= (row-pin current) (record/get link
+                              (if (= (second ref) (record/get link 'source)) 'from 'to))))
+                            (row-visible? actor current definition link)
                             (row-visible? actor original definition link))))
         (unless (allowed nil) (error 'resource-unavailable))
       (each direction (record/get (third plan) (second ref))
         (with ((field link) direction pending (when (allowed link) (record/get data field))
-               kind (first (record/get link 'to)) inverse (record/get link 'inverse-one)
+               kind (record/get link 'target) inverse (record/get link 'inverse-one)
                visible nil)
           (while pending
             (with (key (bel/pop pending) child (readable-endpoint graph actor key kind checkpoint link))
@@ -432,7 +494,7 @@ its actor and request ID as the path.
           (when (get field data) (set data (record/with data field (reverse visible))))))
       (each direction (record/get (third (rest plan)) (second ref))
         (with ((field link) direction key (record/get data field)
-               parent (when (allowed link) (readable-endpoint graph actor key (first (record/get link 'from)) checkpoint link))
+               parent (when (allowed link) (readable-endpoint graph actor key (record/get link 'source) checkpoint link))
                links (record/get (second parent) (record/get link 'ordered-many)))
           (when (and key (not (find--entry (second links) (key-path (third ref)))))
             (set data (record/with data field nil)))))
@@ -449,7 +511,7 @@ its actor and request ID as the path.
   (let record (find--record instance ref checkpoint)
     (if (and record (contains? (third record) actor))
         ; The target shares the outcome, but only the caller gets grant details.
-        (let (key version readers data) record
+        (let (key version readers data . metadata) record
           (if (and (pair? key) (pair? (rest key))
                    (record/get (record/get (first (entity-plan (get--graph-state instance))) (second key)) 'policy))
               (list key version readers (visible-fields instance actor key checkpoint data))
@@ -461,7 +523,7 @@ its actor and request ID as the path.
                    (let invocation (find--record instance (record/get data 'invocation_ref) version)
                      (not (identical? actor (record/get (third (rest invocation)) 'caller_ref)))))
               (list key version readers (record/with data 'result '((reason permission-denied))))
-              record)))
+              (if metadata (take record 4) record))))
         (error 'resource-unavailable))))
 (export initialize--graph)
 (export get--graph-state)
@@ -579,7 +641,7 @@ log and the published state alone.
 
 ; This is the trusted storage boundary, like initialize--graph. Session
 ; callers use write--entities, which checks the grant and the old audience.
-(define-function commit--entities (graph rows)
+(define-function commit--entities (graph rows (optional revisions))
   (with (state (get--graph-state graph) next (+ 1 (first state))
          space (record/get (first graph) 'ref) plan (entity-plan state)
          changes nil)
@@ -588,7 +650,7 @@ log and the published state alone.
       (let (ref data readers) (bel/pop rows)
         (unless (indexed-reference? ref space plan) (error 'unknown-entity-type))
         (bel/push (list ref next readers data) changes)))
-    (commit--checkpoint graph next (reverse changes) (third state) t)
+    (commit--checkpoint graph next (reverse changes) (third state) t revisions)
     next))
 (export commit--entities)
 ```
@@ -628,7 +690,7 @@ Other grades remain available for context.
           grades nil)
     ; Only matching grades need to be retained. Preserve newest-first order.
     (while rows
-      (let (ref checkpoint readers data) (bel/pop rows)
+      (let (ref checkpoint readers data . metadata) (bel/pop rows)
         (when (and (pair? ref) (pair? (rest ref)) (identical? 'grade (second ref))
                    (> checkpoint 0) (= ref (cwr/create--ref graph 'grade checkpoint))
                    (= subject (record/get data 'subject_ref))
@@ -798,7 +860,7 @@ text raises a conflict.
 
 (define-function post--message (instance actor conversation send-id text)
   (let (latest records sends . indexes) (get--graph-state instance)
-    (let (ref version members data) (read--editable-row instance actor conversation)
+    (let (ref version members data . metadata) (read--editable-row instance actor conversation)
       (let checkpoint (+ latest 1)
         (bel/with (message (create--ref instance 'message checkpoint)
                invocation (create--ref instance 'post checkpoint)
@@ -1042,7 +1104,7 @@ Inline handlers still run to completion during dispatch.
       (unless (session-response? (first instance) actor integration)
         (error 'unsupported-response-integration))
       (let row (find (reverse (second (get--graph-state instance)))
-                     (function ((ref version readers data))
+                     (function ((ref version readers data . metadata))
                        (and (pair? ref) (identical? 'response (second ref))
                             (identical? 'pending (record/get data 'state))
                             (identical? 'respond_to--message (record/get data 'action))
@@ -1215,7 +1277,7 @@ removal.
          groups (reaction-groups instance latest thread))
     (let visible (filter (map (record/get groups source)
               (function (ref)
-                (let (key version readers data) (find--record instance ref latest)
+                (let (key version readers data . metadata) (find--record instance ref latest)
                   (when (and (contains? readers actor) (= source (record/get data 'source_message_ref)))
                     data)))) (function (data) data))
       (bel/dedup visible (function (a b)
@@ -2528,7 +2590,7 @@ original receipt without taking another copy or overwriting a newer edit.
          rows (second (get--graph-state graph))
          definitions nil)
     (while rows
-      (let (ref version readers data) (bel/pop rows)
+      (let (ref version readers data . metadata) (bel/pop rows)
         (when (and (> version 0) (symbol? ref)
                    (identical? (record/get data 'kind) 'coworker-version))
           (bel/push data definitions))))

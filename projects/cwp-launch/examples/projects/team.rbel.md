@@ -37,8 +37,8 @@ The declaration uses the same [CWP records](../../../../areas/cwp/entity.rbel.md
 as an installed pack. No pack supplies these names.
 
 ```rbel code
-(define-function describe--type (graph-ref name field kind)
-  (let definition (record/create 'pin (list name (list graph-ref name 'original)) 'fields (record/create field kind))
+(define-function describe--type (graph-ref name pin field kind)
+  (let definition (record/create 'pin pin 'publisher graph-ref 'fields (record/create field kind))
     (record/create 'types (record/create name definition) 'relationships nil)))
 (export describe--type)
 ```
@@ -61,15 +61,16 @@ writer once. Lee manages both tasks. Pat reviews only the first.
 
 ## Publish a new task definition
 
-The `task_next` kind keeps the original logical task identity. Replace the
-binding only if it still selects the original publication. The dependency
-on the project resolves when the graph accepts this change.
+The logical task UUID stays fixed. Select the new publication only if
+the current revision still matches the one Lee inspected. Bind the
+project dependency at the checkpoint that accepts this registration.
 
 ```rbel code
 (define-function expand--task ()
-    '((types ((task_next ((pin (task_next (planning task expanded)))
-                         (depends ((ref ~project))) (fields ((title text)))))))
-      (unbind ((planning task (task (planning task original)))))
-      (relationships nil)))
+  '((types ((task ((pin ((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73abd3460745)))
+                   (publisher planning)
+                   (depends ((ref ~project))) (fields ((title text)))))))
+    (replaces ((task cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73a9647f760d)))
+    (relationships nil)))
 (export expand--task)
 ```

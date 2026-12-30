@@ -10,9 +10,9 @@ lets an app list the backlog or open the project that owns a task.
 
 (define-function define--project-types ()
   (record/create
-    'project (record/create 'pin '(project (planning project original))
+    'project (record/create 'publisher 'planning 'pin '((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73ae9d0f2732) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73ae9d0f2732@01a2c7e6-dd36-7683-8cbe-73af06d71261))
                             'fields (record/create 'name 'text))
-    'task (record/create 'pin '(task (planning task original))
+    'task (record/create 'publisher 'planning 'pin '((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73a9647f760d))
                          'fields (record/create 'summary 'text 'status 'symbol))))
 ```
 
@@ -22,7 +22,7 @@ intact.
 
 ```rbel code
 (define-function define--backlog-relationship ()
-  (record/create 'pin '(tracks (planning tracks original))
+  (record/create 'name 'tracks 'publisher 'planning 'pin '((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73b431aa634b) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73b431aa634b@01a2c7e6-dd36-7683-8cbe-73b5f819e750))
                  'from '~project 'to '~task
                  'ordered-many 'backlog 'inverse-one 'project_ref))
 
@@ -40,7 +40,7 @@ Each link needs permission at both ends.
 
 ```rbel code
 (define-function managed-schema ()
-  (with (project '(project (planning project managed)) task '(task (planning task managed))
+  (with (project '((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73ae9d0f2732) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73ae9d0f2732@01a2c7e6-dd36-7683-8cbe-73b03cce3c12)) task '((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73aac37fc5da))
          policies
          '((read (manager assignee reviewer))
            (fields ((summary (manager assignee)) (manager (manager))))
@@ -69,7 +69,8 @@ Each link needs permission at both ends.
                                 '((manager symbol) (assignee symbol) (reviewer symbol)))
                 'policy policies))
       'relationships (list (record/with (define--backlog-relationship)
-                             'pin '(tracks (planning tracks managed)) 'from project 'to task)))))
+                             'pin '((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73b431aa634b) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73b431aa634b@01a2c7e6-dd36-7683-8cbe-73b634905866)) 'from (record/get project 'definition_ref)
+                             'to (record/get task 'definition_ref))))))
 
 (define-function define--pack ((optional managed))
   (cwp/define--pack
@@ -85,8 +86,8 @@ task in the backlog.
 (with (schema (record/get (planning/define--pack) 'entity_schema)
        link (first (record/get schema 'relationships))
        target (record/get link 'to)
-       task (record/get (record/get schema 'types) (first target)))
+       task (cwp/pinned-definition schema target))
   (list (record/get link 'ordered-many) (record/get link 'inverse-one)
-        (= target (record/get task 'pin)) (record/get task 'fields)))
+        (= target (cwp/revision-ref task)) (record/get task 'fields)))
 => (backlog project_ref t ((summary text) (status symbol)))
 ```

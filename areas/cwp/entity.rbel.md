@@ -54,16 +54,21 @@ That declaration belongs to the graph and travels with its checkpoints.
 It requires no change to the pack or the protocol.
 
 An entity schema groups the declarations a runtime uses to index a graph.
-A pin such as `(task (planning task original))` pairs a permanent resource
-kind with a definition ref. The publisher and logical key `(planning task)`
-identify the type across revisions. The publisher assigns a symbolic
-revision once and checks it into the pack. A graph-local author uses the
-graph ref as publisher and saves the declaration in a checkpoint.
-Each graph reserves the kind for that ref forever. A second publication
-could use `(task_next (planning task expanded))`. A different publisher
-can expose the same short name using `(ticket (support task original))`.
-The kind in a record ref such as `(alpha task 9)` selects its exact
-definition through this immutable mapping.
+A type is an entity. Its current address is `cwp://<type-uuidv7>`. Its
+immutable definition address is `cwp://<type-uuidv7>@<revision-uuidv7>`.
+The planning pack checks these values
+into source once. Installing the pack in a second graph or rebuilding
+its i2 operations preserves both addresses.
+
+```lisp
+((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece)
+ (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73a9647f760d))
+```
+
+The `type_ref` stays with the logical task. Each new publication gets
+a fresh `definition_ref`. Graph-local authors supply the same two refs
+when registering a declaration. The graph saves them in the log.
+The publisher, alias and local storage kind are metadata.
 
 - `types` is a record keyed by type name. Each definition has a `pin` and
   a `fields` record mapping projected field names to value kinds.
@@ -86,24 +91,37 @@ name other types the same way. The publisher supplies the local scope.
 `'~planning/task` selects a publisher, and `'~@/types/task` searches
 the graph root. A missing name or multiple candidates fail resolution.
 A dependency such as `(depends ((ref ~project)))` in a quoted declaration
-becomes a list of exact pins. Hosted UUID refs remain identities. Loader
+becomes a list of exact definition refs. Hosted UUID refs remain identities. Loader
 paths remain strings, as in `(require "~cwp")`. The resolver never loads a
 module or evaluates a name.
 
 A compiled schema exposes `bindings` as triples of publisher, alias and
-pin. By default the alias is the logical key. Supply explicit bindings
-to rename it. A registration's `unbind` list must match existing triples
-exactly. A stale removal aborts publication. The [planning checks](../../projects/cwp-launch/examples/projects/test-pins.rbel.md)
-show a new revision, a rename and a query that still uses the original
-pins. New code can pass the resolved kind to `cwr/create--ref`.
-Each kind has its own record key space. Moving a record to another
-publication requires an explicit migration.
+`type_ref`. An alias defaults to the local kind. Use `unbind` with the
+exact old triple and supply a new binding to rename a type. The resolver
+follows the selected type to its current `pin`. The `definitions` table
+indexes the immutable declarations by `definition_ref`.
+
+Publish a revision by supplying a declaration under the same local kind
+and a `replaces` entry mapping that kind to the expected old definition
+ref. A stale selection or conflicting UUID reuse aborts the checkpoint.
+A record keeps the same local reference, such as `(alpha task 9)`, and
+a fifth storage field carries only `definition_ref`. CWR looks up the
+immutable definition to derive `type_ref`, then checks the local storage
+kind. Missing definitions and mismatched types fail before publication.
+Edits preserve the record's definition. Newly created tasks use the selected publication. Changing an
+installed policy or migrating records needs a separate migration.
+The [planning checks](../../projects/cwp-launch/examples/projects/test-pins.rbel.md)
+exercise both revisions together.
 
 ## Upgrade a date-based graph
 
-This experimental format rejects numeric pins. Keep the previous reader
-and original pack for an existing log. Export under that reader and map
-each old pack, kind and date to a reviewed definition ref, preserving
+The reader rejects dates, symbolic triples and standalone revision UUIDs
+as definition pins. Keep the previous reader and original pack for an
+existing log. For previous pairs, verify the type and revision against
+the original declaration and combine them into one `cwp://type@revision`
+ref per instance, endpoint and compiled dependency. Recover missing
+declarations before import. Export under the original reader and map
+each old type to a stable UUID and each revision to a distinct UUID, preserving
 the old kind for its records. Rewrite endpoints and dependencies with
 the same table and regenerate i2 operations. Import into a fresh log and
 compare projections and access checks before switching. If two definitions
@@ -153,3 +171,38 @@ preconditions, supplies every field and creates a private row for the
 caller. Neither mode can edit links or readers. Hosts can seed shared
 rows with the trusted writer. See the [runtime API](../cwr/entity-index.rbel.md#invoke-a-mutation)
 and [session tests](../../projects/cwp-launch/examples/projects/test-policy.rbel.md).
+
+## Entity addresses
+
+`cwp/parse--entity-ref` takes an address symbol. A bare UUIDv7 selects
+the current entity. Adding `@<revision-uuidv7>` selects one revision.
+A path names exposed fields. Parsing grants no access. The caller must
+resolve the address in its authorized graph.
+
+The [TeamWorkloop graph parser](../../projects/teamworkloop/graph_ref.ts)
+continues to handle `graph@checkpoint/collection/key` separately. This
+parser rejects UUID path segments, empty segments and fragments. It
+does not interpret a checkpoint as an entity revision.
+
+```rbel code
+(define-function path-field? (text)
+  (and text (contains? "abcdefghijklmnopqrstuvwxyz" (first text))
+       (all? text (function (c) (contains? "abcdefghijklmnopqrstuvwxyz_0123456789" c)))))
+
+(define-function parse--entity-ref (value)
+  (unless (and value (symbol? value)) (error 'invalid-entity-ref))
+  (with (text (symbol-to-text value)
+         qualified (identical? (first (drop text 42)) \@)
+         size (if qualified 79 42)
+         root (text-to-symbol (take text size))
+         suffix (drop text size) fields (bel/tokens suffix \/))
+    (unless (and (if qualified (cwp/publication-ref? root)
+                     (and (starts-with? text "cwp://") (cwp/uuidv7? (drop (take text 42) 6))))
+                 (all? fields path-field?)
+                 (= suffix (apply append (map fields (function (field) (append "/" field))))))
+      (error 'invalid-entity-ref))
+    (record/create 'entity_ref (if qualified (cwp/revision-owner root) root)
+                   'revision_ref (when qualified root)
+                   'path (map fields text-to-symbol))))
+(export parse--entity-ref)
+```

@@ -71,15 +71,15 @@ capabilities. Pat is a reviewer on one task and cannot see the other.
 
 (do
   (set query '(entity-query (id integer)
-                ((project (planning project managed))
-                 (backlog ordered-many (tracks (planning tracks managed)) project_ref
-                   ((task (planning task managed)) (status symbol) (summary text) (manager symbol))))))
+                (cwp://01a2c7e6-dd36-7683-8cbe-73ae9d0f2732@01a2c7e6-dd36-7683-8cbe-73b03cce3c12
+                 (backlog ordered-many cwp://01a2c7e6-dd36-7683-8cbe-73b431aa634b@01a2c7e6-dd36-7683-8cbe-73b634905866 project_ref
+                   (cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73aac37fc5da (status symbol) (summary text) (manager symbol))))))
   (list (cwr/execute--entity-query sam worker query '((id 1)))
         (cwr/execute--entity-query pat reviewer query '((id 1)))
         (cwr/execute--entity-query pat reviewer
           '(entity-query (id integer)
-             ((task (planning task managed)) (summary text) (status symbol)
-              (project_ref inverse-one (tracks (planning tracks managed)) backlog ((project (planning project managed)) (name text)))))
+             (cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73aac37fc5da (summary text) (status symbol)
+              (project_ref inverse-one cwp://01a2c7e6-dd36-7683-8cbe-73b431aa634b@01a2c7e6-dd36-7683-8cbe-73b634905866 backlog (cwp://01a2c7e6-dd36-7683-8cbe-73ae9d0f2732@01a2c7e6-dd36-7683-8cbe-73b03cce3c12 (name text)))))
           '((id 9)))))
 => (((backlog (((status done) (summary "Build"))))) ((backlog nil)) ((status done)))
 
@@ -122,7 +122,8 @@ relationship or reader list as a scalar.
        lee (cwr/open--session graph 'lee)
        before (cwr/get--graph-state graph))
   (define-function install (effect)
-    (with (schema (team/describe--type 'beta 'item 'title 'text)
+    (with (schema (team/describe--type 'beta 'item
+      '((type_ref cwp://01a2c7e6-dd36-7683-8cbe-7402c52690c1) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-7402c52690c1@01a2c7e6-dd36-7683-8cbe-7403da14b69a)) 'title 'text)
            spec (record/create 'mode 'update 'allow 'readers 'set (list effect))
            policy (record/create 'read 'readers 'mutations (record/create 'rename spec))
            item (record/with (record/get (record/get schema 'types) 'item) 'policy policy))

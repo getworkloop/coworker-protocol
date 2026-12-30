@@ -37,7 +37,7 @@ work and Pat can review the status. All three have the named grants.
         (attempt manager manage assign '((id 9) (recipient "sam")))
         (attempt manager manage assign '((id 9) (recipient sam) (actor lee)))
         (incompatible '((to text recipient)) nil)
-        (incompatible nil '((task (planning task managed)) (status text)))
+        (incompatible nil '(cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73aac37fc5da (status text)))
         (identical? before (cwr/get--graph-state graph))))
 => (permission-denied invalid-action-input invalid-action-input invalid-mutation-bindings incompatible-mutation incompatible-query-field t)
 

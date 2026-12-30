@@ -20,9 +20,9 @@ when the root is hidden or the list is empty.
 ```rbel code
 (define-function check--link (plan owner field)
   (with ((name direction pin opposite child) field
-         link (record/get (second plan) (first pin))
+         link (second (find (second plan) (function ((key item)) (= pin (cwp/revision-ref item)))))
          forward (identical? direction 'ordered-many))
-    (unless (and link (= pin (record/get link 'pin))
+    (unless (and link (= pin (cwp/revision-ref link))
                  (= owner (record/get link (if forward 'from 'to)))
                  (= (first child) (record/get link (if forward 'to 'from)))
                  (= name (record/get link direction))
@@ -31,9 +31,9 @@ when the root is hidden or the list is empty.
     child))
 
 (define-function check--selection (plan selection)
-  (with (pin (first selection) definition (record/get (first plan) (first pin))
+  (with (pin (first selection) definition (cwp/pinned-definition (cwr/compiled--schema plan) pin)
          fields (rest selection))
-    (unless (and definition (= pin (record/get definition 'pin)))
+    (unless (and definition (= pin (cwp/revision-ref definition)))
       (error 'incompatible-query-type))
     (unless (and fields (list? fields) (not (duplicates (map fields first))))
       (error 'invalid-selection))
@@ -57,21 +57,21 @@ parents return nil.
 (define-function select--entity (view ref selection)
   (when ref
     (let row (view 'read ref)
-      (when row
+      (when (and row (= (record/get row 'definition_ref) (first selection)))
         (map (filter (rest selection)
                (function (field)
                  (if (contains? '(ordered-many inverse-one) (second field))
-                     (view 'link-visible ref (first (third field)))
+                     (view 'link-visible ref (third field))
                      (get (first field) (record/get row 'data)))))
           (function (field)
             (with (name (first field) kind (second field)
                    pin (third field) child (third (drop field 2)))
               (list name
                 (if (identical? kind 'ordered-many)
-                    (map (view 'outgoing ref (first pin))
+                    (map (view 'outgoing ref pin)
                       (function (key) (select--entity view key child)))
                     (identical? kind 'inverse-one)
-                    (select--entity view (view 'incoming ref (first pin)) child)
+                    (select--entity view (view 'incoming ref pin) child)
                     (record/get (record/get row 'data) name))))))))))
 ```
 
@@ -83,6 +83,7 @@ a later checkpoint leaves an existing query valid.
 ```rbel code
 (define-function execute--entity-query (session grants query bindings)
   (with ((actor graph) (cwr/authorize--operation session 'read-resource grants)
+         plan (cwr/entity-plan (cwr/get--graph-state graph))
          (tag parameter selection) query
          key (record/get bindings (first parameter)))
     (unless (and (identical? tag 'entity-query) (= (length query) 3)
@@ -90,9 +91,9 @@ a later checkpoint leaves an existing query valid.
                  (identical? (second parameter) 'integer)
                  (record? bindings) (= (length bindings) 1) (integer? key))
       (error 'invalid-entity-query))
-    (check--selection (cwr/entity-plan (cwr/get--graph-state graph)) selection)
+    (check--selection plan selection)
     (select--entity (cwr/open--entity-index session grants)
-                    (cwr/create--ref graph (first (first selection)) key) selection)))
+                    (cwr/create--ref graph (cwp/definition-kind (cwr/compiled--schema plan) (first selection)) key) selection)))
 (export execute--entity-query)
 ```
 
@@ -129,11 +130,12 @@ projection. Retain the invocation reference for the receipt.
   (with ((actor graph) (cwr/authorize--operation session 'read-resource grants)
          (tag parameter name mode arguments selection) operation
          plan (cwr/entity-plan (cwr/get--graph-state graph))
-         owner (first (first selection))
+         owner (cwp/definition-kind (cwr/compiled--schema plan) (first selection))
          definition (record/get (first plan) owner)
          actions (record/get (record/get definition 'policy) 'mutations))
     (unless (identical? tag 'entity-mutation) (error 'invalid-entity-mutation))
     (check--selection plan selection)
+    (unless (= (cwp/revision-ref definition) (first selection)) (error 'incompatible-mutation))
     (with (input (bind--mutation (record/get actions name) mode arguments parameter bindings)
            ref (cwr/create--ref graph owner (record/get bindings (first parameter)))
            invocation (cwr/mutate--entity session ref name input grants)

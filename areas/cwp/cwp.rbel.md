@@ -83,27 +83,29 @@ revision that explains its **content**, stored as RBel data. Reading a
 note that looks like a program leaves it as text. A host must explicitly
 select an evaluator to run a rule.
 
-A definition ref combines the publisher, stable logical type and immutable
-publication key. The first item of a pin is a permanent resource kind for
-that publication. A new publication gets a new kind within the graph.
-Dates are optional metadata. Compare the complete pin for equality.
+A type is an entity. Its pin pairs `cwp://type` with `cwp://type@revision`. The `type_ref` identifies
+the logical type across renames. Its current `definition_ref` selects
+one immutable publication. A record stores only its `definition_ref`.
+The immutable definition supplies its logical type. Relationships pin
+each endpoint by its exact definition ref.
+Publication dates can help readers find a revision.
 
 Revision 4 of the plan below uses the January 1, 2027 definition, which
 allows 30 or 60 minutes. The February 1 definition allows only 60 minutes.
 The original plan remains valid under its January definition.
 
 ```rbel example=plan-definition
-(do (set meeting/plan '((ref sync) (revision 4) (type (plan (meeting plan original)))
+(do (set meeting/plan '((ref sync) (revision 4) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73f03e7dac76@01a2c7e6-dd36-7683-8cbe-73f12103ba90)
                         (content ((minutes 30)))))
-    (set meeting/january-definition '((pin (plan (meeting plan original))) (durations (30 60))))
+    (set meeting/january-definition '((pin ((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73f03e7dac76) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73f03e7dac76@01a2c7e6-dd36-7683-8cbe-73f12103ba90))) (durations (30 60))))
     (define-function meeting/valid-plan? (row definition)
-      (and (= (record/get row 'type) (record/get definition 'pin))
+      (and (= (record/get row 'definition_ref) (record/get (record/get definition 'pin) 'definition_ref))
            (contains? (record/get definition 'durations)
                       (record/get (record/get row 'content) 'minutes))))
     (meeting/valid-plan? meeting/plan meeting/january-definition))
 => t
 
-(meeting/valid-plan? meeting/plan '((pin (plan (meeting plan shorter))) (durations (60))))
+(meeting/valid-plan? meeting/plan '((pin ((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73f03e7dac76) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73f03e7dac76@01a2c7e6-dd36-7683-8cbe-73f40170d880))) (durations (60))))
 => nil
 ```
 

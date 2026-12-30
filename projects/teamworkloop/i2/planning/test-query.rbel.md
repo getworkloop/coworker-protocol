@@ -41,26 +41,27 @@ A private task sits between the two visible tasks.
 
 (do
   (cwr/define--entities session
-    (team/describe--type 'demo 'label 'title 'text)
+    (team/describe--type 'demo 'label
+      '((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73f66913f98e) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73f66913f98e@01a2c7e6-dd36-7683-8cbe-73f78fa66624)) 'title 'text)
     '(define))
   (= result (run query 1)))
 => t
 
 (cwr/execute--entity-query session '(inspect)
   '(entity-query (key integer)
-     ((task (planning task original)) (project_ref inverse-one (tracks (planning tracks original)) backlog ((project (planning project original)) (name text)))))
+     (cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73a9647f760d (project_ref inverse-one cwp://01a2c7e6-dd36-7683-8cbe-73b431aa634b@01a2c7e6-dd36-7683-8cbe-73b5f819e750 backlog (cwp://01a2c7e6-dd36-7683-8cbe-73ae9d0f2732@01a2c7e6-dd36-7683-8cbe-73af06d71261 (name text)))))
   '((key 8)))
 => ((project_ref ((name "Release"))))
 
 (do
   (define-function rejected (selection)
     (try reason (run (list 'entity-query '(id integer) selection) 99) reason 'unexpected))
-  (list (rejected '((missing (planning missing original)) (name text)))
-        (rejected '((project (planning project managed)) (name text)))
-        (rejected '((project (planning project original)) (name symbol)))
-        (rejected '((project (planning project original)) (backlog ordered-many (tracks (planning tracks managed)) project_ref
-                                      ((task (planning task original)) (summary text)))))
-        (rejected '((project (planning project original)) (backlog inverse-one (tracks (planning tracks original)) project_ref
-                                      ((task (planning task original)) (summary text)))))))
+  (list (rejected '(cwp://01a2c7e6-dd36-7683-8cbe-7408b60c547d@01a2c7e6-dd36-7683-8cbe-7409c47ae1ac (name text)))
+        (rejected '(cwp://01a2c7e6-dd36-7683-8cbe-73ae9d0f2732@01a2c7e6-dd36-7683-8cbe-73b03cce3c12 (name text)))
+        (rejected '(cwp://01a2c7e6-dd36-7683-8cbe-73ae9d0f2732@01a2c7e6-dd36-7683-8cbe-73af06d71261 (name symbol)))
+        (rejected '(cwp://01a2c7e6-dd36-7683-8cbe-73ae9d0f2732@01a2c7e6-dd36-7683-8cbe-73af06d71261 (backlog ordered-many cwp://01a2c7e6-dd36-7683-8cbe-73b431aa634b@01a2c7e6-dd36-7683-8cbe-73b634905866 project_ref
+                                      (cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73a9647f760d (summary text)))))
+        (rejected '(cwp://01a2c7e6-dd36-7683-8cbe-73ae9d0f2732@01a2c7e6-dd36-7683-8cbe-73af06d71261 (backlog inverse-one cwp://01a2c7e6-dd36-7683-8cbe-73b431aa634b@01a2c7e6-dd36-7683-8cbe-73b5f819e750 project_ref
+                                      (cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73a9647f760d (summary text)))))))
 => (incompatible-query-type incompatible-query-type incompatible-query-field incompatible-query-link incompatible-query-link)
 ```

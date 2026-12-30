@@ -25,7 +25,7 @@ projects/rbel-log/target/debug/rbel-log "$database" projects/cwp-launch/examples
   (with (schema (cwr/compiled--schema (cwr/entity-plan (cwr/get--graph-state graph)))
          pin (cwp/resolve--entity-name schema 'planning '~task)
          result (cwr/execute--entity-query session '(inspect) planning-i2/query '((id 1))))
-    (unless (and (= pin '(task_next (planning task expanded)))
+    (unless (and (= pin '((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73abd3460745)))
                  (= result '((backlog (((status ready) (summary "Build")))) (name "Release"))))
       (error 'unexpected-task-publication))))
 
@@ -34,7 +34,7 @@ projects/rbel-log/target/debug/rbel-log "$database" projects/cwp-launch/examples
          item (view 'read '(alpha checklist 1)))
     (unless (and (= (record/get item 'checkpoint_ref) checkpoint)
                  (= (record/get item 'version_ref) version)
-                 (= (record/get item 'type) '(checklist (alpha checklist original)))
+                 (= (record/get item 'definition_ref) 'cwp://01a2c7e6-dd36-7683-8cbe-73d203277c97@01a2c7e6-dd36-7683-8cbe-73d396dd449a)
                  (= (record/get item 'data) (record/create 'label label)))
       (error 'unexpected-checklist))))
 
@@ -49,7 +49,8 @@ projects/rbel-log/target/debug/rbel-log "$database" projects/cwp-launch/examples
           (check--item lee 5 5 "Reviewed")
           (rbel/write-text "Replayed and updated" rbel/stdout))
         (do
-          (cwr/define--entities lee (team/describe--type 'alpha 'checklist 'label 'text) '(define))
+          (cwr/define--entities lee (team/describe--type 'alpha 'checklist
+      '((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73d203277c97) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73d203277c97@01a2c7e6-dd36-7683-8cbe-73d396dd449a)) 'label 'text) '(define))
           (cwr/write--entities lee '(((alpha checklist 1) ((label "Review")) (lee))) '(edit))
           (cwr/write--entities lee
             '(((alpha project 1) ((name "Release") (backlog ((alpha task 9)))) (lee))

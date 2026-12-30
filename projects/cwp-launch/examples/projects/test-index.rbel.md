@@ -119,7 +119,8 @@ The view opened before that attempt still reads the same version.
        lee (cwr/open--session graph 'lee)
        sam (cwr/open--session graph 'sam)
        other (cwr/open--session (team/create--graph 'beta t) 'lee)
-       schema (team/describe--type 'alpha 'checklist 'label 'text)
+       schema (team/describe--type 'alpha 'checklist
+      '((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73d203277c97) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73d203277c97@01a2c7e6-dd36-7683-8cbe-73d396dd449a)) 'label 'text)
        item '(alpha checklist 1))
   (try reason (cwr/define--entities sam schema '(define)) reason 'unexpected))
 => permission-denied
@@ -140,15 +141,17 @@ The view opened before that attempt still reads the same version.
 
 (do (set view (cwr/open--entity-index lee '(inspect)))
     (view 'read item))
-=> ((checkpoint_ref 2) (version_ref 2) (type (checklist (alpha checklist original))) (data ((label "Review"))))
+=> ((checkpoint_ref 2) (version_ref 2) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73d203277c97@01a2c7e6-dd36-7683-8cbe-73d396dd449a) (data ((label "Review"))))
 
 (try reason
-  (cwr/define--entities lee (team/describe--type 'alpha 'checklist 'label 'symbol) '(define))
+  (cwr/define--entities lee (team/describe--type 'alpha 'checklist
+      '((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73d203277c97) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73d203277c97@01a2c7e6-dd36-7683-8cbe-73d396dd449a)) 'label 'symbol) '(define))
   reason 'unexpected)
 => conflicting-entity-definition
 
 (try reason
-  (cwr/define--entities lee (team/describe--type 'alpha 'project 'name 'symbol) '(define))
+  (cwr/define--entities lee (team/describe--type 'alpha 'project
+      '((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73d8e2040f01) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73d8e2040f01@01a2c7e6-dd36-7683-8cbe-73d9c71c0adc)) 'name 'symbol) '(define))
   reason 'unexpected)
 => conflicting-entity-definition
 
@@ -158,7 +161,7 @@ The view opened before that attempt still reads the same version.
 => permission-denied
 
 (view 'read item)
-=> ((checkpoint_ref 2) (version_ref 2) (type (checklist (alpha checklist original))) (data ((label "Review"))))
+=> ((checkpoint_ref 2) (version_ref 2) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73d203277c97@01a2c7e6-dd36-7683-8cbe-73d396dd449a) (data ((label "Review"))))
 
 (try reason
   (cwr/write--entities other '(((beta checklist 1) ((label "Review")) (lee))) '(edit))

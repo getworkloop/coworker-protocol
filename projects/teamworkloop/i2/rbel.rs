@@ -3,10 +3,10 @@
 use common_lang_types::{Diagnostic, DiagnosticResult, LoadableText};
 use intern::Lookup;
 use isograph_compiler::{
-    ArgumentValue::Variable, ArtifactPath, ClientId, CompilationProfile, ExecutionPlanStep,
-    ExecutionPlanStepTarget::To, FieldOwner, IsographDb, LocalOrGlobal::Local, NestedPlan,
-    PlanReader, PlanStep, PlanVariable, RecordPlanReader, anonymous_field, keys_for_entity,
-    loadable_literals, loadable_record_plan_key, nested_record_plan, selectable_named,
+    anonymous_field, keys_for_entity, loadable_literals, loadable_record_plan_key,
+    nested_record_plan, selectable_named, ArgumentValue::Variable, ArtifactPath, ClientId,
+    CompilationProfile, ExecutionPlanStep, ExecutionPlanStepTarget::To, FieldOwner, IsographDb,
+    LocalOrGlobal::Local, NestedPlan, PlanReader, PlanStep, PlanVariable, RecordPlanReader,
 };
 use pico_macros::memo;
 use prelude::{ErrClone, Postfix};
@@ -65,11 +65,32 @@ fn scalar(step: &ExecutionPlanStep) -> DiagnosticResult<()> {
     }
 }
 
-// Only emit bare identifiers from schema metadata into quoted RBel data.
 fn identifier(value: &str) -> bool {
     value.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
-        && value.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_')
         && value != "nil"
+}
+
+// The backend writes bare address atoms. Check the entire token before
+// interpolating metadata into a quoted operation.
+fn address(value: &str) -> bool {
+    let Some((entity, revision)) = value.strip_prefix("cwp://").and_then(|s| s.split_once('@'))
+    else {
+        return false;
+    };
+    entity != revision && uuidv7(entity) && uuidv7(revision)
+}
+
+fn uuidv7(uuid: &str) -> bool {
+    uuid.len() == 36
+        && uuid.bytes().enumerate().all(|(index, byte)| match index {
+            8 | 13 | 18 | 23 => byte == b'-',
+            14 => byte == b'7',
+            19 => matches!(byte, b'8' | b'9' | b'a' | b'b'),
+            _ => byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte),
+        })
 }
 
 // Each selected key contributes its own dependencies. Read the metadata
@@ -96,12 +117,14 @@ fn selection<P: CompilationProfile>(
             .lookup()
             .split_ascii_whitespace()
             .collect::<Vec<_>>();
-        let [owner, logical, publication, shape @ ..] = words.as_slice() else {
+        let [publication, shape @ ..] = words.as_slice() else {
             return Err(unsupported());
         };
-        let version = (*owner, *logical, *publication);
-        if ![kind, owner, logical, publication].into_iter().all(identifier)
-            || revision.replace(version).is_some_and(|v| v != version)
+        if !identifier(kind)
+            || !address(publication)
+            || revision
+                .replace(*publication)
+                .is_some_and(|v| v != *publication)
         {
             return Err(unsupported());
         }
@@ -110,26 +133,18 @@ fn selection<P: CompilationProfile>(
                 scalar(step)?;
                 scalar_kind.to_string()
             }
-            [
-                direction @ ("ordered-many" | "inverse-one"),
-                link,
-                scope,
-                relation,
-                publication,
-                target,
-                other,
-            ] if [link, scope, relation, publication, target, other]
-                .iter().all(|s| identifier(s)) =>
+            [direction @ ("ordered-many" | "inverse-one"), relation, target, other]
+                if address(relation) && identifier(target) && identifier(other) =>
             {
                 let child = selection(db, client, step, target)?;
-                format!("{direction} ({link} ({scope} {relation} {publication})) {other} {child}")
+                format!("{direction} {relation} {other} {child}")
             }
             _ => return Err(unsupported()),
         };
         selections.push(format!("({name} {shape})"));
     }
-    let (owner, logical, publication) = revision.ok_or_else(unsupported)?;
-    Ok(format!("(({kind} ({owner} {logical} {publication})) {})", selections.join(" ")))
+    let publication = revision.ok_or_else(unsupported)?;
+    Ok(format!("({publication} {})", selections.join(" ")))
 }
 
 #[memo(raw)]

@@ -33,7 +33,7 @@ and the writer position intact.
                  (inspect sam (read-resource)))))))
   (set graph (graph-log/open (fresh) "test" "one")
        lee (cwr/open--session graph 'lee) sam (cwr/open--session graph 'sam)
-       schema '((types ((label ((pin (label (local label original))) (fields ((title text)))))))
+       schema '((types ((label ((publisher local) (pin ((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73fcabc65913) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73fcabc65913@01a2c7e6-dd36-7683-8cbe-73fd9a675cc0))) (fields ((title text)))))))
                 (relationships nil))
        rows '(((local label 7) ((title "Ready")) (lee sam)))
        before (cwr/get--graph-state graph))
@@ -50,11 +50,11 @@ and the writer position intact.
        saved (cwr/get--graph-state graph))
   (list (try reason
           (cwr/define--entities lee
-            '((types ((label ((pin (label (local label managed))) (fields nil))))) (relationships nil)) '(edit))
+            '((types ((label ((publisher local) (pin ((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73fcabc65913) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73fcabc65913@01a2c7e6-dd36-7683-8cbe-73fe883eda58))) (fields nil))))) (relationships nil)) '(edit))
           reason 'unexpected)
         (identical? saved (cwr/get--graph-state graph)) (length entries)
         (view 'read '(local label 7))))
-=> (conflicting-entity-definition t 3 ((checkpoint_ref 2) (version_ref 2) (type (label (local label original))) (data ((title "Ready")))))
+=> (conflicting-entity-definition t 3 ((checkpoint_ref 2) (version_ref 2) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73fcabc65913@01a2c7e6-dd36-7683-8cbe-73fd9a675cc0) (data ((title "Ready")))))
 
 (do
   (set other (fresh)

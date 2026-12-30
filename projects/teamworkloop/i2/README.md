@@ -45,7 +45,10 @@ and grants outside the value.
 This slice accepts one unaliased selection per root operation, integer keys,
 direct scalar selections and nested links. Names must be ASCII identifiers.
 The index decides visibility and ordering. The query depends on the selected
-field kinds, type pins and link shapes, with no global schema version.
+field kinds, exact definition refs and link shapes. Each generated pin
+is a single `cwp://type-uuidv7@revision-uuidv7` symbol. Regenerate after
+publishing a definition to target it. Previously compiled selections
+continue to identify the earlier publication.
 
 ## Named mutations
 

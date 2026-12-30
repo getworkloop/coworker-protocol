@@ -42,6 +42,7 @@ recovery so reading old results never calls an executor or appends records.
 (define-function restore-one (state entry)
   (let (tag version rows requests) entry
     (unless (and (identical? tag 'commit) (= 4 (length entry))
+                 (all? rows (function (row) (= version (second row))))
                  (or (= version (+ 1 (first state)))
                      (and (= version (first state)) (not rows) requests)))
       (error 'invalid-graph-commit))

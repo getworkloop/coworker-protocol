@@ -29,7 +29,7 @@ adapter with an in-memory log so the example can reopen the graph.
        old (resolve graph '~task))
   (list old (= old (resolve graph '~planning/task))
         (= old (resolve graph '~@/types/task))))
-=> ((task (planning task original)) t t)
+=> (((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73a9647f760d)) t t)
 
 (do
   (cwr/write--entities lee
@@ -45,14 +45,23 @@ adapter with an in-memory log so the example can reopen the graph.
   (cwr/define--entities lee publication '(define))
   (set latest (resolve graph '~task))
   (cwr/write--entities lee
-    (list (list (cwr/create--ref graph (first latest) 9) '((title "Deploy")) '(lee))) '(edit))
+    (list (list (cwr/create--ref graph 'task 10) '((title "Deploy")) '(lee))) '(edit))
   (list latest (= original (backlog graph))
-        (record/get (record/get (record/get (schema graph) 'types) 'task_next) 'depends)
+        (record/get (record/get (record/get (schema graph) 'types) 'task) 'depends)
         (record/get (first (record/get (schema graph) 'relationships)) 'to)))
-=> ((task_next (planning task expanded)) t ((project (planning project original))) (task (planning task original)))
+=> (((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73abd3460745)) t (cwp://01a2c7e6-dd36-7683-8cbe-73ae9d0f2732@01a2c7e6-dd36-7683-8cbe-73af06d71261) cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73a9647f760d)
+
+(list (= (record/get old 'type_ref) (record/get latest 'type_ref))
+      (not (= (record/get old 'definition_ref) (record/get latest 'definition_ref)))
+      (= (record/get old 'type_ref)
+         (cwp/logical-ref (cwp/pinned-definition (schema graph) (record/get old 'definition_ref))))
+      (cwr/execute--entity-query lee '(inspect)
+        (list 'entity-query '(id integer) (list (record/get old 'definition_ref) '(status symbol)))
+        '((id 10))))
+=> (t t t nil)
 
 (cwr/execute--entity-query lee '(inspect)
-  (list 'entity-query '(id integer) (list latest '(title text))) '((id 9)))
+  (list 'entity-query '(id integer) (list (record/get latest 'definition_ref) '(title text))) '((id 10)))
 => ((title "Deploy"))
 
 (list (try reason (cwr/define--entities lee publication '(define)) reason 'unexpected)
@@ -65,9 +74,9 @@ adapter with an in-memory log so the example can reopen the graph.
        writer (cwr/open--session recovered 'lee)
        view (cwr/open--entity-index writer '(inspect)))
   (list (= latest (resolve recovered '~task)) (= original (backlog recovered))
-        (record/get (view 'read '(alpha task 9)) 'type)
-        (record/get (view 'read '(alpha task_next 9)) 'type)))
-=> (t t (task (planning task original)) (task_next (planning task expanded)))
+        (record/get (view 'read '(alpha task 9)) 'definition_ref)
+        (record/get (view 'read '(alpha task 10)) 'definition_ref)))
+=> (t t cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73a9647f760d cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73abd3460745)
 
 (do
   (cwr/write--entities writer
@@ -78,9 +87,10 @@ adapter with an in-memory log so the example can reopen the graph.
 => (((backlog nil) (name "Release")) resource-unavailable)
 
 (do
-  (cwr/define--entities writer (team/describe--type 'alpha 'checklist 'label 'text) '(define))
+  (cwr/define--entities writer (team/describe--type 'alpha 'checklist
+      '((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73d203277c97) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73d203277c97@01a2c7e6-dd36-7683-8cbe-73d396dd449a)) 'label 'text) '(define))
   (resolve (reopen) '~@/types/checklist))
-=> (checklist (alpha checklist original))
+=> ((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73d203277c97) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73d203277c97@01a2c7e6-dd36-7683-8cbe-73d396dd449a))
 ```
 
 ## Namespace symbols are data
@@ -106,14 +116,14 @@ would turn it into a composition. Only loader paths use strings here.
 (do
   (set local-schema
     (cwp/merge--entity-schemas nil
-      '((types ((assignment ((pin (assignment (alpha assignment initial)))
+      '((types ((assignment ((publisher alpha) (pin ((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73de9056947e) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73de9056947e@01a2c7e6-dd36-7683-8cbe-73e35b71e62f)))
                              (depends ((ref ~coworker))) (fields nil)))
-                (person ((pin (person (alpha coworker initial))) (fields nil)))))
+                (person ((publisher alpha) (alias coworker) (pin ((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73e45f084012) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73e45f084012@01a2c7e6-dd36-7683-8cbe-73e908b3785d))) (fields nil)))))
         (relationships nil))))
   (list (record/get (record/get (record/get local-schema 'types) 'assignment) 'depends)
         (try reason (cwp/resolve--entity-name local-schema 'alpha '~planning/task)
              reason 'unexpected)))
-=> (((person (alpha coworker initial))) missing-entity-name)
+=> ((cwp://01a2c7e6-dd36-7683-8cbe-73e45f084012@01a2c7e6-dd36-7683-8cbe-73e908b3785d) missing-entity-name)
 ```
 
 ## Two packs publish a task
@@ -127,13 +137,13 @@ name. Even a fresh kind cannot reuse an existing definition ref.
   (require "pack.rbel.md")
   (set support (cwp/define--pack
          '((ref support)
-           (entity_schema ((types ((ticket ((pin (ticket (support task original))) (fields nil)))))
+           (entity_schema ((types ((ticket ((publisher support) (alias task) (pin ((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73ba0e9fc490) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73ba0e9fc490@01a2c7e6-dd36-7683-8cbe-73bb61c04b46))) (fields nil)))))
                            (relationships nil)))))
        bundle (cwp/define--pack
          (record/create 'ref 'team 'includes
            (record/create 'work (planning/define--pack) 'help support)
            'entity_schema
-           '((types ((report ((pin (report (team report initial))) (fields nil)
+           '((types ((report ((publisher team) (pin ((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73ead0c5e856) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73ead0c5e856@01a2c7e6-dd36-7683-8cbe-73efd754ab56))) (fields nil)
                               (depends (~planning/task ~support/task))))))
              (relationships nil))))
        schema (record/get (cwp/compose--pack bundle) 'entity_schema))
@@ -143,14 +153,14 @@ name. Even a fresh kind cannot reuse an existing definition ref.
   (list (lookup 'planning '~task) (lookup 'support '~task)
         (lookup 'team '~planning/task) (lookup 'team '~task)
         (lookup 'team '~@/types/task) (lookup 'team '~missing)))
-=> ((task (planning task original)) (ticket (support task original)) (task (planning task original)) ambiguous-entity-name ambiguous-entity-name missing-entity-name)
+=> (((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73a9647f760d)) ((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73ba0e9fc490) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73ba0e9fc490@01a2c7e6-dd36-7683-8cbe-73bb61c04b46)) ((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73a9647f760d)) ambiguous-entity-name ambiguous-entity-name missing-entity-name)
 
 (record/get (record/get (record/get schema 'types) 'report) 'depends)
-=> ((task (planning task original)) (ticket (support task original)))
+=> (cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73a9647f760d cwp://01a2c7e6-dd36-7683-8cbe-73ba0e9fc490@01a2c7e6-dd36-7683-8cbe-73bb61c04b46)
 
 (try reason
   (cwp/merge--entity-schemas schema
-    '((types ((copy ((pin (copy (planning task original))) (fields nil)))))
+    '((types ((copy ((pin ((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73a9647f760d))) (fields nil)))))
       (relationships nil)))
   reason 'unexpected)
 => conflicting-entity-definition
@@ -164,9 +174,52 @@ name. Even a fresh kind cannot reuse an existing definition ref.
 (do
   (set renamed (cwp/merge--entity-schemas schema
     '((types nil) (relationships nil)
-      (unbind ((support task (ticket (support task original)))))
-      (bindings ((support issue (ticket (support task original))))))))
+      (unbind ((support task cwp://01a2c7e6-dd36-7683-8cbe-73ba0e9fc490)))
+      (bindings ((support issue cwp://01a2c7e6-dd36-7683-8cbe-73ba0e9fc490))))))
   (list (cwp/resolve--entity-name renamed 'team '~support/issue)
         (cwp/resolve--entity-name renamed 'team '~@/types/task)))
-=> ((ticket (support task original)) (task (planning task original)))
+=> (((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73ba0e9fc490) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73ba0e9fc490@01a2c7e6-dd36-7683-8cbe-73bb61c04b46)) ((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73a9647f760d)))
+```
+
+## One authoritative ref per record
+
+Inspect the committed row, then replay a missing definition, a project
+definition on a task and a redundant identity. None can enter the index.
+A session supplies the resource, fields and audience only.
+
+```rbel example=planning-record-identity
+(do
+  (require "team.rbel.md")
+  (require "~@/areas/cwr/entity-index.rbel.md")
+  (set graph (team/create--graph 'alpha t)
+       lee (cwr/open--session graph 'lee)
+       before (cwr/get--graph-state graph)
+       schema (cwr/compiled--schema (cwr/entity-plan before))
+       task (cwp/resolve--entity-name schema 'planning '~task)
+       project (cwp/resolve--entity-name schema 'planning '~project)
+       input '((alpha task 9) ((summary "Review") (status ready)) (lee)))
+  (cwr/write--entities lee (list input) '(edit))
+  (set row (first (second (cwr/get--graph-state graph)))
+       id (cwr/row-pin row)
+       definition (cwp/pinned-definition schema id))
+  (list (length row) (symbol? id) (= id (record/get task 'definition_ref))
+        (= (cwp/logical-ref definition) (record/get task 'type_ref))))
+=> (5 t t t)
+
+(do
+  (define-function replay (suffix)
+    (let forged (append (take row 4) suffix)
+      (try reason
+        (cwr/index--changes 'alpha before
+          (list 1 (prepend (second before) forged) (third before)))
+        reason 'unexpected)))
+  (list (replay nil)
+        (replay '(cwp://0194e1b7-6cc4-7c93-9458-354552a4d908))
+        (replay (list (record/get project 'definition_ref)))
+        (replay (list id (record/get task 'type_ref)))
+        (try reason
+          (cwr/write--entities lee (list (append input (list (record/get project 'type_ref)))) '(edit))
+          reason 'unexpected)
+        (first (cwr/get--graph-state graph))))
+=> (invalid-record-pin invalid-record-pin invalid-record-pin invalid-record-pin invalid-entity-row 1)
 ```

@@ -15,8 +15,8 @@ coworkers/bin/rbel test --dir areas/cwr conversation-index-posts conversation-in
 
 Dan posts twice through the normal send operation. After the second
 post, his old view expires. The new view shows both messages in order.
-The first message still has version 1 at checkpoint 2. Its type pin
-`(message (discussion message original))` identifies the definition used to read it.
+The first message still has version 1 at checkpoint 2. Its definition UUID
+identifies the exact schema used to read it.
 
 ```rbel example=conversation-index-posts
 (do
@@ -46,10 +46,10 @@ The first message still has version 1 at checkpoint 2. Its type pin
 => (demo conversation 0)
 
 (view 'read '(demo conversation 0))
-=> ((checkpoint_ref 2) (version_ref 2) (type (conversation (discussion conversation original))) (data nil))
+=> ((checkpoint_ref 2) (version_ref 2) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73c64d802755@01a2c7e6-dd36-7683-8cbe-73c7517b913a) (data nil))
 
 (view 'read '(demo message 1))
-=> ((checkpoint_ref 2) (version_ref 1) (type (message (discussion message original))) (data ((author_ref dan) (text "one"))))
+=> ((checkpoint_ref 2) (version_ref 1) (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73c00540c3cc@01a2c7e6-dd36-7683-8cbe-73c170d3b8c2) (data ((author_ref dan) (text "one"))))
 
 (= (record/get (view 'read '(demo message 2)) 'data)
    (let data (cwr/read--resource session '(demo message 2))

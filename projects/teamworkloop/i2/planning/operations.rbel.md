@@ -7,14 +7,14 @@ uses `planning-i2/query`. The managed revision uses the three entries in
 ```rbel code
 (namespace planning-i2)
 ; Begin generated query
-(set query '(entity-query (id integer) ((project (planning project original)) (backlog ordered-many (tracks (planning tracks original)) project_ref ((task (planning task original)) (status symbol) (summary text))) (name text))))
+(set query '(entity-query (id integer) (cwp://01a2c7e6-dd36-7683-8cbe-73ae9d0f2732@01a2c7e6-dd36-7683-8cbe-73af06d71261 (backlog ordered-many cwp://01a2c7e6-dd36-7683-8cbe-73b431aa634b@01a2c7e6-dd36-7683-8cbe-73b5f819e750 project_ref (cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73a9647f760d (status symbol) (summary text))) (name text))))
 ; End generated query
 (export query)
 
 ; Begin generated operations
-(set operations '((lookup_project (entity-query (id integer) ((project (planning project managed)) (backlog ordered-many (tracks (planning tracks managed)) project_ref ((task (planning task managed)) (assignee symbol) (status symbol))))))
-       (mutate_task_assign (entity-mutation (id integer) assign update ((to participant recipient)) ((task (planning task managed)) (assignee symbol) (manager symbol) (status symbol))))
-       (mutate_task_complete (entity-mutation (id integer) complete update () ((task (planning task managed)) (assignee symbol) (manager symbol) (status symbol))))))
+(set operations '((lookup_project (entity-query (id integer) (cwp://01a2c7e6-dd36-7683-8cbe-73ae9d0f2732@01a2c7e6-dd36-7683-8cbe-73b03cce3c12 (backlog ordered-many cwp://01a2c7e6-dd36-7683-8cbe-73b431aa634b@01a2c7e6-dd36-7683-8cbe-73b634905866 project_ref (cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73aac37fc5da (assignee symbol) (status symbol))))))
+       (mutate_task_assign (entity-mutation (id integer) assign update ((to participant recipient)) (cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73aac37fc5da (assignee symbol) (manager symbol) (status symbol))))
+       (mutate_task_complete (entity-mutation (id integer) complete update () (cwp://01a2c7e6-dd36-7683-8cbe-73a883f42ece@01a2c7e6-dd36-7683-8cbe-73aac37fc5da (assignee symbol) (manager symbol) (status symbol))))))
 ; End generated operations
 (export operations)
 ```
