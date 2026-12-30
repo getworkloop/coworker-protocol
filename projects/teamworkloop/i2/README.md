@@ -1,4 +1,4 @@
-# Thread source
+# Desktop queries
 
 Run `./build.sh` here to build the pinned i2 compiler with the RBEL
 backend. Run `python3 generate.py` to update the marked sections in chat
@@ -12,5 +12,12 @@ status and a JSON record string on success. Unsupported clients continue to
 use history. Run `deno run -A test_thread_source.ts` from teamworkloop.
 
 The same compiler also lowers the page selection in page/src. Generate
-and check both operations together. See [Active conversation v1](live-queries.md)
+and check all operations together. See [Active conversation v1](live-queries.md)
 for one-shot history and the opt-in live prototype.
+
+For a fresh Desktop reset the background reader runs the parameterless
+selection in sidebar/src. The host supplies the authenticated member and the
+reader supplies its capabilities. The generated response shares one visible
+directory across the catalog and history index at the pinned position.
+The host checks that position again before publishing. Serial fallback and
+attention reads retain their standalone operations.

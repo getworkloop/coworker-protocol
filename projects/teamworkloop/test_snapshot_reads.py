@@ -35,6 +35,28 @@ def reader(db):
 
 
 class SnapshotReads(unittest.TestCase):
+    def test_sidebar_matches_member_reads_at_pin(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "room.sqlite"
+            with store_session(db, "coordinate-assistant") as writer:
+                writer("send", "dan", "one", "first", 1, 1)
+                writer("create-channel", "dan", "empty", "#empty", 0, 0)
+
+                def expected(member):
+                    return ["i2-sidebar", *writer("desktop-catalog", member)[1:],
+                            writer("history-index", member)[1:]]
+
+                with reader(db) as read:
+                    read("pin")
+                    for member in ("dan", "randall"):
+                        self.assertEqual(read("i2-sidebar", member), expected(member))
+                    original = expected("dan")
+                    writer("send", "dan", "two", "second", 1, 2)
+                    self.assertEqual(read("i2-sidebar", "dan"), original)
+                    read("pin")
+                    self.assertNotEqual(expected("dan"), original)
+                    self.assertEqual(read("i2-sidebar", "dan"), expected("dan"))
+
     def test_pinned_until_refreshed(self):
         with tempfile.TemporaryDirectory() as tmp:
             db = Path(tmp) / "room.sqlite"

@@ -639,15 +639,17 @@ because they arrive without the directory check.
                       (if (and message (= origin (record/get message 'conversation_ref))) source 0)
                       state (if posted announcement 0)) actions)))))
 
+(define-function directory-catalog (name render rows)
+  (if (not name) (replay-rows rows render)
+    (with (session (member-session name member-sessions)
+           (actor graph) (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
+           checkpoint (first (cwr/get--graph-state graph))
+           read-data (function (ref)
+             (safe (third (rest (cwr/read--record graph actor ref checkpoint))))))
+      (replay-rows rows (function (entry) (catalog-row (render entry) read-data))))))
+
 (define-function catalog-rows (name render)
-  (let rows (member-directory name)
-    (if (not name) (replay-rows rows render)
-      (with (session (member-session name member-sessions)
-             (actor graph) (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
-             checkpoint (first (cwr/get--graph-state graph))
-             read-data (function (ref)
-               (safe (third (rest (cwr/read--record graph actor ref checkpoint))))))
-        (replay-rows rows (function (entry) (catalog-row (render entry) read-data)))))))
+  (directory-catalog name render (member-directory name)))
 
 (define-function catalog ((optional name))
   (catalog-rows name desktop-row))
@@ -2112,12 +2114,12 @@ an assistant can invite another coworker or run scheduled work.
 ```rbel code=desktop-catalog
 ; The sidebar needs the latest post and the latest non-self post even
 ; when the newest message is our own. Never count pre-join references.
-(define-function history-index (name attention)
+(define-function directory-index (name attention rows)
   (with (session (member-session name member-sessions)
          (actor graph) (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
          checkpoint (first (cwr/get--graph-state graph))
          data (function (ref) (third (rest (cwr/read--record graph actor ref checkpoint)))))
-    (replay-rows (member-directory name) (function ((room . metadata))
+    (replay-rows rows (function ((room . metadata))
       (with (thread (data (cwr/create--ref graph 'conversation room))
              refs (thread-messages name thread)
              tail (reverse refs)
@@ -2150,14 +2152,29 @@ an assistant can invite another coworker or run scheduled work.
               (set tail (rest tail)))
             (list room (length refs) latest other posted))))))))
 
-(define-function desktop-catalog (name enabled)
+(define-function history-index (name attention)
+  (directory-index name attention (member-directory name)))
+
+(define-function desktop-capabilities (enabled)
   (let capabilities '("capabilities-v1" "thread-source-v1" "conversation-metadata-v1" "conversation-intent-v1"
                       "observations-v1" "observation-stream-v1" "reactions-v1" "reaction-stream-v1"
                       "attach" "create-channel" "create" "rename" "archive"
                       "list-coworkers" "duplicate-coworker" "edit-coworker"
                       "rbel-list-coworkers" "rbel-duplicate-coworker")
-    (list (append capabilities (when enabled '("invite-coworker" "schedule-clock-v1")))
-          (catalog name))))
+    (append capabilities (when enabled '("invite-coworker" "schedule-clock-v1")))))
+
+(define-function desktop-catalog (name enabled)
+  (list (desktop-capabilities enabled) (catalog name)))
+
+; Begin generated sidebar
+(define-function i2-sidebar (member enabled)
+  (with (rows (member-directory member)
+         result (record/create 'capabilities (desktop-capabilities enabled)
+                               'conversations (or (directory-catalog member desktop-row rows) 'empty-list)
+                               'historyIndex (or (directory-index member nil rows) 'empty-list)))
+    (list (record/get result 'capabilities) (record/get result 'conversations)
+          (record/get result 'historyIndex))))
+; End generated sidebar
 ```
 
 ### Read one thread source
@@ -2598,11 +2615,8 @@ before it announces that the graph is ready.
     (when line
       (let command (read--command line)
         (if (= command '("pin")) (write--reply "pin" (list (sync)))
-            (= (first command) "desktop-bootstrap")
-            (let name (second command)
-              (write--reply "desktop-bootstrap"
-                (append (desktop-catalog name reader-enabled)
-                        (list (or (history-index name nil) 'empty-list)))))
+            (= (first command) "i2-sidebar")
+            (write--reply "i2-sidebar" (i2-sidebar (second command) reader-enabled))
             (contains? '("history-page" "history-pages" "history-turn" "history-attention" "i2-historyPage") (first command))
             (write--reply (first command) (handle--request command nil))
             (error 'invalid-reader-command)))

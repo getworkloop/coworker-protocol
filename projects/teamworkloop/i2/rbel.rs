@@ -126,6 +126,36 @@ fn lower<P: CompilationProfile>(
         return Err(unsupported());
     }
     let params = entry.parameters.iter().map(|v| v.lookup());
+    if call.field.selectable.lookup() == "sidebar" {
+        if params.count() != 0 || !call.arguments.is_empty() {
+            return Err(unsupported());
+        }
+        let mut projection = Vec::new();
+        for (name, field) in fields(nested(db, client, call)?, "Sidebar")? {
+            scalar(field)?;
+            let expr = match name {
+                "capabilities" => "(desktop-capabilities enabled)",
+                "conversations" => "(or (directory-catalog member desktop-row rows) 'empty-list)",
+                "historyIndex" => "(or (directory-index member nil rows) 'empty-list)",
+                _ => return Err(unsupported()),
+            };
+            projection.push(format!("'{name} {expr}"));
+        }
+        if projection.len() != 3 {
+            return Err(unsupported());
+        }
+        let response = format!(
+            r#"(define-function i2-sidebar (member enabled)
+  (with (rows (member-directory member)
+         result (record/create {}))
+    (list (record/get result 'capabilities) (record/get result 'conversations)
+          (record/get result 'historyIndex))))"#,
+            projection.join("\n                               ")
+        );
+        let request = r#"(define-function i2-sidebar-request (member)
+  (list "i2-sidebar" member))"#;
+        return Ok((request.to_owned(), response));
+    }
     if call.field.selectable.lookup() == "historyPage" {
         if !params.eq(["ref", "before"])
             || !matches!(
