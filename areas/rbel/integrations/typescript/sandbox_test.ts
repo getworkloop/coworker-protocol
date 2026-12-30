@@ -3,16 +3,16 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { wasm } from "./fixture.ts";
 import { RBel } from "./mod.ts";
-import { type WorldProgram, worldRunner } from "./world.ts";
+import { type SandboxProgram, sandboxRunner } from "./sandbox.ts";
 
 const library = readFileSync(
-  new URL("../../world.rbel.md", import.meta.url),
+  new URL("../../sandbox.rbel.md", import.meta.url),
   "utf8",
 );
 
 test("reuse a description and inspect stored results after closing fresh children", async () => {
   const args: [string] = ['é"()'];
-  const echo: WorldProgram = {
+  const echo: SandboxProgram = {
     inputs: new Map([["sample", args]]),
     sources: new Map([[
       "child.rbel.md",
@@ -22,31 +22,31 @@ test("reuse a description and inspect stored results after closing fresh childre
       '(fn (x) (do (set count (+ count 1)) (if (= count 1) (rbel/capability "echo" x) "leaked")))',
     grants: new Map([["echo", (x) => x]]),
   };
-  const run = worldRunner(wasm, new Map([["echo", echo]]), {
+  const run = sandboxRunner(wasm, new Map([["echo", echo]]), {
     launches: 2,
     maxBytes: 10,
   });
   args[0] = "changed";
   const parent = await RBel.create(wasm, {
-    sources: new Map([["world.rbel.md", library]]),
-    capabilities: { "world/run": run },
+    sources: new Map([["sandbox.rbel.md", library]]),
+    capabilities: { "sandbox/run": run },
   });
   try {
-    await parent.load("world.rbel.md");
+    await parent.load("sandbox.rbel.md");
     await parent.eval(
-      '(do (set count 77) (set spec (world/new "sample" (list "echo") 5)) 1)',
+      '(do (set count 77) (set spec (sandbox/new "sample" (list "echo") 5)) 1)',
     );
-    await parent.eval('(do (set saved (world/run spec "echo")) 1)');
+    await parent.eval('(do (set saved (sandbox/run spec "echo")) 1)');
     assert.deepEqual(
-      await parent.evalList('(world/inspect (world/run spec "echo"))'),
+      await parent.evalList('(sandbox/inspect (sandbox/run spec "echo"))'),
       ["ok", 'é"()'],
     );
-    assert.deepEqual(await parent.evalList("(world/inspect saved)"), [
+    assert.deepEqual(await parent.evalList("(sandbox/inspect saved)"), [
       "ok",
       'é"()',
     ]);
     assert.deepEqual(
-      await parent.evalList('(world/inspect (world/run spec "echo"))'),
+      await parent.evalList('(sandbox/inspect (sandbox/run spec "echo"))'),
       ["limit", "launches"],
     );
     assert.equal(await parent.eval("count"), 77);
@@ -57,14 +57,14 @@ test("reuse a description and inspect stored results after closing fresh childre
 
 test("host enforces registration and quotas even on direct requests", async () => {
   const inputs = new Map([["id", ["é"] as const]]);
-  const run = worldRunner(
+  const run = sandboxRunner(
     wasm,
     new Map([
       ["echo", { inputs, receiver: "(fn (x) x)" }],
       ["bad", { inputs, receiver: "(fn (x) (unknown-function x))" }],
       ["probe", {
         inputs,
-        receiver: '(fn (x) (rbel/capability "has-capability" "world/run"))',
+        receiver: '(fn (x) (rbel/capability "has-capability" "sandbox/run"))',
       }],
     ]),
     { launches: 3, maxBytes: 8 },
@@ -87,7 +87,7 @@ test("host enforces registration and quotas even on direct requests", async () =
 });
 
 test("grant selection is local to each launch", async () => {
-  const run = worldRunner(
+  const run = sandboxRunner(
     wasm,
     new Map([["read", {
       inputs: new Map([["sample", ["hello"] as const]]),
@@ -101,4 +101,36 @@ test("grant selection is local to each launch", async () => {
     "available",
   ]);
   assert.deepEqual(await run(["read", "sample", "16"]), ["ok", "missing"]);
+});
+
+test("a child inherits neither the parent's callback nor its launcher", async () => {
+  const probe: SandboxProgram = {
+    inputs: new Map([["callback", ["publish"]], ["launcher", ["sandbox/run"]]]),
+    receiver: '(fn (name) (rbel/capability "has-capability" name))',
+  };
+  const run = sandboxRunner(wasm, new Map([["probe", probe]]), {
+    launches: 2,
+    maxBytes: 16,
+  });
+  const parent = await RBel.create(wasm, {
+    sources: new Map([["sandbox.rbel.md", library]]),
+    capabilities: { "sandbox/run": run, publish: () => "published" },
+  });
+  try {
+    await parent.load("sandbox.rbel.md");
+    assert.equal(
+      await parent.eval('(rbel/capability "has-capability" "publish")'),
+      "available",
+    );
+    for (const input of ["callback", "launcher"]) {
+      assert.deepEqual(
+        await parent.evalList(
+          `(sandbox/inspect (sandbox/run (sandbox/new "${input}" nil 16) "probe"))`,
+        ),
+        ["ok", "missing"],
+      );
+    }
+  } finally {
+    await parent.close();
+  }
 });

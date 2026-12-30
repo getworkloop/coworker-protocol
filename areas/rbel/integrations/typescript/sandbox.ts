@@ -1,6 +1,6 @@
 import { type Capability, RBel } from "./mod.ts";
 
-export interface WorldProgram {
+export interface SandboxProgram {
   /** Trusted RBel function expression accepting one or more text arguments. */
   receiver: string;
   inputs: ReadonlyMap<string, readonly [string, ...string[]]>;
@@ -14,18 +14,18 @@ function validLimit(n: number) {
   return Number.isSafeInteger(n) && n >= 0;
 }
 
-/** Register once per parent as "world/run". For trusted programs only. */
-export function worldRunner(
+/** Register once per parent as "sandbox/run". For trusted programs only. */
+export function sandboxRunner(
   module: WebAssembly.Module,
-  programs: ReadonlyMap<string, WorldProgram>,
+  programs: ReadonlyMap<string, SandboxProgram>,
   limits: { launches: number; maxBytes: number },
 ): Capability {
   let remaining = limits.launches;
   const ceiling = limits.maxBytes;
   if (!validLimit(remaining) || !validLimit(ceiling)) {
-    throw Error("Invalid world limits");
+    throw Error("Invalid sandbox limits");
   }
-  const registry = new Map<string, Required<WorldProgram>>();
+  const registry = new Map<string, Required<SandboxProgram>>();
   for (const [name, program] of programs) {
     const inputs = new Map<string, [string, ...string[]]>();
     for (const [key, args] of program.inputs) inputs.set(key, [...args]);
