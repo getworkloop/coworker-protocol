@@ -338,6 +338,7 @@ function runWorker(
       return resolve(["failed", "worker"]);
     }
     let done = false;
+    let sequence = 0;
     const cancel = () => finish(["failed", "closed"]);
     signal.addEventListener("abort", cancel, { once: true });
     const timer = setTimeout(
@@ -360,13 +361,17 @@ function runWorker(
       if (done) return;
       if (performance.now() >= end) return finish(timeout);
       if (data.result) return finish(data.result);
+      if (data.wait !== sequence + 1 || !Number.isSafeInteger(data.wait)) {
+        return;
+      }
+      sequence = data.wait;
       const handler = capabilities[data.name];
       if (!handler) return finish(["denied", "grant"]);
       try {
         const reply = await handler(data.value);
         if (done) return;
         if (performance.now() >= end) return finish(timeout);
-        worker.postMessage({ reply });
+        worker.postMessage({ wait: data.wait, reply });
       } catch {
         if (!done) finish(["failed", "evaluation"]);
       }
