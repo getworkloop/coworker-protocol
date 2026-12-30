@@ -1,13 +1,12 @@
 # Entity paths and read access
 
-A reviewer wants to show a teammate why someone asked for a 30-minute
-meeting in `#planning`. Both can read the request. Can the reviewer
-also share the team objective behind it?
+An entity path shows how records in a graph connect. Before sharing a
+path, a reviewer needs to know whether everyone who will see it can
+read every entity and link along the way. Even a partial answer could
+reveal a private connection.
 
-In this example, `trace-path` checks the connections between the request
-and the objective. It returns the full path only if the reviewer and
-everyone who will see the answer can read every entity and every link.
-Even a partial answer could reveal a private connection.
+`trace-path` returns the full path only when the reviewer and the entire
+audience have that access.
 
 The [discussion types](discussion.rbel.md) give an executable
 definition of the relationship between a conversation and its messages.
@@ -18,6 +17,10 @@ In the [scheduling walkthrough](cwp.rbel.md#why-are-we-working), the team
 wants everyone to take part in planning. Finding a time everyone can
 attend serves that objective. The team uses `#planning` to arrange the
 meeting.
+
+A reviewer wants to show a teammate how a request for a 30-minute
+meeting in `#planning` serves the team objective. Both can read the
+request. Can the reviewer also share the objective?
 
 The example names four entities. `planning` is the
 objective, `scheduling` is the intent, `room` is the conversation in

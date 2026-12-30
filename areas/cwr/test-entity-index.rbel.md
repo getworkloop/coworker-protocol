@@ -1,9 +1,9 @@
 # Discussion index checks
 
-Dan can open a message from a notification. What happens when he posts
-again or a teammate loses access? These checks exercise the
-[discussion view](entity-index.rbel.md) across those changes. Loading the
-view in a test also checks the inline examples in both libraries.
+These checks verify which messages the [discussion view](entity-index.rbel.md)
+returns after new posts and changes to read access. They also check
+message order and how the view handles inconsistent links. Loading the
+view runs the inline examples in both libraries.
 
 Run the checks from the repository root.
 

@@ -1,14 +1,12 @@
 # Discussion indexes
 
-Lee opens a conversation with hundreds of messages. The app needs to
-find each post and let Lee follow a notification back to the conversation.
-Searching the graph's entire history for each step repeats the same work.
+The Coworker Runtime (CWR) indexes conversations and messages so an
+app can list posts in order or find the conversation for a message
+without scanning the graph history for each lookup.
 
-CWR builds a **view** for Lee's session at one checkpoint. It finds each
-readable version once, then records which messages belong to which
-conversations. The app can follow those links until the graph changes.
-The [working example](#from-a-notification-to-the-conversation) shows both
-directions.
+The index covers one reader’s session at one checkpoint. This **view**
+includes only records the reader can access. The [working example](#from-a-notification-to-the-conversation)
+shows how the app follows the links in both directions.
 
 ```rbel code
 (namespace cwr)

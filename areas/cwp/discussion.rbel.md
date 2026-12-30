@@ -1,13 +1,12 @@
 # Conversations and messages
 
-Dan posts “Meet at noon” in the planning conversation. A teammate opens
-the message from a notification. How does the app know what to display
-and which conversation to open?
+A conversation contains messages in posting order. Each message belongs
+to one conversation and records who wrote it and what they said.
 
-The Coworker Protocol (CWP) describes the fields an app can expect and
-the links it can follow. The [runtime](../cwr/entity-index.rbel.md) checks
-which records the teammate can read. The examples below use the same
-message throughout.
+The Coworker Protocol (CWP) defines the fields and links that apps use
+to display messages and open the conversation they belong to. The
+[runtime](../cwr/entity-index.rbel.md) checks which records the reader
+can see.
 
 ```rbel code
 (namespace cwp)
@@ -45,7 +44,7 @@ to use the name itself.
 ## Which fields the app receives
 
 A projection is the part of a stored record that the type exposes.
-For Dan's message it contains the author and text in declaration order.
+For a message it contains the author and text in declaration order.
 The app can rely on both fields being present. A missing field or a
 value of the wrong type raises `invalid-entity-field`.
 
@@ -62,7 +61,8 @@ value of the wrong type raises `invalid-entity-field`.
 (export project--entity-fields)
 ```
 
-Adding the conversation reference leaves the displayed message unchanged.
+Dan posts “Meet at noon”. Adding the conversation reference to the stored
+record leaves the displayed message unchanged.
 An empty text field is valid. Omitting that field has a different meaning.
 
 ```rbel example=discussion-message-fields
@@ -101,8 +101,8 @@ its own audience would need a separate permission check.
 (export define--message-relationship)
 ```
 
-The notification starts at the message. The inverse field leads back
-to conversation 0 in the demo graph.
+When a reader opens a notification for Dan’s message, the app follows
+`conversation_ref` back to conversation 0 in the demo graph.
 
 ```rbel example=discussion-message-link
 (with (link (cwp/define--message-relationship)

@@ -1,20 +1,22 @@
 # Graph queries
 
-Dan posts “Meet at noon” in the planning conversation. Lee opens the
-notification, reads the post and follows it back to the discussion.
-The sidebar also needs to show the latest post in every other conversation
-Lee can read. How can the app answer both requests without searching
-the entire graph for each message?
+Graph queries let applications follow links between records a reader
+can access. We propose deriving indexes from entity definitions so the
+Coworker Runtime can answer those queries without searching the entire
+graph for each link.
 
-This proposal starts with a [working RBel example](../entity-index.rbel.md#from-a-notification-to-the-conversation).
-It builds a temporary index for one reader. The sections on persistence,
-query planning and live updates describe the next steps.
+The [working RBel example](../entity-index.rbel.md#from-a-notification-to-the-conversation)
+builds a temporary index of conversations and messages for one reader.
+Persistence, query planning and live updates are proposed next steps.
 
 ## What connects a post to its conversation?
 
 The Coworker Protocol (CWP) defines the meaning of the records. A message
 has an author and text. It belongs to one conversation, which lists its
-messages in posting order. That gives Lee two ways to follow the same link.
+messages in posting order.
+
+Dan posts “Meet at noon” in the planning conversation. Lee can follow
+the same link in either direction.
 
 | Lee starts with | Question | Stored field |
 | --- | --- | --- |
