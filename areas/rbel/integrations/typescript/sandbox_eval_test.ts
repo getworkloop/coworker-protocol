@@ -204,3 +204,44 @@ test("ordinary sessions do not gain a form evaluator", async () => {
     await withCallbacks.close();
   }
 });
+
+test("prepare reserves one fresh child and preserves launch and limit accounting", async () => {
+  const run = sandboxEvaluator(child, { ...limits, launches: 4 });
+  try {
+    assert.equal(await run.prepare(), true);
+    assert.equal(await run.prepare(), true);
+    assert.deepEqual(await run(["1", "(steps 1000001)"]), ["denied", "limits"]);
+    assert.deepEqual(await run(["(do (set marker 7) marker)"]), ["datum", "7"]);
+    assert.equal(await run.prepare(), true);
+    assert.deepEqual(await run(["marker"]), ["failed", "evaluation"]);
+    assert.equal(await run.prepare(), true);
+    assert.deepEqual(await run(["(¦+¦ 1 2)", "(steps 0)"]), ["limit", "steps"]);
+    assert.equal(await run.prepare(), true);
+    assert.deepEqual(await run(["1", "(timeout-ms 0)"]), ["limit", "time"]);
+    assert.equal(await run.prepare(), false);
+    assert.deepEqual(await run(["1"]), ["limit", "launches"]);
+  } finally {
+    await run.close();
+  }
+});
+
+test("requests can interrupt preparation and close releases idle and starting workers", async () => {
+  const run = sandboxEvaluator(child, limits);
+  try {
+    const preparing = run.prepare();
+    const pending = run(["1"]);
+    assert.equal(await preparing, false);
+    assert.equal(await run.prepare(), false);
+    assert.deepEqual(await pending, ["datum", "1"]);
+    assert.equal(await run.prepare(), true);
+    assert.deepEqual(await run(["1", "(memory-mb 8)"]), ["limit", "memory"]);
+    assert.equal(await run.prepare(), true);
+  } finally {
+    await run.close();
+  }
+  assert.equal(await run.prepare(), false);
+  const second = sandboxEvaluator(child, limits);
+  const starting = second.prepare();
+  await second.close();
+  assert.equal(await starting, false);
+});

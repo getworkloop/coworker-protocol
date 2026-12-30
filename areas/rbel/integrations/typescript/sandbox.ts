@@ -185,12 +185,14 @@ export interface SandboxJob {
 export async function evaluateChild(
   job: SandboxJob | EvaluationJob,
   capabilities: Record<string, Capability>,
+  waitForForm?: () => Promise<string>,
 ) {
   const { module, max, maxSteps, maxMemoryPages } = job;
   const dynamic = "form" in job;
   try {
     const child = await RBel.create(module, {
       datums: !dynamic,
+      prepareDatum: Boolean(waitForForm),
       maxSteps,
       sources: dynamic ? undefined : job.sources,
       maxMemoryPages,
@@ -199,7 +201,9 @@ export async function evaluateChild(
     try {
       if (dynamic) {
         if (!child.evalDatum) return ["failed", "configuration"];
-        const result = await child.evalDatum(job.form);
+        const result = await child.evalDatum(
+          waitForForm ? await waitForForm() : job.form,
+        );
         if (typeof result !== "string") return ["failed", "result"];
         if (new TextEncoder().encode(result).length > max) {
           return ["limit", "bytes"];
@@ -244,16 +248,21 @@ function runWorker(
   capabilities: Record<string, Capability>,
   ms: number,
   signal: AbortSignal,
+  prepared?: Worker,
 ): Promise<string[]> {
   return new Promise((resolve) => {
     const end = performance.now() + ms;
     const timeout = ["limit", "time"];
-    if (!ms) return resolve(timeout);
+    if (!ms) {
+      prepared?.terminate();
+      return resolve(timeout);
+    }
     let worker: Worker;
     try {
-      worker = new Worker(new URL("./sandbox_worker.ts", import.meta.url), {
-        type: "module",
-      });
+      worker = prepared ??
+        new Worker(new URL("./sandbox_worker.ts", import.meta.url), {
+          type: "module",
+        });
     } catch {
       return resolve(["failed", "worker"]);
     }
@@ -310,7 +319,11 @@ export function sandboxEvaluator(
     maxMemoryPages: number;
     timeoutMs: number;
   },
-): Capability {
+): {
+  (request: unknown): Promise<string[]>;
+  prepare(): Promise<boolean>;
+  close(): Promise<void>;
+} {
   const {
     launches,
     maxInputBytes,
@@ -342,7 +355,9 @@ export function sandboxEvaluator(
   let active: AbortController | undefined;
   let remaining = launches;
   let closed = false;
-  const evaluate: Capability = async (request) => {
+  let spare: Worker | undefined;
+  let cancelPreparation: (() => void) | undefined;
+  const evaluate = async (request: unknown) => {
     if (closed) return ["failed", "closed"];
     if (
       !Array.isArray(request) || !request.length || request.length > 4 ||
@@ -391,12 +406,84 @@ export function sandboxEvaluator(
     remaining--;
     active = new AbortController();
     try {
-      return await runWorker(job, Object.create(null), deadline, active.signal);
+      cancelPreparation?.();
+      let worker = spare;
+      spare = undefined;
+      // A lower ceiling must hold from the first allocation and dispatch.
+      if (job.maxSteps !== maxSteps || job.maxMemoryPages !== maxMemoryPages) {
+        worker?.terminate();
+        worker = undefined;
+      }
+      return await runWorker(
+        job,
+        Object.create(null),
+        deadline,
+        active.signal,
+        worker,
+      );
     } finally {
       active = undefined;
     }
   };
+  // Host-only and opt-in. No form or grant crosses during preparation.
+  // A request racing startup cancels it and runs cold under its own timer.
+  evaluate.prepare = async () => {
+    if (closed || active || !remaining || !timeoutMs || cancelPreparation) {
+      return false;
+    }
+    if (spare) return true;
+    const end = performance.now() + timeoutMs;
+    let worker: Worker;
+    try {
+      worker = new Worker(new URL("./sandbox_worker.ts", import.meta.url), {
+        type: "module",
+      });
+    } catch {
+      return false;
+    }
+    return await new Promise<boolean>((resolve) => {
+      const cancel = () => {
+        if (cancelPreparation !== cancel) return;
+        cancelPreparation = undefined;
+        clearTimeout(timer);
+        worker.terminate();
+        resolve(false);
+      };
+      cancelPreparation = cancel;
+      const timer = setTimeout(cancel, Math.max(0, end - performance.now()));
+      worker.onerror = (event) => {
+        event.preventDefault();
+        if (spare === worker) {
+          spare = undefined;
+          worker.terminate();
+        } else cancel();
+      };
+      worker.onmessage = ({ data }) => {
+        if (cancelPreparation !== cancel) return;
+        if (!data.ready || performance.now() >= end) return cancel();
+        clearTimeout(timer);
+        cancelPreparation = undefined;
+        spare = worker;
+        resolve(true);
+      };
+      try {
+        const job: EvaluationJob = {
+          module,
+          form: "",
+          max: maxBytes,
+          maxSteps,
+          maxMemoryPages,
+        };
+        worker.postMessage({ job, prepare: true });
+      } catch {
+        cancel();
+      }
+    });
+  };
   evaluate.close = async () => {
+    cancelPreparation?.();
+    spare?.terminate();
+    spare = undefined;
     closed = true;
     active?.abort();
   };

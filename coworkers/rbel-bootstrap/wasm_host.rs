@@ -246,6 +246,32 @@ pub unsafe extern "C" fn rbel_eval(input: *const u8, size: usize,
     transfer(result.map(String::into_bytes), output, capacity)
 }
 
+// Separate from SESSION so even an existing session's bindings can never
+// enter a runtime form. Consume the prepared host once, including on failure.
+#[cfg(rbel_sandbox_memory)]
+thread_local! {
+    static PREPARED: RefCell<Option<RbelHost>> = const { RefCell::new(None) };
+    // A prepared worker exits after one call. Keep the consumed host out
+    // of the lookup path and let worker termination reclaim its whole heap
+    // instead of walking the library graph before sending the reply.
+    static SPENT: RefCell<Option<RbelHost>> = const { RefCell::new(None) };
+}
+
+#[cfg(rbel_sandbox_memory)]
+#[no_mangle]
+pub extern "C" fn rbel_prepare_datum() -> bool {
+    if STEPS.get().is_none() || EXHAUSTED.get() {
+        return false;
+    }
+    PREPARED.with(|slot| {
+        let mut pending = slot.borrow_mut();
+        if pending.is_none() {
+            *pending = RbelHost::new().ok();
+        }
+        pending.is_some()
+    })
+}
+
 // The child-only entry accepts exactly one datum. It never invokes the
 // source reader or reuses a session with caller-supplied bindings.
 #[cfg(rbel_sandbox_memory)]
@@ -259,10 +285,15 @@ pub unsafe extern "C" fn rbel_eval_datum(input: *const u8, size: usize,
         let bytes = std::slice::from_raw_parts(input, size);
         let data = std::str::from_utf8(bytes).map_err(|_| "invalid UTF-8 datum")?;
         let form = super::wire::read_datum(data)?;
-        let mut host = RbelHost::new()?;
+        let prepared = PREPARED.with(|slot| slot.borrow().is_some());
+        let mut host = match PREPARED.with(|slot| slot.take()) {
+            Some(host) => host,
+            None => RbelHost::new()?,
+        };
         let value = host.evaluator.evaluate_bel(form.0)?;
         let mut reply = String::from("s");
         super::wire::write_datum(&super::RbelValue(value), &mut reply, 0)?;
+        if prepared { SPENT.with(|slot| slot.replace(Some(host))); }
         Ok(reply.into_bytes())
     })();
     transfer(result, output, capacity)

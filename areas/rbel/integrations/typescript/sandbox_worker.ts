@@ -11,7 +11,7 @@ const port = globalThis as unknown as {
 };
 
 port.onmessage = async (
-  { data }: { data: { job: SandboxJob | EvaluationJob } },
+  { data }: { data: { job: SandboxJob | EvaluationJob; prepare?: boolean } },
 ) => {
   const job = data.job;
   const capabilities = Object.fromEntries(
@@ -24,6 +24,16 @@ port.onmessage = async (
       })]
     ),
   );
-  const result = await evaluateChild(job, capabilities);
+  const result = await evaluateChild(
+    job,
+    capabilities,
+    data.prepare
+      ? () =>
+        new Promise<string>((resolve) => {
+          port.onmessage = ({ data }) => resolve(data.job.form);
+          port.postMessage({ ready: true });
+        })
+      : undefined,
+  );
   port.postMessage({ result });
 };

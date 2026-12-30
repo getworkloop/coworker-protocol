@@ -17,6 +17,8 @@ export class StepLimitExceeded extends Error {
 export class MemoryLimitExceeded extends Error {}
 
 export interface HostOptions {
+  /** Build a one-use datum evaluator in a disposable child worker. */
+  prepareDatum?: boolean;
   /** Install the native read-datum and write-datum data codecs. */
   datums?: boolean;
   /** Maximum 64 KiB linear memory pages for the child-only build. */
@@ -46,6 +48,7 @@ type Operation =
 type Bridge =
   & {
     memory: WebAssembly.Memory;
+    rbel_prepare_datum?(): number;
     rbel_set_step_limit?(limit: bigint): void;
     rbel_step_limit_exceeded?(): number;
     rbel_enable_datums?(): void;
@@ -289,6 +292,11 @@ export class RBel {
       bounded && maxSteps !== undefined &&
         !sources && capabilities.size === 0 && bridge.rbel_eval_datum,
     );
+    if ("capabilities" in options && options.prepareDatum) {
+      if (!allowForms || !bridge.rbel_prepare_datum?.()) {
+        throw Error("Cannot prepare a sandbox evaluator");
+      }
+    }
     return RBel.#asyncSession(vm, capabilities, jspi.promising, allowForms);
   }
 

@@ -271,6 +271,20 @@ try {
 }
 ```
 
+When you expect a request, the host can call `await evaluate.prepare()`
+during idle time. A true result means one unused worker is ready. It holds
+its evaluator and memory until the next accepted request or close. Calling
+prepare again while ready keeps that same worker. Always close the parent
+(or `evaluate.close()` if using the capability directly).
+
+Preparation has its own timeout using the host ceiling and consumes no
+launch. It returns false on failure, during an active call or startup, or
+when closed or out of launches. Requests arriving during startup cancel it
+and run cold. Lower step or memory limits also force a cold start. The
+request timer applies in either case. Each accepted call still consumes one
+launch and the worker is terminated after that call. Preparation only helps
+interactive latency when it can run ahead of demand.
+
 The two-argument constructor takes limits and an empty grant list.
 Limits are pairs such as `(steps 5000)`, `(timeout-ms 1000)` and
 `(memory-mb 32)`. Omit a field to accept the host ceiling.
