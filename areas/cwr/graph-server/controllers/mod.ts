@@ -12,6 +12,7 @@ import {
 const token = () =>
   Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url");
 type Session = {
+  binding: string;
   principal: string;
   deviceRef: string;
   abort: AbortController;
@@ -82,7 +83,7 @@ export function createIdentity(
       s.abort.abort();
     }
   }
-  function current(req: Request) {
+  function current(req: Request, requireBinding = true) {
     const id =
       req.headers.get("cookie")?.split(/; */).find((v) =>
         v.startsWith(name + "=")
@@ -92,7 +93,12 @@ export function createIdentity(
       drop(id);
       return;
     }
-    if (s) return { id, s };
+    // A cookie changes across all tabs. Only the tab that completed this
+    // login can pair its in-memory binding with the HttpOnly session.
+    if (
+      s &&
+      (!requireBinding || req.headers.get("x-session-binding") === s.binding)
+    ) return { id, s };
   }
   function valid(req: Request) {
     return !closed && new URL(req.url).origin === origin &&
@@ -136,7 +142,8 @@ export function createIdentity(
       const body = await req.json();
       const auth = current(req);
       if (path === "/identity/logout") {
-        if (auth) drop(auth.id);
+        if (!auth) return denied();
+        drop(auth.id);
         return json({}, 200, cookie("", 0));
       }
       if (path === "/identity/retire") {
@@ -244,11 +251,14 @@ export function createIdentity(
           "UPDATE controllers SET counter=?,proven=1 WHERE id=? AND counter=? AND retired=0",
         ).run(result.authenticationInfo.newCounter, response.id, row.counter);
         if (!update.changes) return denied();
-        if (auth) drop(auth.id);
+        const previous = current(req, false);
+        if (previous) drop(previous.id);
+        const binding = token();
         const id = token(),
           principal = String(row.principal),
           deviceRef = String(row.device);
         sessions.set(id, {
+          binding,
           principal,
           deviceRef,
           abort: new AbortController(),
@@ -256,7 +266,7 @@ export function createIdentity(
           timer: setTimeout(() => drop(id), 900000),
         });
         return json(
-          { principal, deviceRef, credentialId: response.id },
+          { principal, deviceRef, binding, credentialId: response.id },
           200,
           cookie(id, 900),
         );
