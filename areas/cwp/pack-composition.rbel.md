@@ -78,7 +78,7 @@ A different revision or shape under the same name is a conflict.
 
 (define-function entity-pin? (pin)
   (and (list? pin) (= (length pin) 2) (entity-name? (first pin))
-       (integer? (second pin)) (>= (second pin) 10000101) (<= (second pin) 99991231)))
+       (integer? (second pin)) (> (second pin) 0) (= (length (to-text (second pin))) 8)))
 
 (define-function entity-type? (name definition)
   (and (record? definition) (get 'fields definition)
