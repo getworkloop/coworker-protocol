@@ -67,3 +67,46 @@ The [project schema](../../projects/cwp-launch/examples/projects/pack.rbel.md) a
 [conversation schema](entities/conversation.rbel.md#conversation-schema)
 use the same contract. The declarations supply the names of both link
 fields, which are separate from the fields an app receives in a projection.
+
+## Read and write policies
+
+A type can include a `policy` record. Its presence closes generic writes,
+including creation, changes to readers and relationship moves. Omit it
+for the original audience-based behavior. Both endpoints of a link must
+use the same policy mode.
+
+* `read` is required. The rule `readers` accepts the stored audience.
+  A nonempty list of symbol fields accepts readers whose session actor
+  matches at least one field. Both rules still require a read grant.
+* `fields` maps scalar names to additional rules. Other declared fields
+  inherit the row rule. Undeclared data stays private.
+* `links` maps relationship names to additional rules. Both endpoints
+  must allow the link. Missing rules deny traversal. Historical reads
+  require access at the selected checkpoint and today.
+* `mutations` maps action names to the contracts below. Omit it for
+  a read-only type.
+
+### Named mutations
+
+[Planning](../../projects/cwp-launch/examples/projects/pack.rbel.md#shared-assignments)
+defines the following update inside the task policy.
+
+```lisp
+(assign ((mode update) (allow (manager)) (input ((to participant)))
+         (require ((status ready)))
+         (set ((assignee (input to)) (status (constant assigned))))))
+```
+
+The caller needs the named capability in addition to `write-entities`
+and `read-resource`. CWR uses the current session and checks `allow`
+against the original row. Each `require` entry tests a scalar for equality.
+The exact input record can contain `text`, `symbol` and `participant`
+values. A participant must be bound to this graph and in the row audience.
+
+Each `set` entry assigns one declared field from `(input key)`,
+`(constant value)` or `(session actor)`. The schema accepts no executable
+predicates or handlers. A `create` mutation uses `(allow readers)`, has no
+preconditions, supplies every field and creates a private row for the
+caller. Neither mode can edit links or readers. Hosts can seed shared
+rows with the trusted writer. See the [runtime API](../cwr/entity-index.rbel.md#invoke-a-mutation)
+and [session tests](../../projects/cwp-launch/examples/projects/test-policy.rbel.md).

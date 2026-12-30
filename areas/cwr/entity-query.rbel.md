@@ -58,7 +58,11 @@ parents return nil.
   (when ref
     (let row (view 'read ref)
       (when row
-        (map (rest selection)
+        (map (filter (rest selection)
+               (function (field)
+                 (if (contains? '(ordered-many inverse-one) (second field))
+                     (view 'link-visible ref (first (third field)))
+                     (get (first field) (record/get row 'data)))))
           (function (field)
             (with (name (first field) kind (second field)
                    pin (third field) child (third (drop field 2)))

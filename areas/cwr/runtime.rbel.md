@@ -130,7 +130,8 @@ exact revision. A change to an existing definition needs a migration.
          combined (cwp/merge--entity-schemas current schema)
          types (record/get combined 'types)
          links nil outgoing nil incoming nil)
-    (unless (and types (not (get 'entity-schema types))) (error 'invalid-entity-schema))
+    (unless (and types (not (any? '(entity-schema entity-invocation entity-outcome issued-grant)
+                             (function (kind) (get kind types))))) (error 'invalid-entity-schema))
     (when (= current combined) (error 'conflicting-entity-definition))
     (each link (record/get combined 'relationships)
       (with (name (first (record/get link 'pin))
@@ -152,6 +153,8 @@ exact revision. A change to an existing definition needs a migration.
 (define-function indexed-reference? (ref space plan)
   (and plan (local-reference? ref space) (get (second ref) (first plan))
        (or (integer? (third ref)) (uuidv7? (third ref)))))
+
+(export indexed-reference?)
 
 (define-function lookup (trees ref)
   (find--entry (record/get trees (second ref)) (key-path (third ref))))
@@ -256,7 +259,15 @@ its actor and request ID as the path.
 (define-function get--graph-state (instance)
   (first (second instance)))
 
-(define-function commit--checkpoint (instance checkpoint records sends)
+(define-function commit--checkpoint (instance checkpoint records sends (optional trusted))
+  (unless trusted
+    (let types (first (entity-plan (get--graph-state instance)))
+      (when types
+        (each change records
+          (let key (first change)
+            (when (and (pair? key) (pair? (rest key))
+                       (record/get (record/get types (second key)) 'policy))
+              (error 'permission-denied)))))))
   (with (cell (second instance)
           before (bel/car cell)
           after (index--changes (record/get (first instance) 'ref) before
@@ -353,11 +364,91 @@ its actor and request ID as the path.
                              (record/get data 'definition))))
         row)))
 
+; Full resource reads retain the original field names. Check both
+; endpoints at the requested checkpoint and require continued access.
+; Indexed pages avoid expanding these complete lists.
+; The stored audience is always the outer bound. Missing link rules
+; close that direction. Field rules further restrict the row rule.
+(define-function admitted? (actor data rule)
+  (or (identical? rule 'readers)
+      (any? rule (function (key) (identical? actor (record/get data key))))))
+
+(define-function row-visible? (actor row definition (optional link))
+  (and row (contains? (third row) actor)
+       (let policy (record/get definition 'policy)
+         (or (not policy)
+             (let data (third (rest row))
+               (and (admitted? actor data (record/get policy 'read))
+                    (or (not link)
+                        (admitted? actor data (record/get (record/get policy 'links)
+                                               (first (record/get link 'pin)))))))))))
+(export row-visible?)
+(export admitted?)
+
+(define-function select--columns (actor definition data current)
+  (let rules (record/get (record/get definition 'policy) 'fields)
+    (filter (record/get definition 'fields)
+      (function ((key kind))
+        (let rule (record/get rules key)
+          (or (not rule) (and (admitted? actor data rule) (admitted? actor current rule))))))))
+(export select--columns)
+
+(define-function readable-endpoint (graph actor ref kind checkpoint link)
+  (with (state (get--graph-state graph)
+         entry (and (local-reference? ref (record/get (first graph) 'ref))
+                    (identical? (second ref) kind) (latest-entry graph ref)))
+    (let definition (record/get (first (entity-plan state)) kind)
+      (when (and entry (row-visible? actor (first entry) definition link))
+      (if (= checkpoint (first state)) entry
+          (let row (find--record graph ref checkpoint)
+            (when (row-visible? actor row definition link)
+              (index--entity (entity-plan state) (record/get (first graph) 'ref) row nil))))))))
+
+(define-function visible-fields (graph actor ref checkpoint data)
+  (with (plan (entity-plan (get--graph-state graph)) space (record/get (first graph) 'ref))
+    (when (and plan (pair? ref) (pair? (rest ref)) (get (second ref) (first plan)))
+      (unless (indexed-reference? ref space plan) (error 'resource-unavailable))
+      (with (definition (record/get (first plan) (second ref))
+             current (first (latest-entry graph ref))
+             original (list ref checkpoint (list actor) data)
+             policy (record/get definition 'policy)
+             columns (when policy (select--columns actor definition data (third (rest current))))
+             allowed (function (link)
+                       (and (row-visible? actor current definition link)
+                            (row-visible? actor original definition link))))
+        (unless (allowed nil) (error 'resource-unavailable))
+      (each direction (record/get (third plan) (second ref))
+        (with ((field link) direction pending (when (allowed link) (record/get data field))
+               kind (first (record/get link 'to)) inverse (record/get link 'inverse-one)
+               visible nil)
+          (while pending
+            (with (key (bel/pop pending) child (readable-endpoint graph actor key kind checkpoint link))
+              (when (and child (= ref (record/get (third child) inverse)))
+                (bel/push key visible))))
+          (when (get field data) (set data (record/with data field (reverse visible))))))
+      (each direction (record/get (third (rest plan)) (second ref))
+        (with ((field link) direction key (record/get data field)
+               parent (when (allowed link) (readable-endpoint graph actor key (first (record/get link 'from)) checkpoint link))
+               links (record/get (second parent) (record/get link 'ordered-many)))
+          (when (and key (not (find--entry (second links) (key-path (third ref)))))
+            (set data (record/with data field nil)))))
+        (when policy
+          (set data (filter data
+            (function ((key value))
+              (or (get key columns)
+                  (let link (or (record/get (record/get (third plan) (second ref)) key)
+                                (record/get (record/get (third (rest plan)) (second ref)) key))
+                    (and link (allowed link))))))))))
+    data))
+
 (define-function read--record (instance actor ref checkpoint)
   (let record (find--record instance ref checkpoint)
     (if (and record (contains? (third record) actor))
         ; The target shares the outcome, but only the caller gets grant details.
         (let (key version readers data) record
+          (if (and (pair? key) (pair? (rest key))
+                   (record/get (record/get (first (entity-plan (get--graph-state instance))) (second key)) 'policy))
+              (list key version readers (visible-fields instance actor key checkpoint data))
           ; Only outcome records need a version comparison. Initial keys can be dotted pairs.
           (if (and (pair? key) (pair? (rest key)) (identical? (second key) 'outcome)
                    (< 0 version)
@@ -366,7 +457,7 @@ its actor and request ID as the path.
                    (let invocation (find--record instance (record/get data 'invocation_ref) version)
                      (not (identical? actor (record/get (third (rest invocation)) 'caller_ref)))))
               (list key version readers (record/with data 'result '((reason permission-denied))))
-              record))
+              record)))
         (error 'resource-unavailable))))
 (export initialize--graph)
 (export get--graph-state)
@@ -443,42 +534,6 @@ returns data with the checkpoint and version for a historical or latest read.
 (define-function read--resource (session ref (optional grants (get--session-grants session)))
   (record/get (cwr/read--resource-version session ref 'latest grants) 'data))
 
-; Full resource reads retain the original field names. Check both
-; endpoints at the requested checkpoint and require continued access.
-; Indexed pages avoid expanding these complete lists.
-(define-function readable-endpoint (graph actor ref kind checkpoint)
-  (with (state (get--graph-state graph)
-         entry (and (local-reference? ref (record/get (first graph) 'ref))
-                    (identical? (second ref) kind) (latest-entry graph ref)))
-    (when (and entry (contains? (third (first entry)) actor))
-      (if (= checkpoint (first state)) entry
-          (let row (find--record graph ref checkpoint)
-            (when (and row (contains? (third row) actor))
-              (index--entity (entity-plan state) (record/get (first graph) 'ref) row nil)))))))
-
-(define-function visible-fields (graph actor ref checkpoint data)
-  (with (plan (entity-plan (get--graph-state graph)) space (record/get (first graph) 'ref))
-    (when (and plan (pair? ref) (pair? (rest ref)) (get (second ref) (first plan)))
-      (unless (and (indexed-reference? ref space plan)
-                   (contains? (third (first (latest-entry graph ref))) actor))
-        (error 'resource-unavailable))
-      (each direction (record/get (third plan) (second ref))
-        (with ((field link) direction pending (record/get data field)
-               kind (first (record/get link 'to)) inverse (record/get link 'inverse-one)
-               visible nil)
-          (while pending
-            (with (key (bel/pop pending) child (readable-endpoint graph actor key kind checkpoint))
-              (when (and child (= ref (record/get (third child) inverse)))
-                (bel/push key visible))))
-          (when (get field data) (set data (record/with data field (reverse visible))))))
-      (each direction (record/get (third (rest plan)) (second ref))
-        (with ((field link) direction key (record/get data field)
-               parent (readable-endpoint graph actor key (first (record/get link 'from)) checkpoint)
-               links (record/get (second parent) (record/get link 'ordered-many)))
-          (when (and key (not (find--entry (second links) (key-path (third ref)))))
-            (set data (record/with data field nil))))))
-    data))
-
 (define-function read--resource-version (session ref at grants)
   (let (actor instance) (authorize--operation session 'read-resource grants)
     (let latest (first (get--graph-state instance))
@@ -487,7 +542,9 @@ returns data with the checkpoint and version for a historical or latest read.
             (let (ref version readers data) (read--record instance actor ref checkpoint)
               (list (list 'checkpoint_ref checkpoint)
                     (list 'version_ref version)
-                    (list 'data (visible-fields instance actor ref checkpoint data))))
+                    (list 'data (if (and (pair? ref) (pair? (rest ref))
+                                         (record/get (record/get (first (entity-plan (get--graph-state instance))) (second ref)) 'policy))
+                                    data (visible-fields instance actor ref checkpoint data)))))
             (error 'unknown-checkpoint))))))
 (export open--session)
 (export get--session-binding)
@@ -526,7 +583,7 @@ log and the published state alone.
       (let (ref data readers) (bel/pop rows)
         (unless (indexed-reference? ref space plan) (error 'unknown-entity-type))
         (bel/push (list ref next readers data) changes)))
-    (commit--checkpoint graph next (reverse changes) (third state))
+    (commit--checkpoint graph next (reverse changes) (third state) t)
     next))
 (export commit--entities)
 ```
@@ -674,6 +731,31 @@ remain available when the caller needs the invocation or outcome itself.
 (export await--outcome)
 (export create--conversation)
 ```
+
+## Publish a named change
+
+The trusted publisher receives a checked replacement. Keep values out of
+the receipt so a later read cannot recover a field after revocation.
+
+```rbel code
+(define-function publish--mutation (graph state actor ref name data readers)
+  (with (next (+ 1 (first state))
+         invocation (create--ref graph 'entity-invocation next)
+         outcome (create--ref graph 'entity-outcome next)
+         audience (list actor))
+    (unless (identical? state (get--graph-state graph)) (error 'stale-graph))
+    (commit--checkpoint graph next
+      (list (list ref next readers data)
+            (list invocation next audience
+              (record/with (create--completed-invocation outcome)
+                           'caller_ref actor 'target_ref ref 'action name))
+            (list outcome next audience
+              (create--outcome 200 invocation next (record/create 'entity_ref ref))))
+      (third state) t)
+    invocation))
+(export publish--mutation)
+```
+
 
 Sending a message stores the caller's text and adds an item to each subscribed
 recipient's inbox at the same checkpoint. The item names the message and

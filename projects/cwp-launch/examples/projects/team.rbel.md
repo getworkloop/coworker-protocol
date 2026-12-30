@@ -9,16 +9,23 @@ Only the included pack can supply the project and task declarations.
 (require "~cwr")
 (require "~@/projects/cwp-launch/examples/projects/pack.rbel.md")
 
-(define-function create--graph (name planning?)
+(define-function create--graph (name planning? (optional managed))
   (with (people '(((ref lee) (integrations ((desk local session))) (default_integration desk))
                   ((ref sam) (integrations ((phone local session))) (default_integration phone)))
+         members (if managed (prepend people '((ref pat) (integrations ((tablet local session)))
+                                                 (default_integration tablet))) people)
          team (cwp/define--pack
-                (record/create 'ref 'team 'coworkers (map people cwp/define--coworker)
-                               'capabilities '(read-resource write-entities define-entities)
-                               'includes (when planning? (record/create 'work (planning/define--pack)))))
+                (record/create 'ref 'team 'coworkers (map members cwp/define--coworker)
+                               'capabilities (append '(read-resource write-entities define-entities)
+                                                     (when managed '(draft assign complete revoke rename)))
+                               'includes (when planning? (record/create 'work (planning/define--pack managed)))))
          setup (record/create 'ref name 'runtime_ref 'local
-                              'grants '((inspect lee (read-resource)) (edit lee (write-entities))
-                                        (define lee (define-entities)) (see sam (read-resource)))))
+                              'grants (append '((inspect lee (read-resource)) (edit lee (write-entities))
+                                        (define lee (define-entities)) (see sam (read-resource)))
+                                (when managed
+                                  '((manage lee (draft assign complete revoke rename))
+                                    (work sam (write-entities assign complete))
+                                    (review pat (read-resource write-entities assign complete)))))))
     (cwr/create--graph team 'lee setup '((local session nil)))))
 (export create--graph)
 ```
@@ -34,4 +41,20 @@ as an installed pack. No pack supplies these names.
   (let definition (record/create 'pin (list name 20270101) 'fields (record/create field kind))
     (record/create 'types (record/create name definition) 'relationships nil)))
 (export describe--type)
+```
+
+
+## Seed a managed backlog
+
+Use `(team/create--graph 'alpha t t)` and give these rows to the host
+writer once. Lee manages both tasks. Pat reviews only the first.
+
+```rbel code
+(define-function shared--rows ()
+  '(((alpha project 1) ((name "Release") (backlog ((alpha task 9) (alpha task 2)))) (lee sam pat))
+              ((alpha task 9) ((summary "Build") (status ready) (manager lee) (assignee lee)
+                               (reviewer pat) (project_ref (alpha project 1))) (lee sam pat))
+              ((alpha task 2) ((summary "Test") (status ready) (manager lee) (assignee lee)
+                               (reviewer lee) (project_ref (alpha project 1))) (lee sam pat))))
+(export shared--rows)
 ```

@@ -29,9 +29,51 @@ intact.
 (define-function define--project-schema ()
   (record/create 'types (define--project-types)
                  'relationships (list (define--backlog-relationship))))
-(define-function define--pack ()
+```
+
+## Shared assignments
+
+Pass `t` to `planning/define--pack` for the managed revision. The manager
+can assign a ready task to a reader. Only its assignee can finish it.
+A reviewer can see the status without seeing the summary or project link.
+Each link needs permission at both ends.
+
+```rbel code
+(define-function managed-schema ()
+  (with (project '(project 20270102) task '(task 20270102)
+         policies
+         '((read (manager assignee reviewer))
+           (fields ((summary (manager assignee)) (manager (manager))))
+           (links ((tracks (manager assignee))))
+           (mutations
+             ((assign ((mode update) (allow (manager)) (input ((to participant)))
+                       (require ((status ready)))
+                       (set ((assignee (input to)) (status (constant assigned))))))
+              (complete ((mode update) (allow (assignee)) (require ((status assigned)))
+                         (set ((status (constant done))))))
+              (revoke ((mode update) (allow (manager)) (require ((status done)))
+                       (set ((assignee (session actor)) (status (constant closed))))))
+              (rename ((mode update) (allow (manager)) (input ((summary text)))
+                       (set ((summary (input summary))))))
+              (draft ((mode create) (allow readers) (input ((summary text)))
+                      (set ((summary (input summary)) (status (constant ready))
+                            (manager (session actor)) (assignee (session actor))
+                            (reviewer (session actor)))))))))
+         types (define--project-types))
+    (record/create 'types
+      (record/with types
+        'project (record/with (record/get types 'project) 'pin project
+                   'policy '((read readers) (links ((tracks readers)))))
+        'task (record/with (record/get types 'task) 'pin task
+                'fields (append (record/get (record/get types 'task) 'fields)
+                                '((manager symbol) (assignee symbol) (reviewer symbol)))
+                'policy policies))
+      'relationships (list (record/with (define--backlog-relationship)
+                             'pin '(tracks 20270102) 'from project 'to task)))))
+
+(define-function define--pack ((optional managed))
   (cwp/define--pack
-    (record/create 'ref 'planning 'entity_schema (define--project-schema))))
+    (record/create 'ref 'planning 'entity_schema (if managed (managed-schema) (define--project-schema)))))
 (export define--pack)
 ```
 
