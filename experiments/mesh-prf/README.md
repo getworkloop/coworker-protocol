@@ -9,7 +9,7 @@ wallet extension, RPC endpoint, purchase service or Workloop issuer is involved.
 ## Reproduce
 
 From this directory, use Node 26, npm, uv, a local Chromium headless shell
-and the original archive at `~/Downloads/bells-governance-references.zip`.
+and the original archive at `~/Downloads/mesh-interop-dev-kit.zip`.
 Offline caches must contain the locked npm packages and uv dependencies
 eth-account 0.14.0 and pydantic 2.14.4 with their dependencies. Use the
 following macOS arm64 path or set CHROME to your equivalent executable.
@@ -23,7 +23,7 @@ node test.js
 The runner serves only static files on IPv4 loopback port 53871 and closes
 the ephemeral browser and server on exit. Keep browser tracing and protocol
 debug logging off. The verifier fixture checks the SHA-256 of the exact
-implementation/wallet_auth.py member before loading its unedited Python
+modules/mesh/src/mesh/wallet_auth.py member before loading its unedited Python
 source in a subprocess. Only use the known reviewed archive. Python receives
 the public address and signed bearer tokens via stdin. It generates a fresh
 synthetic peer in memory and returns a public certificate and test results.

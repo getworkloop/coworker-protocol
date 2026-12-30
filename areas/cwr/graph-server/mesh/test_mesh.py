@@ -7,7 +7,7 @@ from eth_account import Account
 from mesh_gate import Denied, MeshGate
 from reference import load_wallet
 
-wallet = load_wallet(os.getenv("BELLS_ZIP", Path.home() / "Downloads/bells-governance-references.zip"))
+wallet = load_wallet(os.getenv("BELLS_ZIP", Path.home() / "Downloads/mesh-interop-dev-kit.zip"))
 AUD = "https://inference.invalid/m/example"
 DOMAIN = wallet.DEFAULT_CHAIN_ID
 ACTION = "inference"

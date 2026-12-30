@@ -12,7 +12,7 @@ SHA256 = "ea465b1a9595319d1000b026044981c2318a764609d5cd2e1331a217100ab363"
 
 def load_wallet(path):
     with ZipFile(path) as archive:
-        data = archive.read("bells-governance-references/implementation/wallet_auth.py")
+        data = archive.read("mesh-interop-dev-kit/modules/mesh/src/mesh/wallet_auth.py")
     if hashlib.sha256(data).hexdigest() != SHA256:
         raise ValueError("Unexpected wallet_auth.py revision")
     with TemporaryDirectory() as temp:

@@ -11,7 +11,7 @@ registration, change to Jose's signing domain or new token format is needed.
 From this directory with Python 3.12 and cached dependencies, run
 
 ```sh
-export BELLS_ZIP="$HOME/Downloads/bells-governance-references.zip"
+export BELLS_ZIP="$HOME/Downloads/mesh-interop-dev-kit.zip"
 uv run --offline --no-project --python 3.12 --with eth-account==0.13.7 \
   --with pydantic==2.12.5 python -B test_mesh.py
 ```
@@ -21,7 +21,7 @@ packages installed. Seven tests passed with the versions above and with
 eth-account 0.14.0 plus Pydantic 2.14.4. Tests use temporary SQLite files,
 fresh synthetic keys, an invalid DNS suffix and a controlled clock.
 [reference.py](reference.py) reads only the reviewed
-`bells-governance-references/implementation/wallet_auth.py` entry and
+`mesh-interop-dev-kit/modules/mesh/src/mesh/wallet_auth.py` entry and
 checks SHA-256 before importing its unchanged bytes. The archive and
 credentials are not copied into the repository.
 

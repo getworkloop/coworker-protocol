@@ -11,7 +11,7 @@ from eth_utils import keccak
 
 HERE = Path(__file__).resolve().parent
 PIN = "ea465b1a9595319d1000b026044981c2318a764609d5cd2e1331a217100ab363"
-ENTRY = "bells-governance-references/implementation/wallet_auth.py"
+ENTRY = "mesh-interop-dev-kit/modules/mesh/src/mesh/wallet_auth.py"
 
 
 def reference(archive):
@@ -95,5 +95,5 @@ def test(auth, v):
 if __name__ == "__main__":
     if not __debug__:
         raise RuntimeError("Run without -O")
-    archive = sys.argv[1] if len(sys.argv) > 1 else Path.home() / "Downloads/bells-governance-references.zip"
+    archive = sys.argv[1] if len(sys.argv) > 1 else Path.home() / "Downloads/mesh-interop-dev-kit.zip"
     test(reference(archive), json.loads((HERE / "vector.json").read_text()))

@@ -20,13 +20,13 @@ if not __debug__:
 root = Path(__file__).resolve().parent
 with ZipFile(sys.argv[1]) as archive:
     def reference(name, digest):
-        data = archive.read("bells-governance-references/" + name)
+        data = archive.read("mesh-interop-dev-kit/" + name)
         if sha256(data).hexdigest() != digest:
             raise ValueError("Review the new reference before running this test")
         return data.decode()
 
-    config = reference("implementation/config.py", "8c03459a1649ba95d8d32ec228dc196bb5784066be4a2283f09d36a075fce38e")
-    guard = reference("implementation/guard.py", "e899337c3fead7885bf436f37a6bf943d8d1b8f4a4feee2e7b61fcbff541dd45")
+    config = reference("modules/bel-settlement/src/bel_settlement/config.py", "8c03459a1649ba95d8d32ec228dc196bb5784066be4a2283f09d36a075fce38e")
+    guard = reference("modules/bel-settlement/src/bel_settlement/guard.py", "e899337c3fead7885bf436f37a6bf943d8d1b8f4a4feee2e7b61fcbff541dd45")
     spec = reference("specs/03-bel-token-and-pricing.md", "dde5f6519c2a7e4fed108dbd62d839b6302ac1ea3f9ae7f6379bb65300aa9e02")
 
 # Isolate only these four reviewed serialization functions. No module imports,
