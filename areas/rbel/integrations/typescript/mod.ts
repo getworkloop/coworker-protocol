@@ -17,6 +17,8 @@ export class StepLimitExceeded extends Error {
 export class MemoryLimitExceeded extends Error {}
 
 export interface HostOptions {
+  /** Install the native read-datum and write-datum data codecs. */
+  datums?: boolean;
   /** Maximum 64 KiB linear memory pages for the child-only build. */
   maxMemoryPages?: number;
   /** Cumulative evaluator dispatches for this instance, including loads. */
@@ -43,6 +45,7 @@ type Bridge =
     memory: WebAssembly.Memory;
     rbel_set_step_limit?(limit: bigint): void;
     rbel_step_limit_exceeded?(): number;
+    rbel_enable_datums?(): void;
     rbel_enable_reuse(): void;
     rbel_enable_text_sources?(): void;
     rbel_enable_text_calls?(): void;
@@ -266,6 +269,15 @@ export class RBel {
         throw Error("This RBel WebAssembly module lacks step metering");
       }
       bridge.rbel_set_step_limit(BigInt(maxSteps));
+    }
+    if ("capabilities" in options && options.datums) {
+      if (!bridge.rbel_enable_datums) {
+        throw Error("Rebuild RBel Wasm for datum support");
+      }
+      if (capabilities?.has("read-datum") || capabilities?.has("write-datum")) {
+        throw Error("Datum codec names are reserved when datums are enabled");
+      }
+      bridge.rbel_enable_datums();
     }
     const vm = new RBel(bridge);
     if (!capabilities) return vm;

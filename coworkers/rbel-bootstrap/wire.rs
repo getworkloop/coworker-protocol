@@ -74,13 +74,17 @@ fn frame_value(value: &Value) -> Result<Value, String> {
     }
 }
 
-pub(crate) fn bind_private(host: &mut crate::RbelHost) {
+pub(crate) fn bind_datums(host: &mut crate::RbelHost) {
     host.bind_value("write-datum", |value| {
         let mut text = String::new();
         write_datum(&value, &mut text, 0)?;
         Ok(Value::text(&text))
     });
     host.bind_value("read-datum", |input| parse(&input.as_text()?, Input::Datum));
+}
+
+pub(crate) fn bind_private(host: &mut crate::RbelHost) {
+    bind_datums(host);
     host.bind_value("write-value", |value| {
         Ok(Value::text(&render_data(&value, true)?))
     });

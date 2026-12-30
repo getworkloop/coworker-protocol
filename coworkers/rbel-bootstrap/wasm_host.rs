@@ -6,6 +6,7 @@ thread_local! {
     // One counter per Wasm instance across loads, nested calls and JSPI resumes.
     static STEPS: Cell<Option<u64>> = const { Cell::new(None) };
     static EXHAUSTED: Cell<bool> = const { Cell::new(false) };
+    static DATUM_CODEC: Cell<bool> = const { Cell::new(false) };
     static TEXT_RESULTS: Cell<bool> = const { Cell::new(false) };
     static TEXT_CALLS: Cell<bool> = const { Cell::new(false) };
     static TEXT_SOURCES: Cell<bool> = const { Cell::new(false) };
@@ -176,9 +177,18 @@ pub extern "C" fn rbel_enable_reuse() {
     REUSE_EVALUATOR.with(|reuse| reuse.set(true));
 }
 
+// Opt in before opening a session. Only the two data codecs are needed.
+#[no_mangle]
+pub extern "C" fn rbel_enable_datums() {
+    DATUM_CODEC.set(true);
+}
+
 fn new_session() -> Result<RbelHost, String> {
     let mut host = RbelHost::new()?;
     host.use_source_capability()?;
+    if DATUM_CODEC.get() {
+        super::wire::bind_datums(&mut host);
+    }
     Ok(host)
 }
 

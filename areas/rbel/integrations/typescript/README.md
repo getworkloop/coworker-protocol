@@ -188,7 +188,11 @@ Use [sandbox.rbel.md](../../sandbox.rbel.md) when a trusted parent wants to
 compare answers from fresh children. Register [sandboxRunner](sandbox.ts)
 once per parent. The host copies the program registry and named input
 arrays at registration. Each receiver is a trusted RBel function expression.
-Its arguments cross as text values, so input strings stay data.
+Named snapshots supply text arguments. For one native input, opt in per
+program with a positive `maxInputBytes` and use `sandbox/with-data`.
+The empty input name is reserved. Enable `datums: true` on the parent
+and rebuild both Wasm modules to install the native `read-datum` and
+`write-datum` codecs. The runner enables them on each child.
 
 ```ts
 import { RBel } from "./mod.ts";
@@ -198,16 +202,21 @@ import { sandboxRunner } from "./sandbox.ts";
 const run = sandboxRunner(module, new Map([["echo", {
   receiver: "(fn (x) x)",
   inputs: new Map([["sample", ["hello"] as const]]),
+  maxInputBytes: 128,
 }]]), { launches: 3, maxBytes: 64, maxSteps: 1_000_000 });
 const parent = await RBel.create(module, {
+  datums: true,
   sources: new Map([["sandbox.rbel.md", libraryText]]),
   capabilities: { "sandbox/run": run },
 });
 try {
   await parent.load("sandbox.rbel.md");
   console.log(await parent.evalList(
-    '(sandbox/inspect (sandbox/run (sandbox/new "sample" nil 64) "echo"))',
+    "(sandbox/inspect (sandbox/run (sandbox/new 'sample nil 64) 'echo))",
   )); // ["ok", "hello"]
+  console.log(await parent.evalList(
+    "(sandbox/inspect (sandbox/run (sandbox/with-data '(score 42) nil 64) 'echo))",
+  )); // ["ok", ["score", 42]]
 } finally {
   await parent.close();
 }
@@ -218,11 +227,19 @@ map of allowed grants. Only requested, registered callbacks are installed.
 The host retains ownership of callbacks and must close any shared resources.
 A callback can change external state. Closing a child cannot roll that back.
 
-The reply is a pair of texts. Check the first field before using the second.
+RBel replies start with a symbol. Check it before using the second field.
+The data codec copies symbols, text, exact integers and ordinary proper
+lists up to 120 levels deep. Empty text and the empty list share RBel's
+`nil`. Functions and noninteger numbers cannot cross this boundary.
+JavaScript's `evalList` presents symbols as strings and accepts safe integers.
+To preserve the distinction and larger integers, inspect inside RBel or
+return `(rbel/capability 'write-datum value)` to JavaScript.
 An `ok` carries the answer. Other statuses are `denied`, `missing-input`,
 `limit`, and `failed`. Rejected requests consume no launches. Each accepted
 attempt counts, including failed evaluations and oversized answers.
-The byte limit checks the returned text after evaluation. Use trusted code only.
+The internal bridge uses two strings. The byte limit covers raw UTF-8
+for nonempty text and the encoded datum for other values after evaluation.
+The parent decodes only replies tagged `datum`. Use trusted code only.
 
 ### Evaluator step budgets
 

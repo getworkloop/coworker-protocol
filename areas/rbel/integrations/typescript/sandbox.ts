@@ -9,6 +9,8 @@ export interface SandboxProgram {
   /** Trusted RBel function expression accepting one or more text arguments. */
   receiver: string;
   inputs: ReadonlyMap<string, readonly [string, ...string[]]>;
+  /** Allow one parent-supplied datum up to this many encoded bytes. */
+  maxInputBytes?: number;
   /** Loaded in order. Only these documents are visible to this child. */
   sources?: ReadonlyMap<string, string>;
   /** Host-owned callbacks. Their external state is shared across runs. */
@@ -60,7 +62,14 @@ export function sandboxRunner(
   for (const [name, program] of programs) {
     const inputs = new Map<string, [string, ...string[]]>();
     for (const [key, args] of program.inputs) inputs.set(key, [...args]);
+    if (inputs.has("")) {
+      throw Error("Empty input names are reserved for direct data");
+    }
+    if (
+      program.maxInputBytes !== undefined && !validLimit(program.maxInputBytes)
+    ) throw Error("Invalid sandbox input limit");
     registry.set(name, {
+      maxInputBytes: program.maxInputBytes ?? 0,
       receiver: program.receiver,
       sources: new Map(program.sources),
       grants: new Map(program.grants),
@@ -75,7 +84,16 @@ export function sandboxRunner(
     const [name, input, size, ...requested] = request;
     const program = registry.get(name);
     if (!program) return ["denied", "program"];
-    const args = program.inputs.get(input);
+    let args = program.inputs.get(input);
+    const direct = input === "";
+    if (direct) {
+      const encoded = requested.shift();
+      if (!program.maxInputBytes || !encoded) return ["denied", "input"];
+      if (new TextEncoder().encode(encoded).length > program.maxInputBytes) {
+        return ["limit", "input"];
+      }
+      args = [encoded];
+    }
     if (!args) return ["missing-input", input];
     const max = Number(size);
     if (!validLimit(max) || String(max) !== size || max > ceiling) {
@@ -94,6 +112,7 @@ export function sandboxRunner(
       sources: program.sources,
       receiver: program.receiver,
       args,
+      direct,
       grants: requested,
       max,
       maxSteps,
@@ -110,6 +129,7 @@ export interface SandboxJob {
   sources: ReadonlyMap<string, string>;
   receiver: string;
   args: readonly [string, ...string[]];
+  direct: boolean;
   grants: string[];
   max: number;
   maxSteps?: number;
@@ -124,6 +144,7 @@ export async function evaluateChild(
     job;
   try {
     const child = await RBel.create(module, {
+      datums: true,
       maxSteps,
       sources,
       maxMemoryPages,
@@ -131,13 +152,25 @@ export async function evaluateChild(
     });
     try {
       for (const path of sources.keys()) await child.load(path);
-      const [first, ...rest] = args;
-      const value = await child.evalText(receiver, first, ...rest);
-      if (typeof value !== "string") return ["failed", "expected text"];
+      // Only the registered receiver is code. Keep every argument in the
+      // text channel and decode direct inputs as data inside the child.
+      const call = job.direct
+        ? "(invoke (rbel/capability 'read-datum (first args)))"
+        : "(apply invoke args)";
+      const wrapper = `(let invoke ${receiver}
+        (fn args
+          (let answer ${call}
+            (if (and answer (string? answer))
+                (list "ok" answer)
+                (list "datum" (rbel/capability 'write-datum answer))))))`;
+      const [kind, value] = await child.evalList(wrapper, ...args);
+      if ((kind !== "ok" && kind !== "datum") || typeof value !== "string") {
+        return ["failed", "result"];
+      }
       if (new TextEncoder().encode(value).length > max) {
         return ["limit", "bytes"];
       }
-      return ["ok", value];
+      return [kind, value];
     } finally {
       await child.close();
     }

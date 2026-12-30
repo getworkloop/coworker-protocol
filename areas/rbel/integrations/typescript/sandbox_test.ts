@@ -324,3 +324,93 @@ test("the ordinary module cannot silently ignore a memory cap", () => {
     );
   }
 });
+
+test("sandbox names and reply tags are symbols, while payload text stays text", async () => {
+  const inputs = new Map([["sample", ["(ok text)"] as const]]);
+  const run = sandboxRunner(
+    wasm,
+    new Map([["echo", { inputs, receiver: "(fn (x) x)" }]]),
+    { launches: 1, maxBytes: 32 },
+  );
+  const parent = await RBel.create(wasm, {
+    datums: true,
+    sources: new Map([["sandbox.rbel.md", library]]),
+    capabilities: { "sandbox/run": run },
+  });
+  try {
+    await parent.load("sandbox.rbel.md");
+    // Check inside RBel because evalList exposes symbol names as JS strings.
+    for (
+      const [expr, expected] of [
+        ["(sandbox/new 'sample '(publish) 32)", "(denied grant)"],
+        ["(sandbox/new 'other nil 32)", "(missing-input other)"],
+        ['(sandbox/new "external" nil 32)', '(missing-input "external")'],
+        ["(sandbox/with-data 'sample nil 32)", "(denied input)"],
+        ["(sandbox/new 'sample nil 32)", '(ok "(ok text)")'],
+        ["(sandbox/new 'sample nil 32)", "(limit launches)"],
+      ]
+    ) {
+      assert.equal(
+        await parent.eval(
+          `(rbel/capability 'write-datum (sandbox/inspect (sandbox/run ${expr} 'echo)))`,
+        ),
+        expected,
+      );
+    }
+  } finally {
+    await parent.close();
+  }
+});
+
+test("nested data crosses a worker in both directions without evaluation", async () => {
+  const inputs = new Map<string, [string]>();
+  const run = sandboxRunner(
+    wasm,
+    new Map([["wrap", {
+      inputs,
+      maxInputBytes: 256,
+      receiver: "(fn (x) (list 'result x (+ 20 22)))",
+    }]]),
+    { launches: 3, maxBytes: 256, timeoutMs: 15000 },
+  );
+  const parent = await RBel.create(wasm, {
+    datums: true,
+    sources: new Map([["sandbox.rbel.md", library]]),
+    capabilities: { "sandbox/run": run },
+  });
+  try {
+    await parent.load("sandbox.rbel.md");
+    const value =
+      '(score "score" (set untouched 0) -9007199254740993 () "(+ 1 2)")';
+    await parent.eval("(do (set untouched 7) 1)");
+    await parent.evalText(
+      `(fn (text)
+         (let input (rbel/capability 'read-datum text)
+           (do (set saved (sandbox/run (sandbox/with-data input nil 256) 'wrap)) 1)))`,
+      value,
+    );
+    assert.equal(
+      await parent.eval(
+        "(rbel/capability 'write-datum (sandbox/inspect saved))",
+      ),
+      `(ok (result ${value} 42))`,
+    );
+    assert.equal(
+      await parent.eval(
+        "(+ untouched (third (second (sandbox/inspect saved))))",
+      ),
+      49,
+    );
+    assert.deepEqual(await run(["wrap", "", "256", "a".repeat(257)]), [
+      "limit",
+      "input",
+    ]);
+    assert.deepEqual(await run(["wrap", "", "256", "(1) extra"]), [
+      "failed",
+      "evaluation",
+    ]);
+    assert.deepEqual(await run(["wrap", "", "1", "42"]), ["limit", "bytes"]);
+  } finally {
+    await parent.close();
+  }
+});

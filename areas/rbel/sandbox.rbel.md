@@ -4,9 +4,10 @@
 Wasm linear memory and elapsed time. JavaScript allocations and work in
 host callbacks remain outside the child memory cap. Callback effects can persist.
 
-Describe a run with a named input, a list of requested capability names,
-and a maximum number of UTF-8 bytes to return. The host decides which
-combinations it allows and how many children it will launch.
+Use symbols for registered names, grants and reply tags. Text identifiers
+also work for external names. The host chooses the allowed combinations.
+The final argument limits the UTF-8 bytes in the returned text or encoded
+datum.
 
 ```rbel code=description
 (namespace sandbox)
@@ -15,23 +16,55 @@ combinations it allows and how many children it will launch.
 (export new)
 ```
 
-Keep the description and program alongside the reply so the parent can
-compare runs after the children close. Use ordinary immutable-by-convention
-lists here. Mutating a shared pair can also change a saved description.
+Use `with-data` to supply one value directly to a program whose host allows
+it. Encode at description time so later changes to the original list stay
+local. The child receives a copy. The codec supports proper lists, symbols,
+text and exact integers. RBel represents empty text and the empty list as
+`nil`. Keep descriptions immutable by convention.
+
+```rbel code=data
+(define-function with-data (value grants max-bytes)
+  (list nil grants max-bytes (rbel/capability 'write-datum value)))
+(export with-data)
+```
+
+The capability bridge transports text fields. Convert protocol names at the
+boundary and leave returned text alone. Only a tagged datum goes through
+the data reader. The reader never evaluates the returned value.
+
+```rbel code=reply
+(define-function name-text (value)
+  (if (symbol? value) (symbol-to-text value) value))
+
+(define-function decode-reply (reply input)
+  (let tag (text-to-symbol (first reply))
+    (let value (second reply)
+      (if (= tag 'ok) (list 'ok value)
+          (= tag 'datum) (list 'ok (rbel/capability 'read-datum value))
+          (= tag 'missing-input) (list tag input)
+          (list tag (text-to-symbol value))))))
+```
+
+Keep the description and program alongside the reply. A blank input field
+on the wire identifies a direct datum. The host checks the program's input
+budget before launching a child.
 
 ```rbel code=run
 (define-function run (description program)
-  (let request (append (list program (first description)
-                             (to-text (third description)))
-                       (second description))
-    (list description program (rbel/capability "sandbox/run" request))))
+  (let input (first description)
+    (let header (list (name-text program) (if input (name-text input) "")
+                       (to-text (third description)))
+      (let grants (map (second description) name-text)
+        (let request (append header (if input grants
+                                        (append (list (third (rest description))) grants)))
+          (list description program
+                (decode-reply (rbel/capability 'sandbox/run request) input)))))))
 (export run)
 ```
 
-Inspecting a run returns a status and a text value or reason, without
-launching another child. For example, a parent could evaluate
-`(sandbox/inspect (sandbox/run (sandbox/new "sample" nil 64) "echo"))`
-and receive `("ok" "hello")`.
+Inspecting a saved result launches no child. For an identity receiver,
+`(sandbox/inspect (sandbox/run (sandbox/with-data '(score 42) nil 64) 'echo))`
+returns `(ok (score 42))`. Compare the first field with `(= tag 'ok)`.
 
 ```rbel code=inspect
 (define-function inspect (result)
@@ -41,10 +74,10 @@ and receive `("ok" "hello")`.
 
 A host that sets `maxSteps` gives each fresh child a single budget for
 loading and evaluation. Inspecting an exhausted run returns
-`("limit" "steps")`. Earlier callback effects persist. A new run gets a
+`(limit steps)`. Earlier callback effects persist. A new run gets a
 fresh budget if the host still allows another launch. A host can also set a deadline
-or a Wasm memory ceiling. Their replies are `("limit" "time")` and
-`("limit" "memory")`.
+or a Wasm memory ceiling. Their replies are `(limit time)` and
+`(limit memory)`.
 
 See the [TypeScript host](integrations/typescript/README.md#sandboxes)
 for registration and limits. Use only trusted programs.
