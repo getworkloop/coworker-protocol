@@ -75,12 +75,14 @@
       (let c (car cs)
         (or (id c \|) (id c \:) (id c \!) (id c \.) (rbel/word-special (cdr cs))))))
 
-; Only complete RBel tokens override Bel's intrasymbol shorthand.
+; Both file dialects already accept slash-qualified CWP addresses.
+; Only RBel extends this to local ~names and the complete != token.
 ; The public Bel read function follows its own syntax.
 (def rbel/literal-symbol-word (cs)
-  (and (or (id (car cs) \~)
-           (and (id (car cs) \!) (id (cadr cs) \=) (no (cddr cs))))
-       (no (rbel/repl-host 'bel-source?))))
+  (or (and (id (car cs) \~)
+           (or (no (rbel/repl-host 'bel-source?)) (mem \/ (cdr cs) id)))
+      (and (id (car cs) \!) (id (cadr cs) \=) (no (cddr cs))
+           (no (rbel/repl-host 'bel-source?)))))
 
 (def rbel/reader-word-value (cs)
   (if (or (begins cs "cwp://" id) (rbel/literal-symbol-word cs)) (sym cs)

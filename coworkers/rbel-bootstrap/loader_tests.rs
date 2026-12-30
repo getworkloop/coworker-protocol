@@ -49,12 +49,12 @@ fn nested_loads_restore_bel_and_rbel_word_syntax() {
         (require "inner.rbel.md")
         (set different (~= 'open 'done))
         (def not-open (x) (~= x 'open))
-        (set legacy '(~f ~= !=))"#);
+        (set legacy '(~f ~= != ~@/grants/foo ~runtime/example))"#);
     let entry = files.shared_document("main.rbel.md", r#"(require "legacy.bel")
         (set outer '(~task !=))"#);
     let mut e = run(&entry);
     crate::assert_value(&value(&mut e, "(list inner legacy outer different (not-open 'open))").unwrap(),
-        "((~task !=) ((compose no f) (compose no =) (upon (quote =))) (~task !=) t nil)");
+        "((~task !=) ((compose no f) (compose no =) (upon (quote =)) ~@/grants/foo ~runtime/example) (~task !=) t nil)");
 }
 
 fn record_assignment_warnings(path: &Path) -> Evaluator {

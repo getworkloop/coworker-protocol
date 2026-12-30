@@ -1509,7 +1509,7 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/bootstrap-patterns.bel': '3b25c56c8aaf043d3b332fce6163b109b13a5deb54293e9167127a1290b08e35',
     'areas/rbel/bootstrap-sampling.bel': '3c956ce56d96953dc185b6acc341972f8e4c6fce88139c39211d69d0b961a4f4',
     'areas/rbel/bootstrap-sort.bel': '49698bb8c64124912e2759f893d136cd2ad85d35a9cc185f6cae91ca23e9719b',
-    'areas/rbel/bootstrap-words.bel': '1bd8afa3fda8c79943e862019e4b7ac35e48184fe638c8fa1940f2fc74f53cc8',
+    'areas/rbel/bootstrap-words.bel': 'f103f71f38db2baf3cb3f8929ce5fe73f481a07b55700a7e86f852f7bbf915ce',
     'areas/rbel/cli.rbel.md': '1a0cb0cfdabbea3249d87c6ad813f19eaea2606a4a6483dac82ce8f928446ab7',
     'areas/rbel/public-optimizer.bel': '1fbb828e6e9eeddd211e8988445c86a980eacc89669a16058613653db36e88ea',
     'areas/rbel/public-regions.bel': 'a8088d8c0ed296b1698509c2e02b8e295bb37c086d8893f1ed7facc877965a80',
