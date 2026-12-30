@@ -40,6 +40,12 @@ coworkers/bin/rbel test transcript-exports transcript-order catalog-empty-values
 Choose a short title that names the subject. Imagine a coworker scanning
 a table of contents six months from now. What words would they look for?
 
+Use the same domain terms in filenames, headings, prose, functions and
+examples. If the model calls a group of messages a conversation, use
+`conversation.rbel.md` and `open--conversation-index`. A synonym like
+“discussion” makes readers wonder whether the model has a second way
+to group messages.
+
 | Original title | Shorter title |
 | --- | --- |
 | Which checks count for RBel? | RBel CI |

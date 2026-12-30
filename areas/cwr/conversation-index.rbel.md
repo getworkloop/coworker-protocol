@@ -1,4 +1,4 @@
-# Discussion indexes
+# Conversation indexes
 
 The Coworker Runtime (CWR) indexes conversations and messages so an
 app can list posts in order or find the conversation for a message
@@ -11,7 +11,7 @@ shows how the app follows the links in both directions.
 ```rbel code
 (namespace cwr)
 (require "~cwr")
-(require "~@/areas/cwp/discussion.rbel.md")
+(require "~@/areas/cwp/conversation.rbel.md")
 ```
 
 ## How a reference leads to a record
@@ -51,7 +51,7 @@ a tree with a new path to that entry. The other branches stay shared.
 Adding message 10 leaves message 1 intact. The original tree still
 answers only the first lookup.
 
-```rbel example=discussion-shared-prefix
+```rbel example=conversation-shared-prefix
 (with (original (with-entry nil "1" 'one)
        extended (with-entry original "10" 'ten))
   (list (find--entry extended "1") (find--entry extended "10")
@@ -59,7 +59,7 @@ answers only the first lookup.
 => (one ten nil)
 ```
 
-The index holds one tree for each [declared type](../cwp/discussion.rbel.md).
+The index holds one tree for each [declared type](../cwp/conversation.rbel.md).
 A new tree starts empty. Its named field distinguishes it from a kind
 that the view does not support.
 
@@ -175,12 +175,12 @@ A commit or configuration replacement makes the view stale. The caller
 can open a fresh view to repeat the query at the new checkpoint.
 
 ```rbel code
-(define-function open--discussion-index (session grants)
+(define-function open--conversation-index (session grants)
   (with ((actor graph) (cwr/authorize--operation session 'read-resource grants)
          config (first graph) space (record/get config 'ref)
          state (cwr/get--graph-state graph)
          (checkpoint rows sends) state
-         types (cwp/define--discussion-types)
+         types (cwp/define--conversation-types)
          relationship (cwp/define--message-relationship))
     (each endpoint (list (record/get relationship 'from) (record/get relationship 'to))
       (unless (= endpoint (record/get (record/get types (first endpoint)) 'pin))
@@ -190,18 +190,18 @@ can open a fresh view to repeat the query at the new checkpoint.
       (function (operation ref)
         (unless (and (identical? state (cwr/get--graph-state graph))
                      (identical? config (first graph)))
-          (error 'stale-entity-index))
+          (error 'stale-conversation-index))
         (let entry (visible-entry index ref space)
           (when entry
             (read--entry entry operation (record/get types (second ref)) checkpoint)))))))
-(export open--discussion-index)
+(export open--conversation-index)
 ```
 
 Lee's notification identifies message 1. The same view shows Lee its
 contents, its conversation and the posts in that conversation.
 An unknown reference gives the same answer as a hidden one.
 
-```rbel example=discussion-notification
+```rbel example=conversation-notification
 (do
   (set notification-graph (cwr/initialize--graph
     '((ref demo) (runtime_ref local) (bindings ((lee desktop)))
@@ -209,7 +209,7 @@ An unknown reference gives the same answer as a hidden one.
       (resources (((demo conversation 0) ((message_refs ((demo message 1)))) (lee))
                   ((demo message 1) ((conversation_ref (demo conversation 0))
                                      (author_ref dan) (text "Meet at noon")) (lee)))))))
-  (set notification-view (cwr/open--discussion-index (cwr/open--session notification-graph 'lee) '(inspect)))
+  (set notification-view (cwr/open--conversation-index (cwr/open--session notification-graph 'lee) '(inspect)))
   (record/get (notification-view 'read '(demo message 1)) 'data))
 => ((author_ref dan) (text "Meet at noon"))
 
@@ -223,5 +223,5 @@ An unknown reference gives the same answer as a hidden one.
 => nil
 ```
 
-The [integration examples](test-entity-index.rbel.md) follow the same
+The [integration examples](test-conversation-index.rbel.md) follow the same
 operations through a second post and a change in readership.

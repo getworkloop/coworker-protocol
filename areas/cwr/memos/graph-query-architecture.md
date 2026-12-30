@@ -5,7 +5,7 @@ can access. We propose deriving indexes from entity definitions so the
 Coworker Runtime can answer those queries without searching the entire
 graph for each link.
 
-The [working RBel example](../entity-index.rbel.md#from-a-notification-to-the-conversation)
+The [working RBel example](../conversation-index.rbel.md#from-a-notification-to-the-conversation)
 builds a temporary index of conversations and messages for one reader.
 Persistence, query planning and live updates are proposed next steps.
 
@@ -23,7 +23,7 @@ the same link in either direction.
 | Planning conversation | Which messages belong here, and in what order? | `message_refs` |
 | Notification for message 1 | Where was this posted? | `conversation_ref` |
 
-The [discussion definitions](../../cwp/discussion.rbel.md) give these fields
+The [conversation and message definitions](../../cwp/conversation.rbel.md) give these fields
 a shared meaning. They describe existing records using revision 1 of each
 type. Future writers could save the exact type revision with each record,
 so later changes to the definition leave old messages interpretable.
@@ -50,8 +50,8 @@ points back to the same conversation. The result gives Lee an ordered
 list in one direction and a single parent in the other. A relationship
 with its own audience would require a separate check.
 
-The [notification example](../entity-index.rbel.md#from-a-notification-to-the-conversation)
-shows the three calls for a reader with access. The [access checks](../test-entity-index.rbel.md#lee-loses-access)
+The [notification example](../conversation-index.rbel.md#from-a-notification-to-the-conversation)
+shows the three calls for a reader with access. The [access checks](../test-conversation-index.rbel.md#lee-loses-access)
 show how the answer changes for Lee and Sam when only Sam retains access.
 
 ## What happens when Dan posts again?
@@ -61,7 +61,7 @@ the digits of one key, but opening the view still visits the graph history
 and the selected message lists. Several lookups can share that cost.
 The next commit expires the view. A new query builds a fresh one.
 
-The [second post example](../test-entity-index.rbel.md#a-second-post-changes-the-checkpoint)
+The [second post example](../test-conversation-index.rbel.md#a-second-post-changes-the-checkpoint)
 shows why the checkpoint matters. The conversation now lists two posts.
 The first post still has its original version. A reader combining an old
 conversation with new membership could get a misleading or private result.
@@ -95,7 +95,7 @@ how that request would move through the proposed system.
 
 | Layer | Decision |
 | --- | --- |
-| CWP | Which types, relationships and access rules describe the discussion? |
+| CWP | Which types, relationships and access rules describe conversations and messages? |
 | Isograph (i2) | Which fields and relationships does the client select? The compiler expresses them as a declarative RBel query. |
 | CWR query planner | Is it cheaper to follow each ordered list or look up the requested keys together? Which indexes cover this checkpoint? |
 | RBel execution planner and scheduler | How can general collection operations run efficiently and yield to other work? |

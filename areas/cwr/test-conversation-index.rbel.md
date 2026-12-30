@@ -1,6 +1,6 @@
-# Discussion index checks
+# Conversation index checks
 
-These checks verify which messages the [discussion view](entity-index.rbel.md)
+These checks verify which messages the [conversation view](conversation-index.rbel.md)
 returns after new posts and changes to read access. They also check
 message order and how the view handles inconsistent links. Loading the
 view runs the inline examples in both libraries.
@@ -8,7 +8,7 @@ view runs the inline examples in both libraries.
 Run the checks from the repository root.
 
 ```sh
-coworkers/bin/rbel test --dir areas/cwr graph-index-posts graph-index-readers graph-index-grants graph-index-order
+coworkers/bin/rbel test --dir areas/cwr conversation-index-posts conversation-index-readers conversation-index-grants conversation-index-order
 ```
 
 ## A second post changes the checkpoint
@@ -17,9 +17,9 @@ Dan posts twice through the normal send operation. After the second
 post, his old view expires. The new view shows both messages in order.
 The first message still has version 1 at checkpoint 2.
 
-```rbel example=graph-index-posts
+```rbel example=conversation-index-posts
 (do
-  (require "entity-index.rbel.md")
+  (require "conversation-index.rbel.md")
   (set graph (cwr/initialize--graph
     '((ref demo) (runtime_ref local) (bindings ((dan desktop)))
       (grants ((inspect dan (read-resource)) (post dan (send-message))))
@@ -29,15 +29,15 @@ The first message still has version 1 at checkpoint 2.
     (cwr/send--message session '(demo conversation 0)
       (record/create 'send_id id 'text id) '(post)))
   (post "one")
-  (set before (cwr/open--discussion-index session '(inspect)))
+  (set before (cwr/open--conversation-index session '(inspect)))
   (before 'outgoing '(demo conversation 0)))
 => ((demo message 1))
 
 (do (post "two")
     (try reason (before 'read '(demo message 1)) reason 'unexpected))
-=> stale-entity-index
+=> stale-conversation-index
 
-(do (set view (cwr/open--discussion-index session '(inspect)))
+(do (set view (cwr/open--conversation-index session '(inspect)))
     (view 'outgoing '(demo conversation 0)))
 => ((demo message 1) (demo message 2))
 
@@ -62,9 +62,9 @@ Lee and Sam could both read the original message. The fixture installs
 a newer version for Sam alone. Lee still sees the conversation, but
 neither direction of the link can reveal the restricted message.
 
-```rbel example=graph-index-readers
+```rbel example=conversation-index-readers
 (do
-  (require "entity-index.rbel.md")
+  (require "conversation-index.rbel.md")
   (set graph (cwr/initialize--graph
     '((ref demo) (runtime_ref local) (bindings ((lee desktop) (sam desktop)))
       (grants ((l lee (read-resource)) (s sam (read-resource))))
@@ -75,8 +75,8 @@ neither direction of the link can reveal the restricted message.
     (list 1 (prepend (second (cwr/get--graph-state graph))
                      '((demo message 1) 1 (sam) ((conversation_ref (demo conversation 1))
                                                 (author_ref sam) (text "new")))) nil))
-  (set sam (cwr/open--discussion-index (cwr/open--session graph 'sam) '(s))
-       lee (cwr/open--discussion-index (cwr/open--session graph 'lee) '(l)))
+  (set sam (cwr/open--conversation-index (cwr/open--session graph 'sam) '(s))
+       lee (cwr/open--conversation-index (cwr/open--session graph 'lee) '(l)))
   (list (sam 'outgoing '(demo conversation 1)) (lee 'outgoing '(demo conversation 1))
         (lee 'read '(demo message 1)) (lee 'incoming '(demo message 1))))
 => (((demo message 1)) nil nil nil)
@@ -90,12 +90,12 @@ neither direction of the link can reveal the restricted message.
 Dan has a read grant. Passing an empty list withholds it for this query,
 so CWR refuses to open a view.
 
-```rbel example=graph-index-grants
+```rbel example=conversation-index-grants
 (do
-  (require "entity-index.rbel.md")
+  (require "conversation-index.rbel.md")
   (let graph (cwr/initialize--graph
     '((ref demo) (runtime_ref local) (bindings ((dan desktop))) (grants ((inspect dan (read-resource))))))
-    (try reason (cwr/open--discussion-index (cwr/open--session graph 'dan) nil) reason 'unexpected)))
+    (try reason (cwr/open--conversation-index (cwr/open--session graph 'dan) nil) reason 'unexpected)))
 => permission-denied
 ```
 
@@ -107,9 +107,9 @@ message 3 is missing and the final reference belongs to another graph.
 Only 10 and 1 remain. Their links can be checked even though the fixture
 omits the fields needed to display the message body.
 
-```rbel example=graph-index-order
+```rbel example=conversation-index-order
 (do
-  (require "entity-index.rbel.md")
+  (require "conversation-index.rbel.md")
   (set graph (cwr/initialize--graph
     '((ref demo) (runtime_ref local) (bindings ((dan desktop))) (grants ((inspect dan (read-resource))))
       (resources (((demo conversation 1) ((message_refs ((demo message 10) (demo message 1)
@@ -119,7 +119,7 @@ omits the fields needed to display the message body.
                   ((demo message 2) ((conversation_ref (demo conversation 9))) (dan))
                   ((demo conversation 9) ((message_refs ((demo message 2)))) (other))
                   ((demo . unrelated) nil (dan)))))))
-  (set view (cwr/open--discussion-index (cwr/open--session graph 'dan) '(inspect)))
+  (set view (cwr/open--conversation-index (cwr/open--session graph 'dan) '(inspect)))
   (view 'outgoing '(demo conversation 1)))
 => ((demo message 10) (demo message 1))
 

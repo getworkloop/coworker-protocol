@@ -5,7 +5,7 @@ to one conversation and records who wrote it and what they said.
 
 The Coworker Protocol (CWP) defines the fields and links that apps use
 to display messages and open the conversation they belong to. The
-[runtime](../cwr/entity-index.rbel.md) checks which records the reader
+[runtime](../cwr/conversation-index.rbel.md) checks which records the reader
 can see.
 
 ```rbel code
@@ -24,20 +24,20 @@ uses revision 1 for existing records that predate explicit
 [type revisions](cwp.rbel.md#what-does-a-version-mean).
 
 ```rbel code
-(define-function define--discussion-types ()
+(define-function define--conversation-types ()
   (record/create
     'conversation (record/create 'pin '(conversation 1) 'fields nil)
     'message (record/create 'pin '(message 1)
                             'fields (record/create 'author_ref 'symbol 'text 'text))))
-(export define--discussion-types)
+(export define--conversation-types)
 ```
 
 In RBel the function comes first. The call to `record/get` below takes
 the definitions and looks up the name `message`. The quote tells RBel
 to use the name itself.
 
-```rbel example=discussion-message-type
-(record/get (cwp/define--discussion-types) 'message)
+```rbel example=conversation-message-type
+(record/get (cwp/define--conversation-types) 'message)
 => ((pin (message 1)) (fields ((author_ref symbol) (text text))))
 ```
 
@@ -65,9 +65,9 @@ Dan posts “Meet at noon”. Adding the conversation reference to the stored
 record leaves the displayed message unchanged.
 An empty text field is valid. Omitting that field has a different meaning.
 
-```rbel example=discussion-message-fields
+```rbel example=conversation-message-fields
 (do
-  (set message-type (record/get (cwp/define--discussion-types) 'message)
+  (set message-type (record/get (cwp/define--conversation-types) 'message)
        noon-post (record/create 'author_ref 'dan 'text "Meet at noon"))
   (cwp/project--entity-fields noon-post message-type))
 => ((author_ref dan) (text "Meet at noon"))
@@ -104,7 +104,7 @@ its own audience would need a separate permission check.
 When a reader opens a notification for Dan’s message, the app follows
 `conversation_ref` back to conversation 0 in the demo graph.
 
-```rbel example=discussion-message-link
+```rbel example=conversation-message-link
 (with (link (cwp/define--message-relationship)
        post '((author_ref dan) (text "Meet at noon") (conversation_ref (demo conversation 0))))
   (record/get post (record/get link 'inverse-one)))

@@ -8,7 +8,7 @@ reveal a private connection.
 `trace-path` returns the full path only when the reviewer and the entire
 audience have that access.
 
-The [discussion types](discussion.rbel.md) give an executable
+The [conversation and message types](conversation.rbel.md) give an executable
 definition of the relationship between a conversation and its messages.
 
 ## What connects the request to the objective?
