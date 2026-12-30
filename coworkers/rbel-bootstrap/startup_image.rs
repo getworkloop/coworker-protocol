@@ -8,7 +8,6 @@ use std::cell::{Cell, OnceCell, RefCell};
 
 const MAGIC: &[u8; 4] = b"RBS7";
 
-#[cfg(any(rbel_startup_builder, test))]
 #[derive(Eq, Hash, PartialEq)]
 enum Key {
     Pair(*const Pair),
@@ -23,9 +22,9 @@ enum Key {
     Nil,
 }
 
-#[cfg(any(rbel_startup_builder, test))]
 #[derive(Default)]
 struct Encoder {
+    snapshot: bool,
     ids: HashMap<Key, u32>,
     values: Vec<Value>,
     scopes: HashMap<*const Scope, u32>,
@@ -33,7 +32,6 @@ struct Encoder {
     syntax_revision: u64,
 }
 
-#[cfg(any(rbel_startup_builder, test))]
 impl Encoder {
     fn id(&mut self, value: &Value) -> u32 {
         let key = match value {
@@ -108,6 +106,7 @@ impl Encoder {
                 word(bytes, self.id(tail));
                 bytes.push(pair.compiled_syntax.get() as u8);
                 match pair.source.get().map(Rc::as_ref) {
+                    Some(SourceSite { file: Some(file), .. }) if self.snapshot && !matches!(file.as_ref(), Source::Bundled(_)) => bytes.push(1),
                     None => bytes.push(0),
                     Some(SourceSite { file: None, .. }) => bytes.push(1),
                     Some(SourceSite { file: Some(file), line }) => {
@@ -142,9 +141,7 @@ impl Encoder {
     }
 }
 
-#[cfg(any(rbel_startup_builder, test))]
 fn word(bytes: &mut Vec<u8>, value: u32) { bytes.extend(value.to_le_bytes()); }
-#[cfg(any(rbel_startup_builder, test))]
 fn text(bytes: &mut Vec<u8>, value: &str) {
     word(bytes, value.len() as u32);
     bytes.extend(value.as_bytes());
@@ -257,7 +254,7 @@ impl<'a> Input<'a> {
                     Primitive::Ops, Primitive::Cls, Primitive::Stat, Primitive::Coin,
                     Primitive::SourceMetadata, Primitive::PrimitiveResult, Primitive::WriteText, Primitive::FastLibrary, Primitive::Sys, Primitive::ReadLine,
                     Primitive::RegionBindPrefix, Primitive::Subprocess, Primitive::Capability, Primitive::Trace, Primitive::CompactEqual, Primitive::CompactIs, Primitive::CompactCandidate, Primitive::CompactMembership, Primitive::DecimalIs, Primitive::ExactIs, Primitive::ExactArithmetic, Primitive::ExactFormat, Primitive::ExactPart, Primitive::ExactCompare, Primitive::ExactMaterialize, Primitive::ExactDecimalText,
-                    Primitive::CharFromCodepoint, Primitive::CharCodepoint, Primitive::UnicodeStreamEntry, Primitive::UnicodeCharOrder, Primitive::FileMatches, Primitive::ReplaceFiles, Primitive::Printable, Primitive::Require, Primitive::Loaded];
+                    Primitive::CharFromCodepoint, Primitive::CharCodepoint, Primitive::UnicodeStreamEntry, Primitive::UnicodeCharOrder, Primitive::FileMatches, Primitive::ReplaceFiles, Primitive::Printable, Primitive::Require, Primitive::Loaded, Primitive::Snapshot];
                 Value::Primitive(*primitives.get(self.byte()? as usize).ok_or("bad primitive")?)
             }
             4 => {
@@ -385,16 +382,20 @@ impl<'a> Decoder<'a> {
 }
 
 impl Evaluator {
-    #[cfg(any(rbel_startup_builder, test))]
     pub(in super::super) fn encode_startup(&self, state: &Value) -> Result<Vec<u8>> {
+        self.encode_graph(state, false, true)
+    }
+
+    pub(super) fn encode_graph(&self, state: &Value, snapshot: bool, globals: bool) -> Result<Vec<u8>> {
         let mut encoder = Encoder {
+            snapshot,
             expansion_revision: self.expansion_revision,
             syntax_revision: self.syntax_revision,
             ..Encoder::default()
         };
         let mut bytes = MAGIC.to_vec();
-        if !self.loaded_output.is_empty() || !self.document.chain.is_empty() ||
-            self.origin.is_some() || self.block_kind.is_some() {
+        if !snapshot && (!self.loaded_output.is_empty() || !self.document.chain.is_empty() ||
+            self.origin.is_some() || self.block_kind.is_some()) {
             return Err("cannot export an evaluator with active document state".into());
         }
         // Only bundled identities are portable across interpreter hosts.
@@ -404,9 +405,22 @@ impl Evaluator {
         }).collect();
         word(&mut bytes, names.len() as u32);
         for name in names { text(&mut bytes, name); }
+        // In-process startup images stay portable. A CLI worker inherits the
+        // writer's root and must not reload definitions during a pinned read.
+        if snapshot && globals {
+            let files: Vec<_> = self.document.loaded.iter().filter_map(|id| match id {
+                crate::source::DocumentId::File(path) => Some(path),
+                _ => None,
+            }).collect();
+            bytes[..4].copy_from_slice(b"RBR1");
+            word(&mut bytes, files.len() as u32);
+            for file in files {
+                text(&mut bytes, file.to_str().ok_or("non-UTF8 module path")?);
+            }
+        }
         let state = encoder.id(state);
         word(&mut bytes, state);
-        encoder.bindings(&mut bytes, &self.globals);
+        if globals { encoder.bindings(&mut bytes, &self.globals); } else { word(&mut bytes, 0); }
         let count_offset = bytes.len();
         word(&mut bytes, 0);
         let mut cursor = 0;
@@ -421,9 +435,15 @@ impl Evaluator {
 
     pub(in super::super) fn decode_startup(mut document: Document, bytes: &[u8]) -> Result<(Self, Value)> {
         let mut input = Input(bytes);
-        if input.take(MAGIC.len())? != MAGIC { return Err("bad startup image magic".into()); }
+        let magic = input.take(MAGIC.len())?;
+        if magic != MAGIC && magic != b"RBR1" { return Err("bad startup image magic".into()); }
         for _ in 0..input.word()? {
             document.loaded.insert(Source::bundled(input.text()?)?.identity());
+        }
+        if magic == b"RBR1" {
+            for _ in 0..input.word()? {
+                document.loaded.insert(crate::source::DocumentId::File(input.text()?.into()));
+            }
         }
         let state = input.word()?;
         let bindings = input.bindings()?;
@@ -496,6 +516,8 @@ impl Evaluator {
             private_case: None,
             #[cfg(rbel_startup_images)]
             repl_field_bindings: None,
+            #[cfg(all(rbel_startup_images, unix))]
+            snapshots: Default::default(),
             trace: None, profile_control: Default::default(), streams: Default::default(), character_guard: None, compiled_character_check: false, character_stream_context: None, capabilities: Default::default(),
             #[cfg(feature = "scheduling")]
             request_capabilities: Default::default(),

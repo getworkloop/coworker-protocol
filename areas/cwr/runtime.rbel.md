@@ -515,8 +515,11 @@ same checkpoint. A failed listener cannot undo the write.
 ```rbel code
 (define-function publish--changes (listeners records before)
   (bel/xar (rest listeners) t)
-  (each slot (first listeners)
-    (when (first slot) (safe ((first slot) listeners slot records before))))
+  (unless (and (rbel/snapshot 'enabled nil)
+               (safe (rbel/snapshot 'submit
+                       (map (first listeners) (function (slot) ((second slot) listeners slot))))))
+    (each slot (first listeners)
+      (when (first slot) (safe ((first slot) listeners slot records before)))))
   (bel/xar (rest listeners) nil))
 
 (define-function protected? (definition)
