@@ -164,6 +164,13 @@ disable resume because their membership or history can change.
       (set rooms (drop rooms 8)))
     (reverse tasks)))
 
+; One adapter round trip per bounded group. Keep Desktop's line protocol
+; and the catalog-before-index ordering, including across batch boundaries.
+(define-function send-batches (peer rows frame)
+  (while rows
+    (io "frames" peer (map (take rows 32) frame))
+    (set rows (drop rows 32))))
+
 (define-function replay--desktop (peer name resume (optional snapshot nil))
   (with (live (= admission "running")
          catalog (or snapshot (store/query store (if live "desktop-catalog" "catalog-read") name))
@@ -184,16 +191,21 @@ disable resume because their membership or history can change.
       (function (row) (= "open" (first (drop row 4))))) first)))
     (with (paged (and live resumable)
            delta (and resume (identical? t (io "resume-plan" peer name (second resume)))))
-      (map conversations (function (row)
-        (send-event peer "conversation" row 'null)
-        (unless paged (io "desktop-history" store peer name (first row)))))
+      (if snapshot
+          (send-batches peer conversations (function (row) (list "conversation" row 'null)))
+          (map conversations (function (row)
+            (send-event peer "conversation" row 'null)
+            (unless paged (io "desktop-history" store peer name (first row))))))
       (if (and paged conversations (not delta))
           (with (rooms (map conversations first)
                  lazy (and resume (rest rooms) (not (= (second resume) "full-v1"))
                            (not (starts-with? (second resume) "recent-"))))
             (when lazy
-              (map (if snapshot (list-values (third snapshot)) (store/query store "history-index" name))
-                   (function (row) (send-event peer "history-index" row))))
+              (if snapshot
+                  (send-batches peer (list-values (third snapshot))
+                    (function (row) (list "history-index" row)))
+                  (map (store/query store "history-index" name)
+                       (function (row) (send-event peer "history-index" row)))))
             (io "queue-history" store peer name (history-plan (if lazy (take rooms 1) rooms))
                 (if resume t 'false)))
           (finish--desktop peer name resume)))))

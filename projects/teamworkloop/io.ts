@@ -2275,6 +2275,21 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         storeTimer = undefined;
       }
     }
+    case "frames": {
+      // Keep all protocol conversion, metrics and write limits in one place.
+      const socket = sockets.get(a);
+      if (!socket || socket.destroyed) return;
+      socket.cork();
+      try {
+        for (const frame of b) {
+          if (socket.destroyed) break;
+          await call("frame", a, frame);
+        }
+      } finally {
+        socket.uncork();
+      }
+      return;
+    }
     case "frame": {
       const connection = connections.get(a);
       const session = projects?.peers.get(a);

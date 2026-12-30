@@ -1409,6 +1409,11 @@ connection to reach a matching page in under one second. It also checks
 that a third request succeeds under saturation and a delayed pin retries
 after an intervening write.
 
+Run `deno run -A projects/teamworkloop/test_sidebar.ts` with the same
+binary to exercise a fresh 34-room reset. RBEL sends up to 32 frames per
+adapter call. Desktop still sees one line per event, with the complete
+catalog before the history index, first-room messages and ready.
+
 ## Check replay and thread isolation
 
 After building the log host, run `deno run -A projects/teamworkloop/test_replay.ts`
