@@ -8,7 +8,15 @@ export function now(unit: unknown): string {
   return String(Date.now());
 }
 
+export class StepLimitExceeded extends Error {
+  constructor() {
+    super("RBel step limit exceeded");
+  }
+}
+
 export interface HostOptions {
+  /** Cumulative evaluator dispatches for this instance, including loads. */
+  maxSteps?: number;
   sources?: ReadonlyMap<string, string | null>;
   capabilities: Readonly<Record<string, Capability>>;
 }
@@ -29,6 +37,8 @@ type Operation =
 type Bridge =
   & {
     memory: WebAssembly.Memory;
+    rbel_set_step_limit?(limit: bigint): void;
+    rbel_step_limit_exceeded?(): number;
     rbel_enable_reuse(): void;
     rbel_enable_text_sources?(): void;
     rbel_enable_text_calls?(): void;
@@ -118,6 +128,13 @@ export class RBel {
     module: WebAssembly.Module,
     options: HostOptions | ReadonlyMap<string, string | null> = new Map(),
   ): Promise<RBel | AsyncRBel> {
+    const maxSteps = "capabilities" in options ? options.maxSteps : undefined;
+    if (
+      maxSteps !== undefined &&
+      (!Number.isSafeInteger(maxSteps) || maxSteps < 0)
+    ) {
+      throw new RangeError("Invalid RBel step limit");
+    }
     const sources = "capabilities" in options ? options.sources : options;
     const capabilities = "capabilities" in options
       ? new Map(Object.entries(options.capabilities))
@@ -224,6 +241,12 @@ export class RBel {
     });
     const bridge = instance.exports as unknown as Bridge;
     const memory = bridge.memory;
+    if (maxSteps !== undefined) {
+      if (!bridge.rbel_set_step_limit || !bridge.rbel_step_limit_exceeded) {
+        throw Error("This RBel WebAssembly module lacks step metering");
+      }
+      bridge.rbel_set_step_limit(BigInt(maxSteps));
+    }
     const vm = new RBel(bridge);
     if (!capabilities) return vm;
 
@@ -339,6 +362,7 @@ export class RBel {
       return JSON.parse(decoder.decode(bytes));
     }
     function resultOf(n: number) {
+      if (vm!.rbel_step_limit_exceeded?.()) throw new StepLimitExceeded();
       if (
         n === overflow && operation !== "rbel_load" &&
         vm!.rbel_take_large_result

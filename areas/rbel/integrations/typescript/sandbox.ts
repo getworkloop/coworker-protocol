@@ -1,4 +1,4 @@
-import { type Capability, RBel } from "./mod.ts";
+import { type Capability, RBel, StepLimitExceeded } from "./mod.ts";
 
 export interface SandboxProgram {
   /** Trusted RBel function expression accepting one or more text arguments. */
@@ -18,11 +18,15 @@ function validLimit(n: number) {
 export function sandboxRunner(
   module: WebAssembly.Module,
   programs: ReadonlyMap<string, SandboxProgram>,
-  limits: { launches: number; maxBytes: number },
+  limits: { launches: number; maxBytes: number; maxSteps?: number },
 ): Capability {
   let remaining = limits.launches;
   const ceiling = limits.maxBytes;
-  if (!validLimit(remaining) || !validLimit(ceiling)) {
+  const maxSteps = limits.maxSteps;
+  if (
+    !validLimit(remaining) || !validLimit(ceiling) ||
+    (maxSteps !== undefined && !validLimit(maxSteps))
+  ) {
     throw Error("Invalid sandbox limits");
   }
   const registry = new Map<string, Required<SandboxProgram>>();
@@ -60,6 +64,7 @@ export function sandboxRunner(
     remaining--;
     try {
       const child = await RBel.create(module, {
+        maxSteps,
         sources: program.sources,
         capabilities,
       });
@@ -75,7 +80,8 @@ export function sandboxRunner(
       } finally {
         await child.close();
       }
-    } catch {
+    } catch (error) {
+      if (error instanceof StepLimitExceeded) return ["limit", "steps"];
       return ["failed", "evaluation"];
     }
   };

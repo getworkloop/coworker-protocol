@@ -3,6 +3,9 @@ use super::{document_repl, eval, json, RbelHost, Value};
 use std::cell::{Cell, RefCell};
 
 thread_local! {
+    // One counter per Wasm instance across loads, nested calls and JSPI resumes.
+    static STEPS: Cell<Option<u64>> = const { Cell::new(None) };
+    static EXHAUSTED: Cell<bool> = const { Cell::new(false) };
     static TEXT_RESULTS: Cell<bool> = const { Cell::new(false) };
     static TEXT_CALLS: Cell<bool> = const { Cell::new(false) };
     static TEXT_SOURCES: Cell<bool> = const { Cell::new(false) };
@@ -11,6 +14,30 @@ thread_local! {
     // Re-evaluating to size the buffer could repeat a committed operation.
     static LARGE_RESULT: RefCell<Option<Vec<u8>>> = const { RefCell::new(None) };
     static SESSION: RefCell<Option<RbelHost>> = const { RefCell::new(None) };
+}
+
+#[no_mangle]
+pub extern "C" fn rbel_set_step_limit(limit: u64) {
+    STEPS.set(Some(limit));
+}
+
+#[no_mangle]
+pub extern "C" fn rbel_step_limit_exceeded() -> bool {
+    EXHAUSTED.get()
+}
+
+// Charge one evaluator dispatch, matching the scheduler's unit. Keep
+// exhaustion sticky even if an enclosing evaluation handles the error.
+#[inline]
+pub(super) fn charge_step() -> Result<(), String> {
+    if let Some(left) = STEPS.get() {
+        if left == 0 {
+            EXHAUSTED.set(true);
+            return Err("RBel step limit exceeded".into());
+        }
+        STEPS.set(Some(left - 1));
+    }
+    Ok(())
 }
 
 #[link(wasm_import_module = "rbel_host")]
@@ -109,6 +136,9 @@ pub(super) fn read_source(key: &str) -> Result<Option<String>, String> {
 }
 
 fn exchange(name: &str, encoded: &[u8]) -> Result<Vec<u8>, String> {
+    if EXHAUSTED.get() {
+        return Err("RBel step limit exceeded".into());
+    }
     let mut response = vec![0_u8; 1_048_576];
     let mut n = unsafe { imported_call(name.as_ptr(), name.len(), encoded.as_ptr(), encoded.len(),
                           response.as_mut_ptr(), response.len()) };

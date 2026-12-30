@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { wasm } from "./fixture.ts";
-import { RBel } from "./mod.ts";
+import { RBel, StepLimitExceeded } from "./mod.ts";
 import { type SandboxProgram, sandboxRunner } from "./sandbox.ts";
 
 const library = readFileSync(
@@ -132,5 +132,97 @@ test("a child inherits neither the parent's callback nor its launcher", async ()
     }
   } finally {
     await parent.close();
+  }
+});
+
+test("step limits reject invalid budgets and stop before the first dispatch", async () => {
+  const programs = new Map([["echo", {
+    receiver: "(fn (x) x)",
+    inputs: new Map([["sample", ["hello"] as const]]),
+  }]]);
+  for (
+    const maxSteps of [-1, 0.1, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]
+  ) {
+    assert.throws(() =>
+      sandboxRunner(wasm, programs, {
+        launches: 1,
+        maxBytes: 16,
+        maxSteps,
+      }), /Invalid sandbox limits/);
+  }
+  const run = sandboxRunner(wasm, programs, {
+    launches: 1,
+    maxBytes: 16,
+    maxSteps: 0,
+  });
+  assert.deepEqual(await run(["echo", "sample", "16"]), ["limit", "steps"]);
+  assert.deepEqual(await run(["echo", "sample", "16"]), ["limit", "launches"]);
+});
+
+test("the same dispatch boundary survives loads and async capability replies", async () => {
+  const inputs = new Map([["sample", ["hello"] as const]]);
+  const calls: unknown[] = [];
+  const program: SandboxProgram = {
+    inputs,
+    sources: new Map([[
+      "marker.rbel.md",
+      "```rbel code\n(namespace nil) (set marker 42)\n```\n",
+    ]]),
+    grants: new Map([["mark", async (x) => {
+      await Promise.resolve();
+      calls.push(x);
+      return x;
+    }]]),
+    receiver:
+      '(fn (x) (do (rbel/capability "mark" x) (rbel/capability "mark" (to-text marker))))',
+  };
+  const programs = new Map([["two", program], ["echo", {
+    inputs,
+    receiver: "(fn (x) x)",
+  }]]);
+  const runner = (maxSteps: number) =>
+    sandboxRunner(wasm, programs, {
+      launches: 3,
+      maxBytes: 16,
+      maxSteps,
+    });
+  const request = ["two", "sample", "16", "mark"];
+  // Calibrate to the built runtime so compiler changes can shift the cost.
+  let low = 0, high = 1_000_000;
+  while (low + 1 < high) {
+    const mid = Math.floor((low + high) / 2);
+    calls.length = 0;
+    const reply = await runner(mid)(request);
+    if (calls.length === 2) high = mid;
+    else {
+      assert.deepEqual(reply, ["limit", "steps"]);
+      low = mid;
+    }
+  }
+  const run = runner(low);
+  for (let i = 0; i < 2; i++) {
+    calls.length = 0;
+    assert.deepEqual(await run(request), ["limit", "steps"]);
+    assert.deepEqual(calls, ["hello"]);
+  }
+  assert.deepEqual(await run(["echo", "sample", "16"]), ["ok", "hello"]);
+  calls.length = 0;
+  await runner(high)(request);
+  assert.deepEqual(calls, ["hello", "42"]);
+  assert.deepEqual(await runner(1_000_000)(request), ["ok", "42"]);
+});
+
+test("a persistent session spends one budget across evaluations", async () => {
+  const vm = await RBel.create(wasm, { capabilities: {}, maxSteps: 10_000 });
+  try {
+    const evaluate = () => vm.eval("(+ 1 2)");
+    assert.equal(await evaluate(), 3);
+    // Leave room for compiler changes without pinning the cost of addition.
+    await assert.rejects(async () => {
+      for (let i = 0; i < 100; i++) await evaluate();
+    }, StepLimitExceeded);
+    await assert.rejects(evaluate, StepLimitExceeded);
+  } finally {
+    await vm.close();
   }
 });

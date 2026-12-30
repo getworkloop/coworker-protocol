@@ -1,7 +1,7 @@
 # Run a program in a fresh sandbox
 
-**Trusted programs only.** The current host has no execution deadline,
-instruction budget or memory cap. Granted callbacks can have lasting effects.
+**Trusted programs only.** The TypeScript host can limit evaluator steps.
+It still has no execution deadline or memory cap. Granted callbacks can have lasting effects.
 
 Describe a run with a named input, a list of requested capability names,
 and a maximum number of UTF-8 bytes to return. The host decides which
@@ -38,6 +38,11 @@ and receive `("ok" "hello")`.
 (export inspect)
 ```
 
+A host that sets `maxSteps` gives each fresh child a single budget for
+loading and evaluation. Inspecting an exhausted run returns
+`("limit" "steps")`. Earlier callback effects persist. A new run gets a
+fresh budget if the host still allows another launch.
+
 See the [TypeScript host](integrations/typescript/README.md#sandboxes)
 for registration and limits. Use only trusted programs.
 
@@ -54,5 +59,5 @@ supported host before we accept untrusted programs.
 | No implicit parent authority | A child gets no parent callbacks, launcher, sources or other ambient access by default. | Tested a parent callback and the launcher. Broader checks remain open. |
 | Execution deadline | The host can terminate a run during loading, evaluation or a pending callback and accept the next run. | Open. |
 | Memory bound | Cap per-run memory during loading, evaluation and transfer. Report exhaustion without terminating the parent. | Open. The return size check runs after evaluation. |
-| Deterministic instruction budget | With fixed code, inputs, host replies and runtime version, repeated runs exhaust the same budget at the same point. | Open. |
+| Deterministic instruction budget | With fixed code, inputs, host replies and runtime version, repeated runs exhaust the same budget at the same point. | Tested at consecutive evaluator step limits with fixed asynchronous replies. Optimized operations can do variable work within a step. |
 | Mutable references and effects | No live mutable references cross by default. Only explicitly authorized effects can persist. Test success, failure and cancellation. | Open. Inputs are copied text. Callbacks can share state and saved descriptions can alias mutable lists. |

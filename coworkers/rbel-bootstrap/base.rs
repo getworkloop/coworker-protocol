@@ -3076,6 +3076,8 @@ impl Evaluator {
             declined_tail = saved.tail.take();
         }
         loop {
+            #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
+            super::super::wasm_host::charge_step()?;
             #[cfg(feature = "scheduling")]
             if let Some(budget) = &mut turn {
                 if budget.remaining == 0 || matches!(step, Step::Await(_)) {

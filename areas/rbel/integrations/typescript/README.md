@@ -198,7 +198,7 @@ import { sandboxRunner } from "./sandbox.ts";
 const run = sandboxRunner(module, new Map([["echo", {
   receiver: "(fn (x) x)",
   inputs: new Map([["sample", ["hello"] as const]]),
-}]]), { launches: 3, maxBytes: 64 });
+}]]), { launches: 3, maxBytes: 64, maxSteps: 1_000_000 });
 const parent = await RBel.create(module, {
   sources: new Map([["sandbox.rbel.md", libraryText]]),
   capabilities: { "sandbox/run": run },
@@ -222,8 +222,27 @@ The reply is a pair of texts. Check the first field before using the second.
 An `ok` carries the answer. Other statuses are `denied`, `missing-input`,
 `limit`, and `failed`. Rejected requests consume no launches. Each accepted
 attempt counts, including failed evaluations and oversized answers.
-The byte limit checks the returned text after evaluation. CPU time and
-memory remain unbounded. Use trusted code only.
+The byte limit checks the returned text after evaluation. Use trusted code only.
+
+### Evaluator step budgets
+
+Set `maxSteps` to a nonnegative safe integer. Omitting it preserves unlimited
+evaluation. Zero stops before the first evaluator dispatch. Each child gets
+its own counter. Loads, nested evaluations and the receiver share it, even
+across asynchronous host replies. After the last permitted step, attempting
+one more returns `["limit", "steps"]` and consumes the launch. Effects that
+already happened remain visible.
+
+One step is one dispatch in RBel's evaluator loop, the unit used by the
+scheduler. A native primitive or optimized operation can perform substantial
+work in a single step. Parsing, allocation and host work have no separate
+charge. CPU time and memory remain unbounded. Compare counts only with
+the same build, sources, inputs and host replies.
+
+For a persistent async session, pass `maxSteps` to `RBel.create` alongside
+`capabilities`. The limit lasts for the entire instance. Close it after
+`StepLimitExceeded`. A requested limit requires a Wasm build with metering
+exports. Older builds reject metered creation before running child code.
 
 Run the [sandbox tests](sandbox_test.ts) from the repository root after building
 the Wasm module as above.
