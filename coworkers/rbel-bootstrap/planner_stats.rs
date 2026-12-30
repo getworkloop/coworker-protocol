@@ -4,6 +4,9 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 
 #[derive(Default)]
 pub(super) struct Stats {
+    pub keep_batched: usize,
+    pub keep_rows: usize,
+    pub keep_failed: usize,
     pub keep_deferred: usize,
     pub keep_skipped: usize,
     pub callback_retries: usize,
@@ -40,10 +43,11 @@ pub(crate) struct Report;
 impl Drop for Report {
     fn drop(&mut self) {
         if let Some(s) = collect() {
-            eprintln!("rbel-planner attempts={} candidates={} no_capture={} disabled={} short={} fallback={} builds={} declines={} indexed_probes={} skipped_cells={} selection_ns={} build_ns={} row_builds={} row_probes={} conditional_counts={} row_scan_cells={} row_probe_cells={} longest_row_walk={} keep_skipped={} projections={} callback_retries={} keep_deferred={}",
+            eprintln!("rbel-planner attempts={} candidates={} no_capture={} disabled={} short={} fallback={} builds={} declines={} indexed_probes={} skipped_cells={} selection_ns={} build_ns={} row_builds={} row_probes={} conditional_counts={} row_scan_cells={} row_probe_cells={} longest_row_walk={} keep_skipped={} projections={} callback_retries={} keep_deferred={} keep_batched={} keep_rows={} keep_failed={}",
                 s.attempts, s.candidates, s.no_capture, s.disabled, s.short, s.fallback,
                 s.builds, s.declines, s.indexed_probes, s.skipped_cells, s.selection_ns, s.build_ns, s.row_builds, s.row_probes, s.conditional_counts,
-                s.row_scan_cells, s.row_probe_cells, s.row_longest, s.keep_skipped, s.projections, s.callback_retries, s.keep_deferred);
+                s.row_scan_cells, s.row_probe_cells, s.row_longest, s.keep_skipped, s.projections, s.callback_retries, s.keep_deferred,
+                s.keep_batched, s.keep_rows, s.keep_failed);
         }
     }
 }

@@ -1,5 +1,7 @@
 # Inline filter scaling
 
+See [the 10,000-row follow-up](LONG-KEEP.md) for the second depth boundary and the shared library fix.
+
 The smallest reproducer here is ordinary RBel over a quoted list of triples.
 Each triple contains two symbols and a 36-character string. The first row
 is the target. No imports or external state are needed.
