@@ -27,12 +27,19 @@ work and Pat can review the status. All three have the named grants.
     (try reason (cwr/execute--entity-mutation session grants operation input) reason 'unexpected))
   (define-function current ()
     (cwr/execute--entity-query manager manage lookup '((id 1))))
+  (define-function incompatible (args result)
+    (let (tag parameter name mode inputs selection) assign
+      (attempt manager manage
+        (list tag parameter name mode (or args inputs) (or result selection))
+        '((id 9) (recipient sam)))))
   (list (attempt reviewer review assign '((id 9) (recipient pat)))
         (attempt manager manage assign '((id 9) (recipient stranger)))
         (attempt manager manage assign '((id 9) (recipient "sam")))
         (attempt manager manage assign '((id 9) (recipient sam) (actor lee)))
+        (incompatible '((to text recipient)) nil)
+        (incompatible nil '((task 20270102) (status text)))
         (identical? before (cwr/get--graph-state graph))))
-=> (permission-denied invalid-action-input invalid-action-input invalid-mutation-bindings t)
+=> (permission-denied invalid-action-input invalid-action-input invalid-mutation-bindings incompatible-mutation incompatible-query-field t)
 
 (do
   (set assigned (cwr/execute--entity-mutation manager manage assign '((id 9) (recipient sam))))
