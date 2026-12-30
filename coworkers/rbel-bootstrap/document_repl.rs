@@ -225,6 +225,7 @@ pub(super) fn host(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value, S
         return Err("missing REPL host operation".into());
     };
     match (operation.as_ref(), args) {
+        ("bel-source?", []) => Ok(Value::truth(evaluator.bel_source)),
         ("reader-budget", []) => Ok(reader_budget()),
         ("printer-tree-budget", []) => Ok(list(std::iter::repeat_n(Value::Nil, 1_024))),
         ("stable-printer-spelling", []) => Ok(if evaluator.stable_printer_spelling() { symbol("t") } else { Value::Nil }),
@@ -626,6 +627,24 @@ mod tests {
     use crate::document;
 
     #[test]
+    fn namespace_symbols_round_trip_in_files_and_the_repl() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let data = r#"(~task (ref ~coworker) ~planning/task ~@/types/task ~tracks ~= (!= status (constant done)) "~task")"#;
+        let quoted = format!("'{data}");
+        let file = format!("```rbel code\n{quoted}\n```\n");
+        let result = document::run_source(&mut e, std::path::Path::new("pack.rbel.md"), &file, |_, _| Ok(())).unwrap().unwrap();
+        crate::assert_value(&result, data);
+        let printed = e.format_value(result).unwrap();
+        assert_eq!(printed, data);
+        for read in [read_one, read_one_reference] {
+            crate::assert_value(&read(&mut e, &printed).unwrap(), data);
+            crate::assert_value(&read(&mut e, &quoted).unwrap(), &format!("(quote {data})"));
+            crate::assert_value(&read(&mut e, "(!foo x!y !=tail)").unwrap(),
+                "((upon (quote foo)) (x (quote y)) (upon (quote =tail)))");
+        }
+    }
+
+    #[test]
     fn plain_reader_accepts_quote_but_defers_other_prefixes() {
         let read = |source: &str| crate::Reader::new(source).read_plain(|_| Err("complex word"));
         crate::assert_value(&read("'(one 'two)").unwrap(), "(quote (one (quote two)))");
@@ -936,7 +955,6 @@ mod tests {
             let raw = source[expected.source_start..expected.source_end].trim();
             let expanded = match raw {
                 ".name" => Some("(upon name)"),
-                "~=>>" => Some("(compose no =>>)"),
                 "`(word ,item)" => Some("(bquote (word (comma item)))"),
                 _ => None,
             };

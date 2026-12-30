@@ -166,6 +166,21 @@ a record.
 
 The question mark is part of the name. The function defines the test.
 
+## Write namespace references and comparisons
+
+Use `~task` for a local namespace reference and `~planning/task` for a
+qualified one. Quote a reference when passing it as data, as in
+`'~task`. A quoted list already covers its contents, as in
+`'(ref ~coworker)`. The reader preserves the symbol for the resolver.
+
+Use `=` for equality and `!=` for inequality. For example,
+`(= status 'ready)` checks whether work can start and
+`(!= status 'done)` checks whether work remains.
+
+Use `not` to negate a predicate call, as in `(not (completed? task))`.
+Only the complete token `!=` means inequality. A leading `!` does not
+negate a predicate. Bel sources retain their own `~` shorthand.
+
 ## Name constructors with `create`
 
 Use `create` for a function that builds a value from its parts. The prefix

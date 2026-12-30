@@ -27,10 +27,19 @@ pub(super) fn load_document_code_with_runtime_hook(
     })
 }
 
+pub(super) fn with_source_locals<T>(
+    evaluator: &mut Evaluator, path: &Path, source: &str,
+    run: impl FnOnce(&mut Evaluator) -> Result<T, String>,
+) -> Result<T, String> {
+    let bel = path.extension().is_some_and(|ext| ext == "bel")
+        || source == include_str!("../../areas/rbel/bel.rbel.md");
+    evaluator.with_bel_source(bel, |e| e.with_document_locals(run))
+}
+
 pub(super) fn load_example_document(
     evaluator: &mut Evaluator, path: &Path, source: &str, mut report: impl FnMut(&mut Evaluator, Value) -> Result<(), String>,
 ) -> Result<Option<Value>, String> {
-    evaluator.with_document_locals(|evaluator| {
+    with_source_locals(evaluator, path, source, |evaluator| {
         if path.extension().is_some_and(|extension| extension == "bel") {
             return load_code(evaluator, source, 1, &mut |_, _| Ok(()))
                 .map_err(|error| format!("{}: {error}", path.display()));
@@ -731,7 +740,7 @@ pub(super) fn scan_document_blocks(
 
 pub(super) fn run_source(evaluator: &mut Evaluator, path: &Path, source: &str,
                          mut report: impl FnMut(&mut Evaluator, Value) -> Result<(), String>) -> Result<Option<Value>, String> {
-    evaluator.with_document_locals(|evaluator| {
+    with_source_locals(evaluator, path, source, |evaluator| {
         if path.extension().is_some_and(|extension| extension == "bel") {
             load_code(evaluator, source, 1, &mut report).map_err(|error| format!("{}: {error}", path.display()))
         } else {
@@ -1155,6 +1164,7 @@ mod tests {
             evaluator.runtime_call("bootstrap-bind-global", vec![globe, symbol(name), original]).unwrap();
         }
         let source = include_str!("../../areas/rbel/bel.rbel.md");
+        evaluator.bel_source = true;
         scan_document(&mut evaluator, source, |evaluator, kind, line, body| {
             if let BlockKind::Example(name) = kind {
                 eprintln!("Checking reference example at line {line}");

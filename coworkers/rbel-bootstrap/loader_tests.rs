@@ -41,6 +41,22 @@ fn run(path: &Path) -> Evaluator {
     load_document(path.to_str().unwrap(), &[], |_, _| Ok(())).unwrap()
 }
 
+#[test]
+fn nested_loads_restore_bel_and_rbel_word_syntax() {
+    let files = Files::new();
+    files.shared_document("inner.rbel.md", "(set inner '(~task !=))");
+    files.write("legacy.bel", r#"(namespace nil)
+        (require "inner.rbel.md")
+        (set different (~= 'open 'done))
+        (def not-open (x) (~= x 'open))
+        (set legacy '(~f ~= !=))"#);
+    let entry = files.shared_document("main.rbel.md", r#"(require "legacy.bel")
+        (set outer '(~task !=))"#);
+    let mut e = run(&entry);
+    crate::assert_value(&value(&mut e, "(list inner legacy outer different (not-open 'open))").unwrap(),
+        "((~task !=) ((compose no f) (compose no =) (upon (quote =))) (~task !=) t nil)");
+}
+
 fn record_assignment_warnings(path: &Path) -> Evaluator {
     let mut evaluator = Evaluator::for_document(path).unwrap();
     for definition in [
@@ -311,7 +327,7 @@ fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
         "first", "rest", "second", "third", "prepend", "length", "take", "drop", "nth", "find", "sort", "reverse", "contains?", "any?", "all?", "remove", "duplicates", "starts-with?", "filter", "map", "unique", "union",
         "intersection", "difference", "subset?", "string?", "symbol?", "character?", "pair?", "list?",
         "define-function", "define-macro", "function", "reduce", "with", "error", "identical?", "optional", "try", "to-text", "text-to-symbol", "symbol-to-text", "function?", "even?", "odd?",
-        "not", "number?", "real?", "integer?", "nonnegative-integer?", "record?", "pipeline",
+        "!=", "not", "number?", "real?", "integer?", "nonnegative-integer?", "record?", "pipeline",
     ].into_iter().map(String::from).collect());
 }
 

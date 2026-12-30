@@ -1,4 +1,4 @@
-* + - / < <= = >
+!= * + - / < <= = >
 >= abs all? and any? append apply case
 ceil character? compose contains? define-function define-macro difference do
 drop duplicates each error even? filter find first
