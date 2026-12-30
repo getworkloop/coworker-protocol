@@ -1,0 +1,2 @@
+{"mode": "planner", "case": "false", "n": 1000, "setup_ms": 874.982459, "overhead": {"receipt_ms": 0.045375}, "cold": {"receipt_ms": 74.599291}, "warm": [{"receipt_ms": 92.047667}, {"receipt_ms": 77.904417}], "peak_rss": 55263232, "process_cpu": 0.819948, "log": []}
+{"mode": "planner", "case": "true", "n": 1000, "setup_ms": 930.785958, "overhead": {"receipt_ms": 0.02325}, "cold": {"receipt_ms": 21289.163125}, "warm": [{"receipt_ms": 21090.723416}, {"receipt_ms": 28422.848958}], "peak_rss": 61603840, "process_cpu": 39.299299000000005, "log": []}

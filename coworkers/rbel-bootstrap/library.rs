@@ -1985,11 +1985,13 @@ impl Evaluator {
         #[cfg(rbel_startup_images)]
         let inspect_compact = inspect_compact && printer_count.is_none();
         let map_scan = target.as_ref().is_some_and(|(name, _)| name.as_ref() == "map");
-        if !callback_safe && target.as_ref().is_some_and(|(name, _)| name.as_ref() == "keep")
-            && planner::decline_keep_capture(args)
-        {
-            return Ok(Value::Nil);
-        }
+        // A large lexical environment says nothing about whether the
+        // callback can compile. Keep the original live arguments for the
+        // same cycle-aware scan, but only pay for it after a successful
+        // purity proof. No capture is copied, pruned or cached.
+        let deferred_keep = (!callback_safe && checked_root.is_none()
+            && target.as_ref().is_some_and(|(name, _)| name.as_ref() == "keep")
+            && planner::defer_keep_scan(args)).then_some(args);
         let full_scan = target.as_ref().is_some_and(|(name, _)| matches!(name.as_ref(), "keep" | "reduce"));
         // A single-list map can keep ordered local assignments private
         // until every callback succeeds. Its proof checks the operands
@@ -2006,7 +2008,7 @@ impl Evaluator {
                 return Ok(answer);
             }
         }
-        let compact_candidate = checked_root.is_none() && inspect_compact && !callback_safe &&
+        let compact_candidate = deferred_keep.is_none() && checked_root.is_none() && inspect_compact && !callback_safe &&
             (if map_scan { self.library.map_compact.check(args) }
              else if full_scan { super::base::contains_compact_candidate_for_full_traversal(args) }
              else { super::base::contains_compact_candidate(args) });
@@ -2199,6 +2201,11 @@ impl Evaluator {
             else {
                 return Ok(Value::Nil);
             };
+            if let Some(original) = deferred_keep {
+                if base::contains_compact_candidate_for_full_traversal(original) {
+                    return Ok(Value::Nil);
+                }
+            }
             args[index] = host;
         }
         // Expanding a macro in a private source copy must not change what
@@ -2221,7 +2228,13 @@ impl Evaluator {
                         | "number" | "real" | "int" | "whole" | "pint");
         Ok(match self.call(target, args, &Scope::default(), 0) {
             Ok(value) if can_decline => value,
-            Ok(value) => list([value]),
+            Ok(value) => {
+                #[cfg(rbel_startup_images)]
+                if deferred_keep.is_some() {
+                    if let Some(mut stats) = planner_stats::collect() { stats.keep_deferred += 1; }
+                }
+                list([value])
+            }
             Err(_) => Value::Nil,
         })
     }
