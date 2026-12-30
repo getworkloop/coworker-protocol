@@ -23,7 +23,9 @@ Open a view with `(cwr/open--entity-index session grants)`. Call
 `(view 'read ref)` for projected fields, `(view 'incoming ref name)`
 for the parent or `(view 'outgoing ref name)` for all children.
 `(view 'latest ref name 32)` returns up to 32 visible children in
-posting order. A commit expires earlier views.
+posting order. A commit expires earlier views. The query executor uses
+`(view 'link-visible ref name)` to distinguish a restricted field from
+an empty collection. Traversal checks the opposite endpoint separately.
 
 ## Register a type
 
@@ -45,7 +47,9 @@ exercise both roles and replay the saved definition.
 
 ## Write a batch
 
-The `write-entities` grant allows creation and updates to readable rows.
+For types without a policy, the `write-entities` grant allows creation
+and updates to readable rows. For a protected type the whole batch fails,
+even when the caller also holds a mutation grant.
 Validate the entire batch before publishing a checkpoint. A caller can
 remove their own read access.
 
@@ -116,7 +120,9 @@ remain under host control.
     (cwr/authorize--operation session 'read-resource grants)
     (unless (and spec (cwr/indexed-reference? ref (record/get config 'ref) (cwr/entity-plan state)))
       (error 'permission-denied))
-    (with (prior (first (cwr/latest-entry graph ref))
+    ; Expand a stored append before copying the row. Reusing the
+    ; append instruction would apply the same link a second time.
+    (with (prior (cwr/find--record graph ref (first state))
            readers (if prior (third prior) (list actor))
            data (third (rest prior))
            contract (cwp/define--action-contract name
@@ -140,6 +146,20 @@ remain under host control.
         (cwr/publish--mutation graph state actor ref name result readers)))))
 (export mutate--entity)
 ```
+
+## Host boundary
+
+Only expose the session operations to clients. The host authenticates the
+participant before opening a session. Graph values, session construction,
+`commit--entities`, `publish--mutation` and raw record access belong to
+trusted runtime code. A pack author supplies data to the policy interpreter.
+Running arbitrary RBel in the host process would give it host privileges.
+
+The named action runs synchronously with the graph's configured operation
+grants. A one-use issued grant for a pending child invocation does not
+authorize this separate operation. The log writer compares its expected
+position before publication. A stale graph must reopen and check the
+mutation again.
 
 ## Check both ends
 

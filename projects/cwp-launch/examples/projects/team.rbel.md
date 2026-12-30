@@ -17,13 +17,13 @@ Only the included pack can supply the project and task declarations.
          team (cwp/define--pack
                 (record/create 'ref 'team 'coworkers (map members cwp/define--coworker)
                                'capabilities (append '(read-resource write-entities define-entities)
-                                                     (when managed '(draft assign complete revoke rename)))
+                                                     (when managed '(draft assign complete revoke rename retitle)))
                                'includes (when planning? (record/create 'work (planning/define--pack managed)))))
          setup (record/create 'ref name 'runtime_ref 'local
                               'grants (append '((inspect lee (read-resource)) (edit lee (write-entities))
                                         (define lee (define-entities)) (see sam (read-resource)))
                                 (when managed
-                                  '((manage lee (draft assign complete revoke rename))
+                                  '((manage lee (draft assign complete revoke rename retitle))
                                     (work sam (write-entities assign complete))
                                     (review pat (read-resource write-entities assign complete)))))))
     (cwr/create--graph team 'lee setup '((local session nil)))))
@@ -43,7 +43,6 @@ as an installed pack. No pack supplies these names.
 (export describe--type)
 ```
 
-
 ## Seed a managed backlog
 
 Use `(team/create--graph 'alpha t t)` and give these rows to the host
@@ -52,9 +51,9 @@ writer once. Lee manages both tasks. Pat reviews only the first.
 ```rbel code
 (define-function shared--rows ()
   '(((alpha project 1) ((name "Release") (backlog ((alpha task 9) (alpha task 2)))) (lee sam pat))
-              ((alpha task 9) ((summary "Build") (status ready) (manager lee) (assignee lee)
-                               (reviewer pat) (project_ref (alpha project 1))) (lee sam pat))
-              ((alpha task 2) ((summary "Test") (status ready) (manager lee) (assignee lee)
-                               (reviewer lee) (project_ref (alpha project 1))) (lee sam pat))))
+     ((alpha task 9) ((summary "Build") (status ready) (manager lee) (assignee lee)
+                      (reviewer pat) (project_ref (alpha project 1))) (lee sam pat))
+     ((alpha task 2) ((summary "Test") (status ready) (manager lee) (assignee lee)
+                      (reviewer lee) (project_ref (alpha project 1))) (lee sam pat))))
 (export shared--rows)
 ```

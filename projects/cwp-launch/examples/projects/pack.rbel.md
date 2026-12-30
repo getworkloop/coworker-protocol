@@ -36,6 +36,9 @@ intact.
 Pass `t` to `planning/define--pack` for the managed revision. The manager
 can assign a ready task to a reader. Only its assignee can finish it.
 A reviewer can see the status without seeing the summary or project link.
+After completion the manager can reclaim the assignment with `revoke`.
+A coworker who only held the assignment then loses access. A subsequent
+`rename` tests whether that coworker can still see a private edit.
 Each link needs permission at both ends.
 
 ```rbel code
@@ -63,7 +66,10 @@ Each link needs permission at both ends.
     (record/create 'types
       (record/with types
         'project (record/with (record/get types 'project) 'pin project
-                   'policy '((read readers) (links ((tracks readers)))))
+                   'policy '((read readers) (links ((tracks readers)))
+                             (mutations
+                               ((retitle ((mode update) (allow readers) (input ((name text)))
+                                          (set ((name (input name))))))))))
         'task (record/with (record/get types 'task) 'pin task
                 'fields (append (record/get (record/get types 'task) 'fields)
                                 '((manager symbol) (assignee symbol) (reviewer symbol)))
