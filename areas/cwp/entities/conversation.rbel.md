@@ -5,7 +5,7 @@ to one conversation and records who wrote it and what they said.
 
 The Coworker Protocol (CWP) defines the fields and links that apps use
 to display messages and open the conversation they belong to. The
-[runtime](../../cwr/conversation-index.rbel.md) checks which records the reader
+[runtime](../../cwr/entity-index.rbel.md) checks which records the reader
 can see.
 
 ```rbel code

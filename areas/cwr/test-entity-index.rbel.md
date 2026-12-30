@@ -84,7 +84,7 @@ the batch restores both directions and the original send receipt.
 
 ```rbel example=entity-append
 (do
-  (require "conversation-index.rbel.md")
+  (require "~@/projects/cwp-launch/examples/conversations/index.rbel.md")
   (require "adapters/graph-log.rbel.md")
   (set entries nil
        log/read (function (cap position)
@@ -93,11 +93,14 @@ the batch restores both directions and the original send receipt.
        log/append (function (cap position value)
          (do (set entries (append entries (list value))) (+ position 1))))
   (define-function fresh ()
-    (cwr/initialize--conversation-graph
+    (conversation/initialize--conversation-graph
       '((ref demo) (runtime_ref here) (bindings ((lee app)))
         (grants ((edit lee (send-message read-resource))))
         (resources (((demo conversation 0) ((message_refs nil)) (lee)))))))
   (set graph (graph-log/open (fresh) "test" "two")
+       follower (fresh) refresh (graph-log/reader follower "test" "two")
+       follower-session (cwr/open--session follower 'lee)
+       before (cwr/open--entity-index follower-session '(edit))
        room '(demo conversation 0) lee (cwr/open--session graph 'lee))
   (define-function post (session id)
     (cwr/send--message session room (record/create 'send_id id 'text id) '(edit)))
@@ -111,6 +114,11 @@ the batch restores both directions and the original send receipt.
         (identical? (second first-state) (drop (second (cwr/get--graph-state graph)) 4))
         (third (rest (second (third (third entries)))))))
 => (t t t ((message_refs (append-link (demo message 2)))))
+
+(list (before 'outgoing room 'contains) (refresh)
+      (try reason (before 'outgoing room 'contains) reason 'unexpected)
+      ((cwr/open--entity-index follower-session '(edit)) 'latest room 'contains 1))
+=> (nil 3 stale-entity-index ((demo message 2)))
 
 (do
   (set recovered (graph-log/open (fresh) "test" "two")

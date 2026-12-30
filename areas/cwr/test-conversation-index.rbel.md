@@ -1,6 +1,6 @@
 # Conversation index checks
 
-These checks verify which messages the [conversation view](conversation-index.rbel.md)
+These checks verify which messages the [conversation view](../../projects/cwp-launch/examples/conversations/index.rbel.md)
 returns after new posts and changes to read access. They also check
 message order and how the view handles inconsistent links. Loading the
 view runs the inline examples in both libraries.
@@ -20,8 +20,8 @@ The first message still has version 1 at checkpoint 2. Its type pin
 
 ```rbel example=conversation-index-posts
 (do
-  (require "conversation-index.rbel.md")
-  (set graph (cwr/initialize--conversation-graph
+  (require "~@/projects/cwp-launch/examples/conversations/index.rbel.md")
+  (set graph (conversation/initialize--conversation-graph
     '((ref demo) (runtime_ref local) (bindings ((dan desktop)))
       (grants ((inspect dan (read-resource)) (post dan (send-message))))
       (resources (((demo conversation 0) ((message_refs nil)) (dan)))))))
@@ -30,7 +30,7 @@ The first message still has version 1 at checkpoint 2. Its type pin
     (cwr/send--message session '(demo conversation 0)
       (record/create 'send_id id 'text id) '(post)))
   (post "one")
-  (set before (cwr/open--conversation-index session '(inspect)))
+  (set before (conversation/open--conversation-index session '(inspect)))
   (before 'outgoing '(demo conversation 0)))
 => ((demo message 1))
 
@@ -38,7 +38,7 @@ The first message still has version 1 at checkpoint 2. Its type pin
     (try reason (before 'read '(demo message 1)) reason 'unexpected))
 => stale-entity-index
 
-(do (set view (cwr/open--conversation-index session '(inspect)))
+(do (set view (conversation/open--conversation-index session '(inspect)))
     (view 'outgoing '(demo conversation 0)))
 => ((demo message 1) (demo message 2))
 
@@ -65,8 +65,8 @@ neither direction of the link can reveal the restricted message.
 
 ```rbel example=conversation-index-readers
 (do
-  (require "conversation-index.rbel.md")
-  (set graph (cwr/initialize--conversation-graph
+  (require "~@/projects/cwp-launch/examples/conversations/index.rbel.md")
+  (set graph (conversation/initialize--conversation-graph
     '((ref demo) (runtime_ref local) (bindings ((lee desktop) (sam desktop)))
       (grants ((l lee (read-resource)) (s sam (read-resource))))
       (resources (((demo conversation 1) ((message_refs ((demo message 1)))) (lee sam))
@@ -75,8 +75,8 @@ neither direction of the link can reveal the restricted message.
   (cwr/commit--entities graph
     '(((demo message 1) ((conversation_ref (demo conversation 1))
                         (author_ref sam) (text "new")) (sam))))
-  (set sam (cwr/open--conversation-index (cwr/open--session graph 'sam) '(s))
-       lee (cwr/open--conversation-index (cwr/open--session graph 'lee) '(l)))
+  (set sam (conversation/open--conversation-index (cwr/open--session graph 'sam) '(s))
+       lee (conversation/open--conversation-index (cwr/open--session graph 'lee) '(l)))
   (list (sam 'outgoing '(demo conversation 1)) (lee 'outgoing '(demo conversation 1))
         (lee 'read '(demo message 1)) (lee 'incoming '(demo message 1))))
 => (((demo message 1)) nil nil nil)
@@ -105,10 +105,10 @@ so CWR refuses to open a view.
 
 ```rbel example=conversation-index-grants
 (do
-  (require "conversation-index.rbel.md")
-  (let graph (cwr/initialize--conversation-graph
+  (require "~@/projects/cwp-launch/examples/conversations/index.rbel.md")
+  (let graph (conversation/initialize--conversation-graph
     '((ref demo) (runtime_ref local) (bindings ((dan desktop))) (grants ((inspect dan (read-resource))))))
-    (try reason (cwr/open--conversation-index (cwr/open--session graph 'dan) nil) reason 'unexpected)))
+    (try reason (conversation/open--conversation-index (cwr/open--session graph 'dan) nil) reason 'unexpected)))
 => permission-denied
 ```
 
@@ -122,8 +122,8 @@ omits the fields needed to display the message body.
 
 ```rbel example=conversation-index-order
 (do
-  (require "conversation-index.rbel.md")
-  (set graph (cwr/initialize--conversation-graph
+  (require "~@/projects/cwp-launch/examples/conversations/index.rbel.md")
+  (set graph (conversation/initialize--conversation-graph
     '((ref demo) (runtime_ref local) (bindings ((dan desktop))) (grants ((inspect dan (read-resource))))
       (resources (((demo conversation 1) ((message_refs ((demo message 10) (demo message 1)
                     (demo message 10) (demo message 2) (demo message 3) (foreign message 1)))) (dan))
@@ -132,7 +132,7 @@ omits the fields needed to display the message body.
                   ((demo message 2) ((conversation_ref (demo conversation 9))) (dan))
                   ((demo conversation 9) ((message_refs ((demo message 2)))) (other))
                   ((demo . unrelated) nil (dan)))))))
-  (set view (cwr/open--conversation-index (cwr/open--session graph 'dan) '(inspect)))
+  (set view (conversation/open--conversation-index (cwr/open--session graph 'dan) '(inspect)))
   (view 'outgoing '(demo conversation 1)))
 => ((demo message 10) (demo message 1))
 
@@ -153,7 +153,7 @@ message, a private message, a foreign graph and invalid UUIDs.
 
 ```rbel example=conversation-index-uuid
 (do
-  (require "conversation-index.rbel.md")
+  (require "~@/projects/cwp-launch/examples/conversations/index.rbel.md")
   (set root "01940000-0000-7000-8000-000000000001"
        room (list root 'conversation "01940000-0000-7000-8000-000000000002")
        a (list root 'message "01940000-0000-7000-8000-000000000003")
@@ -167,14 +167,14 @@ message, a private message, a foreign graph and invalid UUIDs.
                     (function (key) (list root 'message key))))
   (define-function post (ref author)
     (list ref (record/create 'conversation_ref room 'author_ref author 'text "Hello") (list author)))
-  (set graph (cwr/initialize--conversation-graph
+  (set graph (conversation/initialize--conversation-graph
     (record/create 'ref root 'runtime_ref 'local 'bindings '((dan desktop))
       'grants '((inspect dan (read-resource)))
       'resources (append
         (list (list room (record/create 'message_refs (append (list a old b hidden a) invalid)) '(dan))
               (post a 'dan) (post b 'dan) (post old 'dan) (post hidden 'lee))
         (map invalid (function (ref) (post ref 'dan))))))
-       view (cwr/open--conversation-index (cwr/open--session graph 'dan) '(inspect)))
+       view (conversation/open--conversation-index (cwr/open--session graph 'dan) '(inspect)))
   (= (view 'outgoing room) (list a old b)))
 => t
 

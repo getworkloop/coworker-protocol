@@ -9,6 +9,9 @@ import time
 import uuid
 
 
+PHASES = ("start", "cold", "open", "incoming32", "read32", "append", "reopen", "latest32")
+
+
 def fixture(count, use_uuid):
     rng = random.Random(844)
     root = '"01940000-0000-7000-8000-000000000001"'
@@ -40,25 +43,60 @@ def fixture(count, use_uuid):
     keys = " ".join(visible[i] for i in sample)
     expected = " ".join(parents[i] for i in sample)
     contents = " ".join(texts[i] for i in sample)
-    return f'''# Conversation workload
+    new = ref("message", count + len(rooms))
+    newest = [new]
+    visited = 1
+    audience = set(visible)
+    for post in reversed(posts[0]):
+        if len(newest) == 32:
+            break
+        visited += 1
+        if post in audience:
+            newest.append(post)
+    page = " ".join(reversed(newest))
+    return visited, f'''# Conversation workload
 
 ```rbel code
 (namespace nil)
-(require "areas/cwr/conversation-index.rbel.md")
+(require "projects/cwp-launch/examples/conversations/index.rbel.md")
 (do
-  (set graph (cwr/initialize--conversation-graph
-    '((ref {root}) (runtime_ref local) (bindings ((dan desktop)))
-      (grants ((inspect dan (read-resource)))) (resources ({" ".join(rows)}))))
-       session (cwr/open--session graph 'dan)
-       keys '({keys}) parents '({expected}))
   (define-function mark (label) (rbel/write-text (append label (list \\lf)) rbel/stderr))
   (mark "start")
-  (set view (cwr/open--conversation-index session '(inspect)))
-  (mark "build")
+  (set graph (conversation/initialize--conversation-graph
+    '((ref {root}) (runtime_ref local) (bindings ((dan desktop)))
+      (grants ((inspect dan (read-resource write-entities)))) (resources ({" ".join(rows)}))))
+       history (second (cwr/get--graph-state graph))
+       session (cwr/open--session graph 'dan)
+       keys '({keys}) parents '({expected}))
+  (mark "cold")
+  (set view (conversation/open--conversation-index session '(inspect)))
+  (mark "open")
   (set links (map keys (function (ref) (view 'incoming ref))))
-  (mark "incoming")
+  (mark "incoming32")
   (set messages (map keys (function (ref) (view 'read ref))))
-  (mark "read")
+  (mark "read32")
+  (cwr/write--entities session
+    '(({new} ((conversation_ref {rooms[0]}) (author_ref dan) (text "Update")) (dan lee))
+      ({rooms[0]} ((message_refs (append-link {new}))) (dan lee))) '(inspect))
+  (mark "append")
+  (set current (conversation/open--conversation-index session '(inspect)))
+  (mark "reopen")
+  (set page (current 'latest-32 '{rooms[0]}))
+  (mark "latest32")
+  ; Count the parent and each candidate on a second, untimed traversal.
+  (set lookups (list 0) original-lookup cwr/latest-entry)
+  (set cwr/latest-entry
+    (function (instance ref)
+      (bel/xar lookups (+ 1 (first lookups)))
+      (original-lookup instance ref)))
+  (current 'latest-32 '{rooms[0]})
+  (set cwr/latest-entry original-lookup)
+  (unless (= (first lookups) {visited + 1}) (error 'unexpected-page-work))
+  (unless (identical? history (drop (second (cwr/get--graph-state graph)) 2))
+    (error 'copied-history))
+  (unless (and (= page '({page})) (= (current 'incoming '{new}) '{rooms[0]})
+               (= (record/get (current 'read '{new}) 'version_ref) 1))
+    (error 'incorrect-append))
   (unless (and (= links parents) (= '({contents})
                (map messages (function (row) (record/get (record/get row 'data) 'text)))))
     (error 'incorrect-result))
@@ -69,20 +107,21 @@ def fixture(count, use_uuid):
 
 def measure(binary, count, use_uuid):
     with tempfile.NamedTemporaryFile(mode="w", dir=".", suffix=".rbel.md") as doc:
-        doc.write(fixture(count, use_uuid))
+        visited, source = fixture(count, use_uuid)
+        doc.write(source)
         doc.flush()
         with subprocess.Popen([binary, os.path.basename(doc.name)], stderr=subprocess.PIPE,
                               stdout=subprocess.DEVNULL, text=True) as proc:
             marks = {}
             for line in proc.stderr:
-                if line.strip() in ("start", "build", "incoming", "read"):
+                if line.strip() in PHASES:
                     marks[line.strip()] = time.perf_counter()
                 else:
                     print(line, end="", flush=True, file=sys.stderr)
-            if proc.wait() or len(marks) != 4:
+            if proc.wait() or len(marks) != len(PHASES):
                 raise RuntimeError("workload failed")
-    return [round((marks[b] - marks[a]) * 1000, 2)
-            for a, b in zip(("start", "build", "incoming"), ("build", "incoming", "read"))]
+    return [visited] + [round((marks[b] - marks[a]) * 1000, 2)
+            for a, b in zip(PHASES, PHASES[1:])]
 
 
 if __name__ == "__main__":
@@ -93,7 +132,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.messages < 40 or args.runs < 1:
         parser.error("use at least 40 messages and one run")
-    print("messages,key,build_ms,incoming32_ms,read32_ms", flush=True)
+    print("messages,key,candidates", *(p + "_ms" for p in PHASES[1:]), sep=",", flush=True)
     for run in range(args.runs):
         for use_uuid in (False, True) if run % 2 == 0 else (True, False):
             times = measure(os.getenv("RBEL", "coworkers/bin/rbel"), args.messages, use_uuid)

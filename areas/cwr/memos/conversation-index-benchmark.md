@@ -1,93 +1,76 @@
 # Conversation index performance
 
-The [conversation index](../conversation-index.rbel.md) accepts integer and
-UUIDv7 keys in the same graph. These measurements compare the cost of
-building a reader’s view and answering queries once that view exists.
+The [conversation example](../../../projects/cwp-launch/examples/conversations/index.rbel.md)
+uses the same generic CWR index as any other pack. Opening a reader now
+captures the committed roots. The graph pays for indexing during cold
+load and on each change.
 
 ## Workload
 
-The [driver](../benchmark_conversation_index.py) creates a deterministic
-synthetic graph. One conversation gets about a third of the traffic.
-A second reader can see every post. The measured reader cannot see every
-tenth post. Messages have short text, an author and a parent conversation.
-The graph root stays a UUID in both runs. Only the local conversation
-and message keys change.
-
-The UUID generator assigns four keys per millisecond and randomizes the
-remaining bits outside the version and variant. The [collision check](../test-conversation-index.rbel.md#two-messages-share-a-uuid-branch)
-also covers two UUIDs that differ only in the final digit.
-
-Run both sizes from the repository root with a planner build that
-supports the numeric date revisions in the CWP definitions.
+Run the [driver](../benchmark_conversation_index.py) from the repository
+root with the numeric date reader from [#846](https://github.com/getworkloop/coworker-protocol/pull/846).
 
 ```sh
-RBEL_BUILD_MODE=planner python3 areas/cwr/benchmark_conversation_index.py --messages 256
-RBEL_BUILD_MODE=planner python3 areas/cwr/benchmark_conversation_index.py --messages 1024
+RBEL_BUILD_MODE=planner python3 areas/cwr/benchmark_conversation_index.py --messages 128 --runs 1
+RBEL_BUILD_MODE=planner python3 areas/cwr/benchmark_conversation_index.py --messages 256 --runs 1
+RBEL_BUILD_MODE=planner python3 areas/cwr/benchmark_conversation_index.py --messages 1024 --runs 1
 ```
 
-Each trial starts a fresh process. The driver times RBel progress markers
-after graph initialization. The build includes authorization, finding
-visible records and linking messages. The next two batches look up the
-parent and then read the projected fields for the same 32 randomly
-sampled visible messages. The driver checks every returned parent and
-message text against the generated data. It alternates which key format
-runs first.
+The deterministic input matches [#844](https://github.com/getworkloop/coworker-protocol/pull/844).
+A UUID graph has roughly one conversation per 32 messages. A third of
+posts go to the busiest conversation. Dan cannot see every tenth post.
+The key generator creates four UUIDs per millisecond with independent
+random tails. The driver checks the parents and text of 32 sampled
+visible messages, then writes one new message and one ordered link in
+a single authorized batch. A fresh view reads the latest 32 visible
+references in posting order. The driver checks their exact identities,
+the new parent and the new version.
 
-These are local, in-memory timings on a synthetic checkpoint. Startup,
-source parsing, log replay, network transport and Desktop rendering fall
-outside the timed phases. The graph has one version per record. Production
-graphs with longer histories can spend more time selecting versions.
+Each process reports elapsed time between RBel markers. Cold time starts
+before graph initialization and includes opening the session. Startup,
+source parsing, disk replay, rendering and transport fall outside these
+measurements. Append measures the in-memory entity API. It excludes inbox
+deliveries and durable log I/O. The [send test](../test-entity-index.rbel.md#append-one-link)
+checks receipt replay and sharing through the normal send path.
 
-## Results
+## Work per operation
 
-Each cell is the median of three trials on an Apple M4 Max using the
-planner interpreter from [#846 at afb0c348](https://github.com/getworkloop/coworker-protocol/pull/846/commits/afb0c34800d6c86a66e039766ffa29e9e550738d).
-Other local benchmark and build processes ran concurrently, so small
-differences may reflect machine load.
+[#844 at 16255aa9](https://github.com/getworkloop/coworker-protocol/blob/16255aa9c8b41750f0871cb2bac76d688ad83136/areas/cwr/memos/conversation-index-benchmark.md)
+reported median view construction of 25.02 s for integer keys and
+39.22 s for UUIDv7 at 1,024 messages. Its timer started after initialization.
+Opening a view visited 1,056 rows and 1,024 ordered references. Posting
+to the busiest conversation copied 342 references.
 
-| Messages | Conversations | Local key | Build view | Find 32 parents | Read 32 messages |
-| ---: | ---: | --- | ---: | ---: | ---: |
-| 256 | 8 | Integer | 5.12 s | 134 ms | 228 ms |
-| 256 | 8 | UUIDv7 | 9.35 s | 268 ms | 360 ms |
-| 1,024 | 32 | Integer | 25.02 s | 150 ms | 240 ms |
-| 1,024 | 32 | UUIDv7 | 39.22 s | 278 ms | 361 ms |
+Here the same initial load indexes 1,056 rows and 1,024 links once.
+Opening either view visits zero history rows. Append processes two new
+rows and one link. The driver checks that the earlier history is still
+the identical tail after dropping two rows. A second untimed traversal
+wraps the identity lookup in the benchmark process to verify one parent
+lookup plus exactly the candidate count in the table. RBel reports the
+temporary replacement and restoration of the lookup as warnings.
 
-At 1,024 messages, UUIDs added 14.20 seconds to the build and 121 ms
-to a batch of 32 reads. Quadrupling the message count barely changed
-the time to read 32 UUID messages once the view existed. The cost of
-building that view grew by a factor of 4.2.
+## Local measurements
 
-## Where the extra time goes
+One planner run per cell on a Mac with concurrent builds and benchmarks.
+All times are milliseconds. Machine load varied substantially, so use
+the counts for scaling comparisons. The earlier timings in #844 are
+context for the cost of reopening a view. The runs used different loads.
 
-Two experiments changed one thing at a time in temporary copies of
-the RBel index. Each used the same 1,024 messages and 32 sampled keys.
-The table shows medians of three trials per variant.
+| Messages | Key | Cold | Open | 32 parents | 32 reads | Append | Reopen | Latest 32 | Candidates |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 128 | Integer | 6,816 | 4.7 | 929 | 556 | 111 | <1 | 437 | 36 |
+| 128 | UUIDv7 | 13,701 | 6.3 | 2,029 | 1,041 | 225 | 6.1 | 1,090 | 36 |
+| 256 | Integer | 10,617 | 6.4 | 1,868 | 1,011 | 221 | 2.6 | 713 | 35 |
+| 256 | UUIDv7 | 16,797 | 2.4 | 1,623 | 819 | 149 | 1.8 | 721 | 35 |
 
-| UUIDv7 variant | Build view | Find 32 parents | Read 32 messages |
-| --- | ---: | ---: | ---: |
-| Four branch digits and validation | 39.22 s | 278 ms | 361 ms |
-| Four branch digits, skipping syntax validation on generated keys | 36.97 s | 280 ms | 365 ms |
-| Two branch digits and validation | 34.71 s | 227 ms | 319 ms |
+## Remaining costs
 
-Skipping the syntax check saved about 2.25 seconds during construction.
-The lookup still used the complete UUID. This experiment only estimates
-the cost of repeated validation. It leaves the cost of representing,
-traversing and comparing text in place.
-
-Changing the number of digits in `key-path` from four to two saved
-4.51 seconds during construction. Both paths compare the complete UUID
-at the final step. Two digits distribute records over at most 256
-branches, compared with 65,536 for four digits. Keep four digits until
-we measure the cost of searching more crowded branches on larger graphs.
-
-## Should RBel have a native UUID value?
-
-First, reuse the index across reads at a checkpoint and measure the cost
-of updating changed branches after a commit. Preserve the session and
-grant checks when reusing a view. Even integer keys took 25 seconds to
-build the larger view.
-
-Then compare UUID text with a compact key while keeping the tree shape,
-access checks and workload fixed. Measure memory as well as read time.
-The current runs show a cost for UUID text and its lookup path together.
-They cannot predict how much a native UUID value would save.
+Cold construction and replay still process the history. A schema change
+can add a direction to existing rows and triggers a backfill. Replacing
+an ordered list is linear in the replacement. Full resource reads expand
+the complete sequence. Historical reads can scan the log. A page can
+visit every child when many are hidden, missing or inconsistent.
+UUIDs sharing four branch digits require a search among matching tails.
+Grants, session lookup, other operation receipts and legacy graphs without
+a schema can also have linear costs. Durable index snapshots and change
+notifications remain separate work.

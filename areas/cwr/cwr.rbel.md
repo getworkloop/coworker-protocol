@@ -13,9 +13,10 @@ Randall owns the graph and can read Chief’s confirmation. The exchanges
 between Chief and the guest calendars remain private.
 
 [What a graph remembers](memos/graph-persistence.md) explains how coworkers
-can continue work after a restart. The proposed
-[graph query architecture](memos/graph-query-architecture.md) shows how
-CWR can derive indexes from CWP definitions and rebuild them after replay.
+can continue work after a restart. The [entity index](entity-index.rbel.md)
+follows relationships declared in packs or registered directly in a graph.
+The [graph query architecture](memos/graph-query-architecture.md) explains
+how CWR updates the indexes on commit and rebuilds them from the log.
 
 [Build a feature](memos/build-a-feature.md) walks through an action from discovery to a verified result.
 
