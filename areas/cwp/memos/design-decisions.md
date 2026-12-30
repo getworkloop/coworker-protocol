@@ -1,0 +1,169 @@
+# CWP decisions on views, disclosure, capabilities, intents and grants
+
+Design record · December 30, 2026 · Decisions 1–23, including 8a and 8b
+
+These decisions guide pack authors and runtime implementers. They describe
+agreed behavior. Some features still need implementation and tests. The
+names below illustrate the contracts and leave the exact RBel syntax open.
+Keep the decision numbers stable when adding or superseding decisions.
+
+An **intent** describes the outcome and why it matters. A **coworker** takes
+responsibility for it. A **capability** describes an operation. A **grant**
+confers authority. A **process** executes work. A **receipt** records evidence
+of what happened. Assigning work alone confers no authority.
+
+## Views and navigation
+
+See the [entity example](task-entity.rbel.md) and [view example](task-views.rbel.md).
+
+1. **Views are entities.** Publish, authorize, customize and revise a
+   declarative view using the same CWP mechanisms as other entities.
+   An authorized coworker can change the interface without a client release.
+2. **Views compose.** A dashboard can use a list, a row and a coworker card,
+   each declaring its own dependencies. Allow arbitrary nesting and inline
+   layouts without publishing every fragment separately.
+3. **Clients implement a versioned vocabulary of primitives.** Use semantic
+   controls, layouts and style tokens. BFDS renders them on the web. Extend
+   the vocabulary deliberately. Graphs cannot inject arbitrary HTML, CSS or JS.
+4. **i2 derives data requirements from the view.** Combine nested selections,
+   relationships and dependencies. CWR plans and authorizes the reads.
+   Views are live by default. Authors do not write a separate fetch,
+   subscription or cache synchronization routine.
+5. **Durable actions invoke entity mutations.** Views gather input and
+   present outcomes. CWR determines availability and rechecks authority,
+   target identity, revision and business rules at commit. Hiding a button
+   provides no enforcement.
+6. **Local state is limited to interaction primitives.** Start with selection,
+   draft, expanded, focus, navigation and pending. Each needs defined scope,
+   lifetime and reset behavior. A draft holds user edits against a pinned
+   revision. Keep graph data in CWR and derived values in pure expressions.
+   No general-purpose local state, effect hooks or mirrored query results.
+7. **Navigation uses stable CWP addresses.** A graph declares destinations
+   and exposed paths, including paths pinned to a revision such as
+   `cwp://entity@rev/path`. Clients own history and presentation.
+   Following a link checks the reader's authority.
+
+## Disclosure across graphs
+
+8. **Exposure is a distinct authority.** A reference points to a resource
+   and grants nothing. Reading information does not authorize sharing it.
+   Check the actual audience and permitted transformation for every source
+   contributing to an output, including summaries and aggregates.
+
+**8a. Separate live exposure from independent publication.**
+
+| Permission | What it allows | Effect of source revocation |
+| --- | --- | --- |
+| Read | Consume an authorized projection | Further reads require current authority |
+| Expose | Offer an addressable projection under continuing source authority | Dependent retrievals must honor revocation, even for cached or revision-pinned data |
+| Publish | Create an independently governed derivative within the grant | A valid existing publication keeps its own identity, history, permissions and lifecycle |
+
+Preserve provenance without revealing private participants or source data.
+Revocation cannot recall plaintext already delivered. Require evidence of
+authority fresh enough for the operation. Sensitive reads fail closed when
+the peer cannot establish freshness. A partition can delay revocation discovery.
+
+**8b. Re-exposure requires an explicit grant at every hop.** There is no
+default depth cap when onward delegation is permitted. An upstream owner
+can constrain depth, downstream audiences, transformations, expiry and
+further delegation. Each hop can only narrow those terms. A permitted
+intermediary and a permitted final audience can be different. Reject cycles.
+
+For example, Randall allows Motherboard to expose seconds [30, 60) of a
+private video to a school. Motherboard exposes [0, 10) of its preview.
+The school receives [30, 40) of the original. A read-only grant ends the
+chain. Publishing an independent clip requires separate permission.
+
+## Connections and capability resolution
+
+9. **Capabilities are versioned entities.** Describe discoverable operations,
+   inputs, outputs, effects and required authority. Keep the definition,
+   provider implementation and grant distinct. Graphs can publish capabilities.
+10. **Graphs own connections.** Each connection identifies an account and
+    its configuration. A trusted adapter holds the credentials. Multiple
+    coworkers can receive different grants. A personal graph can expose a
+    narrow Gmail operation to a family graph without sharing the account secret.
+11. **Resolve requests independently of the provider by default.** A caller
+    may require a specific connection, channel or conversation. Native adapters,
+    another graph or Moldable may supply an implementation. Preserve specific
+    service semantics. Never silently change sender, audience, disclosure,
+    cost or delivery guarantees during fallback.
+12. **Filter on constraints before ranking preferences.** For “cheapest
+    Qwen,” require the model family and all applicable budget, context,
+    residency and disclosure constraints, then minimize cost. Define ranking
+    policy in RBel. Retain an inspectable explanation of the eligible
+    alternatives, selection and actual cost. Escalate if no candidate qualifies.
+
+## Intents and execution
+
+See [intents, roles and grading](intents-roles-and-grading.md).
+
+13. **Intents are first-class entities.** Combine prose and executable RBel
+    under shared headings. Purpose and outcomes define success. Context and
+    data bound the inputs and their use. Constraints determine eligibility.
+    Judgment ranks choices. Verification tests outcomes. Escalation, activation
+    and revalidation govern what happens next. Human, AI and deterministic
+    judgment can participate at different steps.
+14. **Intents outlive executions.** Persist one-time and standing objectives
+    independently of any assigned coworker, process, model or server.
+15. **Delegation preserves hard constraints.** Link child intents to their
+    parents. Children can refine purpose and judgment and narrow authority.
+    A larger scope requires an explicit decision by the appropriate authority.
+    Count commitments across all descendants against the shared parent budget.
+16. **Activation is durable and deduplicated.** Graph events, schedules and
+    conditions can activate an intent. Use live dependencies where applicable.
+    Preserve pending work across restart and avoid repeating completed effects.
+17. **Escalation creates a related intent.** Suspend only dependent work.
+    A human, authorized coworker or policy can resolve the escalation.
+    Retain the decision and its relationship to the original work.
+18. **Completion and satisfaction are separate.** Execution can finish with
+    a verified, failed or inconclusive outcome. Mark the intent satisfied only
+    with the required evidence. Revalidate standing intents when conditions
+    change. A settled payment alone does not prove inference delivery.
+19. **Pin each execution to its intent revision.** Existing work can retain
+    its instructions unless superseded, cancelled or revalidated. Check current
+    authority on subsequent operations. Historical instructions cannot revive
+    a revoked grant.
+
+## Grants and approval
+
+20. **Grants are independently managed entities.** Record issuer, recipient,
+    scope, constraints, delegation rights, conditions, lifecycle and audit
+    history. Grants can depend on current graph facts such as membership.
+
+    | State | Start work | Continue existing work |
+    | --- | --- | --- |
+    | Active | Within scope | Within scope |
+    | Draining | Denied after `start-until` | Within existing limits until `execute-until` |
+    | Revoked or expired | Denied | Cancel and prevent further effects |
+
+    Apply the same distinction to manual drain and hard revocation. Spawning
+    replacement work cannot evade drain. Cancellation cannot undo a committed
+    external effect.
+21. **Renew only under explicit policy.** Recheck conditions before renewal.
+    If verification fails, existing expiry stands. Never renew a revoked grant
+    or expand its scope through renewal. Explicitly indefinite grants are valid.
+22. **Approvals that confer authority issue scoped grants.** For example,
+    authorize one exact message to one candidate within 24 hours. Agreement
+    with a hiring plan can remain an ordinary entity mutation.
+23. **Compose grants only to satisfy declared requirements.** CWR checks
+    the full authority path and records evidence in the receipt. Two separate
+    $500 grants do not implicitly authorize a $1,000 purchase. Read access and
+    a general send grant do not together authorize confidential disclosure.
+
+## Examples to keep testing
+
+- **Motherboard.** Authenticate the Sendblue sender, read authorized Gmail
+  and GroupMe sources, verify what may be shared with that parent, and reply
+  in the originating conversation. Check that a restart cannot duplicate a send.
+- **Metal.** A Hiring Coordinator can interview department leads privately
+  and disclose an approved recommendation in Slack. Require a separate
+  grant for external outreach. Reject stale approvals after the message changes.
+
+## Still open
+
+- How should providers report and reconcile a send with an unknown outcome?
+- How should i2 represent authorized picker options and match live changes
+  to pending actions? Who can replace a graph's default view?
+- How should CWR represent a coworker's identity across multiple processes,
+  and how should graphs install, upgrade and override pack definitions?
