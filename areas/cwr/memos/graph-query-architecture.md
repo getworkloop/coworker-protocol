@@ -36,8 +36,12 @@ an ordered index. Both hosts owe Lee the same answer.
 
 CWR checks Lee's read grant and opens a view at one **checkpoint**, the
 graph position that all reads in this query share. The view builds a tree
-for each type. The digits of a message number form a path through the tree.
-Message 1 and conversation 1 occupy separate trees.
+for each type. Integer keys follow decimal digits. UUIDv7 keys follow four
+digits from the random tail and then the entire UUID. This keeps
+the path short while distinguishing IDs with a common timestamp.
+Message 1 and conversation 1 occupy separate trees. The
+[benchmark](conversation-index-benchmark.md) compares the two key
+formats for the same graph and queries.
 
 The runtime visits the stored versions newest first. The first version
 at the checkpoint determines whether Lee can read that record. If Lee
@@ -57,7 +61,7 @@ show how the answer changes for Lee and Sam when only Sam retains access.
 ## What happens when Dan posts again?
 
 The first implementation builds the view from memory. A lookup follows
-the digits of one key, but opening the view still visits the graph history
+the path for one key, but opening the view still visits the graph history
 and the selected message lists. Several lookups can share that cost.
 The next commit expires the view. A new query builds a fresh one.
 
