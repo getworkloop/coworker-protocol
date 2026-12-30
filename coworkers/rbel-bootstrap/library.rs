@@ -934,7 +934,7 @@ impl Evaluator {
     #[cfg(rbel_startup_images)]
     fn tuple_entry(&self, key: &Value, rows: &Value) -> Option<Value> {
         let guard = self.character_guard.as_ref()?;
-        let valid = |mut xs: Value| -> Option<()> {
+        let valid = |mut xs: Value, text_limit: usize| -> Option<()> {
             let mut count = 0;
             while let Value::Pair(ref link) = xs {
                 if count == 4 || guard.is_table(&xs) { return None; }
@@ -943,7 +943,7 @@ impl Evaluator {
                     Value::Symbol(s) if !matches!(s.as_ref(), "lit" | "t") => {}
                     Value::Pair(_) => {
                         let mut text = item;
-                        let mut left = 64usize;
+                        let mut left = text_limit;
                         while let Value::Pair(ref cell) = text {
                             left = left.checked_sub(1)?;
                             if guard.is_table(&text) || !matches!(cell.borrow().0, Value::Character(_)) { return None; }
@@ -959,7 +959,9 @@ impl Evaluator {
             }
             (count >= 2 && matches!(xs, Value::Nil)).then_some(())
         };
-        valid(key.clone())?;
+        // Keep the short probe guard. During the first scans, stored keys
+        // must accept the same bounded text as the eventual tuple index.
+        valid(key.clone(), 64)?;
         let mut index = self.library.tuple_index.borrow_mut();
         if let Some(result) = index.lookup(key, rows, guard) { return Some(result); }
         let mut visited = 0;
@@ -977,7 +979,7 @@ impl Evaluator {
                 if guard.is_table(&row) { return None; }
                 let Value::Pair(cell) = &row else { return None };
                 let candidate = cell.borrow().0.clone();
-                if valid(candidate.clone()).is_none() {
+                if valid(candidate.clone(), row_index::STORED_TEXT_LIMIT).is_none() {
                     index.scanned(visited);
                     return None;
                 }
@@ -2894,6 +2896,22 @@ mod tests {
         peer.runtime_call("xdr", vec![snoc, replacement]).unwrap();
         assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
         crate::assert_value(&e.evaluate_bel(expr).unwrap(), r#"("aa" "bc")"#);
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn cold_tuple_scan_skips_long_stored_text_before_a_short_match() {
+        let e = Evaluator::for_stdin_document().unwrap();
+        let key = list([symbol("owner"), text_value("one")]);
+        let target = list([key.clone(), symbol("first")]);
+        let prefix = |n| list([list([symbol("owner"), text_value(&"x".repeat(n))]), Value::Nil]);
+        for n in [65, row_index::STORED_TEXT_LIMIT] {
+            let rows = list([prefix(n), target.clone(), list([key.clone(), Value::Nil])]);
+            let [hit] = base::fields(&e.tuple_entry(&key, &rows).unwrap()).unwrap();
+            assert!(identical(&hit, &target));
+        }
+        let rows = list([prefix(row_index::STORED_TEXT_LIMIT + 1), target]);
+        assert!(e.tuple_entry(&key, &rows).is_none());
     }
 
     #[test]

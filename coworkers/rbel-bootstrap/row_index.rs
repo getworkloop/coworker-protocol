@@ -321,6 +321,7 @@ enum Part {
     Name(Rc<str>),
     Text(String),
 }
+pub(super) const STORED_TEXT_LIMIT: usize = 256;
 type Tuples = HashMap<Vec<Part>, Weak<crate::Pair>>;
 
 #[derive(Default)]
@@ -343,7 +344,7 @@ impl TupleIndex {
                 Value::Pair(_) => {
                     let mut text = item;
                     let mut value = String::new();
-                    let mut left = 256usize;
+                    let mut left = STORED_TEXT_LIMIT;
                     while let Value::Pair(cell) = &text {
                         left = left.checked_sub(1)?;
                         if guard.is_table(&text) { return None; }
