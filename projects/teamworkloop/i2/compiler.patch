@@ -1,0 +1,16 @@
+--- a/crates/typescript_artifacts/src/lib.rs
++++ b/crates/typescript_artifacts/src/lib.rs
+@@ -1,3 +1,4 @@
++mod rbel;
+ mod built_in;
+ mod execution_plan;
+ mod format;
+@@ -118,6 +119,8 @@
+         .iter()
+         .map(|key| execution_plan::record_plan_artifact(db, client, key.clone()));
+     [
++        Artifact::File(rbel::request_artifact(db, client)),
++        Artifact::File(rbel::response_artifact(db, client)),
+         Artifact::File(iso::iso_artifact(db, client)),
+         Artifact::File(types::types_artifact(db, client)),
+     ]

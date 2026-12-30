@@ -724,6 +724,7 @@ const readOnly = new Set([
   "undelivered",
   "discover",
   "positions",
+  "i2-threadSource",
   "history-index",
   "history-attention",
   "history",
@@ -1194,6 +1195,18 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
           Math.min(60_000, Math.max(0, a - Date.now())),
         );
       }
+      return;
+    case "query-timing":
+      console.error(JSON.stringify({
+        event: "graph_query",
+        operation: a,
+        outcome: b,
+        hostBuildSha: Deno.env.get("TEAMWORKLOOP_HOST_BUILD_SHA"),
+        elapsedMs: Math.max(0, Date.now() - c),
+        resultBytes: typeof d === "string"
+          ? new TextEncoder().encode(d).length
+          : 0,
+      }));
       return;
     case "now":
       return Date.now();

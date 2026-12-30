@@ -595,6 +595,34 @@ Echo the ID with either the new reference or the reason for a conflict.
         '(conflict (reason "invalid-request")))))
 ```
 
+### Read a thread source on the authenticated connection
+
+The generated decoder accepts only a thread number. The session supplies
+the member. The caller receives one correlated reply and no history frames.
+
+```rbel code
+; Begin generated thread source
+(define-function i2-source-request (input)
+  (when (and input (<= (length input) 9)
+             (not (identical? (first input) \0))
+             (all? input (function (c) (contains? "0123456789" c))))
+    (record/create 'operation "i2-threadSource" 'ref (rbel/integer/from-text input))))
+; End generated thread source
+
+(define-function send-thread-source (peer name input)
+  (with (started (io "now")
+         receipt (take input 36)
+         request (and (<= (length input) 46)
+                      (identical? (first (drop input 36)) \sp)
+                      (identical? t (io "valid-request-id" receipt))
+                      (safe (i2-source-request (drop input 37))))
+         result (if (not request) '("invalid")
+                    (not (= admission "running")) '("busy")
+                    (store/query store (record/get request 'operation) name (record/get request 'ref))))
+    (send-event peer "thread-source-v1" receipt (first result) (or (second result) 'null))
+    (io "query-timing" "thread-source" (first result) started (second result))))
+```
+
 ## Handle Desktop commands
 
 Desktop v2 supports roster queries and live subscriptions. A new reaction
@@ -604,7 +632,11 @@ the usual request checks.
 ```rbel code
 (define-function handle--desktop-line (client line)
   (let (peer name mode) client
-    (if (contains? '("list-coworkers" "(list-coworkers)") line)
+    (if (starts-with? line "thread-source-v1 ")
+        (send-thread-source peer name (drop line 17))
+        (= line "thread-source-fallback-v1")
+        (io "query-timing" "thread-source" "fallback" (io "now") nil)
+        (contains? '("list-coworkers" "(list-coworkers)") line)
         (let roster (store/query store "list-coworkers" name)
           (if (= line "(list-coworkers)")
               (io "write" peer (to-text (rbel-roster roster)))

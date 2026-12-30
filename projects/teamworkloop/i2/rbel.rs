@@ -1,0 +1,189 @@
+// Extra backend for the single threadSource operation. Only trusted templates
+// below become code. Unsupported i2 steps must never disappear silently.
+use common_lang_types::{Diagnostic, DiagnosticResult};
+use intern::Lookup;
+use isograph_compiler::{
+    ArgumentValue::Variable, ArtifactPath, ClientId, CompilationProfile, ExecutionPlanStep,
+    ExecutionPlanStepTarget::To, IsographDb, LocalOrGlobal::Local, NestedPlan, PlanReader,
+    PlanStep, PlanVariable, RecordPlanReader, anonymous_field, loadable_literals,
+    loadable_record_plan_key, nested_record_plan,
+};
+use pico_macros::memo;
+use prelude::{ErrClone, Postfix};
+
+fn unsupported() -> Diagnostic {
+    Diagnostic::new(
+        "Unsupported RBel threadSource selection or arguments.",
+        None,
+    )
+}
+
+fn nested<'a, P: CompilationProfile>(
+    db: &'a IsographDb<P>,
+    client: ClientId,
+    field: &ExecutionPlanStep,
+) -> DiagnosticResult<&'a NestedPlan> {
+    let To(key) = &field.target else {
+        return Err(unsupported());
+    };
+    nested_record_plan(db, client, key.clone().to()).clone_err()
+}
+
+// Require one direct, unaliased reader. Resolve each response key through
+// i2's value index rather than assuming source or compiler step order.
+fn fields<'a>(
+    plan: &'a NestedPlan,
+    owner: &str,
+) -> DiagnosticResult<Vec<(&'static str, &'a ExecutionPlanStep)>> {
+    let [PlanReader::Fields(reader)] = &plan.selection_sets[..] else {
+        return Err(unsupported());
+    };
+    if reader.0.len() != plan.steps.0.len() || reader.0.is_empty() {
+        return Err(unsupported());
+    }
+    reader
+        .0
+        .iter()
+        .map(|(name, index)| {
+            let Some(PlanStep::Field(step)) = plan.steps.0.get(index.0) else {
+                return Err(unsupported());
+            };
+            if step.field.entity().to_string() != owner
+                || step.field.selectable.lookup() != name.lookup()
+                || !step.arguments.is_empty()
+                || step.data.is_some()
+            {
+                return Err(unsupported());
+            }
+            Ok((name.lookup(), step))
+        })
+        .collect()
+}
+
+fn scalar(step: &ExecutionPlanStep) -> DiagnosticResult<()> {
+    if matches!(&step.target, To(key) if matches!(key.readers(), [RecordPlanReader::WholeRecord])) {
+        Ok(())
+    } else {
+        Err(unsupported())
+    }
+}
+
+#[memo(raw)]
+pub(crate) fn request_artifact<P: CompilationProfile>(
+    db: &IsographDb<P>,
+    client: ClientId,
+) -> DiagnosticResult<(ArtifactPath, String)> {
+    let (request, _) = lower(db, client).clone_err()?;
+    Ok((
+        ArtifactPath::try_from("request.rbel".to_owned())?,
+        request.clone(),
+    ))
+}
+
+#[memo(raw)]
+pub(crate) fn response_artifact<P: CompilationProfile>(
+    db: &IsographDb<P>,
+    client: ClientId,
+) -> DiagnosticResult<(ArtifactPath, String)> {
+    let (_, response) = lower(db, client).clone_err()?;
+    Ok((
+        ArtifactPath::try_from("threadSource.rbel".to_owned())?,
+        response.clone(),
+    ))
+}
+
+// Both artifacts depend on the same checked plan. The session receives only
+// the request decoder. Only the store can run the generated graph read.
+#[memo]
+fn lower<P: CompilationProfile>(
+    db: &IsographDb<P>,
+    client: ClientId,
+) -> DiagnosticResult<(String, String)> {
+    let entries = loadable_literals(db, client);
+    if entries.len() != 1 {
+        return Err(unsupported());
+    }
+    let text = entries.first().ok_or_else(unsupported)?;
+    let entry = anonymous_field(db, client, *text).clone_err()?;
+    if !entry.captured.is_empty()
+        || !entry
+            .parameter_types
+            .iter()
+            .all(|ty| ty.to_string() == "Number")
+        || !entry.parameters.iter().map(|v| v.lookup()).eq(["ref"])
+    {
+        return Err(unsupported());
+    }
+    let key = loadable_record_plan_key(db, client, *text).clone_err()?;
+    let root = nested_record_plan(db, client, key.clone()).clone_err()?;
+    let [PlanStep::Field(call), PlanStep::SelectionSet(output)] = &root.steps.0[..] else {
+        return Err(unsupported());
+    };
+    if call.field.entity().to_string() != "Root"
+        || call.field.selectable.lookup() != "threadSource"
+        || call.data.is_some()
+        || output.0.len() != 1
+        || !output
+            .0
+            .iter()
+            .any(|(k, i)| k.lookup() == "threadSource" && i.0 == 0)
+        || !matches!(call.arguments[..], [Variable(Local(PlanVariable(0)))])
+    {
+        return Err(unsupported());
+    }
+    // The existing Desktop connection carries JSON frames. Emit the codec's
+    // schema with the projection so empty text and empty manifests stay distinct.
+    let mut row = Vec::new();
+    let mut properties = Vec::new();
+    for (name, field) in fields(nested(db, client, call)?, "Source")? {
+        scalar(field)?;
+        let (expr, kind) = match name {
+            "id" => ("source", "integer"),
+            "parent" => ("parent", "integer"),
+            "author" => (
+                "(symbol-to-text (record/get message 'author_ref))",
+                "string",
+            ),
+            "text" => ("(record/get message 'text)", "string"),
+            "reply" => (
+                "(or (third (record/get message 'reply_to_message_ref)) 0)",
+                "integer",
+            ),
+            "files" => ("(room-store/message-files message)", "array"),
+            _ => return Err(unsupported()),
+        };
+        let schema = if kind == "array" {
+            r#"(("type" "array") ("items" (("type" "array") ("items" (("type" "string"))))))"#
+                .to_owned()
+        } else {
+            format!(r#"(("type" "{kind}"))"#)
+        };
+        properties.push(format!(r#"("{name}" {schema})"#));
+        row.push(format!(r#""{name}" {expr}"#));
+    }
+    if row.len() != 6 {
+        return Err(unsupported());
+    }
+    let response = format!(
+        r#"(define-function i2-source-row (parent source message)
+  (json/encode
+    (record/create
+      {})
+    '(("type" "object")
+      ("properties"
+        ({})))))"#,
+        row.join("\n      "),
+        properties.join("\n         ")
+    );
+    // A ref is a positive local conversation number. The authenticated
+    // transport supplies the actor and a correlation ID separately.
+    let request = format!(
+        r#"(define-function i2-source-request (input)
+  (when (and input (<= (length input) 9)
+             (not (identical? (first input) \0))
+             (all? input (function (c) (contains? "0123456789" c))))
+    (record/create 'operation "i2-{}" 'ref (rbel/integer/from-text input))))"#,
+        call.field.selectable.lookup()
+    );
+    Ok((request, response))
+}
