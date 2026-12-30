@@ -1,6 +1,6 @@
 # CWP decisions on views, authority, execution and graph identity
 
-Design record · December 30, 2026 · Decisions 1–86, including 8a and 8b
+Design record · December 30, 2026 · Decisions 1–89, including 8a and 8b
 
 These decisions guide pack authors and runtime implementers. They describe
 agreed behavior. Some features still need implementation and tests. The
@@ -468,6 +468,36 @@ project from its first render through Back and Forward.
     removes it from the inbox. A personal coworker can prioritize, group
     or resolve items within its authority.
 
+## Attention, delivery and evidence
+
+87. **Interruption policies are escalation conditions on intents.** A
+    personal coworker can manage the reader's attention under their
+    direction. An originating coworker can explain urgency, deadlines
+    and consequences. The receiving coworker can resolve the issue within
+    its authority, group it into a briefing, defer it or escalate it.
+    Escalation can go to another coworker before it reaches a human.
+88. **Notifications are capability invocations.** Resolve the desired
+    outcome through an authorized channel. Apply the usual grants,
+    disclosure limits, costs and receipt requirements to desktop alerts,
+    email, texts and calls. Switching channels requires authority for
+    the new channel and the information it would disclose.
+89. **Intent graders evaluate delivery and acknowledgment.** The intent
+    defines what counts as success. Graders evaluate the available
+    evidence against that requirement. A delivery receipt alone cannot
+    establish that a person read, understood or approved a request.
+
+Consider three messages about the same incident. The required evidence
+depends on the outcome the sender asked for.
+
+| Requested outcome | Evidence a grader could accept |
+| --- | --- |
+| Inform Randall that the deployment finished | A delivery receipt from the authorized destination |
+| Get Randall to acknowledge the incident report within five minutes | An acknowledgment attributable to Randall for that report within the deadline |
+| Obtain approval before proceeding | An authorized decision on the pinned proposal and the grant needed to proceed |
+
+If the evidence falls short, the intent remains unsatisfied. Follow its
+retry and escalation conditions within the existing grants.
+
 ## Examples to keep testing
 
 - **Motherboard.** Authenticate the Sendblue sender, read authorized Gmail
@@ -478,6 +508,9 @@ project from its first render through Back and Forward.
   grant for external outreach. Reject stale approvals after the message changes.
 
 ## Next review
+
+The [first Workloop conversation](workloop-first-conversation.md) is a
+proposed acceptance test for the rebuild. Its scope is open for review.
 
 [Open questions and proposed answers](design-review-agenda.md) are separate
 from this record. Move an answer here only after agreement.

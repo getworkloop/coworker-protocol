@@ -5,6 +5,12 @@ These are proposals for discussion, one question at a time. The
 Question IDs Q35–Q46 retain their original numbers independently of
 decision IDs. The examples use Motherboard and Metal to test the same rules.
 
+## Workloop rebuild
+
+Should the [first conversation](workloop-first-conversation.md) be the
+first end-to-end acceptance test? The proposal follows a visitor from
+anonymous use through a return visit on another device.
+
 ## Graph interfaces and delegation
 
 - **Q35 · Can a graph delegate an operation internally without naming its
