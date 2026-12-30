@@ -207,6 +207,7 @@ const connections = new Map<
     recentRoom?: number;
     history?: DesktopHistory;
     following?: string;
+    attention?: boolean;
   }
 >();
 function diagnostic(
@@ -716,6 +717,8 @@ const readOnly = new Set([
   "undelivered",
   "discover",
   "positions",
+  "history-index",
+  "history-attention",
   "history",
   "history-page",
   "history-pages",
@@ -2011,6 +2014,7 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       // A reserved reset cursor. Older servers already respond with a full reset.
       const recent = /^recent-v1-(0|[1-9][0-9]{0,7})$/.exec(c);
       if (recent) connection.recent = Number(recent[1]);
+      else if (c !== "full-v1") connection.recent = 0;
       // A v2 reset pages the catalog. Continuations select one authorized
       // room, with one overlapping row at a member-visible offset.
       const multi = /^recent-v2-(0|[1-9][0-9]{0,15})-(0|[1-9][0-9]{0,7})$/.exec(
@@ -2062,6 +2066,37 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       const socket = sockets.get(b);
       if (socket) await desktopHistory(socket, d, rows);
       return;
+    }
+    case "serial-attention": {
+      const connection = connections.get(a);
+      const socket = sockets.get(a);
+      if (
+        !connection || !socket || connection.following !== b ||
+        connection.attention
+      ) return false;
+      connection.attention = true;
+      // A dedicated reader keeps notification scans off the writer. The
+      // normal RBEL store path is the fallback for hosts without readers.
+      const [id] = await pinReaders(1);
+      if (id === undefined) return true;
+      void (async () => {
+        try {
+          await call("write", id, storeCommand(["history-attention", b]));
+          const [kind, ...rows] = readCall(await read(id) ?? "");
+          if (kind !== "history-attention") {
+            throw Error("Invalid attention snapshot");
+          }
+          for (const row of rows) {
+            if (socket.destroyed) break;
+            writeSocket(socket, JSON.stringify([kind, row]) + "\n");
+          }
+          if (children.get(id)?.exitCode === null) availableReaders.push(id);
+        } catch {
+          await stop(id);
+          socket.destroy();
+        }
+      })();
+      return false;
     }
     case "queue-history": {
       if (a !== watched || !children.has(a)) throw Error("Expected store");

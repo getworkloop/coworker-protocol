@@ -66,6 +66,7 @@ type Snapshot = {
   reads: Map<number, number>;
   cursor: string;
   before?: number;
+  index?: unknown[];
   boundaries: Map<number, number>;
 };
 function apply(state: Snapshot, frame: unknown[]) {
@@ -73,6 +74,7 @@ function apply(state: Snapshot, frame: unknown[]) {
   if (kind === "message") state.messages.set(JSON.stringify(id), frame);
   if (kind === "conversation") state.catalog.set((id as number[])[0], id);
   if (kind === "read-position") state.reads.set(id as number, value as number);
+  if (kind === "history-index") (state.index ??= []).push(id);
   if (kind === "history-before") {
     state.before = value as number;
     state.boundaries.set(id as number, value as number);
@@ -172,7 +174,31 @@ try {
     saved = retry.state.cursor;
     const reference = await join(port);
     compare(retry.state, reference.state);
-    const multi = await join(port, "recent-v1-0");
+    const lazy = await join(port, "-");
+    assert.equal(lazy.state.before, 69);
+    assert.deepEqual(
+      [...lazy.state.messages],
+      [...reference.state.messages].slice(69, 101),
+    );
+    assert.deepEqual(
+      lazy.state.index?.map((row) => (row as number[]).slice(0, 2)),
+      [[1, 101], [thread.ref[2], 1]],
+    );
+    await lazy.client.send("subscribe-attention");
+    for (const n of [1, thread.ref[2]]) {
+      const [kind, [room, owned, alerts]] = await lazy.client.next();
+      assert.equal(kind, "history-attention");
+      assert.equal(room, n);
+      assert(Array.isArray(owned) && Array.isArray(alerts));
+    }
+    lazy.client.close();
+    const page = await join(port, "recent-v2-" + thread.ref[2] + "-1");
+    assert.deepEqual(
+      [...page.state.messages],
+      [...reference.state.messages].slice(101),
+    );
+    page.client.close();
+    const multi = await join(port, "full-v1");
     assert.equal(multi.state.before, undefined);
     compare(multi.state, reference.state);
     multi.client.close();
@@ -203,7 +229,7 @@ try {
     retry.client.close();
     const wrong = await join(port, saved, undefined, "dan");
     assert.equal(wrong.mode, "reset");
-    assert.equal(wrong.stats.messages, 103);
+    assert.equal(wrong.stats.messages, 32);
     wrong.client.close();
     const denied = await dial(port, "randall", saved, "invalid");
     await assert.rejects(denied.next(), /closed/);
@@ -222,7 +248,7 @@ try {
     await assert.rejects(revoked.next(), /closed/);
     const reset = await join(restarted.port, saved);
     assert.equal(reset.mode, "reset");
-    assert.equal(reset.stats.messages, 103);
+    assert.equal(reset.stats.messages, 32);
     reset.client.close();
 
     // Abandon a partial reset. No cursor was committed, so a fresh reader
@@ -241,7 +267,7 @@ try {
 
     // A send after the first page must reach the reader before the reset
     // cursor. Counting frames also catches duplicates hidden by the map.
-    const reader = await dial(restarted.port, "randall", "-");
+    const reader = await dial(restarted.port, "randall", "full-v1");
     const received: string[] = [];
     let cursor = "";
     for (;;) {
