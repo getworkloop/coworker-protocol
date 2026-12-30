@@ -53,7 +53,7 @@ An empty text field is valid. Omitting that field has a different meaning.
 
 ```rbel example=conversation-message-fields
 (do
-  (require "../entity.rbel.md")
+  (require "~@/areas/cwp/entity.rbel.md")
   (set message-type (record/get (cwp/define--conversation-types) 'message)
        noon-post (record/create 'author_ref 'dan 'text "Meet at noon"))
   (cwp/project--entity-fields noon-post message-type))
