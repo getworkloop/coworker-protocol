@@ -8,7 +8,7 @@ view runs the inline examples in both libraries.
 Run the checks from the repository root.
 
 ```sh
-coworkers/bin/rbel test --dir areas/cwr conversation-index-posts conversation-index-readers conversation-index-grants conversation-index-order
+coworkers/bin/rbel test --dir areas/cwr conversation-index-posts conversation-index-readers conversation-index-grants conversation-index-order conversation-index-uuid
 ```
 
 ## A second post changes the checkpoint
@@ -130,4 +130,50 @@ omits the fields needed to display the message body.
 
 (try reason (view 'read '(demo message 1)) reason 'unexpected)
 => invalid-entity-field
+```
+
+## Two messages share a UUID branch
+
+These messages have the same timestamp and the same four branch digits.
+Their keys differ only in the final digit. An older integer key
+between them keeps its position. The other references exercise a missing
+message, a private message, a foreign graph and invalid UUIDs.
+
+```rbel example=conversation-index-uuid
+(do
+  (require "conversation-index.rbel.md")
+  (set root "01940000-0000-7000-8000-000000000001"
+       room (list root 'conversation "01940000-0000-7000-8000-000000000002")
+       a (list root 'message "01940000-0000-7000-8000-000000000003")
+       b (list root 'message "01940000-0000-7000-8000-000000000004")
+       old (list root 'message 3)
+       hidden (list root 'message "01940000-0000-7000-8000-000000000005")
+       invalid (map '("01940000-0000-4000-8000-000000000003"
+                      "01940000-0000-7000-c000-000000000003"
+                      "01940000-0000-7000-8000-00000000000z"
+                      "01940000_0000-7000-8000-000000000003" "3")
+                    (function (key) (list root 'message key))))
+  (define-function post (ref author)
+    (list ref (record/create 'conversation_ref room 'author_ref author 'text "Hello") (list author)))
+  (set graph (cwr/initialize--graph
+    (record/create 'ref root 'runtime_ref 'local 'bindings '((dan desktop))
+      'grants '((inspect dan (read-resource)))
+      'resources (append
+        (list (list room (record/create 'message_refs (append (list a old b hidden a) invalid)) '(dan))
+              (post a 'dan) (post b 'dan) (post old 'dan) (post hidden 'lee))
+        (map invalid (function (ref) (post ref 'dan))))))
+       view (cwr/open--conversation-index (cwr/open--session graph 'dan) '(inspect)))
+  (= (view 'outgoing room) (list a old b)))
+=> t
+
+(= (view 'incoming b) room)
+=> t
+
+(record/get (view 'read a) 'data)
+=> ((author_ref dan) (text "Hello"))
+
+(list (view 'read hidden) (view 'read (list 'foreign 'message (third a)))
+      (view 'read (list root 'message "01940000-0000-7000-8000-000000000006"))
+      (filter invalid (function (ref) (view 'read ref))))
+=> (nil nil nil nil)
 ```

@@ -18,24 +18,52 @@ shows how the app follows the links in both directions.
 ## How a reference leads to a record
 
 In `(demo message 10)`, `demo` identifies the graph, `message` names the
-kind of record and 10 identifies the message within that kind.
+kind of record and 10 identifies the message within that kind. The
+local key can also be a canonical lowercase UUIDv7. A graph can contain
+both kinds of keys as records acquire permanent identities.
 Conversation 10 and message 10 have separate trees. A reference to
 another graph cannot select a local record.
 
 ```rbel code
+(define-function uuidv7? (key)
+  (and (= (length key) 36)
+       (with (group-two (drop key 8) group-three (drop group-two 5)
+              group-four (drop group-three 5) group-five (drop group-four 5))
+         (and (all? (list group-two group-three group-four group-five)
+                    (function (group) (identical? (first group) \-)))
+              (identical? (second group-three) \7)
+              (contains? "89ab" (second group-four))
+              (all? (list (take key 8) (take (rest group-two) 4)
+                          (take (rest group-three) 4) (take (rest group-four) 4)
+                          (rest group-five))
+                    (function (part)
+                      (all? part (function (digit) (contains? "0123456789abcdef" digit)))))))))
+
 (define-function local-reference? (ref space)
   (and (list? ref) (= 3 (length ref)) (= space (first ref))
-       (symbol? (second ref)) (integer? (third ref)) (>= (third ref) 0)))
+       (symbol? (second ref))
+       (let key (third ref)
+         (or (and (integer? key) (>= key 0)) (and key (string? key))))))
 ```
 
-Each digit leads to a child in the tree. The node for 1 can hold a
+Integer keys follow their decimal digits. The node for 1 can hold a
 message and still have a child for the next digit of 10. The symbol
 `entry` holds the value at a node. Each child uses a character as its key.
 
-A lookup follows the digits until it reaches the entry. An update returns
+UUIDs issued together share a timestamp. Four hexadecimal digits from
+the random tail select a branch. The last step compares the complete
+UUID, so two messages can share all four digits and still be distinct.
+The index checks UUID syntax when it admits a row. A lookup can only
+match a complete key that passed this check.
+
+A lookup follows the path until it reaches the entry. An update returns
 a tree with a new path to that entry. The other branches stay shared.
 
 ```rbel code
+(define-function key-path (key)
+  (if (integer? key) (to-text key)
+      (append (take (drop key 24) 4) (list key))))
+
 (define-function find--entry (tree digits)
   (while (and tree digits)
     (set tree (record/get tree (first digits)) digits (rest digits)))
@@ -69,13 +97,13 @@ that the view does not support.
   (map types (function ((kind definition)) (list kind nil))))
 
 (define-function lookup (trees ref)
-  (let (space kind number) ref
-    (find--entry (record/get trees kind) (to-text number))))
+  (let (space kind key) ref
+    (find--entry (record/get trees kind) (key-path key))))
 
 (define-function with-resource (trees ref entry)
-  (let (space kind number) ref
+  (let (space kind key) ref
     (record/with trees kind
-      (with-entry (record/get trees kind) (to-text number) entry))))
+      (with-entry (record/get trees kind) (key-path key) entry))))
 ```
 
 ## Which version can Lee see?
@@ -95,7 +123,8 @@ step a way to find the conversations without scanning the history again.
     (while rows
       (let (ref version readers data) (first rows)
         (when (and (local-reference? ref space) (get (second ref) types)
-                   (<= version checkpoint) (not (lookup trees ref)))
+                   (<= version checkpoint) (not (lookup trees ref))
+                   (or (integer? (third ref)) (uuidv7? (third ref))))
           (let entry (if (contains? readers actor)
                          (do (set readable (prepend readable ref))
                              (record/create 'version version 'data data))
