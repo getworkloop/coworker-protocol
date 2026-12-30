@@ -93,6 +93,80 @@ commits before serving a snapshot. If recovery is incomplete, it can
 use the original traversal at that checkpoint or ask the caller to retry.
 Stored indexes need the same protection as the records they describe.
 
+## Data planning and execution planning
+
+The **CWR data planner** is the graph query planner. It decides which
+records to read, which indexes to maintain and which results a change
+can affect. The **RBel execution planner** decides how to run the
+resulting RBel program efficiently. The data planner itself is RBel
+code and benefits from the same optimizations as any other program.
+
+Place a decision where the facts needed to justify it are available.
+CWR knows the reader, pinned definitions, checkpoint and commit history.
+RBel can optimize a repeated lookup in any stable collection when it
+can prove the transformation preserves [observable behavior](../../rbel/performance/projects/execution-planner/INTENT.md#when-a-plan-is-valid).
+Both planners can choose an index. Only CWR can decide whether a graph
+index covers a particular checkpoint and which records Lee may see.
+
+For graph performance work, investigate in this order.
+
+1. **CWR data planner.** Eliminate unnecessary reads, writes and
+   recomputation. Choose access paths and identify independent reads
+   that can share a snapshot.
+2. **RBel execution planner.** Reduce the cost of the remaining program
+   through general techniques such as loop fusion, specialization and
+   avoiding intermediate allocations.
+3. **RBel scheduler.** Decide when runnable work executes and yields.
+   Measure queue time separately from execution time.
+4. **VM.** Profile the cost of individual operations that remain hot.
+
+This order guides investigation. It does not prescribe a sequence of
+runtime passes.
+
+### A live count
+
+The [task example](https://github.com/getworkloop/coworker-protocol/pull/851)
+defines a project's remaining work as `(count (filter backlog pending?))`.
+The [i2 compiler](../../../projects/teamworkloop/i2/README.md) describes
+what a client selects. A request for `remaining-count` leaves the choice
+of how to calculate it to CWR.
+
+When one task changes, CWR can reuse a previous count if it can prove
+that membership and access are still valid and that it has every change
+since the previous checkpoint. It can then replace the changed task's
+contribution. A change in grants, visibility or membership must also
+invalidate affected results. If the proof fails, recompute under the
+reader's permissions. A hidden dependency suppresses the count. A
+visible empty backlog yields zero. Historical reads must satisfy both
+historical and current access checks.
+
+Even a full scan can benefit from an execution plan that counts matches
+without allocating a filtered list, provided it preserves predicate
+evaluation order, effects and errors. That rule needs no knowledge of
+tasks, readers or subscriptions.
+
+### An indexed write
+
+When a task changes status, CWR can skip indexes whose keys and coverage
+are unchanged. For an affected index, CWR and its storage layer choose
+how to remove the old entry and insert the new one while preserving
+ordering, earlier checkpoints and replay. If removing one entry visits
+every task assigned to Sam, investigate that access pattern first.
+A faster general equality check belongs in the RBel execution planner
+when the same comparison remains expensive across programs.
+
+### Measure the two decisions separately
+
+Hold the graph snapshot, caller, grants and operations fixed. Compare
+data plans under the same evaluator, recording rows visited, predicate
+checks and index entries rewritten. Then hold the data plan fixed and
+compare execution planning enabled and disabled. Confirm which paths
+ran. Report setup, steady-state writes and delivery latency separately.
+
+Check the results against the ordinary scan, including rejected writes,
+revocation, restored access and replay. Record timings and work counts
+without exposing private values or hidden membership to clients.
+
 ## How could the sidebar use this?
 
 Lee needs the latest readable message in each conversation. Here is
@@ -102,8 +176,9 @@ how that request would move through the proposed system.
 | --- | --- |
 | CWP | Which types, relationships and access rules describe conversations and messages? |
 | Isograph (i2) | Which fields and relationships does the client select? The compiler expresses them as a declarative RBel query. |
-| CWR query planner | Is it cheaper to follow each ordered list or look up the requested keys together? Which indexes cover this checkpoint? |
-| RBel execution planner and scheduler | How can general collection operations run efficiently and yield to other work? |
+| CWR data planner | Is it cheaper to follow each ordered list or look up the requested keys together? Which indexes cover this checkpoint? |
+| RBel execution planner | Which general collection operations can run together without allocating intermediate lists? |
+| RBel scheduler | When should independent reads run or yield to other work? |
 
 CWR enforces access whichever plan it chooses. TeamWorkloop supplies
 application rules such as when Lee joined and which branch announcements
@@ -114,10 +189,10 @@ separately on the frozen graph. The [native sidebar experiment](https://github.c
 provides a timing target. A replacement should preserve the ordered
 results and access checks, achieve comparable cold time to ready and
 keep conversation-specific logic in RBel. An explain report could show
-which indexes the planner chose, how many rows it examined, where it
+which indexes the data planner chose, how many rows it examined, where it
 spent time and why it fell back, without logging private field values.
 
-For live updates, the planner could remember which records each result
+For live updates, the data planner could remember which records each result
 depends on. Dan's next message would change one conversation's summary.
 A change to Lee's access would also invalidate affected subscriptions
 and cached results before the next delivery. Historical queries would
