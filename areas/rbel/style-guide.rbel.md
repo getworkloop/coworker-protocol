@@ -40,6 +40,12 @@ coworkers/bin/rbel test transcript-exports transcript-order catalog-empty-values
 Choose a short title that names the subject. Imagine a coworker scanning
 a table of contents six months from now. What words would they look for?
 
+Use the same domain terms in filenames, headings, prose, functions and
+examples. If the model calls a group of messages a conversation, use
+`conversation.rbel.md` and `open--conversation-index`. A synonym like
+“discussion” makes readers wonder whether the model has a second way
+to group messages.
+
 | Original title | Shorter title |
 | --- | --- |
 | Which checks count for RBel? | RBel CI |
@@ -51,6 +57,16 @@ a table of contents six months from now. What words would they look for?
 Introduce the subject to someone new to it. Explain what it does, who
 needs it and why. If the file is a configuration, explain what it describes
 before showing how to edit it or generate outputs.
+
+Name the subject in the first sentence. Avoid opening with a fictional
+scene, a named character or a question the reader needs a story to
+understand. Readers should understand the purpose of the document even
+if they skip every example.
+
+Introduce an example beside the code or rule it explains. Use names
+when they help readers distinguish roles, such as the author of a
+message and the person who can read it. For a walkthrough, state what
+the reader will learn before introducing the scenario.
 
 Show readers how to get started. For example, this opening for
 **RBel CI** helps a developer rename a job.
@@ -165,6 +181,21 @@ meeting. Inside that function, `(record? value)` asks whether it’s
 a record.
 
 The question mark is part of the name. The function defines the test.
+
+## Write namespace references and comparisons
+
+Use `~task` for a local namespace reference and `~planning/task` for a
+qualified one. Quote a reference when passing it as data, as in
+`'~task`. A quoted list already covers its contents, as in
+`'(ref ~coworker)`. The reader preserves the symbol for the resolver.
+
+Use `=` for equality and `!=` for inequality. For example,
+`(= status 'ready)` checks whether work can start and
+`(!= status 'done)` checks whether work remains.
+
+Use `not` to negate a predicate call, as in `(not (completed? task))`.
+Only the complete token `!=` means inequality. A leading `!` does not
+negate a predicate. Bel sources retain their own `~` shorthand.
 
 ## Name constructors with `create`
 

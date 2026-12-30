@@ -13,18 +13,32 @@
             (rbel/word-integer (cdr cs)
               (append n n n n n n n n n n (map [if _ t] (cdr digit))))))))
 
+; The reader runs before rbel/integer/from-text is installed. Use its
+; compact representation for four or more significant decimal digits.
+; word-split has already copied the digits, so each literal owns its text.
+(def rbel/word-significant (digits)
+  (if (and (id (car digits) \0) (cdr digits))
+      (rbel/word-significant (cdr digits))
+      digits))
+
 (def rbel/word-number (cs)
   (let neg (id (car cs) \-)
     (let digits (if (or neg (id (car cs) \+)) (cdr cs) cs)
       (if digits
           (let halves (rbel/word-split digits "/" nil)
-            (let n (and (car halves) (rbel/word-integer (car halves) nil))
-              (let d (if (cadr halves)
-                         (and (cdr (cadr halves)) (rbel/word-integer (cdr (cadr halves)) nil))
-                         '((t)))
-                (if (and n d (car d))
-                    (list 'lit 'num (list (if (and neg (car n)) '- '+) (car n) (car d))
-                                     '(+ nil (t)))))))))))
+            (let whole (car halves)
+              (let significant (and whole (no (cadr halves)) (rbel/word-significant whole))
+                (if (cdr (cddr significant))
+                    (if (all [mem _ "0123456789"] significant)
+                        (list 'lit 'num 'foreign 'integer
+                              (list 'foreign-integer (if neg (join \- significant) significant))))
+                    (let n (and whole (rbel/word-integer whole nil))
+                      (let d (if (cadr halves)
+                                 (and (cdr (cadr halves)) (rbel/word-integer (cdr (cadr halves)) nil))
+                                 '((t)))
+                        (if (and n d (car d))
+                            (list 'lit 'num (list (if (and neg (car n)) '- '+) (car n) (car d))
+                                             '(+ nil (t))))))))))))))
 
 (def rbel/word-no (cs)
   (if (id (car cs) \~)
@@ -61,14 +75,17 @@
       (let c (car cs)
         (or (id c \|) (id c \:) (id c \!) (id c \.) (rbel/word-special (cdr cs))))))
 
-; CWP address atoms have precedence over Bel's dot, colon and tilde notation
-; in RBel documents. The public Bel read function follows its own syntax.
-(def rbel/address-word (cs)
-  (or (begins cs "cwp://" id)
-      (and (id (car cs) \~) (mem \/ (cdr cs) id))))
+; Both file dialects already accept slash-qualified CWP addresses.
+; Only RBel extends this to local ~names and the complete != token.
+; The public Bel read function follows its own syntax.
+(def rbel/literal-symbol-word (cs)
+  (or (and (id (car cs) \~)
+           (or (no (rbel/repl-host 'bel-source?)) (mem \/ (cdr cs) id)))
+      (and (id (car cs) \!) (id (cadr cs) \=) (no (cddr cs))
+           (no (rbel/repl-host 'bel-source?)))))
 
 (def rbel/reader-word-value (cs)
-  (if (rbel/address-word cs) (sym cs)
+  (if (or (begins cs "cwp://" id) (rbel/literal-symbol-word cs)) (sym cs)
       (or (rbel/word-special cs) (id (car cs) \~)
           (id (car cs) \+) (id (car cs) \-) (mem (car cs) "0123456789"))
       (rbel/word-expression cs)

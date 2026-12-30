@@ -1,13 +1,9 @@
 # Coworker Runtime
 
-You ask the team calendar for half an hour next week. A person can look
-through the week and suggest Tuesday at 10. A program or an AI assistant
-can answer the same question. How do you know the answer came from the
-calendar you asked, and which request it answers?
-
 Coworker Runtime (CWR) runs the work described by the
-[Coworker Protocol](../cwp/cwp.rbel.md). It records the request, checks
-who may act and connects each result to the request that produced it.
+[Coworker Protocol](../cwp/cwp.rbel.md). It records each request and
+checks who may act. It connects each result to its request so callers
+can verify who answered and which request the answer belongs to.
 
 A **graph** is an instance of a **pack**. The pack describes coworkers,
 actions and initial resources. When the host creates a graph, it names
@@ -16,8 +12,11 @@ own work. In the [office walkthrough](scenarios/office/graph-walkthrough.rbel.md
 Randall owns the graph and can read Chief’s confirmation. The exchanges
 between Chief and the guest calendars remain private.
 
-See [what a graph remembers](memos/graph-persistence.md) for how coworkers
-can continue work after a restart.
+[What a graph remembers](memos/graph-persistence.md) explains how coworkers
+can continue work after a restart. The [entity index](entity-index.rbel.md)
+follows relationships declared in packs or registered directly in a graph.
+The [graph query architecture](memos/graph-query-architecture.md) explains
+how CWR updates the indexes on commit and rebuilds them from the log.
 
 [Build a feature](memos/build-a-feature.md) walks through an action from discovery to a verified result.
 

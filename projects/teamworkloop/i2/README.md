@@ -21,3 +21,45 @@ reader supplies its capabilities. The generated response shares one visible
 directory across the catalog and history index at the pinned position.
 The host checks that position again before publishing. Serial fallback and
 attention reads retain their standalone operations.
+
+## Entity queries
+
+From the repository root, build the compiler and run the first example
+against the [independent pack](../../cwp-launch/examples/projects/pack.rbel.md).
+
+```sh
+projects/teamworkloop/i2/build.sh
+python3 projects/teamworkloop/i2/generate.py --check
+coworkers/bin/rbel test --dir projects/teamworkloop/i2/planning i2-planning
+coworkers/bin/rbel test --dir projects/teamworkloop/i2/managed i2-mutations
+```
+
+[Schema derivation](schema.rbel.md) writes disposable i2 types and root
+fields in `planning/src`. The compiler checks [the selection](planning/src/query.ts)
+and emits `src/__isograph/query.rbel` under that project. Generation embeds
+the values as quoted data in [a shared library](planning/operations.rbel.md).
+Run without `--check` to refresh it. A graph can supply the same value
+directly to [CWR](../../../areas/cwr/entity-query.rbel.md). Keep the session
+and grants outside the value.
+
+This slice accepts one unaliased selection per root operation, integer keys,
+direct scalar selections and nested links. Names must be ASCII identifiers.
+The index decides visibility and ordering. The query depends on the selected
+field kinds, exact definition refs and link shapes. Each generated pin
+is a single `cwp://type-uuidv7@revision-uuidv7` symbol. Regenerate after
+publishing a definition to target it. Previously compiled selections
+continue to identify the earlier publication.
+
+## Named mutations
+
+The managed pack adds typed inputs to the generated i2 surface. The
+[managed client](managed/src/operations.ts) selects the fields to return
+from each change. A single operation produces a single value. Multiple
+operations produce a record keyed by their root field names.
+
+The [assignment example](managed/test-query.rbel.md) binds the caller's
+`recipient` parameter to the declared `to` input. CWR checks the selected
+type revision, mode and input signature before calling `cwr/mutate--entity`.
+Only the graph determines the actor, current permissions, transition and
+effects. The response includes the invocation reference and the visible
+fields from a new view of the committed entity.

@@ -322,6 +322,7 @@ pub(super) struct Evaluator {
     pub(super) request_capabilities: std::collections::HashSet<String>,
     pub(super) capabilities: std::collections::HashMap<Rc<str>, Rc<dyn Fn(Value) -> Result<Value>>>,
     pub(super) document: Document,
+    pub(super) bel_source: bool,
     origin: Option<Rc<Source>>,
     document_locals: Option<Value>,
     document_namespace: Namespace,
@@ -552,7 +553,7 @@ impl Evaluator {
         let source = Source::Bundled("bel.rbel.md");
         let contents = source.read()?;
         self.at_source(Some(Rc::new(source)), |evaluator| {
-            super::document::start_bel(evaluator, &contents)
+            evaluator.with_bel_source(true, |e| super::document::start_bel(e, &contents))
         }).map_err(|error| format!("bel.rbel.md:{error}"))
     }
 
@@ -598,7 +599,7 @@ impl Evaluator {
             } else if trusted_setup {
                 // Recheck newly installed runtime closures before expanding the
                 // library definitions that follow them in the same document.
-                evaluator.with_document_locals(|e| {
+                super::document::with_source_locals(evaluator, source.path(), &contents, |e| {
                     super::document::load_document_code_with_runtime_hook(e, &contents, |_, _| Ok(()), |e| {
                         if e.syntax_revision == previous_syntax {
                             e.refresh_setup_compiler(active_repl);
@@ -687,8 +688,28 @@ impl Evaluator {
         self.globals.contains_key("rbel/evaluate-form")
     }
 
+    // Scope syntax to the input being read. The current closure's origin
+    // can instead point at the bundled reader or the calling document.
+    pub(super) fn with_bel_source<T>(&mut self, bel: bool, run: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
+        let previous = std::mem::replace(&mut self.bel_source, bel);
+        let result = run(self);
+        self.bel_source = previous;
+        result
+    }
+
     pub(super) fn with_document_locals<T>(&mut self, run: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
         let caller = self.document_locals.take();
+        // Bel expands ~f to (compose no f), even in quoted forms. After
+        // startup only bel/no is public. Supply the original name locally
+        // so closures can capture it without adding a global RBel alias.
+        if self.bel_source {
+            let globe = self.globals["globe"].clone();
+            let no = symbol("no");
+            if association(&no, globe.clone()).is_none() {
+                self.document_locals = value_for(&symbol("bel/no"), globe)
+                    .map(|predicate| list([entry(no, predicate)]));
+            }
+        }
         let namespace = std::mem::replace(&mut self.document_namespace, Namespace::Start);
         let result = run(self);
         self.document_locals = caller;

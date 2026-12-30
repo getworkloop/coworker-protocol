@@ -19,8 +19,8 @@ names = sorted({row['name'] for row in rows
                 and row.get('phase') in ('public library', 'evaluator and public library')})
 # Check both the RBel surface and every original reference operation.
 defaults = (here.parents[1] / 'areas/rbel/default-names.txt').read_text().split()
-if len(defaults) != 92 or len(set(defaults)) != 92:
-    raise SystemExit('Expected 92 distinct default names')
+if len(defaults) != 93 or len(set(defaults)) != 93:
+    raise SystemExit('Expected 93 distinct default names')
 syntax = {'def', 'fn', 'mac', 'if', 'quote', 'bquote', 'comma', 'comma-at',
           'where', 'dyn', 'after', 'ccc', 'thread', 'o'}
 hidden = sorted(set(names) - set(defaults) - syntax)

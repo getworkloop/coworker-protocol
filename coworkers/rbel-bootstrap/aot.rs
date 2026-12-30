@@ -3983,7 +3983,7 @@ mod tests {
         let mut e = Evaluator::for_stdin_document().unwrap();
         for n in [4096, -4097, 9999] {
             let value = crate::document_repl::read_one(&mut e, &n.to_string()).unwrap();
-            assert_eq!(crate::eval::integer(&value), Some(n));
+            assert_eq!(crate::eval::exact_integer_text(&value), Some(n.to_string()));
             assert_eq!(e.format_value(value).unwrap(), n.to_string());
         }
         let form = crate::document_repl::read_one(&mut e, "(<= 1 4096)").unwrap();

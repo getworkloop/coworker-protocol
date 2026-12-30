@@ -213,3 +213,40 @@ Decimal equality works across fractions, lists and table keys and rejects malfor
 (bel/no (= (list 'lit 'num 'foreign 'decimal (list 'foreign-decimal "0.5")) (/ 1 3)))
 => t
 ```
+
+## Read large decimal integers directly
+
+Whole decimal literals use the same compact form as integers read from
+text once their magnitude reaches 1,000. Leading zeros and an optional
+sign do not count toward that boundary.
+
+```rbel example=large-integer-literals
+20270101
+=> 20270101
+
+(= 20270101 20270101)
+=> t
+
+(= '(message 20270101) (list 'message (rbel/integer/from-text "20270101")))
+=> t
+
+(list (rbel/integer/compact? 00999) (rbel/integer/compact? +001000))
+=> (nil t)
+
+(rbel/integer/to-text -0020270101)
+=> "-20270101"
+
+(rbel/integer/to-text (+ 9007199254740993 1))
+=> "9007199254740994"
+
+(symbol? '20270101x)
+=> t
+```
+
+A googol has 101 decimal digits. Adding one must preserve the units digit.
+
+```rbel example=googol-literal
+(let googol 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+  (rbel/integer/to-text (+ googol 1)))
+=> "10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001"
+```

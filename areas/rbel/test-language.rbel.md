@@ -1,5 +1,39 @@
 # Bel expressions
 
+## Namespace symbols and inequality
+
+Quoted references retain their spelling, including within a predicate.
+The example marker still compares the result.
+
+```rbel example=namespace-reference-data
+(map '(~task ~planning/task ~@/types/task ~tracks) symbol-to-text)
+=> ("~task" "~planning/task" "~@/types/task" "~tracks")
+
+(identical? (second '(ref ~coworker)) (text-to-symbol "~coworker"))
+=> t
+
+(identical? (first '(!= status (constant done))) (text-to-symbol "!="))
+=> t
+
+'~task ~=> "~task"
+```
+
+Inequality negates the comparison of all arguments, including nested lists.
+
+```rbel example=inequality-function
+(!= '(ref ~task) (list 'ref '~task))
+=> nil
+
+(!= '(ref ~task) '(ref ~coworker))
+=> t
+
+(let different? != (different? 1 1 2))
+=> t
+
+(apply != '(done done))
+=> nil
+```
+
 ## Branches and bindings
 
 `try` evaluates its input once in the outer scope. The result binding

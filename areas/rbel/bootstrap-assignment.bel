@@ -163,7 +163,8 @@
 ; The decimal reader treats an ASCII letter followed by these characters as
 ; one bare symbol. Alphabetic includes underscore here, only in the tail.
 ; Question marks in predicate names are ordinary word characters.
-; A standalone slash also has a bare spelling.
+; A standalone slash also has a bare spelling. RBel literal symbols can
+; print directly if the entire name fits in one reader word.
 (def rbel/plain-symbol-tail (chars)
   (if (no chars) t
       (let c (car chars)
@@ -175,6 +176,8 @@
   (if (and (id (type value) 'symbol) (rbel/repl-host 'stable-printer-spelling))
       (let name (nom value)
         (if (or (and (id (car name) \/) (no (cdr name)))
+                (and (rbel/literal-symbol-word name)
+                     (all [no (rbel/repl-break _)] name))
                 (and (no (id (car name) \_)) (rbel/alphabetic-character (car name))
                      (rbel/plain-symbol-tail (cdr name))))
             name))))

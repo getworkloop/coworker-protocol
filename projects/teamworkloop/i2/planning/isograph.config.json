@@ -1,0 +1,4 @@
+{
+  "source_files": ["src/**/*.iso", "src/**/*.ts"],
+  "output_directory": "src"
+}

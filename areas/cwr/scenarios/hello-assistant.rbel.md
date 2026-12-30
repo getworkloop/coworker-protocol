@@ -219,7 +219,7 @@ Create the graph, open the person's session, and create a shared conversation.
 Let's make sure we have a conversation to use.
 
 ```rbel example=conversation-created
-(~= hello/conversation nil)
+(!= hello/conversation nil)
 => t
 ```
 

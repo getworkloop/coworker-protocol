@@ -39,7 +39,7 @@ def seed(db, turns):
         if key != "work":
             steps.append(f"(set refs (append refs (list (list 'echo-graph 'message {key}))))")
         steps.append(f"(set rows (append `{render(entry[3])} rows) receipts (append `{render(entry[4])} receipts))")
-    return f"""(let (checkpoint rows receipts) (cwr/get--graph-state runner/graph)
+    return f"""(let (checkpoint rows receipts . indexes) (cwr/get--graph-state runner/graph)
       (let refs nil
         (repeat {turns}
           (withs (posted (+ checkpoint 1) work (+ posted 1) done (+ work 1)

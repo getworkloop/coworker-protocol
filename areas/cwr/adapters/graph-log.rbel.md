@@ -42,6 +42,7 @@ recovery so reading old results never calls an executor or appends records.
 (define-function restore-one (state entry)
   (let (tag version rows requests) entry
     (unless (and (identical? tag 'commit) (= 4 (length entry))
+                 (all? rows (function (row) (= version (second row))))
                  (or (= version (+ 1 (first state)))
                      (and (= version (first state)) (not rows) requests)))
       (error 'invalid-graph-commit))
@@ -78,9 +79,10 @@ recovery so reading old results never calls an executor or appends records.
              view (cwr/restore--coworkers (list (first graph) delta))
              state (list (first changes)
                          (append (second changes) (second before))
-                         (append (third changes) (third before))))
+                         (append (third changes) (third before)))
+             indexed (cwr/index--changes (record/get (first graph) 'ref) before state))
         (bel/xar graph (first view))
-        (bel/xar cell state)))
+        (bel/xar cell indexed)))
     next))
 
 ; Cache only log-derived values. Restore setup records from the fresh pack.
@@ -109,7 +111,9 @@ recovery so reading old results never calls an executor or appends records.
   (bel/with (cell (second graph) ref (record/get (first graph) 'ref))
     (unless (and ref revision (string? revision) (= 0 (first (first cell))) (not (rest cell)))
       (error 'expected-fresh-graph))
-    (with (header (list 'cwr-log-v1 ref revision)
+    (with (schema (cwr/compiled--schema (cwr/entity-plan (first cell)))
+            header (if schema (list 'cwr-log-v1 ref revision schema)
+                       (list 'cwr-log-v1 ref revision))
             header-row (log/read cap 0)
             start (if header-row
                       (if (and (= (first header-row) 1) (= (second header-row) header))
@@ -120,10 +124,15 @@ recovery so reading old results never calls an executor or appends records.
                           1)
                       mode (store cap 0 header)
                       (error 'missing-graph-log))
+            initial (first cell)
+            pending (list initial)
             position (if (and cache header-row (identical? mode 'shared))
-                       (restore-prefix cell cap start header cache)
-                       (catch-up cell cap start)))
-      (cwr/restore--coworkers graph)
+                       (restore-prefix pending cap start header cache)
+                       (catch-up pending cap start))
+            indexed (cwr/index--changes ref initial (first pending))
+            restored (cwr/restore--coworkers (list (first graph) (list indexed))))
+      (bel/xar graph (first restored))
+      (bel/xar cell indexed)
       (if (identical? mode 'shared)
           (do (bel/xdr cell (list (function args (error 'read-only-graph)))) position)
           (identical? mode 'atomic)
@@ -169,8 +178,8 @@ participants access through CWR sessions.
 
 Recovery restores recorded state. It cannot establish whether a pending
 external action took effect before a crash. Reconcile that action with its
-executor before retrying. Replay currently reads the full history, including
-each revision of the conversation's message list.
+executor before retrying. Replay reads the full history. New posts carry one link. Older logs
+can contain a complete message list for every revision.
 
 ## Share a graph between writers
 
@@ -221,7 +230,8 @@ See the [two-client test](../../../projects/runtime-coworkers/test_shared.py).
           (unless (= next position)
             (let row (log/read cap position)
               (unless (and row (= (first row) next)) (error 'missing-graph-entry))
-              (bel/xar cell (restore (first cell) (second row)))
+              (bel/xar cell (cwr/index--changes (record/get (first graph) 'ref)
+                              (first cell) (restore (first cell) (second row))))
               (bel/xar graph (first draft))
               (set position next)))
           result)))))
