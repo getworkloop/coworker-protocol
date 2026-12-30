@@ -176,6 +176,8 @@ until assignment. Neither may receive a partial count.
     '(((local queue 1) ((title "Release") (inbox ((local ticket 1)))) (lee sam pat))))
   (write 'sam)
   (set stop (listen))
+  ; An unrelated write must preserve the subscription's dependency on the ticket.
+  (cwr/commit--entities instance '(((local queue 3) ((title "Unrelated") (inbox nil)) (lee))))
   (write 'pat)
   (set hidden (cwr/execute--entity-query agent '(work) count-query '((id 1))))
   (write 'sam)
@@ -187,6 +189,6 @@ until assignment. Neither may receive a partial count.
   (again)
   (write 'pat)
   (list hidden (reverse events)))
-=> (nil ((ok 2 ((open-count 0))) (ok 3 nil) (ok 4 ((open-count 0)))
-         (unavailable 5 nil) (ok 6 ((open-count 0)))))
+=> (nil ((ok 2 ((open-count 0))) (ok 4 nil) (ok 5 ((open-count 0)))
+         (unavailable 6 nil) (ok 7 ((open-count 0)))))
 ```
