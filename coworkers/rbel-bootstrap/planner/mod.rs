@@ -8,6 +8,22 @@ pub(super) fn enabled() -> bool {
     *ENABLED.get_or_init(|| enabled_for(std::env::var_os("RBEL_BUILD_MODE").as_deref()))
 }
 
+// Both library modes recurse once per retained row in the host copy
+// of keep. Reserve half the evaluator depth for callback and binding
+// work. Each actual call still enforces the ordinary depth limit.
+#[cfg(rbel_startup_images)]
+pub(super) const KEEP_BATCH: usize = 1024;
+
+#[cfg(rbel_startup_images)]
+pub(super) fn long_keep(items: &super::Value) -> bool {
+    let mut cursor = items.clone();
+    for _ in 0..KEEP_BATCH {
+        let super::Value::Pair(cell) = cursor else { return false };
+        cursor = cell.borrow().1.clone();
+    }
+    matches!(cursor, super::Value::Pair(_))
+}
+
 // A speculative keep can repeatedly walk an entire captured graph before
 // discovering that its predicate cannot be compiled. Limit the capture
 // inspection, never the input list. On exhaustion, prove the callback

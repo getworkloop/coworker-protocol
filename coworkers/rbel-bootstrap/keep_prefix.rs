@@ -10,6 +10,37 @@ fn ordinary(name: &str) -> bool {
 }
 
 impl Evaluator {
+    pub(super) fn canonical_keep(&self, target: &Value) -> bool {
+        let Value::Closure(host) = target else { return false };
+        if !self.private_controls_current()
+            || !matches!(self.globals.get("keep"), Some(Value::Closure(c)) if Rc::ptr_eq(c, host))
+        { return false; }
+        // Splitting is valid only for this exact distributive list operation.
+        thread_local! {
+            static BODY: Value = crate::Reader::new(
+                "(if (no xs) nil (f (car xs)) (cons (car xs) (keep f (cdr xs))) (keep f (cdr xs)))"
+            ).read_one().unwrap();
+        }
+        base::aot::same_syntax(&list([symbol("f"), symbol("xs")]), &host.parameters)
+            && BODY.with(|body| base::aot::same_syntax(body, &host.body))
+    }
+
+    pub(super) fn batched_keep(&mut self, target: &Value, callback: &Value, items: &Value)
+        -> Option<(Value, usize)>
+    {
+        // Reject malformed spines before calling anything. Only the input
+        // spine is copied. Element identity and the original closure (including
+        // captures that alias the input) survive across all batches.
+        let rows = closure_regions::bounded_list(items.clone(), usize::MAX)?;
+        let mut retained = Vec::new();
+        for chunk in rows.chunks(planner::KEEP_BATCH) {
+            let input = list(chunk.iter().cloned());
+            let output = self.call(target.clone(), vec![callback.clone(), input], &Scope::default(), 0).ok()?;
+            retained.extend(closure_regions::bounded_list(output, chunk.len())?);
+        }
+        Some((list(retained), rows.len()))
+    }
+
     // Resolve a closed composition of unary car/cdr wrappers from its
     // current definitions. Do not infer a projection from the helper name.
     fn field_projection(&mut self, name: &str, globe: &Value) -> Option<usize> {

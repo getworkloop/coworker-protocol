@@ -2208,6 +2208,27 @@ impl Evaluator {
             }
             args[index] = host;
         }
+        // Only the verified library target and a proven pure predicate
+        // reach this point. Preserve public fallback on any failed batch.
+        #[cfg(rbel_startup_images)]
+        if name.as_ref() == "keep" {
+            if let [callback, items] = args.as_slice() {
+                if planner::long_keep(items) && self.canonical_keep(&target) {
+                    let result = self.batched_keep(&target, callback, items);
+                    if let Some(mut stats) = planner_stats::collect() {
+                        match &result {
+                            Some((_, rows)) => {
+                                stats.keep_deferred += usize::from(deferred_keep.is_some());
+                                stats.keep_batched += 1;
+                                stats.keep_rows += rows;
+                            }
+                            None => stats.keep_failed += 1,
+                        }
+                    }
+                    return Ok(result.map_or(Value::Nil, |(value, _)| list([value])));
+                }
+            }
+        }
         // Expanding a macro in a private source copy must not change what
         // a later, independent caller sees after a shared syntax edit.
         #[cfg(rbel_startup_images)]
