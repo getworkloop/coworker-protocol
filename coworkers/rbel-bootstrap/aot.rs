@@ -1704,7 +1704,7 @@ fn protected_body(evaluator: &Evaluator, name: &str) -> bool {
     matches!(evaluator.globals.get(name), Some(Value::Closure(closure)) if protected_syntax(&closure.body))
 }
 
-pub(in super::super) fn protect_dependencies(evaluator: &Evaluator, data_root: Option<(&str, &Value)>) -> bool {
+pub(in super::super) fn protect_dependencies(evaluator: &Evaluator, data_root: Option<(&str, &Value)>, prepared: Option<&crate::eval::library::Library>) -> bool {
     use std::collections::HashSet;
 
     if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() {
@@ -1727,7 +1727,7 @@ pub(in super::super) fn protect_dependencies(evaluator: &Evaluator, data_root: O
         .filter(|(name, value)| !data_root.is_some_and(|(data_name, data)|
             name.as_ref() == data_name && identical(value, data)))
         .map(|(_, value)| value.clone()).collect();
-    super::super::library::Library::protect_snapshot(&evaluator.globals, &mut pending);
+    super::super::library::Library::protect_snapshot(&evaluator.globals, &mut pending, prepared);
     let mut pairs = HashSet::new();
     let mut closures = HashSet::new();
     let mut controls = Vec::new();
@@ -1859,7 +1859,7 @@ impl ReplFieldBindings {
     }
 }
 
-pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool, data_root: Option<(&str, &Value)>) -> bool {
+pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool, data_root: Option<(&str, &Value)>, prepared: Option<&crate::eval::library::Library>) -> bool {
     use super::super::super::Reader;
 
     if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() {
@@ -1925,7 +1925,7 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool, da
             return false;
         }
     }
-    protect_dependencies(evaluator, data_root);
+    protect_dependencies(evaluator, data_root, prepared);
     // Generated callers inline (list ...) as well as using the optional
     // fresh-rest entry. If either source body aliases mutable globe data,
     // leave the callers in Bel too. The unused data must stay unwatched.
@@ -5763,7 +5763,7 @@ fn reference_public_plan_cell(_evaluator: &mut Evaluator, args: &[Value]) -> Res
                 evaluator.runtime_call("rbel-bind", vec![symbol("if"), Value::Nil]).unwrap();
             }
             assert!(!canonical_private_if(&evaluator));
-            assert!(attach(&mut evaluator, true, None));
+            assert!(attach(&mut evaluator, true, None, None));
             let Value::Closure(reduce) = &evaluator.globals["reduce"] else { unreachable!() };
             assert!(reduce.aot.get().is_none());
             let Value::Closure(no) = &evaluator.globals["no"] else { unreachable!() };
@@ -5778,7 +5778,7 @@ fn reference_public_plan_cell(_evaluator: &mut Evaluator, args: &[Value]) -> Res
             let plan = reduce_plan(&evaluator);
             evaluator.runtime_call("rbel-bind", vec![symbol(name), Value::Nil]).unwrap();
             assert_ne!(plan.dependencies, evaluator.compiler_dependencies());
-            assert!(!attach(&mut evaluator, true, None), "{name}");
+            assert!(!attach(&mut evaluator, true, None, None), "{name}");
         }
         let mut evaluator = evaluator();
         let plan = reduce_plan(&evaluator);
@@ -5786,7 +5786,7 @@ fn reference_public_plan_cell(_evaluator: &mut Evaluator, args: &[Value]) -> Res
         evaluator.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"),
             Value::pair(Value::pair(symbol("join"), evaluator.globals["no"].clone()), registry)]).unwrap();
         assert_ne!(plan.dependencies, evaluator.compiler_dependencies());
-        assert!(!attach(&mut evaluator, true, None));
+        assert!(!attach(&mut evaluator, true, None, None));
     }
 
 }

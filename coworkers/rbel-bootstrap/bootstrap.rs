@@ -682,6 +682,9 @@ fn main() -> Result<(), String> {
     };
     write("router.rbs", &cli_runtime()?.encode_startup(&Value::Nil)?)?;
     let library = eval::Evaluator::for_stdin_document()?.encode_startup(&Value::Nil)?;
+    #[cfg(rbel_compile_builder)]
+    write("library.rbs", &eval::Evaluator::index_library(&library)?)?;
+    #[cfg(not(rbel_compile_builder))]
     write("library.rbs", &library)?;
     let restore_library = || eval::Evaluator::restore_library(source::Document::stdin()?, &library);
 
