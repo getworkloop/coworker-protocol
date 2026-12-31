@@ -741,34 +741,57 @@ The one-shot and live evaluators still enforce every entity, field and
 link policy. Live reads watch the posting that authorized the root.
 
 ```rbel code
-(define-function within-query? (fields allowed)
+(define-function within-query? (schema registry fields allowed)
   (all? fields
     (function (field)
       (let limit (record/get allowed (first field))
         (if (contains? '(ordered-many inverse-one) (second field))
-            (and (pair? limit) (within-query? (rest (first (drop field 4))) limit))
+            (and (pair? limit)
+                 (within-query? schema registry (rest (first (drop field 4))) limit))
+            (= 4 (length field))
+            (with ((name plan) (first (drop field 3)))
+              (if name (and (= limit t) (cwr/check--view schema registry name plan))
+                  (and (pair? limit) (within-query? schema registry (rest (third plan)) limit))))
             (= limit t))))))
 
-(define-function read--capability (session name input plan (optional receive))
+(define-function check--view (schema registry name plan)
+  (with (action (record/get (record/get registry 'read-capabilities) name)
+         query (record/get (record/get registry 'queries) (record/get action 'query))
+         scope (record/get action 'scope)
+         row (third plan) pin (first row) owner (cwp/pinned-definition schema pin)
+         via (record/get query 'via)
+         target (if via (cwp/pinned-definition schema
+                          (second (record/get (record/get owner 'relationships) via))) owner)
+         rule (record/get (record/get target 'read-policy) 'lookup))
+    (unless (and action query (= (first scope) 'input) (second scope)
+                 (= (first plan) 'entity-query) (= (second plan) '(id uuid))
+                 (if via (and (= (map (rest row) first) (list via)) (= 4 (length (second row))))
+                     (= (third rule) 'self))
+                 (record/get action 'id) (= (record/get action 'id) (first (drop rule 3)))
+                 (= pin (record/get (cwp/resolve--entity-name schema nil (record/get query 'entity)) 'definition_ref))
+                 (within-query? schema registry (rest row) (record/get query 'select)))
+      (error 'outside-query))
+    (list name plan)))
+(export check--view)
+```
+
+i2 supplies the qualified capability and its projection. Recheck both
+against the installed registry on entry. Bind only the target resource
+from the session's graph. A callback opens a subscription.
+
+```rbel code
+(define-function read--view (session view target (optional receive))
   (require "entity-query.rbel.md")
   (with (grants (cwr/get--session-grants session)
          (actor graph) (cwr/authorize--operation session 'read-resource grants)
          setup (second (record/get (first graph) 'assembly_inputs))
          schema (cwr/compiled--schema (cwr/entity-plan (cwr/get--graph-state graph)))
-         action (record/get (record/get setup 'read-capabilities) name)
-         query (record/get (record/get setup 'queries) (record/get action 'query))
-         scope (record/get action 'scope) target (record/get input (second scope))
-         row (third plan) pin (first row) owner (cwp/pinned-definition schema pin)
-         rule (record/get (record/get owner 'read-policy) 'lookup))
-    (unless (and action query (= (first scope) 'input) (= input (list (list (second scope) target)))
-                 (= (second plan) '(id uuid)) (= (third rule) 'self)
-                 (record/get action 'id) (= (record/get action 'id) (first (drop rule 3)))
-                 (= pin (record/get (cwp/resolve--entity-name schema nil (record/get query 'entity)) 'definition_ref))
-                 (= target (list (record/get (first graph) 'ref) (cwp/definition-kind schema pin) (third target)))
-                 (within-query? (rest row) (record/get query 'select)))
+         (name plan) (check--view schema setup (first view) (second view))
+         kind (cwp/definition-kind schema (first (third plan))))
+    (unless (= target (list (record/get (first graph) 'ref) kind (third target)))
       (error 'outside-query))
     (let bindings (record/create 'id (third target))
       (if receive (cwr/subscribe--entity-query session grants plan bindings receive)
           (cwr/execute--entity-query session grants plan bindings)))))
-(export read--capability)
+(export read--view)
 ```

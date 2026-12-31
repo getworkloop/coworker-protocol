@@ -51,7 +51,9 @@ can replace a link through a scalar assignment.
     (or (not (get 'lookup spec))
         (and (list? lookup) (> (length lookup) 3)
              (cwp/publication-ref? (first lookup)) (symbol? (second lookup))
-             (or (= (third lookup) 'self) (policy-link schema definition (third lookup)))
+             (or (= (third lookup) 'self) (policy-link schema definition (third lookup))
+                 (let kind (record/get (record/get definition 'fields) (third lookup))
+                   (and (pair? kind) (= 'ref (first kind)))))
              (all? (drop lookup 3) (function (value) (or (not value) (symbol? value))))))))
 
 (define-function check--mutation (schema definition spec role? participant?)
@@ -91,7 +93,7 @@ can replace a link through a scalar assignment.
 
 An explicit `lookup` gives the single role `indexed` to a bound actor
 when a current posting exists for (subject, actor, literal values). The subject
-is `self` or a published relationship. A forward reference to a pinned
+is `self`, a published relationship or a typed reference field. A forward reference to a pinned
 type stays closed until the index is installed. A mutation lookup adds a condition to its existing
 creation guard or update role. It cannot authorize a write by itself. The indexed type must protect its own writes.
 

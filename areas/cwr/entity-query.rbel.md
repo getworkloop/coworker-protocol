@@ -42,7 +42,7 @@ when the root is hidden or the list is empty.
                         direct
                         (record/get (record/get (record/get definition 'derived) name) 'type)))
       (error 'incompatible-query-field))
-    (when (= 3 (length field))
+    (when (>= (length field) 3)
       (let published (and direct (cwp/published-relationship definition name))
         (unless (and published revision (= revision (cwp/revision-ref published)))
           (error 'incompatible-query-link))))))
@@ -59,6 +59,13 @@ when the root is hidden or the list is empty.
         (if (and (contains? '(2 3) (length field)) kind
                  (not (contains? '(ordered-many inverse-one) kind)))
             (check--column definition field)
+            (= (length field) 4)
+            (with (child (first (drop field 3))
+                   endpoint (second (record/get (record/get definition 'relationships) (first field))))
+              (check--column definition field)
+              (unless (and endpoint (= endpoint (first (third (second child)))))
+                (error 'incompatible-query-link))
+              (check--selection plan (third (second child))))
             (and (= (length field) 5) (contains? '(ordered-many inverse-one) kind))
             (check--selection plan (check--link plan pin field))
             (error 'invalid-selection))))))
@@ -70,8 +77,13 @@ Use the same checked view for the entire projection. The index resolves
 both ends and preserves posting order. Missing and unreadable roots or
 parents return nil.
 
+A direct link may carry a child projection. Follow only a link present
+in the authorized row. A participant identity resolves to the same
+UUID in the pinned endpoint type. Keep its visible reference even
+when the child is unavailable. A hidden field remains absent.
+
 ```rbel code
-(define-function select--entity (view ref selection (optional projected))
+(define-function select--entity (view ref selection (optional projected) (optional schema))
   (when ref
     (let row (or projected (view 'read ref))
       (when (and row (= (record/get row 'definition_ref) (first selection)))
@@ -86,9 +98,20 @@ parents return nil.
               (list name
                 (if (identical? kind 'ordered-many)
                     (map (view 'outgoing ref pin)
-                      (function (key) (select--entity view key child)))
+                      (function (key) (select--entity view key child nil schema)))
                     (identical? kind 'inverse-one)
-                    (select--entity view (view 'incoming ref pin) child)
+                    (select--entity view (view 'incoming ref pin) child nil schema)
+                    (= (length field) 4)
+                    (with (value (record/get (record/get row 'data) name)
+                           nested (third (second (first (drop field 3))))
+                           target (if (and value (symbol? value)
+                                           (starts-with? (symbol-to-text value) "cwp://")
+                                           (cwp/uuidv7? (drop (symbol-to-text value) 6)))
+                                      (list (first ref) (cwp/definition-kind schema (first nested))
+                                            (drop (symbol-to-text value) 6))
+                                      (when (pair? value) value))
+                           data (when target (select--entity view target nested nil schema)))
+                      (when value (record/create 'ref value 'value data)))
                     (record/get (record/get row 'data) name))))))))))
 ```
 
@@ -130,9 +153,9 @@ a later checkpoint leaves an existing query valid.
     (if filtered
         (function (view)
           (map (view 'matching (first selection) (rest parameter) bindings)
-            (function ((ref row)) (select--entity view ref selection row))))
+            (function ((ref row)) (select--entity view ref selection row (cwr/compiled--schema plan)))))
         (let ref (cwr/create--ref graph (cwp/definition-kind (cwr/compiled--schema plan) (first selection)) key)
-          (function (view) (select--entity view ref selection))))))
+          (function (view) (select--entity view ref selection nil (cwr/compiled--schema plan)))))))
 (export prepare--entity-query)
 
 (define-function execute--entity-query (session grants query bindings)
@@ -183,6 +206,6 @@ projection. Retain the invocation reference for the receipt.
            ref (cwr/create--ref graph owner (record/get bindings (first parameter)))
            invocation (cwr/mutate--entity session ref name input grants)
            view (cwr/open--entity-index session grants))
-      (record/create 'invocation_ref invocation 'result (select--entity view ref selection)))))
+      (record/create 'invocation_ref invocation 'result (select--entity view ref selection nil (cwr/compiled--schema plan))))))
 (export execute--entity-mutation)
 ```

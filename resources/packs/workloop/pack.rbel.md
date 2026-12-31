@@ -32,7 +32,7 @@ names its administrator explicitly. Only that role can see the collection
 where CWR appends grants.
 
 ```rbel code bind=person
-'((name ~person) (fields ((name text))))
+'((name ~person) (fields ((name (optional text)) (picture (optional text)))))
 ```
 
 ```rbel code bind=coworker
@@ -126,18 +126,26 @@ each declaration against its already published dependencies.
 The inverse fields become available after their children compile.
 Publish the complete schema with those rules checked together.
 Only the administrator may append to conversations and permissions.
+Once the organization pin exists, bind the directory reference to it.
+The current organization grant restricts profile reads in addition to
+the existing profile link and the person row's reader list.
 
 ```rbel code
 (define-function finish (schema)
   (with (types (record/get schema 'types) org (record/get types 'organization)
          root (record/get types 'conversation)
+         profile (record/get types 'person)
+         columns (record/with (record/get profile 'fields) 'directory (list 'ref (pin-for 'organization)))
+         visibility `((allow (indexed)) (lookup (,grant-pin by-authority directory ,(owned "read-profile") active nil))
+                      (fields (((name picture) (indexed)))))
+         protected (record/with (record/without profile 'policy) 'fields columns 'read-policy visibility)
          policy '((allow (administrator)) (fields (((name) (administrator))))
                   (links ((permissions (administrator)) (conversations (administrator))
                           (administrator (administrator)))))
          access (record/with (record/get root 'read-policy) 'links '((messages (indexed)))))
     (cwp/merge--entity-schemas nil
       (record/create 'types
-        (record/with types 'organization (record/with org 'read-policy policy)
+        (record/with types 'person protected 'organization (record/with org 'read-policy policy)
                            'conversation (record/with root 'read-policy access))
         'relationships (record/get schema 'relationships)))))
 ```
@@ -202,6 +210,8 @@ Neither names a single creation mutation.
 
 (define-function capability-id (name)
   (if (= name '~workloop/read-messages) (owned "read-messages")
+      (= name '~workloop/import-profile) (owned "import-profile")
+      (= name '~workloop/read-profile) (owned "read-profile")
       (= name '~workloop/manage-access) (owned "manage-access")
       (record/get (capability name) 'id)))
 (export capability-id)
@@ -225,16 +235,35 @@ applies the current grant and record policies on every evaluation.
   (query ~workloop/conversation-history))
 ```
 
+## Author profiles
+
+Only a visible coworker profile link can lead to a name and picture.
+The linked person checks the current directory grant. A missing profile
+leaves the author identity visible. The compact view never follows it.
+
+```rbel code bind=profile-query
+`((id ,(owned "profile-query")) (entity ~workloop/coworker)
+  (via profile) (select ((profile ((name t) (picture t))))))
+```
+
+```rbel code bind=read-profile
+`((id ,(owned "read-profile")) (scope (input coworker))
+  (query ~workloop/profile-query))
+```
+
+```rbel code bind=registry
+(record/create 'queries (record/create '~workloop/conversation-history conversation-history
+                                       '~workloop/profile-query profile-query)
+               'read-capabilities (record/create '~workloop/read-messages read-messages
+                                                 '~workloop/read-profile read-profile))
+```
+
 ```rbel code
+(export registry)
 (define-function view (name)
   (require "views.generated.rbel.md")
   (or (record/get workloop-plans/views name) (error 'unknown-view)))
 (export view)
-
-(define-function history (session conversation name (optional receive))
-  (cwr/read--capability session '~workloop/read-messages
-    (record/create 'conversation conversation) (view name) receive))
-(export history)
 ```
 
 ## Install a team
@@ -265,7 +294,7 @@ once, then use that same reference for the profile, account and grants.
                  (all? conversations (function ((key label)) (get key ids)))
                  (all? grants (function ((key actor scope action))
                    (and (get key ids) (get actor people)
-                        (if (= scope org) (contains? '(~workloop/manage-access ~workloop/create-conversation) action)
+                        (if (= scope org) (contains? '(~workloop/manage-access ~workloop/create-conversation ~workloop/read-profile ~workloop/import-profile) action)
                             (and (get scope conversations) (contains? '(~workloop/read-messages ~workloop/send-message) action)))))))
       (error 'invalid-identities))
     (record/with spec 'ids ids 'people people 'display-names names 'administrator admin)))
@@ -300,7 +329,8 @@ Even a bound session needs a current grant for each protected action.
     (each (name id) (record/get spec 'people)
       (with (profile (ref spec 'person name) member (ref spec 'coworker name)
              readers (unique (list admin id)) display (record/get (record/get spec 'display-names) name))
-        (bel/push (list profile (record/create 'name display) readers) rows)
+        (bel/push (list profile (record/create 'name display 'directory org
+                                        'picture nil) readers) rows)
         (bel/push (list member (record/create 'profile profile 'account id 'manager admin) readers) rows)))
     rows))
 
@@ -313,10 +343,8 @@ Even a bound session needs a current grant for each protected action.
          grants (map people (function ((name id))
                   (list name id (if (= id admin) (record/get pack 'capabilities)
                                     '(read-resource write-entities publish-message append-messages)))))
-         setup (record/create 'ref (record/get spec 'name) 'runtime_ref 'local
-                              'grants (append grants extra)
-                              'queries (record/create '~workloop/conversation-history conversation-history)
-                              'read-capabilities (record/create '~workloop/read-messages read-messages)))
+         setup (record/with registry 'ref (record/get spec 'name) 'runtime_ref 'local
+                            'grants (append grants extra)))
     (cwr/create--graph declared admin setup '((local session nil)))))
 ```
 
@@ -352,4 +380,51 @@ outsiders and excessive session capabilities in the acceptance tests.
         (issue admin org (ref spec 'grant key) (ref spec 'conversation scope) (record/get people who) (capability-id action))))
     (list graph (ref spec 'conversation (first (first conversations))) org)))
 (export open--team)
+```
+
+
+## Import a profile explicitly
+
+Both views read one local graph. There is no provider in the view
+registry. Only this host operation contacts the author's coworker.
+A directory import grant permits asking. The provider independently
+authorizes the caller and decides what to return. Reading the local
+copy still requires the local read grant and a visible profile link.
+
+Use a provider session already bound to the caller and an executor
+bound to the requested author. Keep only a name and a built-in picture
+choice. A URL becomes nil, so rendering falls back to initials.
+No link crosses graphs. The trusted writer preserves the original
+directory and readers, and checks authorization again after dispatch.
+
+```rbel code
+(define-function import--profile (local author caller executor request-id)
+  (with ((actor graph) (cwr/authorize--operation local 'write-entities (cwr/get--session-grants local))
+         (sender remote) (cwr/resolve--session caller)
+         (owner service) (cwr/resolve--session executor)
+         key (list (record/get (first graph) 'ref) 'person (local-id author))
+         row (first (cwr/latest-entry graph key))
+         guard (list grant-pin 'by-authority 'directory (owned "import-profile") 'active nil))
+    (unless (and row (= actor sender) (= author owner) (identical? remote service)
+                 (cwr/indexed-role? graph actor row guard nil))
+      (error 'permission-denied))
+    (with (request (record/create 'request_id request-id 'input nil)
+           invocation (cwr/request--invocation caller author 'share-profile request
+                        (cwr/get--session-grants caller))
+           receipt (if (record/get (cwr/read--resource caller invocation) 'final_outcome_ref)
+                       (cwr/await--outcome caller invocation)
+                       (cwr/run--invocation executor invocation (cwr/get--session-grants executor)))
+           outcome (cwr/read--resource caller receipt)
+           result (record/get outcome 'result) display (record/get result 'name)
+           picture (record/get result 'picture))
+      (unless (and (= 200 (record/get outcome 'status_code)) (string? display)
+                   (= row (first (cwr/latest-entry graph key)))
+                   (cwr/indexed-role? graph actor row guard nil))
+        (error 'permission-denied))
+      (cwr/commit--entities graph
+        (list (list key (record/create 'directory (record/get (third (rest row)) 'directory)
+                          'name display 'picture (when (= picture "initials") picture))
+                    (third row))))
+      key)))
+(export import--profile)
 ```
