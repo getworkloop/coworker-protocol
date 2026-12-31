@@ -584,6 +584,21 @@ pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), S
                |form| evaluator.runtime_form(form).map(Some))?;
     read_forms(include_str!("../../areas/rbel/bootstrap-dispatch.bel"), evaluator.source(),
                |form| evaluator.runtime_form(form).map(Some))?;
+    // Like ccc, but hand the current stacks to a scheduler and run its
+    // callback on empty stacks. Parking must not unwind after frames.
+    // Resume consumes one argument. The future discards that synthetic
+    // value and reinstates the exact interrupted result stack.
+    read_forms("(form rbel/park ((f) a s r m)
+                  (if (cdr (binding 'lock s))
+                      (sigerr 'park-under-lock s r m)
+                      (mev (list (list (list f (list 'lit 'cont s r)) a)) nil m)))
+                (def rbel/checkpoint (s r m hook)
+                  (if (or (no s) (car m) (cdr (binding 'lock s)))
+                      (mev s r m)
+                      (let next (cons (fu (s r m) (mev s (cdr r) m)) s)
+                        (mev (list (list (list hook (list 'lit 'cont next r)) nil))
+                             nil m))))",
+               evaluator.source(), |form| evaluator.runtime_form(form).map(Some))?;
     evaluator.install_reader()?;
     evaluator.activate_bundled_compiler(false);
     // The first public reference block loads the bootstrap copy of the

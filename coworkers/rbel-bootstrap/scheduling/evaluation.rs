@@ -82,6 +82,12 @@ pub enum Turn {
 }
 
 impl RbelHost {
+    /// Install an opt-in, one-shot wakeup at the next outer Bel scheduler
+    /// boundary. The private Bel helper decides whether a switch is legal.
+    pub fn bind_checkpoint(&mut self, signal: Rc<std::cell::Cell<bool>>, callback: &str) {
+        self.evaluator.checkpoint = Some((signal, symbol(callback)));
+    }
+
     /// Grant a scheduled expression one named text request/reply capability.
     /// A registered synchronous callback takes precedence.
     pub fn bind_request(&mut self, name: &str) {

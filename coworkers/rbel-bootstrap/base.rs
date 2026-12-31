@@ -2142,6 +2142,8 @@ impl Evaluator {
             snapshots: Default::default(),
             trace: None, profile_control: Default::default(), streams: Default::default(), character_guard: None, compiled_character_check: false, character_stream_context: None, capabilities: Default::default(),
             #[cfg(feature = "scheduling")]
+            checkpoint: None,
+            #[cfg(feature = "scheduling")]
             request_capabilities: Default::default(),
             globals, reference_equality: None, reference_example_result: None, materialized_decimals: Default::default(), component_aliases: Default::default(), document, bel_source: false, origin: Default::default(), document_locals: None, document_namespace: Default::default(), exports: Default::default(), block_kind: None, loaded_output: Vec::new(), formatting: false, printer_seen: None, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, private_sources: Default::default(), trusted_printer_image: false,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
@@ -3239,6 +3241,22 @@ impl Evaluator {
                     }
                 }
                 Step::Call(Value::Closure(closure), mut arguments) => {
+                    #[cfg(feature = "scheduling")]
+                    if turn.is_some() && arguments.len() == 3 {
+                        if let Some((flag, hook)) = &self.checkpoint {
+                            // A tail call across document boundaries can retain
+                            // source restoration but no pending computation.
+                            if flag.get() && machine.frames.iter().all(|frame|
+                                matches!(frame.continuation, Continuation::RestoreSource(_)))
+                                && matches!(self.globals.get("mev"),
+                                Some(Value::Closure(current)) if Rc::ptr_eq(current, &closure)) {
+                                flag.set(false);
+                                arguments.push(hook.clone());
+                                step = Step::Call(self.globals["rbel/checkpoint"].clone(), arguments);
+                                continue;
+                            }
+                        }
+                    }
                     function_observer::step(&closure, &arguments);
                     #[cfg(rbel_startup_images)]
                     if arguments.len() == 3 && matches!(&arguments[0], Value::Closure(f)

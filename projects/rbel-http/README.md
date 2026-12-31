@@ -42,26 +42,48 @@ names and values to `http/server/response`.
 During startup the library registers one trusted expression with
 `schedule`. The Rust host closes registration before scheduling it.
 RBel calls http/listen and loops over http/receive and http/respond.
-The scheduler parks the evaluator until Hyper supplies a complete request.
-The receive reply is an RBel list of method, path, raw query and UTF-8
-body. The response list carries decimal status, UTF-8 body and header
+The receive operation waits
+for a new request, completion or cancellation. Its reply contains a
+continuation or nil followed by the outcome or the request list of method,
+path, raw query and UTF-8 body. The response list carries decimal status, UTF-8 body and header
 pairs. These lists stay on the evaluator thread. The transport receives owned
 UTF-8 data before the evaluator resumes. Deploy the binary together with
 its matching http-server.rbel.md. Hyper handles framing and HEAD body suppression. Network data is
 never evaluated. The host grants no outbound HTTP access.
 
-One evaluator runs handlers serially. There are 32 concurrent HTTP/1
+The server admits a
+second request on demand. Both handlers share a single evaluator. The
+RBel library registers a scheduler callback every four native turns of
+2,048 dispatches when there is work. It runs at the next eligible Bel
+boundary outside a dynamic lock. This is a work budget with no guaranteed
+wall-clock bound. At most two request handlers are runnable. An explicit
+`http/server/await` parks the caller and starts a Bel thread to receive
+more work. Waiting under lock signals an error.
+Only the test gate implements this asynchronous protocol. Ordinary
+builds reject unregistered waits. Synchronous native calls can still
+block all requests. The server owns the request threads and their
+continuations. Handlers should use ordinary returns and avoid spawning
+threads that outlive their request. Up to 16 handlers
+can park. There are 32 concurrent HTTP/1
 connections, one request per connection, a 16 KiB read buffer limit,
-a 16 KiB body limit and a five-second connection deadline. A full
+a 16 KiB body limit and a five-second input deadline. Queued calls
+get up to 25 additional seconds to complete. A full
 16-call queue returns 503. A disconnected client loses its reply and
-cannot undo effects. A handler error returns 500 and reloads the program,
-losing in-memory state. The connection deadline cannot preempt application
+cannot undo effects. A caught handler error returns 500 and preserves
+in-memory state, including partial mutations. The connection deadline cannot preempt application
 code. Use short, terminating handlers.
 
 Run `bash tests/http.sh` after building. The independent fixture exercises
 state across GET and HEAD, partial requests, disconnect, error recovery,
 middleware, response policy, dispatch and the listener grant. See the
 [plain text demo](../cwr-client/README.md) for deployment and TLS checks.
+
+Run `bash tests/concurrency.sh` to build a separate test binary with
+the `test-gate` feature. The tests hold one request at a controlled
+wait or signal from inside a computation, then start a second request.
+They check response and timing isolation, atomic sections, cleanup,
+capacity and delayed completions after disconnect. The file-based test
+provider runs only in a temporary directory.
 
 ## Dev timing
 
