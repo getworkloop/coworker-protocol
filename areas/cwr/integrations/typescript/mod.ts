@@ -47,10 +47,10 @@ export interface Options {
 const pageSize = 32;
 const projection = `(do
   (define-function ts-cwr/messages (session thread offset)
-    (let refs (record/get (cwr/read--resource session thread) 'message_refs)
+    (let refs (record/get (cwr/read--adapter-resource session thread) 'message_refs)
       (map (take (drop refs offset) ${pageSize})
         (function (r)
-          (let m (cwr/read--resource session r)
+          (let m (cwr/read--adapter-resource session r)
             (list r (record/get m 'conversation_ref) (record/get m 'author_ref)
               (record/get m 'text) (record/get m 'reply_to_message_ref)
               (record/get m 'recorded_ms)))))))

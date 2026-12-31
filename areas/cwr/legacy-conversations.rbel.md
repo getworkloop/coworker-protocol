@@ -1,29 +1,112 @@
 # Legacy conversation adapter
 
-Old graphs address slots by graph, kind and number. A graph can use the
-original untyped slots or the discussion schema from
-[CWP](../cwp/entities/conversation.rbel.md). A pack publishing its own
-type under either name takes over that slot for the graph and disables
-this adapter. Use separate graphs until the old rows, links and receipts
-have an explicit migration. Never infer ownership from fields or publisher
-text. The logical IDs cover every revision, including aliases.
+The graph log already distinguishes application rows (four fields)
+from entities (a fifth field pins the publication). The same local ref
+can occur in both namespaces. Adapter operations select the former.
+Generic entity APIs and ordinary resource reads select the publication
+when installed. Use `cwr/read--adapter-resource` for an old receipt in
+a mixed graph. Neither reader falls through to the other namespace.
+
+The [original discussion schema](../cwp/entities/conversation.rbel.md)
+also indexes legacy data. Its logical IDs own those rows across revisions.
+A graph binds one logical ID per indexed kind. Migrating that particular
+schema to a different publication still requires an explicit conversion.
 
 ```rbel code
 (namespace cwr)
+(set discussion-slots
+  '((conversation cwp://01a2c7e6-dd36-7683-8cbe-73c64d802755)
+    (message cwp://01a2c7e6-dd36-7683-8cbe-73c00540c3cc)))
+
 (define-function adapter-owned? (definition)
-  (contains? '(cwp://01a2c7e6-dd36-7683-8cbe-73c64d802755
-               cwp://01a2c7e6-dd36-7683-8cbe-73c00540c3cc)
-             (cwp/logical-ref definition)))
+  (let id (cwp/logical-ref definition)
+    (any? discussion-slots (function (slot) (= id (second slot))))))
 (export adapter-owned?)
 
+(define-function adapter-index? (kind definition)
+  (let id (record/get discussion-slots kind)
+    (and id (= id (cwp/logical-ref definition)))))
+(export adapter-index?)
+
+(define-function adapter-row? (kind pin)
+  (or (not pin) (= (record/get discussion-slots kind) (cwp/revision-owner pin))))
+(export adapter-row?)
+
+; Callers that require exclusive discussion slots can still check them.
 (define-function check--discussion (graph)
   (let types (first (cwr/entity-plan (cwr/get--graph-state graph)))
-    (each slot '((conversation cwp://01a2c7e6-dd36-7683-8cbe-73c64d802755)
-                 (message cwp://01a2c7e6-dd36-7683-8cbe-73c00540c3cc))
+    (each slot discussion-slots
       (let definition (record/get types (first slot))
-        (when (and definition (not (= (second slot) (cwp/logical-ref definition))))
+        (when (and definition (not (adapter-index? (first slot) definition)))
           (error 'permission-denied))))))
 (export check--discussion)
+
+(define-function find--application (graph ref checkpoint)
+  (cwr/find--record graph ref checkpoint t))
+
+(export find--application)
+
+(define-function read--application (graph actor ref checkpoint)
+  (cwr/read--record graph actor ref checkpoint t))
+(export read--application)
+
+(define-function read--adapter-version (session ref at grants)
+  (with ((actor graph) (cwr/authorize--operation session 'read-resource grants)
+         state (cwr/get--graph-state graph)
+         checkpoint (if (identical? at 'latest) (first state) at))
+    (if (cwr/shared-slot? (cwr/entity-plan state) ref)
+        (do (unless (<= 0 checkpoint (first state)) (error 'unknown-checkpoint))
+            (let (key version readers data) (read--application graph actor ref checkpoint)
+              (record/create 'checkpoint_ref checkpoint 'version_ref version 'data data)))
+        (cwr/read--resource-version session ref at grants))))
+(export read--adapter-version)
+
+(define-function read--adapter-resource (session ref (optional grants (cwr/get--session-grants session)))
+  (record/get (read--adapter-version session ref 'latest grants) 'data))
+(export read--adapter-resource)
+```
+
+## Connect old action handlers
+
+These records share the historical graph log with generic invocations.
+Their origin determines dispatch even when a pack publishes the same name.
+The session dispatcher recognizes the two original actions before
+looking up ordinary pack actions.
+
+```rbel code
+(define-function adapter-kind? (kind)
+  (contains? '(conversation message grade response response-outcome create-conversation create-conversation-outcome
+               post post-outcome reply-action reply-action-outcome progress-outcome
+               reaction read-receipt publish-read-receipt add-reaction
+               remove-reaction message-activity-outcome) kind))
+
+(define-function adapter-action? (action)
+  (contains? '(reply_to--message respond_to--message) action))
+
+(define-function adapter-contract (action)
+  (when (identical? action 'respond_to--message) (list cwp/respond-to-message-action)))
+
+(define-function adapter-handler (handler)
+  (function (session invocation source conversation)
+    (handler session invocation 'respond_to--message
+      (list (list 'source_message_ref source) (list 'conversation_ref conversation))
+      cwp/respond-to-message-action)))
+
+(define-function adapter-parent? (ref data)
+  (and (identical? 'response (second ref)) (identical? 'pending (record/get data 'state))))
+
+(define-function adapter-operations () '(reply_to--message publish-progress))
+
+(define-function adapter-worker? (worker)
+  (get 'respond_to--message (record/get worker 'actions)))
+
+(export adapter-kind?)
+(export adapter-action?)
+(export adapter-contract)
+(export adapter-handler)
+(export adapter-parent?)
+(export adapter-operations)
+(export adapter-worker?)
 ```
 
 ## Create a conversation
@@ -40,11 +123,10 @@ remain available when the caller needs the invocation or outcome itself.
 
 ```rbel code=demo-create-conversation
 (define-function invoke--action (session collection action input grants)
-  (check--discussion (second (cwr/resolve--session session)))
   (if (and (identical? action 'create--conversation) (not input))
       (let (actor instance) (cwr/authorize--operation session action grants)
         (let (latest records sends . indexes) (cwr/get--graph-state instance)
-          (let (ref version readers config) (cwr/read--record instance actor collection latest)
+          (let (ref version readers config) (read--application instance actor collection latest)
             (let checkpoint (+ latest 1)
               (bel/with (conversation (cwr/create--ref instance 'conversation checkpoint)
                      invocation (cwr/create--ref instance 'create-conversation checkpoint)
@@ -72,7 +154,7 @@ remain available when the caller needs the invocation or outcome itself.
 (define-function create--conversation (session collection)
   (with (grants (cwr/get--session-grants session)
           invocation (invoke--action session collection 'create--conversation nil grants)
-          outcome (cwr/read--resource session
+          outcome (read--adapter-resource session
                                (cwr/await--outcome session invocation) grants))
     (if (not (= 200 (record/get outcome 'status_code))) (error 'conversation-creation-failed))
     (or (record/get (record/get outcome 'result) 'conversation_ref)
@@ -90,7 +172,7 @@ text raises a conflict.
 ```rbel code=demo-send-message
 (define-function create--delivery (instance latest checkpoint message subscription)
   (let (recipient inbox) subscription
-    (let (ref version readers data) (cwr/read--record instance recipient inbox latest)
+    (let (ref version readers data) (read--application instance recipient inbox latest)
       (let item (list (list 'item_ref (list message recipient))
                       '(reason subscription)
                       (list 'source_message_ref message)
@@ -100,15 +182,17 @@ text raises a conflict.
           (list (list 'items (prepend (record/get data 'items) item))))))))
 
 (define-function read--editable-row (instance actor ref)
-  (let row (if (get (second ref) (first (cwr/entity-plan (cwr/get--graph-state instance))))
+  (let row (if (adapter-index? (second ref) (record/get (first (cwr/entity-plan (cwr/get--graph-state instance))) (second ref)))
                (first (cwr/latest-entry instance ref))
-               (cwr/find--record instance ref (first (cwr/get--graph-state instance))))
+               (find--application instance ref (first (cwr/get--graph-state instance))))
     (if (and row (contains? (third row) actor)) row (error 'resource-unavailable))))
 
 (define-function append--link (instance ref data field child)
-  (if (get field (record/get (third (cwr/entity-plan (cwr/get--graph-state instance))) (second ref)))
+  (let plan (cwr/entity-plan (cwr/get--graph-state instance))
+    (if (and (adapter-index? (second ref) (record/get (first plan) (second ref)))
+             (get field (record/get (third plan) (second ref))))
       (record/with data field (list 'append-link child))
-      (cwr/append--ref data field child)))
+      (cwr/append--ref data field child))))
 
 (define-function post--message (instance actor conversation send-id text)
   (let (latest records sends . indexes) (cwr/get--graph-state instance)
@@ -142,7 +226,6 @@ text raises a conflict.
             receipt))))))
 
 (define-function send--message (session conversation request grants)
-  (check--discussion (second (cwr/resolve--session session)))
   (let (actor instance) (cwr/authorize--operation session 'send-message grants)
     (bel/with (send-id (record/get request 'send_id)
            text (record/get request 'text)
@@ -166,9 +249,9 @@ item in the same commit. The inbox record stays visible to its owner.
 
 ```rbel code=demo-start-response
 (define-function acknowledge--item (instance actor conversation source item-ref latest checkpoint)
-  (let (ref version readers thread) (cwr/read--record instance actor conversation latest)
+  (let (ref version readers thread) (read--application instance actor conversation latest)
     (let inbox (record/get (record/get thread 'inboxes) actor)
-      (let (ref version readers data) (cwr/read--record instance actor inbox latest)
+      (let (ref version readers data) (read--application instance actor inbox latest)
         (let items (record/get data 'items)
           (let item (find items (function (entry) (= item-ref (record/get entry 'item_ref))))
             (if (and item (= source (record/get item 'source_message_ref))
@@ -185,7 +268,7 @@ item in the same commit. The inbox record stays visible to its owner.
     (bel/with (source (record/get request 'source_message_ref)
            item-ref (record/get request 'acknowledge_inbox_item_ref)
            checkpoint (+ latest 1))
-      (let (ref version members message) (cwr/read--record instance actor source latest)
+      (let (ref version members message) (read--application instance actor source latest)
         (let conversation (record/get message 'conversation_ref)
           (if (and conversation (pair? source) (identical? 'message (second source))
                    (contains? members caller))
@@ -213,7 +296,6 @@ item in the same commit. The inbox record stays visible to its owner.
               (error 'invalid-source-message)))))))
 
 (define-function start--response (session participant request grants)
-  (check--discussion (second (cwr/resolve--session session)))
   (let (actor instance) (cwr/authorize--operation session 'start-response grants)
     (let integration (third (cwr/get--session-binding session))
       (if (not (and (identical? actor participant)
@@ -236,13 +318,13 @@ completes the response and the reply action together.
 (define-function find--reply-conflict (instance actor latest dependencies)
   (find dependencies
         (function ((ref expected))
-          (let (ref version readers data) (cwr/read--record instance actor ref latest)
+          (let (ref version readers data) (read--application instance actor ref latest)
             (not (= expected version))))))
 
 (define-function finish--response (instance actor integration conversation request key)
   (let (latest records requests . indexes) (cwr/get--graph-state instance)
     (let response (record/get request 'fulfills_invocation_ref)
-      (let (ref version members data) (cwr/read--record instance actor response latest)
+      (let (ref version members data) (read--application instance actor response latest)
         (if (not (and (identical? 'response (second ref))
                      (identical? actor (record/get data 'executor_ref))
                      (identical? integration (record/get data 'execution_integration_ref))
@@ -263,7 +345,7 @@ completes the response and the reply action together.
                                        (not (record/get request 'game_state_edits))
                                        (all? evidence
                                              (function (evidence-ref)
-                                               (cwr/read--record instance actor evidence-ref latest)))) 200
+                                               (read--application instance actor evidence-ref latest)))) 200
                                   400)
                     (cwr/commit--checkpoint instance checkpoint
                       (if (= status 200)
@@ -311,7 +393,7 @@ own session. Repeating the request returns the original invocation ref.
 ```rbel code=demo-request-response
 (define-function fail--unfinished-response (instance actor invocation)
   (let (latest records requests . indexes) (cwr/get--graph-state instance)
-    (let (ref version readers data) (cwr/read--record instance actor invocation latest)
+    (let (ref version readers data) (read--application instance actor invocation latest)
       (if (and (identical? 'response (second ref)) (identical? 'pending (record/get data 'state)))
           (let checkpoint (+ latest 1)
             (let outcome (cwr/create--ref instance 'response-outcome checkpoint)
@@ -348,12 +430,12 @@ Inline handlers still run to completion during dispatch.
         (error 'unsupported-response-integration))
       (let row (find (reverse (second (cwr/get--graph-state instance)))
                      (function ((ref version readers data . metadata))
-                       (and (pair? ref) (identical? 'response (second ref))
+                       (and (not metadata) (pair? ref) (identical? 'response (second ref))
                             (identical? 'pending (record/get data 'state))
                             (identical? 'respond_to--message (record/get data 'action))
                             (identical? actor (record/get data 'executor_ref))
                             (identical? integration (record/get data 'execution_integration_ref))
-                            (identical? 'pending (record/get (cwr/read--resource session ref grants) 'state)))))
+                            (identical? 'pending (record/get (read--adapter-resource session ref grants) 'state)))))
         (when row (first row))))))
 (export next--response)
 ```
@@ -366,14 +448,13 @@ Earlier messages keep their original readers, including on a retry.
 
 ```rbel code=invite-responder
 (define-function invite--coworker (session conversation actor id)
-  (check--discussion (second (cwr/resolve--session session)))
   (with ((caller graph) (cwr/authorize--operation session 'respond_to--message (cwr/get--session-grants session))
          (latest records requests . indexes) (cwr/get--graph-state graph)
          key (cwr/create--request-key 'invite-coworker caller id)
          input (list conversation actor)
          fixture (first graph))
     (or (cwr/retry--request key input requests)
-        (let (ref version readers data) (cwr/read--record graph caller conversation latest)
+        (let (ref version readers data) (read--application graph caller conversation latest)
           (unless (and (identical? 'conversation (second ref))
                        (contains? (record/get data 'participants) caller)
                        (session-response? fixture actor (record/get (record/get fixture 'bindings) actor)))
@@ -394,16 +475,15 @@ Earlier messages keep their original readers, including on a retry.
 ; A current participant with access to the request can stop it. Completion
 ; and withdrawal compete for the same pending state in the graph log.
 (define-function stop--response (session invocation request-id (optional time))
-  (check--discussion (second (cwr/resolve--session session)))
   (let (actor graph) (cwr/authorize--operation session 'respond_to--message (cwr/get--session-grants session))
     (let (latest records requests . indexes) (cwr/get--graph-state graph)
-      (let (ref version readers data) (cwr/read--record graph actor invocation latest)
+      (let (ref version readers data) (read--application graph actor invocation latest)
         (unless (and (identical? 'response (second ref))
                      (identical? 'respond_to--message (record/get data 'action))
                      (let (room version audience thread)
-                       (cwr/read--record graph actor (record/get data 'conversation_ref) latest)
+                       (read--application graph actor (record/get data 'conversation_ref) latest)
                      (and (contains? (record/get thread 'participants) actor)
-                          (cwr/read--record graph actor (record/get data 'source_message_ref) latest))))
+                          (read--application graph actor (record/get data 'source_message_ref) latest))))
           (error 'unauthorized-stop))
         (when (identical? 'pending (record/get data 'state))
           (with (checkpoint (+ latest 1) outcome (cwr/create--ref graph 'response-outcome checkpoint))
@@ -418,7 +498,6 @@ Earlier messages keep their original readers, including on a retry.
 
 ; Stage a local provider request without running the provider during an edit.
 (define-function queue--response (session target request)
-  (check--discussion (second (cwr/resolve--session session)))
   (let (actor graph) (cwr/authorize--operation session 'respond_to--message (cwr/get--session-grants session))
     (with (fixture (first graph)
             integration (record/get (record/get fixture 'bindings) target)
@@ -442,15 +521,14 @@ Earlier messages keep their original readers, including on a retry.
         (when handler
           (let session (cwr/open--session instance target integration)
             (let (ref version readers data)
-                 (cwr/read--record instance target invocation (record/get receipt 'checkpoint_ref))
+                 (read--application instance target invocation (record/get receipt 'checkpoint_ref))
               (safe (handler session invocation
                       (record/get data 'source_message_ref) (record/get data 'conversation_ref)))
               (fail--unfinished-response instance target invocation))))
         invocation))))
 
-(define-function request--message-invocation (session target action request grants)
-  (check--discussion (second (cwr/resolve--session session)))
-  (if (not (contains? '(reply_to--message respond_to--message) action)) (error 'unsupported-invocation)
+(define-function request--adapter-invocation (session target action request grants)
+  (if (not (adapter-action? action)) (error 'unsupported-invocation)
       (let (actor instance) (cwr/authorize--operation session action grants)
         (let key (cwr/create--request-key action actor (record/get request 'request_id))
           (let previous (cwr/retry--request key (list target request) (third (cwr/get--graph-state instance)))
@@ -460,6 +538,10 @@ Earlier messages keep their original readers, including on a retry.
                 (or previous
                     (finish--response instance actor
                       (third (cwr/get--session-binding session)) target request key))))))))
+(export request--adapter-invocation)
+
+(define-function request--message-invocation (session target action request grants)
+  (request--adapter-invocation session target action request grants))
 (export request--message-invocation)
 ```
 
@@ -485,7 +567,7 @@ and save them with the next reaction change, without rewriting history.
 ```rbel code=reaction-groups
 (define-function group-reactions (instance latest refs groups)
   (if (not refs) groups
-      (let data (third (rest (cwr/find--record instance (first refs) latest)))
+      (let data (third (rest (find--application instance (first refs) latest)))
         (group-reactions instance latest (rest refs)
           (cwr/append--ref groups (record/get data 'source_message_ref) (first refs))))))
 
@@ -495,7 +577,7 @@ and save them with the next reaction change, without rewriting history.
 
 (define-function matching-reactions (instance latest refs actor emoji)
   (filter refs (function (ref)
-    (let data (third (rest (cwr/find--record instance ref latest)))
+    (let data (third (rest (find--application instance ref latest)))
       (and (= actor (record/get data 'author_ref))
            (= emoji (record/get (record/get data 'reaction) 'emoji)))))))
 
@@ -517,16 +599,15 @@ removal.
 
 ```rbel code=list-message-reactions
 (define-function list--reactions (session source)
-  (check--discussion (second (cwr/resolve--session session)))
   (with ((actor instance) (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
          latest (first (cwr/get--graph-state instance))
-         message (third (rest (cwr/read--record instance actor source latest)))
+         message (third (rest (read--application instance actor source latest)))
          audience (record/get message 'conversation_ref)
-         thread (third (rest (cwr/read--record instance actor audience latest)))
+         thread (third (rest (read--application instance actor audience latest)))
          groups (reaction-groups instance latest thread))
     (let visible (filter (map (record/get groups source)
               (function (ref)
-                (let (key version readers data . metadata) (cwr/find--record instance ref latest)
+                (let (key version readers data . metadata) (find--application instance ref latest)
                   (when (and (identical? 'reaction (second key))
                              (contains? readers actor) (= source (record/get data 'source_message_ref)))
                     data)))) (function (data) data))
@@ -551,7 +632,7 @@ and request receipt together so an earlier retry cannot undo a later edit.
   (with (state (cwr/get--graph-state instance)
          latest (first state)
          checkpoint (+ latest 1)
-         row (cwr/read--record instance actor source latest)
+         row (read--application instance actor source latest)
          message (third (rest row))
          audience (record/get request 'audience_ref)
          reaction (record/get request 'reaction)
@@ -564,7 +645,7 @@ and request receipt together so an earlier retry cannot undo a later edit.
                  (if read-receipt (= source-version (second row))
                      (and emoji (string? emoji))))
       (error 'invalid-message-activity))
-    (let (ref version members thread) (cwr/read--record instance actor audience latest)
+    (let (ref version members thread) (read--application instance actor audience latest)
       (with (readers (if read-receipt members
                      (filter members (function (member) (contains? (third row) member))))
              groups (unless read-receipt (reaction-groups instance latest thread))
@@ -598,7 +679,6 @@ and request receipt together so an earlier retry cannot undo a later edit.
         receipt))))
 
 (define-function publish--message-activity (session operation source request grants)
-  (check--discussion (second (cwr/resolve--session session)))
   (let (actor instance) (cwr/authorize--operation session operation grants)
     (let key (cwr/create--request-key operation actor (record/get request 'request_id))
       (or (cwr/retry--request key (list source request) (third (cwr/get--graph-state instance)))
@@ -624,7 +704,7 @@ completes the response.
 ```rbel code=demo-publish-progress
 (define-function record--progress (instance actor invocation request key)
   (let (latest records requests . indexes) (cwr/get--graph-state instance)
-    (let (ref version readers response) (cwr/read--record instance actor invocation latest)
+    (let (ref version readers response) (read--application instance actor invocation latest)
       (bel/with (audience (record/get request 'audience_ref)
              activity (record/get request 'activity))
         (if (not (and (identical? 'response (second ref))
@@ -633,7 +713,7 @@ completes the response.
                      (identical? 'responding activity)
                      (= audience (record/get response 'conversation_ref))))
             (error 'invalid-progress)
-            (let (ref version members thread) (cwr/read--record instance actor audience latest)
+            (let (ref version members thread) (read--application instance actor audience latest)
               (let checkpoint (+ latest 1)
                 (let outcome (cwr/create--ref instance 'progress-outcome checkpoint)
                   (let published
@@ -653,7 +733,6 @@ completes the response.
                     published)))))))))
 
 (define-function publish--progress (session invocation request grants)
-  (check--discussion (second (cwr/resolve--session session)))
   (let (actor instance) (cwr/authorize--operation session 'publish-progress grants)
     (let key (cwr/create--request-key 'publish-progress actor (record/get request 'submission_id))
       (or (cwr/retry--request key (list invocation request) (third (cwr/get--graph-state instance)))
@@ -685,11 +764,10 @@ the invocation itself is needed.
           candidate))))
 
 (define-function admit--prompt (session conversation text (optional recipient))
-  (check--discussion (second (cwr/resolve--session session)))
   (if (not (and text (string? text))) (error 'expected-message))
   (let (actor instance) (cwr/resolve--session session)
     (with (grants (cwr/get--session-grants session)
-            thread (cwr/read--resource session conversation grants)
+            thread (read--adapter-resource session conversation grants)
             others (filter (record/get thread 'participants)
                          (function (participant) (not (identical? participant actor))))
             target (if recipient
@@ -706,9 +784,9 @@ the invocation itself is needed.
           (with (invocation (cwr/request--invocation session target 'respond_to--message
                                (list (list 'request_id request-id)
                                      (list 'source_message_ref (record/get post 'message_ref))) grants)
-                  outcome (cwr/read--resource session (cwr/await--outcome session invocation) grants))
+                  outcome (read--adapter-resource session (cwr/await--outcome session invocation) grants))
             (if (not (= 200 (record/get outcome 'status_code))) (error 'response-failed))
-            (record/get (cwr/read--resource session
+            (record/get (read--adapter-resource session
                          (record/get (record/get outcome 'result) 'reply_message_ref) grants) 'text)))))))
 
 (define-function send--prompt (session conversation text (optional recipient))
@@ -716,4 +794,141 @@ the invocation itself is needed.
 (export admit--prompt)
 (export create--message-id)
 (export send--prompt)
+```
+
+## Request a declared tool
+
+CWR reads the tool selected for the session’s coworker and integration. The
+selection supplies the target, action, and software binding. The action
+contract supplies the input fields. A model calls the tool by name.
+
+The session must own a pending `respond_to--message` invocation before it
+can request the tool. CWR checks the name against the session’s declaration,
+then uses ordinary action admission to validate arguments and check grants.
+The parent invocation and call ID identify repeated delivery of the same call.
+
+```rbel code=request-declared-tool
+(define-function resolve--tool (session)
+  (let (actor graph integration) (cwr/get--session-binding session)
+    (let (ref version readers coworker)
+         (read--application graph actor actor (first (cwr/get--graph-state graph)))
+      (let selection (record/get (record/get coworker 'native_tools) integration)
+        (bel/with (target (record/get selection 'target)
+               action (record/get selection 'action)
+               binding (record/get selection 'integration))
+          (let contract (cwr/get--action-contract graph target action)
+            (if (and contract (record/get contract 'input)
+                     (record/get (record/get (first graph) 'action_handlers) (list target binding action)))
+                (put 'input (list (record/get contract 'input)) selection)
+                (error 'unavailable-tool-action))))))))
+
+(define-function request--tool (session parent name call-id arguments grants)
+  (let (actor graph integration) (cwr/get--session-binding session)
+    (let (ref version readers response)
+         (read--application graph actor parent (first (cwr/get--graph-state graph)))
+      (if (not (and (pair? ref) (identical? 'response (second ref))
+                   (identical? actor (record/get response 'executor_ref))
+                   (identical? integration (record/get response 'execution_integration_ref))
+                   (identical? 'respond_to--message (record/get response 'action))
+                   (identical? 'pending (record/get response 'state))))
+          (error 'tool-parent-unavailable))))
+  (let tool (resolve--tool session)
+    (if (not (= name (append "cwp." (record/get tool 'name))))
+        (error 'unavailable-tool-action))
+    (cwr/request--invocation session (record/get tool 'target) (record/get tool 'action)
+      (list (list 'request_id (to-text (list parent call-id)))
+            (list 'parent_invocation_ref parent)
+            (list 'input arguments)
+            (list 'required_execution_integration_ref (record/get tool 'integration)))
+      grants)))
+(export resolve--tool)
+(export request--tool)
+```
+
+Here, the game master owns a pending response but has no declared tool. CWR
+rejects the request before creating an invocation, leaving checkpoint zero
+unchanged.
+
+```rbel example=reject-undeclared-tool
+(do (require "~cwr")
+(let graph (cwr/initialize--graph
+             '((runtime_ref demo-runtime)
+               (bindings ((gm codex)))
+               (resources
+                 ((gm ((ref gm)) (gm))
+                  ((demo response 1) ((action respond_to--message)
+                                      (state pending)
+                                      (executor_ref gm)
+                                      (execution_integration_ref codex)) (gm))))))
+  (let session (cwr/open--session graph 'gm 'codex)
+    (list (if (safe (cwr/request--tool session '(demo response 1) "cwp.roller--roll--die"
+                     "call-1" '((sides 6)) nil))
+              'admitted 'rejected)
+          (first (cwr/get--graph-state graph))))))
+=> (rejected 0)
+```
+
+### Roll a die during a response
+
+The adventure's software game master uses the same action dispatcher for dice
+work. Its parent response must still be pending and owned by the calling
+session. The child roll retains that parent ref. Its outcome remains readable
+by the response's audience so the player can follow the reply's evidence.
+
+```rbel code=adventure-roll-action
+(define-function request--roll (session target parent sides seed grants)
+  (let (actor graph) (cwr/resolve--session session)
+    (let (ref version readers response)
+         (read--application graph actor parent (first (cwr/get--graph-state graph)))
+      (if (not (and (identical? 'response (second ref))
+                   (identical? 'pending (record/get response 'state))
+                   (identical? actor (record/get response 'executor_ref))
+                   (identical? (third (cwr/get--session-binding session))
+                       (record/get response 'execution_integration_ref))))
+          (error 'roll-unavailable)
+          (let invocation
+               (cwr/request--invocation session target 'roll--die
+                 (list (list 'request_id (to-text (list parent target sides seed)))
+                       (list 'parent_invocation_ref parent)
+                       (list 'input (list (list 'sides sides) (list 'seed seed))))
+                 grants)
+            (let execution (cwr/run--invocation
+                             (cwr/open--session graph target)
+                             invocation
+                             (record/get (record/get (first graph) 'execution_grants)
+                               (list target (record/get (record/get (first graph) 'bindings) target))))
+              (let outcome (cwr/await--outcome session invocation)
+              (let (latest records requests . indexes) (cwr/get--graph-state graph)
+                (let (ref version audience data) (read--application graph actor invocation latest)
+                  (let (ref version audience result) (read--application graph actor outcome latest)
+                    (if (not (= 200 (record/get result 'status_code))) (error 'roll-failed))
+                    (cwr/commit--checkpoint graph (+ latest 1)
+                      (list
+                        (list invocation (+ latest 1) readers
+                          (put 'source_message_ref
+                            (list (record/get response 'source_message_ref)) data))
+                        (list outcome (+ latest 1) readers result))
+                      requests)
+                    outcome))))))))))
+(export request--roll)
+```
+
+## Grade by replying
+
+A host passes the checkpoint of the item being answered. A signed score
+(or zero) may stand alone or precede a comma and an explanation. Leave
+ordinary replies in the conversation without adding a grade.
+
+```rbel code=grade-reply
+(define-function grade--reply (session subject checkpoint text (optional rubric))
+  (if (and text (string? text))
+    (with (width (if (= (first text) (first "0")) 1 2)
+            token (take text width)
+            score (record/get '(("+3" 3) ("+2" 2) ("+1" 1) ("0" 0)
+                                ("-1" -1) ("-2" -2) ("-3" -3)
+                                ("−1" -1) ("−2" -2) ("−3" -3)) token)
+            rest (drop text width))
+      (if (and score (or (not rest) (= (take rest 2) ", ")))
+        (cwr/grade--resource session subject score (drop rest 2) rubric checkpoint)))))
+(export grade--reply)
 ```

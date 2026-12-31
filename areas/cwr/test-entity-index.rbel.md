@@ -5,7 +5,7 @@ a list in place of SQLite. The writer records only the same header and
 changes that cross the host boundary. Reopening starts from an empty graph.
 
 ```sh
-coworkers/bin/rbel test --dir areas/cwr entity-registration entity-append
+coworkers/bin/rbel test --dir areas/cwr entity-registration entity-append pack-discussion-names discussion-mutation-identity application-row-origins
 ```
 
 ## Define a type in one graph
@@ -51,11 +51,8 @@ and the writer position intact.
                         (record/create kind (record/get (record/get schema 'types) 'label)))
       (try reason (cwr/define--entities lee declaration '(edit))
            (identical? reason 'invalid-entity-schema) nil)))
-  (list (all? '(invocation outcome response response-outcome grade issued-grant
-                entity-schema entity-invocation entity-outcome create-conversation
-                create-conversation-outcome post post-outcome reply-action reply-action-outcome
-                progress-outcome read-receipt reaction publish-read-receipt add-reaction
-                remove-reaction message-activity-outcome) blocked)
+  (list (all? '(invocation outcome issued-grant
+                entity-schema entity-invocation entity-outcome) blocked)
         (identical? before (cwr/get--graph-state graph)) (length entries)
         (cwr/next--response lee '(edit))))
 => (t t 1 nil)
@@ -167,6 +164,14 @@ the batch restores both directions and the original send receipt.
         '(((demo message 3) ((author_ref sam) (text "new")) (lee))) '(edit)) reason 'unexpected)
       (= receipt (post reader "first")) (length entries))
 => (permission-denied permission-denied permission-denied t 3)
+
+; A pre-upgrade retry marker advances the reader without a new checkpoint.
+(do
+  (log/append "test" 3 '(commit 2 nil (retry)))
+  (set reopened (graph-log/open (fresh) "test" "two"))
+  (list (refresh) (first (third (cwr/get--graph-state reopened)))
+        (= receipt (post (cwr/open--session reopened 'lee) "first")) (length entries)))
+=> (4 retry t 4)
 ```
 
 ## The pack owns both names
@@ -204,12 +209,27 @@ the pack's message appear and then disappear on the same subscription.
 
 (list (try reason (cwr/send--message lee '(demo conversation 0)
                     '((send_id "x") (text "wrong route")) '(edit)) reason 'unexpected)
-      (try reason (cwr/read--conversation-metadata lee '(lee) '(0 "Desk" 0 0)) reason 'unexpected)
+      (cwr/read--conversation-metadata lee '(lee) '(0 "Desk" 0 0))
       (try reason (cwr/write--entities sam '(((demo message 1) ((text "edit")) (sam))) '(edit))
            reason 'unexpected)
       (cwr/write--entities lee '(((demo message 1) ((text "Private")) (lee))) '(edit))
       (reverse events))
-=> (permission-denied permission-denied permission-denied 3 ((ok 1 nil) (ok 2 ((text "Hello"))) (ok 3 nil)))
+=> (resource-unavailable nil permission-denied 3 ((ok 1 nil) (ok 2 ((text "Hello"))) (ok 3 nil)))
+
+; Rebuilding cannot reinterpret unpinned history as a new publication.
+; Registration preserves the session and the receipt in their own namespace.
+(do
+  (set old (cwr/initialize--graph
+              (record/with (first graph) 'resources
+                '(((demo conversation 0) ((message_refs nil)) (lee)))))
+       writer (cwr/open--session old 'lee)
+       request '((send_id "original") (text "Legacy"))
+       receipt (cwr/send--message writer '(demo conversation 0) request '(edit))
+       installed (cwr/define--entities writer schema '(edit)))
+  (list installed (safe (cwr/read--resource writer '(demo message 1)))
+        (record/get (cwr/read--adapter-resource writer '(demo message 1) '(edit)) 'text)
+        (= receipt (cwr/send--message writer '(demo conversation 0) request '(edit)))))
+=> (2 nil "Legacy" t)
 ```
 
 ## A different label cannot grant a legacy mutation
@@ -240,4 +260,205 @@ identity changes. Both graphs grant Lee the named operation.
         (attempt '((type_ref cwp://01940000-0000-7000-8000-000000000002)
                    (definition_ref cwp://01940000-0000-7000-8000-000000000002@01940000-0000-7000-8000-000000000012)))))
 => ((permission-denied 0) (ok 1))
+```
+
+## Application and published records at the same address
+
+Open the original four-field discussion log, register every application
+name, then create collisions with previous and future commits. A published
+grade cannot satisfy review. A published response cannot become executable.
+Recovery must retain the original receipt, even after a pack edit.
+
+```rbel example=application-row-origins
+(do
+  (require "entity-index.rbel.md")
+  (require "adapters/graph-log.rbel.md")
+  (set entries nil
+       log/read (function (cap position)
+         (let rows (drop entries position)
+           (when rows (list (+ position 1) (first rows)))))
+       log/append (function (cap position value)
+         (do (set entries (append entries (list value))) (+ position 1))))
+  (define-function fresh ()
+    (cwr/initialize--graph
+      '((ref demo) (runtime_ref here) (bindings ((lee app) (sam app)))
+        (manual_integrations ((lee app))) (execution_grants (((lee app) (edit))))
+        (actions (((lee respond_to--message) t)))
+        (grants ((edit lee (define-entities write-entities read-resource send-message
+                            respond_to--message execute--invocation add-reaction publish-read-receipt))
+                 (see sam (read-resource))))
+        (resources (((demo conversation 0) ((message_refs nil)) (lee))
+                    (proposal ((title "Review")) (lee)))))))
+  (define-function post (writer)
+    (cwr/send--message writer '(demo conversation 0)
+      '((send_id "old") (text "Legacy")) '(edit)))
+  ; Captured from post on ebb36722, before the adapter extraction.
+  (set entries '((cwr-log-v1 demo "origins")
+        (commit 1
+          (((demo message 1) 1 (lee)
+            ((author_ref lee) (conversation_ref (demo conversation 0)) (text "Legacy")))
+           ((demo conversation 0) 1 (lee) ((message_refs ((demo message 1)))))
+           ((demo post 1) 1 (lee) ((state completed) (final_outcome_ref (demo post-outcome 1))))
+           ((demo post-outcome 1) 1 (lee)
+            ((status_code 200) (complete t) (invocation_ref (demo post 1))
+             (checkpoint_ref 1) (result ((message_ref (demo message 1)))))))
+          (((lee "old") (demo conversation 0) "Legacy"
+            ((message_ref (demo message 1)) (invocation_ref (demo post 1)) (checkpoint_ref 1))))))
+       receipt '((message_ref (demo message 1)) (invocation_ref (demo post 1)) (checkpoint_ref 1))
+       graph (graph-log/open (fresh) "test" "origins")
+       lee (cwr/open--session graph 'lee)
+       sam (cwr/open--session graph 'sam)
+       kinds '(conversation message grade post post-outcome reaction read-receipt
+               response response-outcome create-conversation create-conversation-outcome
+               reply-action reply-action-outcome progress-outcome publish-read-receipt
+               add-reaction remove-reaction message-activity-outcome)
+       number 10)
+  (define-function publish (kind)
+    (set number (+ 1 number))
+    (with (id (append "cwp://01940000-0000-7000-8000-0000000000" (to-text number))
+           pin (record/create 'type_ref (text-to-symbol id) 'definition_ref
+                 (text-to-symbol (append id "@01940000-0000-7000-8000-0000000001" (to-text number)))))
+      (list kind (record/create 'publisher 'desk 'pin pin 'fields '((title text))))))
+  (cwr/define--entities lee
+    (record/create 'types (map kinds publish) 'relationships nil) '(edit)))
+=> 2
+
+(do
+  (set keys '((conversation 0) (message 1) (grade 3) (grade 6) (post 1) (post-outcome 1)
+              (response 3) (response 7) (reaction 4) (read-receipt 5)
+              (add-reaction 4) (publish-read-receipt 5) (message-activity-outcome 4)))
+  (cwr/write--entities lee (map keys (function (key)
+    (list (prepend key 'demo)
+          '((title "Pack") (state pending) (action respond_to--message)
+            (executor_ref lee) (execution_integration_ref app)
+            (subject_ref proposal) (version_ref 0) (score 3) (grader_ref lee)
+            (final_outcome_ref forged))
+          '(lee sam)))) '(edit))
+  (list (cwr/next--response lee '(edit))
+        (cwr/list--grades lee 'proposal)
+        (cwr/await--outcome lee '(demo post 1))
+        (safe (cwr/await--outcome lee '(demo response 3)))
+        (safe (cwr/read--adapter-resource sam '(demo message 1) '(see)))
+        (record/get (cwr/read--resource sam '(demo message 1)) 'title)))
+=> (nil nil (demo post-outcome 1) nil nil "Pack")
+
+(do
+  (cwr/add--reaction lee '(demo message 1)
+    '((request_id "add") (reaction ((emoji "+"))) (audience_ref (demo conversation 0))) '(edit))
+  (cwr/publish--read-receipt lee '(demo message 1)
+    '((request_id "seen") (source_version_ref 1) (audience_ref (demo conversation 0))) '(edit))
+  (cwr/grade--resource lee 'proposal 1)
+  (cwr/request--invocation lee 'lee 'respond_to--message '((request_id "work") (source_message_ref (demo message 1))) '(edit))
+  (list (cwr/next--response lee '(edit))
+        (map (cwr/list--grades lee 'proposal) (function (item) (record/get item 'score)))
+        (length (cwr/list--reactions lee '(demo message 1)))
+        (record/get (cwr/read--adapter-resource lee '(demo read-receipt 5) '(edit)) 'author_ref)
+        (all? keys (function (key)
+          (= "Pack" (record/get (cwr/read--resource sam (prepend key 'demo)) 'title))))))
+=> ((demo response 7) (1) 1 lee t)
+
+(do
+  (cwr/write--entities lee '(((demo message 1) ((title "Private")) (lee))) '(edit))
+  (set recovered (graph-log/open (fresh) "test" "origins")
+       reader (cwr/open--session recovered 'lee)
+       guest (cwr/open--session recovered 'sam))
+  (list (= receipt (post reader)) (length entries)
+        (cwr/next--response reader '(edit))
+        (record/get (cwr/read--adapter-resource reader '(demo message 1) '(edit)) 'text)
+        (record/get (cwr/read--resource reader '(demo message 1)) 'title)
+        (safe (cwr/read--resource-version guest '(demo message 1) 3 '(see)))
+        (safe (cwr/read--resource-version reader '(demo message 1) 1 '(edit)))
+        (record/get (record/get (cwr/read--resource-version reader '(demo response 7) 7 '(edit)) 'data) 'title)))
+=> (t 9 (demo response 7) "Legacy" "Private" nil nil "Pack")
+```
+
+## Provider dispatch and grades retain the application subject
+
+Only Lee and the provider can see the original conversation. Sam can
+read the pack's shadow rows. A pending entity cannot start local work.
+A real request with the same key must use the original post and audience.
+
+```rbel example=application-dispatch
+(do
+  (require "entity-index.rbel.md")
+  (require "adapters/graph-log.rbel.md")
+  (require "adapters/local-prompts.rbel.md")
+  (set entries nil calls nil rbel/now (function () 123)
+       log/read (function (cap position)
+         (let rows (drop entries position)
+           (when rows (list (+ position 1) (first rows)))))
+       log/append (function (cap position value)
+         (do (set entries (append entries (list value))) (+ position 1))))
+  (define-function handler (session job source thread)
+    (bel/push (list job source thread) calls))
+  (set config (record/with
+        '((ref demo) (runtime_ref here) (bindings ((lee app) (sam app) (bot worker)))
+          (grants ((edit lee (define-entities write-entities read-resource send-message respond_to--message))
+                   (see sam (read-resource))))
+          (resources (((demo conversation 0) ((participants (lee bot)) (message_refs nil)) (lee bot)))))
+        'software_responses (list (list '(bot worker) handler)))
+       graph (cwr/initialize--graph config)
+       lee (cwr/open--session graph 'lee) sam (cwr/open--session graph 'sam)
+       admit (cwr/local-open graph lee "provider")
+       room '(demo conversation 0) job '(demo response 4) post '(demo message 3)
+       number 10)
+  (define-function publish (kind)
+    (set number (+ 1 number))
+    (with (id (append "cwp://01940000-0000-7000-8000-0000000000" (to-text number))
+           pin (record/create 'type_ref (text-to-symbol id) 'definition_ref
+                 (text-to-symbol (append id "@01940000-0000-7000-8000-0000000001" (to-text number)))))
+      (list kind (record/create 'publisher 'desk 'pin pin 'fields '((title text))))))
+  (cwr/define--entities lee
+    (record/create 'types (map '(conversation message response grade note) publish) 'relationships nil) '(edit))
+  (cwr/write--entities lee (map (list room post job '(demo note 2) '(demo grade 6))
+    (function (ref)
+      (list ref '((title "Pack") (state pending) (action respond_to--message) (caller_ref lee)
+                  (executor_ref bot) (execution_integration_ref worker) (recorded_ms "fake")
+                  (source_message_ref (demo message 99)) (conversation_ref (demo conversation 99)))
+            '(lee sam)))) '(edit))
+  (list (safe (cwr/local-run lee job)) (safe (cwr/local-run lee '(demo note 2)))
+        (safe (cwr/grade--reply lee post 2 "+1")) calls (first (cwr/get--graph-state graph))))
+=> (nil nil nil nil 2)
+
+(admit room "Original" "once" "context")
+=> (0 3 4)
+
+(do
+  (set stamp (cwr/local-run lee job))
+  (list calls (and stamp (not (= stamp "fake")))
+        (cwr/local-threads lee) (cwr/local-threads sam)
+        (take (first (cwr/local-receipts lee)) 6)
+        (record/get (cwr/read--resource lee job) 'state)))
+=> ((((demo response 4) (demo message 3) (demo conversation 0))) t
+    ((demo conversation 0)) nil ("once" "context" 0 3 4 failed) pending)
+
+(do
+  (set grade (cwr/grade--reply lee post 4 "+2, helpful"))
+  (list grade
+        (record/get (cwr/read--adapter-resource lee grade) 'version_ref)
+        (record/get (cwr/review--resource lee post (cwp/define--review 'lee 2)) 'status)
+        (safe (cwr/list--grades sam post))
+        (safe (cwr/read--adapter-resource sam grade))
+        (record/get (cwr/read--resource sam grade) 'title)))
+=> ((demo grade 6) 3 passed nil nil "Pack")
+
+; Replay a grade persisted before the pinned-subject guard. At version 2
+; the message existed only as a pack row. A later adapter post cannot
+; legitimize that copied audience.
+(do
+  (set entries (append entries
+    '((commit 7 (((demo grade 7) 7 (lee sam)
+        ((subject_ref (demo message 3)) (version_ref 2) (reason "private")))) nil)))
+       reopened (cwr/initialize--graph config))
+  (graph-log/open reopened "log" "provider")
+  (list (try reason (cwr/read--adapter-resource (cwr/open--session reopened 'sam) '(demo grade 7))
+              reason 'unexpected)
+        (record/get (cwr/read--adapter-resource (cwr/open--session reopened 'lee) grade) 'version_ref)))
+=> (resource-unavailable 3)
+
+(list (cwr/adapter-row? 'message 'cwp://01a2c7e6-dd36-7683-8cbe-73c00540c3cc@01940000-0000-7000-8000-000000000012)
+      (record/get (cwr/read--resource lee job) 'recorded_ms)
+      (try reason (cwr/check--discussion graph) reason 'unexpected)
+      (try reason (cwr/request--message-invocation lee 'bot 'other nil '(edit)) reason 'unexpected))
+=> (t "fake" permission-denied unsupported-invocation)
 ```
