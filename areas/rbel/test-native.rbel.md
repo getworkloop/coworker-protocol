@@ -5598,6 +5598,13 @@ Startup provides std without loading a local setup.
 => t
 ```
 
+Std io read text bound assets are document local data.
+
+```rbel example=native-std-io-read-text-bound-assets-are-document-local-data
+(rust/test "loader_tests::std_io_read_text_bound_assets_are_document_local_data")
+=> t
+```
+
 Std io read text observes rebound drain.
 
 ```rbel example=native-std-io-read-text-observes-rebound-drain

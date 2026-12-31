@@ -254,7 +254,7 @@ impl<'a> Input<'a> {
                     Primitive::Ops, Primitive::Cls, Primitive::Stat, Primitive::Coin,
                     Primitive::SourceMetadata, Primitive::PrimitiveResult, Primitive::WriteText, Primitive::FastLibrary, Primitive::Sys, Primitive::ReadLine,
                     Primitive::RegionBindPrefix, Primitive::Subprocess, Primitive::Capability, Primitive::Trace, Primitive::CompactEqual, Primitive::CompactIs, Primitive::CompactCandidate, Primitive::CompactMembership, Primitive::DecimalIs, Primitive::ExactIs, Primitive::ExactArithmetic, Primitive::ExactFormat, Primitive::ExactPart, Primitive::ExactCompare, Primitive::ExactMaterialize, Primitive::ExactDecimalText,
-                    Primitive::CharFromCodepoint, Primitive::CharCodepoint, Primitive::UnicodeStreamEntry, Primitive::UnicodeCharOrder, Primitive::FileMatches, Primitive::ReplaceFiles, Primitive::Printable, Primitive::Require, Primitive::Loaded, Primitive::Snapshot, Primitive::BindResources];
+                    Primitive::CharFromCodepoint, Primitive::CharCodepoint, Primitive::UnicodeStreamEntry, Primitive::UnicodeCharOrder, Primitive::FileMatches, Primitive::ReplaceFiles, Primitive::Printable, Primitive::Require, Primitive::Loaded, Primitive::Snapshot, Primitive::BindResources, Primitive::ReadResource];
                 Value::Primitive(*primitives.get(self.byte()? as usize).ok_or("bad primitive")?)
             }
             4 => {
@@ -395,7 +395,7 @@ impl Evaluator {
         };
         let mut bytes = MAGIC.to_vec();
         if !snapshot && (!self.loaded_output.is_empty() || !self.document.chain.is_empty() ||
-            self.origin.is_some() || self.block_kind.is_some()) {
+            self.origin.file.is_some() || self.block_kind.is_some()) {
             return Err("cannot export an evaluator with active document state".into());
         }
         // Only bundled identities are portable across interpreter hosts.
@@ -533,7 +533,7 @@ impl Evaluator {
             trace: None, profile_control: Default::default(), streams: Default::default(), character_guard: None, compiled_character_check: false, character_stream_context: None, capabilities: Default::default(),
             #[cfg(feature = "scheduling")]
             request_capabilities: Default::default(),
-            globals, reference_equality, reference_example_result, materialized_decimals: Default::default(), component_aliases: Default::default(), document, bel_source: false, origin: None, document_locals: None, document_namespace: Default::default(), exports: Default::default(), block_kind: None, loaded_output: Vec::new(), formatting: false, printer_seen: None,
+            globals, reference_equality, reference_example_result, materialized_decimals: Default::default(), component_aliases: Default::default(), document, bel_source: false, origin: Default::default(), document_locals: None, document_namespace: Default::default(), exports: Default::default(), block_kind: None, loaded_output: Vec::new(), formatting: false, printer_seen: None,
             expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, private_sources: Default::default(), trusted_printer_image: false,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             compiled_literals: Vec::new(),

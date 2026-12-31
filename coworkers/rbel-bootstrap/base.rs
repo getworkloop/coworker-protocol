@@ -9,7 +9,7 @@ use super::{
     Bindings, Closure, Document, Evaluator, GlobalBindings, Primitive, Rc, Result, Scope, Value,
 };
 
-use super::super::{source::{Source, SourceSite}, HostExpansion, ImmediateCall, Pair};
+use super::super::{source::{Source, SourceContext, SourceSite}, HostExpansion, ImmediateCall, Pair};
 
 #[path = "execution.rs"]
 mod execution;
@@ -285,7 +285,7 @@ enum Continuation {
     Expansion { syntax: Rc<Pair>, callable: Value, starting_revision: u64 },
     Macro,
     Source { body: Value },
-    RestoreSource(Option<Rc<Source>>),
+    RestoreSource(SourceContext),
 }
 
 struct Frame {
@@ -646,6 +646,12 @@ impl Primitive {
             #[cfg(not(any(rbel_startup_images, rbel_compile_builder)))]
             return Ok(Value::Nil);
         }
+        if self == Self::ReadResource {
+            let [path] = args else { return Err("expected one resource alias".into()) };
+            let alias = super::super::document_repl::bel_text(path.clone())?;
+            let source = evaluator.document.resource(&alias, evaluator.origin.resource_owner.as_deref())?;
+            return Ok(text_value(&source.read()?));
+        }
         if self == Self::BindResources {
             let [bindings] = args else { return Err("bind-resources expects a list".into()) };
             let entries = proper_list(bindings.clone())?.into_iter().map(|entry| {
@@ -655,7 +661,7 @@ impl Primitive {
                 };
                 Ok((alias.to_string(), id.to_string()))
             }).collect::<Result<Vec<_>>>()?;
-            evaluator.document.bind_resources(evaluator.origin.as_deref(), entries)?;
+            evaluator.document.bind_resources(evaluator.origin.file.as_deref(), entries)?;
             return Ok(Value::Nil);
         }
         if matches!(self, Self::Load | Self::Require | Self::Loaded) {
@@ -665,7 +671,7 @@ impl Primitive {
                 _ => Err("load expects a path string".into()),
             }).collect::<Result<String>>()?;
             let Some(source) = evaluator.document.resolve_request(
-                &reference, evaluator.origin.as_deref(), self != Self::Load,
+                &reference, evaluator.origin.file.as_deref(), self != Self::Load,
             )? else {
                 return Ok(if self == Self::Loaded { symbol("t") } else { Value::Nil });
             };
@@ -711,7 +717,7 @@ impl Primitive {
             Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine | Self::Subprocess | Self::Trace | Self::CompactIs | Self::CompactCandidate | Self::DecimalIs | Self::ExactIs | Self::ExactFormat | Self::ExactMaterialize | Self::ExactDecimalText | Self::CharFromCodepoint | Self::CharCodepoint | Self::ReplaceFiles | Self::Printable => 1,
             Self::Coin => 0,
             Self::Snapshot | Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost | Self::FileMatches | Self::WriteText | Self::RegionBindPrefix | Self::Capability | Self::CompactMembership | Self::ExactArithmetic | Self::ExactPart | Self::ExactCompare => 2,
-            Self::Load | Self::Require | Self::Loaded | Self::BindResources | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary | Self::CompactEqual | Self::UnicodeStreamEntry | Self::UnicodeCharOrder => unreachable!(),
+            Self::Load | Self::Require | Self::Loaded | Self::BindResources | Self::ReadResource | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary | Self::CompactEqual | Self::UnicodeStreamEntry | Self::UnicodeCharOrder => unreachable!(),
         };
         if args.len() > arity {
             return Err("too many arguments to bootstrap primitive".into());
@@ -922,7 +928,7 @@ impl Primitive {
             }
             Self::Error => Err(evaluator.error_text(first.clone())),
             Self::Join => Ok(Value::pair(first.clone(), second.clone())),
-            Self::Load | Self::Require | Self::Loaded | Self::BindResources | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary | Self::CompactEqual | Self::UnicodeStreamEntry | Self::UnicodeCharOrder => unreachable!(),
+            Self::Load | Self::Require | Self::Loaded | Self::BindResources | Self::ReadResource | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary | Self::CompactEqual | Self::UnicodeStreamEntry | Self::UnicodeCharOrder => unreachable!(),
         }
     }
 }
@@ -2028,6 +2034,7 @@ impl Evaluator {
             ("id", Primitive::Id), ("type", Primitive::Type), ("join", Primitive::Join),
             ("car", Primitive::Car), ("cdr", Primitive::Cdr), ("err", Primitive::Error),
             ("bind-resources", Primitive::BindResources),
+            ("rbel/loader/read-resource", Primitive::ReadResource),
             ("require", Primitive::Require), ("rbel/loader/loaded?", Primitive::Loaded),
             ("bel/load", Primitive::Load), ("xdr", Primitive::Xdr), ("xar", Primitive::Xar),
             ("sym", Primitive::Sym), ("nom", Primitive::Nom), ("wrb", Primitive::Wrb),
@@ -2121,7 +2128,7 @@ impl Evaluator {
             trace: None, profile_control: Default::default(), streams: Default::default(), character_guard: None, compiled_character_check: false, character_stream_context: None, capabilities: Default::default(),
             #[cfg(feature = "scheduling")]
             request_capabilities: Default::default(),
-            globals, reference_equality: None, reference_example_result: None, materialized_decimals: Default::default(), component_aliases: Default::default(), document, bel_source: false, origin: None, document_locals: None, document_namespace: Default::default(), exports: Default::default(), block_kind: None, loaded_output: Vec::new(), formatting: false, printer_seen: None, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, private_sources: Default::default(), trusted_printer_image: false,
+            globals, reference_equality: None, reference_example_result: None, materialized_decimals: Default::default(), component_aliases: Default::default(), document, bel_source: false, origin: Default::default(), document_locals: None, document_namespace: Default::default(), exports: Default::default(), block_kind: None, loaded_output: Vec::new(), formatting: false, printer_seen: None, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, private_sources: Default::default(), trusted_printer_image: false,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             compiled_literals: Vec::new(),
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
@@ -3061,10 +3068,10 @@ impl Evaluator {
         let Some(site) = pair.source.get() else {
             return action;
         };
-        if self.origin == site.file {
+        if self.origin.file == site.file {
             return action;
         }
-        let previous = std::mem::replace(&mut self.origin, site.file.clone());
+        let previous = self.origin.enter(site.file.clone());
         // Adjacent restorations have no intervening evaluation that can observe the
         // intermediate origin. Keep the outer restoration in a tail call.
         if matches!(machine.frames.last(), Some(Frame {

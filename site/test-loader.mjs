@@ -6,6 +6,14 @@ const read = path => readFileSync(new URL(path, import.meta.url))
 const {code} = transformSync(read('./tools/runtime.ts'), {loader:'ts', format:'esm'})
 const {RbelRuntime} = await import('data:text/javascript,'+encodeURIComponent(code))
 const wasm = read('../infra/cloudflare/public/_rbel/rbel.wasm')
+const pack = read('../areas/rbel/integrations/typescript/fixtures/read-text.rbel.md').toString()
+const assets = await RbelRuntime.create(wasm, new Map([
+  ['pack.rbel.md', pack],
+  ['prototype.html', '<html>雪😀</html>'],
+]), {resources: new Map([['html', 'prototype.html']])})
+assets.documentReplInit('~@/pack.rbel.md')
+assert.deepEqual(assets.documentReplSubmit('prototype-html').lines, ['=> "<html>雪😀</html>"'])
+
 const files = new Map([
   ['folder', null],
   ['empty.bel', ''],

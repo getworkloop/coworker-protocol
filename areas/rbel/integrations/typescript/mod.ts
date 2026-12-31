@@ -16,7 +16,14 @@ export class StepLimitExceeded extends Error {
 
 export class MemoryLimitExceeded extends Error {}
 
-export interface HostOptions {
+export interface ResourceBindings {
+  /** Logical ID to root-relative source key. */
+  resources?: ReadonlyMap<string, string>;
+  /** Consumer source key to (~alias to replacement source key). */
+  overrides?: ReadonlyMap<string, ReadonlyMap<string, string>>;
+}
+
+export interface HostOptions extends ResourceBindings {
   /** Build a one-use datum evaluator in a disposable child worker. */
   prepareDatum?: boolean;
   /** Install the native read-datum and write-datum data codecs. */
@@ -137,11 +144,16 @@ export class RBel {
   static create(
     module: WebAssembly.Module,
     sources?: ReadonlyMap<string, string | null>,
+    bindings?: ResourceBindings,
   ): Promise<RBel>;
   static async create(
     module: WebAssembly.Module,
     options: HostOptions | ReadonlyMap<string, string | null> = new Map(),
+    bindings: ResourceBindings = {},
   ): Promise<RBel | AsyncRBel> {
+    const { resources, overrides } = "capabilities" in options
+      ? options
+      : bindings;
     const maxSteps = "capabilities" in options ? options.maxSteps : undefined;
     if (
       maxSteps !== undefined &&
@@ -228,6 +240,16 @@ export class RBel {
         }
         new Uint8Array(memory.buffer, out, bytes.length).set(bytes);
         return failed ? -bytes.length : bytes.length;
+      }
+      if (name === "resolve-resource" && scalar) {
+        try {
+          const [owner, alias, id] = request.split("\0");
+          return respond(
+            overrides?.get(owner)?.get(alias) ?? resources?.get(id) ?? null,
+          );
+        } catch {
+          return respond("Resource lookup failed", true);
+        }
       }
       if (name === "read-source") {
         // Let Wasm unwind and release the session even if the provider throws.

@@ -279,14 +279,14 @@ mod selector_tests {
         let mut vm = crate::eval::base::Machine {
             frames: Vec::new(), operand_buffers: None, scope: Rc::new(Scope::default()), depth: 3,
         };
-        e.origin = None;
+        e.origin = Default::default();
         let [s, r] = completed_call(&mut e, &mut vm, &step, &globe, &mut false).unwrap();
         assert!(identical(&s, &stack) && named(&car(&r).unwrap(), "suffix"));
         assert_eq!(vm.depth, 4);
         assert_eq!(vm.frames.len(), 1);
-        assert!(e.origin == Some(file));
+        assert!(e.origin.file == Some(file));
         assert!(matches!(e.run_machine(Step::Done(Value::Nil), vm, None).unwrap(), Value::Nil));
-        assert!(e.origin.is_none());
+        assert!(e.origin.file.is_none());
         assert!(result(&mut e, &step, 1699).is_none());
         for (name, values) in [
             ("car", "(bad)"), ("id", "(x)"), ("xar", "((unchanged) new)"), ("car", "((a) b)"),
@@ -303,7 +303,7 @@ mod selector_tests {
                 list([list([entry, Value::Nil])]), Value::Nil);
             assert!(result(&mut e, &rejected, 0).is_none());
         }
-        assert!(e.origin.is_none());
+        assert!(e.origin.file.is_none());
     }
 
     #[test]

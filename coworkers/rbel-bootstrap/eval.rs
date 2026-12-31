@@ -26,7 +26,7 @@ mod planner;
 #[path = "planner_stats.rs"]
 pub(crate) mod planner_stats;
 
-use super::{source::{Document, Source, SourceSite}, Value};
+use super::{source::{Document, Source, SourceContext, SourceSite}, Value};
 use std::collections::HashMap;
 use std::path::Path;
 use std::rc::Rc;
@@ -289,7 +289,7 @@ pub(super) enum Primitive {
     Xar, Sym, Nom, Wrb, Rdb, Ops, Cls, Stat, Coin,
     SourceMetadata, PrimitiveResult, WriteText, FastLibrary, Sys, ReadLine,
     RegionBindPrefix, Subprocess, Capability, Trace, CompactEqual, CompactIs, CompactCandidate, CompactMembership, DecimalIs, ExactIs, ExactArithmetic, ExactFormat, ExactPart, ExactCompare, ExactMaterialize, ExactDecimalText,
-    CharFromCodepoint, CharCodepoint, UnicodeStreamEntry, UnicodeCharOrder, FileMatches, ReplaceFiles, Printable, Require, Loaded, Snapshot, BindResources,
+    CharFromCodepoint, CharCodepoint, UnicodeStreamEntry, UnicodeCharOrder, FileMatches, ReplaceFiles, Printable, Require, Loaded, Snapshot, BindResources, ReadResource,
 }
 
 struct BundledCompiler {
@@ -328,7 +328,7 @@ pub(super) struct Evaluator {
     pub(super) capabilities: std::collections::HashMap<Rc<str>, Rc<dyn Fn(Value) -> Result<Value>>>,
     pub(super) document: Document,
     pub(super) bel_source: bool,
-    origin: Option<Rc<Source>>,
+    origin: SourceContext,
     document_locals: Option<Value>,
     document_namespace: Namespace,
     exports: HashMap<*const super::Pair, ExportGroup>,
@@ -575,7 +575,7 @@ impl Evaluator {
             return Ok(None);
         }
         let contents = source.read()?;
-        if source.matches_bundle("bel.rbel.md", &contents) && self.origin.as_ref()
+        if source.matches_bundle("bel.rbel.md", &contents) && self.origin.file.as_ref()
             .filter(|origin| origin.path().file_name().is_some_and(|name| name == "rbel.rbel.md"))
             .is_some_and(|origin| origin.read().is_ok_and(|setup| origin.matches_bundle("rbel.rbel.md", &setup)))
         {
@@ -626,12 +626,12 @@ impl Evaluator {
     }
 
     pub(super) fn source(&self) -> Option<Rc<Source>> {
-        self.origin.clone().or_else(|| self.document.current().cloned().map(Rc::new))
+        self.origin.file.clone().or_else(|| self.document.current().cloned().map(Rc::new))
     }
 
     pub(super) fn at_source<T>(&mut self, origin: Option<Rc<Source>>, evaluate: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
         let Some(origin) = origin else { return evaluate(self) };
-        let previous = self.origin.replace(origin);
+        let previous = std::mem::replace(&mut self.origin, SourceContext::document(origin));
         let result = evaluate(self);
         self.origin = previous;
         result

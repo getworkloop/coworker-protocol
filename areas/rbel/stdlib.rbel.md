@@ -9,18 +9,26 @@ available without a prefix.
 
 `std/io/read-text` opens a file and returns its contents as a string, preserving
 newlines and a final line without a newline. An empty file returns `nil`, Bel's
-empty string. The path is resolved as an ordinary file path by the host. The
-function reads text as data; it does not evaluate RBel code in the file.
+empty string. Ordinary paths such as `"notes.txt"` use Bel character streams.
+A leading `~` selects a document-local resource. For example, in a pack:
 
-This uses Bel's character stream operations, so its performance depends on the
-current implementation. The caller should choose a file appropriate for the
-available memory. Opening or reading a file can raise an error. For example,
-`(std/io/read-text "notes.txt")` returns the file's text.
+```rbel code pending
+(bind-resources '((~prototype prototype-html-asset)))
+(set prototype-html (std/io/read-text "~prototype"))
+```
+
+Supply `--resource prototype-html-asset prototype.html` before the native
+pack path, or map the ID to a supplied browser source. The active document's
+override wins. Missing bindings fail without a filesystem or URL fallback.
+The asset must be UTF-8 and is read as data, without evaluating code blocks.
+The entire string must fit in memory.
 
 ```rbel code
 (namespace std)
 (def io/read-text (path)
-  (from path (drain (rdc))))
+  (if (id (car path) \~)
+      (rbel/loader/read-resource path)
+      (from path (drain (rdc)))))
 (export io/read-text)
 ```
 

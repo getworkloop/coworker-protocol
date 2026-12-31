@@ -1519,7 +1519,7 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/repl-start.rbel.md': '59d02dd514832ac5bfe97d651cc5acf1a011bd3396475b0bab80ca8488e1e8f0',
     'areas/rbel/repl.rbel.md': '9c7b8569675922fc0b65ab1ba120d43c6e6c5b8505b86457b6a1992ef7df3f38',
     'areas/rbel/scratch.rbel.md': '32756bf65e4c8b64c5323d21701a202e78e9a02156c2a34c7f0f92950c9cb052',
-    'areas/rbel/stdlib.rbel.md': '41cd2195c17b15b280feb9a14b2e98c4e480df86f22fe5347046ab944e8ae652',
+    'areas/rbel/stdlib.rbel.md': 'f45af65006ef45a60f0f1183873c2e45e6a293e373e2371175272f9753454bbc',
     'areas/rbel/stdlib/record.rbel.md': 'e4aabb315d7596517993f9f1780e9ae31b168874d42df7f8c1662f58bfaf67c3',
     'areas/rbel/stdlib/json-aliases.rbel.md': '2ea7f3d140044692e6b3a0b45e7a7b200193ad0a97cdaf002258df0180f5dcda',
     'areas/rbel/stdlib/json/json.rbel.md': '2356893cdbf3175eb0a542d34035223fd07092a0d627015f03cf6ea60c51fc5b',

@@ -23,7 +23,7 @@ pub(super) struct Run {
     #[cfg(feature = "scheduling")]
     label: Option<String>,
     profiling: bool,
-    origin: Option<Rc<Source>>,
+    origin: SourceContext,
     #[cfg(rbel_startup_images)]
     scan: Option<crate::eval::library::Scan>,
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]

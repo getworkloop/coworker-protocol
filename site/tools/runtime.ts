@@ -3,7 +3,9 @@ export class RbelRuntime {
   private readonly instance: WebAssembly.Instance;
   private constructor(instance: WebAssembly.Instance) { this.instance = instance; }
 
-  static async create(bytes: BufferSource, files: ReadonlyMap<string,string | null>): Promise<RbelRuntime> {
+  static async create(bytes: BufferSource, files: ReadonlyMap<string,string | null>,
+      bindings: {resources?: ReadonlyMap<string,string>;
+                 overrides?: ReadonlyMap<string,ReadonlyMap<string,string>>} = {}): Promise<RbelRuntime> {
     let memory: WebAssembly.Memory;
     const view = () => new DataView(memory.buffer);
     const wasi = new Proxy<Record<string, (...args: number[]) => number>>({}, {
@@ -32,7 +34,14 @@ export class RbelRuntime {
         const input = decode(request,size);
         const single = input.startsWith('s');
         const key = single ? input.slice(1) : JSON.parse(input);
-        const text = decode(name,n) === 'read-source' && typeof key === 'string' ? files.get(key) : undefined;
+        const operation = decode(name,n);
+        let text: string | null | undefined;
+        if (operation === 'resolve-resource' && single) {
+          const [owner, alias, id] = key.split('\0');
+          text = bindings.overrides?.get(owner)?.get(alias) ?? bindings.resources?.get(id) ?? null;
+        } else if (operation === 'read-source' && typeof key === 'string') {
+          text = files.get(key);
+        }
         if (single && text === null) return 0;
         const reply = text === undefined ? 'Source unavailable' : single ? 's' + text : JSON.stringify(text);
         const bytes = new TextEncoder().encode(reply);

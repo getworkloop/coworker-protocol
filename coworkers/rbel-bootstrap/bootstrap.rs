@@ -62,6 +62,7 @@ impl RbelHost {
         let callback = self.evaluator.capabilities.get("read-source").cloned();
         #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
         if callback.is_none() && wasm_host::text_sources_enabled() {
+            self.evaluator.document.bindings.hosted = Some(wasm_host::resolve_resource);
             self.evaluator.document.reader = Some(Rc::new(wasm_host::read_source));
             return Ok(());
         }
