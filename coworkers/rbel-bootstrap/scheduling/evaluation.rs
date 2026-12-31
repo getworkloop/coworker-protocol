@@ -1,6 +1,7 @@
 //! A suspended evaluation owns its host. No other request can observe an
 //! unfinished stack, mutate its globals or resume a stale copy.
 use super::*;
+use crate::{eval::RequestMode, queue::Input};
 use crate::{RbelHost, RbelValue};
 use std::num::NonZeroUsize;
 
@@ -27,7 +28,7 @@ pub(super) struct Pending {
 }
 
 pub(super) struct Call {
-    request: (String, String),
+    request: (String, Input),
     tagged: bool,
 }
 
@@ -51,10 +52,14 @@ pub(super) fn begin_request(e: &Evaluator, op: Primitive, args: &[Value]) -> Opt
         Value::Symbol(s) => s.to_string(),
         _ => crate::document_repl::bel_text(key.clone()).ok()?,
     };
-    if !e.request_capabilities.contains(&name) || e.capabilities.contains_key(name.as_str()) {
+    let mode = *e.request_capabilities.get(&name)?;
+    if e.capabilities.contains_key(name.as_str()) {
         return None;
     }
-    let data = crate::document_repl::bel_text(input.clone()).ok()?;
+    let data = match mode {
+        RequestMode::Text => Input::Text(crate::document_repl::bel_text(input.clone()).ok()?),
+        RequestMode::Value => Input::Value(RbelValue(input.clone())),
+    };
     Some(Step::Await(Box::new(Call {
         request: (name, data),
         tagged,
@@ -80,7 +85,17 @@ impl RbelHost {
     /// Grant a scheduled expression one named text request/reply capability.
     /// A registered synchronous callback takes precedence.
     pub fn bind_request(&mut self, name: &str) {
-        self.evaluator.request_capabilities.insert(name.to_owned());
+        self.evaluator
+            .request_capabilities
+            .insert(name.to_owned(), RequestMode::Text);
+    }
+
+    /// Suspend with a native value. Keep aliases on the evaluator thread.
+    /// Hosts should convert to owned transport data before replying.
+    pub fn bind_value_request(&mut self, name: &str) {
+        self.evaluator
+            .request_capabilities
+            .insert(name.to_owned(), RequestMode::Value);
     }
 
     /// Parse one trusted expression synchronously and prepare the
@@ -108,7 +123,7 @@ impl Evaluation {
         Ok(result)
     }
 
-    pub(crate) fn request(&self) -> Option<&(String, String)> {
+    pub(crate) fn request(&self) -> Option<&(String, Input)> {
         if let execution::Execution::Resume(_, pending) = &self.execution {
             if let Step::Await(request) = &pending.step {
                 return Some(&request.request);
@@ -117,7 +132,7 @@ impl Evaluation {
         None
     }
 
-    pub(crate) fn reply(&mut self, result: Result<String>) -> Result<()> {
+    pub(crate) fn reply(&mut self, result: Result<RbelValue>) -> Result<()> {
         let execution::Execution::Resume(_, pending) = &mut self.execution else {
             unreachable!("only waiting evaluations accept replies")
         };
@@ -125,8 +140,8 @@ impl Evaluation {
             unreachable!()
         };
         let value = match result {
-            Ok(text) if call.tagged => entry(symbol("t"), text_value(&text)),
-            Ok(text) => text_value(&text),
+            Ok(value) if call.tagged => entry(symbol("t"), value.0),
+            Ok(value) => value.0,
             Err(error) => {
                 let message = format!("host capability {}: {error}", call.request.0);
                 if !call.tagged {

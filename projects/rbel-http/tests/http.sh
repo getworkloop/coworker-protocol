@@ -91,6 +91,10 @@ check_timing "$1" 0
 check_timing "$1" 0
 request -D "$tmp/headers" -o /dev/null "$base/page"
 check_timing "$1" 1
+[[ $(request --data-binary '🌐 "x"' "$base/messages?q=%22") == 'AB:q=%22:🌐 "x"' ]]
+[[ $(curl -sS -D "$tmp/headers" -o /dev/null -w '%{http_code}' "$base/bad-body") == 500 ]]
+check_timing off 0
+[[ $(request "$base/recovered") == 'café GET /recovered!' ]]
 kill -0 "$pid"
 echo "Passed with PID $pid"
 if timeout 3 target/release/rbel-http 1 http-server.rbel.md tests/count.rbel.md 2>"$tmp/error"; then

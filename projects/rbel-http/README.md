@@ -43,9 +43,11 @@ During startup the library registers one trusted expression with
 `schedule`. The Rust host closes registration before scheduling it.
 RBel calls http/listen and loops over http/receive and http/respond.
 The scheduler parks the evaluator until Hyper supplies a complete request.
-The receive reply is a JSON array of method, path, raw query and UTF-8
-body. The response array carries decimal status, UTF-8 body and header
-pairs. Hyper handles framing and HEAD body suppression. Network data is
+The receive reply is an RBel list of method, path, raw query and UTF-8
+body. The response list carries decimal status, UTF-8 body and header
+pairs. These lists stay on the evaluator thread. The transport receives owned
+UTF-8 data before the evaluator resumes. Deploy the binary together with
+its matching http-server.rbel.md. Hyper handles framing and HEAD body suppression. Network data is
 never evaluated. The host grants no outbound HTTP access.
 
 One evaluator runs handlers serially. There are 32 concurrent HTTP/1
@@ -88,10 +90,10 @@ A later short circuit still measures dispatch but skips the handler.
 | Metric | Measurement |
 | --- | --- |
 | queue | From enqueue of a complete request until the scheduler takes it to resume http/receive |
-| decode | RBel JSON decode and request record creation |
+| decode | RBel request record creation from the received list |
 | dispatch | Middleware, route matching, any handler and return through middleware |
 | handler | Matched handler, including pack calls and response construction |
-| encode | RBel serialization of the selected response to JSON |
+| encode | Host conversion of the response list to HTTP, including text validation and framing checks |
 
 **Handler is inside dispatch.** Do not add them together. Dispatch minus
 handler approximates routing and middleware time, including probe overhead.
@@ -104,7 +106,8 @@ does not start a full function profile or disable compiled paths. The intervals
 include scheduling interruptions and the cost of entering and leaving the
 measured work. They exclude time between probes. Queue excludes socket reads,
 host request conversion and the time from dequeue through evaluator resumption.
-Rust response parsing, framing, socket writes, nginx, TLS and the network are
+The host takes monotonic stamps around response conversion only.
+Socket writes, nginx, TLS and the network are
 outside these metrics. Delivery and browser rendering finish after headers
 are sent. Compare off and on using a separate end-to-end measurement.
 

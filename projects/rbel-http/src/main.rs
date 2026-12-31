@@ -23,7 +23,7 @@ use tokio::{
 type Reply = Response<Full<Bytes>>;
 struct Call {
     queued: Instant,
-    data: String,
+    data: [String; 4],
     reply: oneshot::Sender<Reply>,
 }
 
@@ -43,13 +43,13 @@ async fn handle(req: Request<Incoming>, tx: mpsc::Sender<Call>) -> Result<Reply,
     let Ok(body) = std::str::from_utf8(&bytes) else {
         return Ok(empty(400));
     };
-    let data = serde_json::to_string(&[
+    let data = [
         head.method.as_str(),
         head.uri.path(),
         head.uri.query().unwrap_or_default(),
         body,
-    ])
-    .unwrap();
+    ]
+    .map(str::to_owned);
     let (reply, rx) = oneshot::channel();
     if tx
         .try_send(Call {
@@ -64,9 +64,12 @@ async fn handle(req: Request<Incoming>, tx: mpsc::Sender<Call>) -> Result<Reply,
     Ok(rx.await.unwrap_or_else(|_| empty(500)))
 }
 
-fn response(data: &str) -> Result<Reply, String> {
-    let fields: Vec<String> = serde_json::from_str(data).map_err(|e| e.to_string())?;
-    let [code, body, headers @ ..] = fields.as_slice() else {
+fn response_fields(data: &RbelValue) -> Result<Vec<String>, String> {
+    data.items()?.iter().map(RbelValue::as_text).collect()
+}
+
+fn response(mut fields: Vec<String>) -> Result<Reply, String> {
+    let [code, body, headers @ ..] = fields.as_mut_slice() else {
         return Err("missing status or body".into());
     };
     let mut builder = Response::builder().status(code.as_str());
@@ -83,7 +86,7 @@ fn response(data: &str) -> Result<Reply, String> {
         builder = builder.header(name, value);
     }
     builder
-        .body(Full::new(Bytes::copy_from_slice(body.as_bytes())))
+        .body(Full::new(Bytes::from(std::mem::take(body))))
         .map_err(|e| e.to_string())
 }
 
@@ -109,8 +112,9 @@ async fn listen(listener: TcpListener, tx: mpsc::Sender<Call>) -> std::io::Resul
 fn load(documents: &[String], timing: &Timing) -> Result<Job, String> {
     let mut host = RbelHost::new()?;
     timing.bind(&mut host);
-    for grant in ["http/listen", "http/receive", "http/respond"] {
-        host.bind_request(grant);
+    host.bind_request("http/listen");
+    for grant in ["http/receive", "http/respond"] {
+        host.bind_value_request(grant);
     }
     let entry = Rc::new(RefCell::new(None));
     let slot = entry.clone();
@@ -149,46 +153,66 @@ async fn serve(port: u16, documents: &[String]) -> Result<(), String> {
                     capability,
                     input,
                 } => {
+                    if capability != "http/listen" || input != port.to_string() {
+                        return Err(format!("invalid or denied operation: {capability}"));
+                    }
+                    if incoming.is_none() {
+                        let socket = TcpListener::bind(("127.0.0.1", port))
+                            .await
+                            .map_err(|e| e.to_string())?;
+                        println!("listening {}", socket.local_addr().unwrap());
+                        let (tx, rx) = mpsc::channel(16);
+                        tokio::spawn(listen(socket, tx));
+                        incoming = Some(rx);
+                    }
+                    assert!(scheduler.reply(token, Ok(String::new())));
+                }
+                Event::ValueWaiting {
+                    token,
+                    capability,
+                    input,
+                } => {
                     let result = match capability.as_str() {
-                        "http/listen" if input == port.to_string() => {
-                            if incoming.is_none() {
-                                let socket = TcpListener::bind(("127.0.0.1", port))
-                                    .await
-                                    .map_err(|e| e.to_string())?;
-                                println!("listening {}", socket.local_addr().unwrap());
-                                let (tx, rx) = mpsc::channel(16);
-                                tokio::spawn(listen(socket, tx));
-                                incoming = Some(rx);
-                            }
-                            String::new()
-                        }
-                        "http/receive" if pending.is_none() => {
+                        "http/receive" if pending.is_none() && input.as_text().is_ok() => {
                             let rx = incoming.as_mut().ok_or("not listening")?;
                             loop {
                                 let call = rx.recv().await.ok_or("listener stopped")?;
                                 if !call.reply.is_closed() {
                                     timing.begin(call.queued);
                                     pending = Some(call.reply);
-                                    break call.data;
+                                    break RbelValue::list(
+                                        call.data.iter().map(|s| RbelValue::text(s)).collect(),
+                                    );
                                 }
                             }
                         }
                         "http/respond" => {
+                            let start = Instant::now();
+                            let fields = match response_fields(&input) {
+                                Ok(validated) => validated,
+                                Err(reason) => {
+                                    // A malformed string array previously failed in json/encode.
+                                    // Return an error to the same suspended handler. Keep the
+                                    // pending response for its existing failure/restart path.
+                                    assert!(scheduler.reply_value(token, Err(reason)));
+                                    continue;
+                                }
+                            };
                             let sink = pending.take().ok_or("no request")?;
-                            match response(&input) {
+                            match response(fields) {
                                 Ok(mut reply) => {
-                                    timing.publish(reply.headers_mut());
+                                    timing.publish(reply.headers_mut(), start.elapsed());
                                     count += 1;
                                     eprintln!("RBel response {count} status={}", reply.status());
                                     let _ = sink.send(reply);
                                 }
                                 Err(e) => eprintln!("invalid response: {e}"),
                             }
-                            String::new()
+                            RbelValue::text("")
                         }
                         _ => return Err(format!("invalid or denied operation: {capability}")),
                     };
-                    assert!(scheduler.reply(token, Ok(result)));
+                    assert!(scheduler.reply_value(token, Ok(result)));
                 }
                 Event::Failed(e) if pending.is_some() => {
                     drop(pending.take());
@@ -214,4 +238,30 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .build()?
         .block_on(serve(port.parse()?, documents))?;
     Ok(())
+}
+
+#[test]
+fn native_http_response_contract() {
+    let values = |a: &[&str]| RbelValue::list(a.iter().map(|s| RbelValue::text(s)).collect());
+    let ok =
+        response(response_fields(&values(&["200", "🌐", "X-Example", "yes"])).unwrap()).unwrap();
+    assert_eq!(ok.status().as_u16(), 200);
+    assert_eq!(ok.headers()["x-example"], "yes");
+    for fields in [
+        vec![],
+        vec!["200"],
+        vec!["bad", ""],
+        vec!["200", "", "X"],
+        vec!["200", "", "X", "bad\r\nheader"],
+        vec!["200", "", "Content-Length", "0"],
+        vec!["200", "", "TRANSFER-ENCODING", "chunked"],
+        vec!["200", "", "connection", "close"],
+    ] {
+        assert!(response(response_fields(&values(&fields)).unwrap()).is_err());
+    }
+    assert!(response_fields(&RbelValue::list(vec![
+        RbelValue::text("200"),
+        RbelValue::symbol("bad")
+    ]))
+    .is_err());
 }

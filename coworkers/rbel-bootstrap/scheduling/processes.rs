@@ -147,6 +147,14 @@ impl Processes {
         self.queue.reply(token, result)
     }
 
+    pub fn reply_value(
+        &mut self,
+        token: ReplyToken,
+        result: Result<crate::RbelValue, String>,
+    ) -> bool {
+        self.queue.reply_value(token, result)
+    }
+
     /// One fair turn. Expiration wins before the next evaluator dispatch,
     /// including when a completion has just been queued.
     pub fn run_one(&mut self, symbols: &mut RbelHost) -> Option<(Pid, Event)> {
@@ -194,7 +202,10 @@ impl Processes {
                 self.queue.reply(token, result);
                 Event::Suspended
             }
-            ev @ (Event::Waiting { .. } | Event::Suspended | Event::Cleaning) => ev,
+            ev @ (Event::Waiting { .. }
+            | Event::ValueWaiting { .. }
+            | Event::Suspended
+            | Event::Cleaning) => ev,
             terminal => {
                 self.live.remove(&pid);
                 terminal

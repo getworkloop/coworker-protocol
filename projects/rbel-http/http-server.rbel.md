@@ -68,12 +68,8 @@ request record. The query is raw text without its leading question mark.
       (text "Not found" 404)))
 
 (define-function decode (data)
-  (let (method path query body) (json/decode data)
+  (let (method path query body) data
     (record/create 'method method 'path path 'query query 'body body)))
-
-(define-function encode (response)
-  (json/encode response
-    (list (json/schema/types/array) (json/schema/items (json/schema/types/string)))))
 
 (define-function timed-response (data)
   (bel/xar timing-state nil)
@@ -81,22 +77,20 @@ request record. The query is raw text without its leading question mark.
               request (decode data)
               decoded (rbel/trace '(stamp))
               result (dispatch layers request)
-              dispatched (rbel/trace '(stamp))
-              body (encode result)
-              encoded (rbel/trace '(stamp)))
+              dispatched (rbel/trace '(stamp)))
     (when (first timing-state)
       (rbel/capability "http/timing" (list "queue"))
       (rbel/capability "http/timing" (list "decode" start decoded))
       (rbel/capability "http/timing" (list "dispatch" decoded dispatched))
-      (rbel/capability "http/timing" (list "encode" dispatched encoded)))
-    body))
+      (rbel/capability "http/timing" (list "encode")))
+    result))
 
 (define-function serve-one ()
   (let data (rbel/capability "http/receive" "")
     (rbel/capability "http/respond"
       (if timing-installed
           (timed-response data)
-          (encode (dispatch layers (decode data)))))))
+          (dispatch layers (decode data))))))
 
 (define-function run ()
   (rbel/capability "http/listen" port-text)

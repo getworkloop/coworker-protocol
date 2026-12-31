@@ -48,8 +48,13 @@ impl Timing {
         samples.metrics.clear();
     }
 
-    pub fn publish(&self, headers: &mut HeaderMap) {
+    pub fn publish(&self, headers: &mut HeaderMap, encode: std::time::Duration) {
         for (name, us) in self.0.borrow_mut().metrics.drain(..) {
+            let us = if name == "encode" {
+                encode.as_micros()
+            } else {
+                us
+            };
             let metric = format!("{name};dur={}.{:03}", us / 1000, us % 1000);
             headers.append("server-timing", metric.parse().unwrap());
         }

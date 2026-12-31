@@ -1,4 +1,11 @@
 #[cfg(feature = "scheduling")]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum RequestMode {
+    Text,
+    Value,
+}
+
+#[cfg(feature = "scheduling")]
 pub use base::{Cleanup, Evaluation, SymbolRead, SymbolTurn, Turn};
 #[cfg(any(rbel_startup_builder, rbel_startup_images))]
 #[path = "startup_image.rs"]
@@ -324,7 +331,7 @@ pub(super) struct Evaluator {
     compiled_character_check: bool,
     character_stream_context: Option<(Value, Value)>,
     #[cfg(feature = "scheduling")]
-    pub(super) request_capabilities: std::collections::HashSet<String>,
+    pub(super) request_capabilities: std::collections::HashMap<String, RequestMode>,
     pub(super) capabilities: std::collections::HashMap<Rc<str>, Rc<dyn Fn(Value) -> Result<Value>>>,
     pub(super) document: Document,
     pub(super) bel_source: bool,

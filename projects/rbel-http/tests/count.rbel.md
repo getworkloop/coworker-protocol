@@ -34,6 +34,7 @@
 (http/server/use continue-request)
 (http/server/get "/blocked" fail)
 (http/server/get "/fail" fail)
+(http/server/get "/bad-body" (function (request) (http/server/text 'oops)))
 (http/server/get "/nested" nested)
 (http/server/get "/page" page)
 (http/server/get "/messages" count-request)
