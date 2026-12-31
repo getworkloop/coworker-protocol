@@ -76,3 +76,41 @@ resident credentials across processes. Fixture responses associate credential
 IDs with synthetic graphs and supply membership data. This checks the client
 and storage logic only. It does not verify server signatures, live enrollment,
 team persistence or the deployed UI.
+
+## First conversation sessions
+
+Mount the opt-in controller with `createIdentity({dataDir, origin, provisional: true})`.
+Use the existing controller directory and exact RP origin. Only one controller
+can hold the directory lock at a time. Forward `/first/identity/*` to
+`identity.handle` as `/identity/*`, preserving the trusted origin, method,
+headers and body. Serve the controller's `browser.js` as a module alongside
+the entrypoint. Call `resume()` before mounting and use `authorizedFetch`
+for requests including streams. The browser uses a separate HttpOnly cookie
+and a tab binding in sessionStorage. Refresh the same tab within 15 minutes.
+A tab lacking the binding cannot resume an active cookie.
+
+For personal graph operations use `identity.authenticatePersonal(request)`.
+Resolve the journal from the returned principal, never an address supplied
+by the caller. Apply graph authorization on every operation. Abort outstanding
+work and release subscriptions on the returned signal. Guests are rejected by
+`authenticate` and `proveJoin`. Keep team, enrollment management and other
+privileged operations behind their existing checks.
+
+`claim()` uses one synthetic enrollment code on HTTPS, as for classic
+registration. It requires resident registration and a verified assertion
+before committing the existing principal, controller and code consumption
+in one transaction. The browser must remount with the rotated session.
+`signIn()` uses a discoverable assertion without a local identity hint.
+Signing in switches sessions and does not merge provisional work. Unclaimed
+access ends on logout, expiry or host restart. Journal retention is separate.
+
+Run the offline identity and launcher checks with synthetic credentials only.
+
+```sh
+(umask 077 && deno test --no-config -A projects/graph-lab/identity_test.ts projects/graph-lab/browser_test.ts)
+```
+
+The identity test routes intercepted Chromium requests to the real controller
+and a temporary SQLite database. It tests session boundaries, claim races,
+replay, legacy enrollment and clean browser recovery after controller restart.
+The integrated walkthrough separately checks graph contents and revisions.
