@@ -1272,7 +1272,7 @@ so someone who lost the reply can still recover it.
                            (= at (record/get data 'version_ref))
                            (= score (record/get data 'score)) (= note (record/get data 'reason)))
                       (do (cwr/read--application instance actor ref at)
-                          (list "observed" key (observation-row r data)))
+                          (list "observed" key (observation-row r (cwr/read--adapter-resource reader r))))
                       (list "observation-error" key "request-id-conflict")))
                 (not (= at version)) (list "observation-error" key "stale")
                 (with (input (record/create 'subject_ref ref 'version_ref at 'score score 'reason note 'request request)

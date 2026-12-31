@@ -8,6 +8,8 @@ If the write fails, readers still see the previous checkpoint.
 ```rbel code
 (namespace room-store)
 (define-function commit--checkpoint (instance checkpoint records sends)
+  ; This host writes a three-field state and cannot preserve a publication index.
+  (when (cwr/entity-plan (cwr/get--graph-state instance)) (error 'expected-desktop-graph))
   (with (cell (second instance)
           before (bel/car cell)
           after (list checkpoint (append records (second before)) sends))
@@ -23,7 +25,7 @@ The new participant cannot read other channel names or creation receipts.
 ```rbel code
 (define-function separate--directory (instance thread)
   (with (state (cwr/get--graph-state instance)
-         (ref version readers data) (cwr/find--record instance thread (first state)))
+         (ref version readers data) (cwr/find--application instance thread (first state)))
     (unless (record/get data 'directory_ref)
       (with (next (+ 1 (first state))
              directory (cwr/create--ref instance 'directory next))
@@ -37,7 +39,7 @@ The new participant cannot read other channel names or creation receipts.
 ; Leave earlier messages and their readers intact.
 (define-function ensure--scheduler (instance target)
   (with (state (cwr/get--graph-state instance)
-         (ref version readers data) (cwr/find--record instance target (first state)))
+         (ref version readers data) (cwr/find--application instance target (first state)))
     (unless (contains? readers 'scheduler)
       (with (next (+ 1 (first state)) members (append readers '(scheduler)))
         (commit--checkpoint instance next
@@ -51,7 +53,7 @@ Updating the shared directory keeps its existing readers.
 ```rbel code
 (define-function save--directory (instance ref directory (optional receipts))
   (with (state (cwr/get--graph-state instance)
-          row (cwr/find--record instance ref (first state))
+          row (cwr/find--application instance ref (first state))
           next (+ 1 (first state)))
     (commit--checkpoint instance next
       (list (list ref next (third row)
@@ -65,7 +67,7 @@ Updating the shared directory keeps its existing readers.
          next (+ 1 (first state))
          ref (cwr/create--ref graph kind next)
          row (list ref next readers data))
-    (when (cwr/find--record graph ref next) (error 'duplicate-resource-ref))
+    (when (cwr/find--application graph ref next) (error 'duplicate-resource-ref))
     (commit--checkpoint graph next (list row) (third state))
     row))
 (export append--objective)
@@ -78,7 +80,7 @@ and any older directory fields intact when the host commits an edit.
 ```rbel code
 (define-function save--summary (instance ref text revision editor)
   (with (state (cwr/get--graph-state instance)
-         (_ version readers data) (cwr/find--record instance ref (first state))
+         (_ version readers data) (cwr/find--application instance ref (first state))
          next (+ 1 (first state)))
     (commit--checkpoint instance next
       (list (list ref next readers
@@ -94,7 +96,7 @@ The counter survives clearing all bullets.
 ```rbel code
 (define-function save--intent (instance target edits editor)
   (with (state (cwr/get--graph-state instance)
-         (_ version readers data) (cwr/find--record instance target (first state))
+         (_ version readers data) (cwr/find--application instance target (first state))
          next (+ 1 (first state))
          counter (record/get data 'intent_counter 0)
          bullets (map edits (function (row)
@@ -128,7 +130,7 @@ or scheduling uses a timestamp.
 (define-function stamp (instance ref time (optional files) (optional work) (optional schedule) (optional parent))
   (when time
     (with (state (cwr/get--graph-state instance)
-            row (cwr/find--record instance ref (first state))
+            row (cwr/find--application instance ref (first state))
             next (+ 1 (first state)))
       (commit--checkpoint instance next
         (list (list ref next (third row)

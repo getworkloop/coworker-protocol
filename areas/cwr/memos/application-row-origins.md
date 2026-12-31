@@ -52,7 +52,9 @@ is performed.
 Legacy session calls, Desktop wire references and provider modes remain
 available. The adapter still loads with the runtime. The Desktop host
 continues to operate its original application graph. It does not select
-a Workloop pack or expose a new mixed-graph wire protocol.
+a Workloop pack or expose a new mixed-graph wire protocol. Its directory
+writer rejects indexed graphs because it only persists the three-field
+Desktop state. Mixed-graph support applies to CWR adapter operations.
 
 ## Reproduce the checks
 
