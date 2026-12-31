@@ -167,7 +167,10 @@ Sending a message stores the caller's text and adds an item to each subscribed
 recipient's inbox at the same checkpoint. The item names the message and
 checkpoint so @gm can read the original text. Repeating the same send returns
 its existing receipt. Reusing the same send ID for a different conversation or
-text raises a conflict.
+text raises a conflict. Optional reply and embed addresses also participate
+in retry equality. Keep the original retry representation for plain text.
+A link carries no view data or authority. Check both the sender's access
+and the conversation backlink before accepting a reply.
 
 ```rbel code=demo-send-message
 (define-function create--delivery (instance latest checkpoint message subscription)
@@ -194,7 +197,26 @@ text raises a conflict.
       (record/with data field (list 'append-link child))
       (cwr/append--ref data field child))))
 
-(define-function post--message (instance actor conversation send-id text)
+(define-function message-input (text links)
+  (if links (list text links) text))
+
+(define-function message-links (session conversation request grants)
+  (with (reply (record/get request 'reply_to)
+         embed (record/get request 'embed_ref)
+         links nil)
+    (when reply
+      (unless (and (cwr/local-reference? reply (first conversation)) (= (second reply) 'message)
+                   (= conversation (record/get (read--adapter-resource session reply grants) 'conversation_ref)))
+        (error 'invalid-reply))
+      (bel/push (list 'reply_to_message_ref reply) links))
+    (when embed
+      (unless (and (cwr/local-reference? embed (first conversation))
+                   (cwr/read--resource session embed grants))
+        (error 'invalid-embed))
+      (bel/push (list 'embed_ref embed) links))
+    links))
+
+(define-function post--message (instance actor conversation send-id text links)
   (let (latest records sends . indexes) (cwr/get--graph-state instance)
     (let (ref version members data . metadata) (read--editable-row instance actor conversation)
       (let checkpoint (+ latest 1)
@@ -210,9 +232,9 @@ text raises a conflict.
               (append
                 (list
                   (list message checkpoint members
-                    (list (list 'author_ref actor)
-                          (list 'conversation_ref conversation)
-                          (list 'text text)))
+                    (append (list (list 'author_ref actor)
+                                  (list 'conversation_ref conversation)
+                                  (list 'text text)) links))
                   (list conversation checkpoint members
                     (append--link instance conversation data 'message_refs message))
                   (list invocation checkpoint members (cwr/create--completed-invocation outcome))
@@ -222,7 +244,7 @@ text raises a conflict.
                 (map recipients
                      (function (subscription)
                        (create--delivery instance latest checkpoint message subscription))))
-              (prepend sends (list (list actor send-id) conversation text receipt)))
+              (prepend sends (list (list actor send-id) conversation (message-input text links) receipt)))
             receipt))))))
 
 (define-function send--message (session conversation request grants)
@@ -232,13 +254,14 @@ text raises a conflict.
            sends (cwr/request-tree (cwr/get--graph-state instance)))
       (if (and (pair? conversation) (identical? (second conversation) 'conversation)
                (string? send-id) send-id (string? text) text)
-          (let previous (cwr/find--entry sends (prepend send-id actor))
+          (with (previous (cwr/find--entry sends (prepend send-id actor))
+                 links (message-links session conversation request grants))
             (if previous
                 (let (key previous-conversation previous-text receipt) previous
-                  (if (and (= conversation previous-conversation) (= text previous-text))
+                  (if (and (= conversation previous-conversation) (= (message-input text links) previous-text))
                       receipt
                       (error 'send-id-conflict)))
-                (post--message instance actor conversation send-id text)))
+                (post--message instance actor conversation send-id text links)))
           (error 'invalid-message)))))
 (export send--message)
 ```
