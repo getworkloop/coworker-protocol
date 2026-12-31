@@ -23,10 +23,38 @@ It reuses the checked selection while the reader, configuration and schema stay 
 Only the receiver can run application code, after the index determines
 that the authorized result changed.
 
-## Planning a relationship count
+## Read a committed relationship count
+
+Set `CWR_AUTHORIZED_AGGREGATES=1` before installing a schema to enable
+the [commit-time plan](entity-aggregate.rbel.md). The planner recognizes
+direct filtered counts on unprotected owners with a published inverse
+and a local predicate. A compact scalar row and a per-reader total live
+in the same kind tree as the owner. The writer updates both before
+publishing a checkpoint, even without a subscriber. A live query watches
+the owner and the exact actor-specific summary, including hidden inputs.
+An identity read can return the authorized count without decoding the
+owner's membership list or visiting children.
+
+The graph still checks the session grant for every operation, owner
+visibility on projection and current actor binding before reuse. The
+subscription registers before its first read on the serialized writer.
+Any intervening commit seen by a newly opened view supplies the new
+root. A view held across a commit expires. The existing worker callback
+checks that its state and configuration still match the writer before
+delivery. Historical checkpoints use the evaluator to enforce current
+access. Keep detached prior roots private to storage.
+
+Nested counts, unavailable summaries, mismatched pins and duplicate
+membership fall back to ordinary evaluation. A proven hidden input
+omits the count immediately. A visible false predicate contributes
+zero. See the [matched measurements](../../experiments/authorized-counts/README.md)
+for writer costs and the coverage of the fresh-worker experiment.
+
+## Maintain a relationship count per subscription
 
 i2 supplies the data requirement. The CWR query planner decides how to
-maintain it under the authenticated session. For direct id selections of
+maintain it under the authenticated session. Without a usable committed
+summary, for direct id selections of
 integer fields, the [count plan](entity-count.rbel.md) can replace a
 complete collection scan with a lookup per committed key. A checked
 `(count (filter relationship predicate))` needs a complete, visible,
