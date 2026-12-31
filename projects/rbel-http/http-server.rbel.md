@@ -7,15 +7,31 @@ request record. The query is raw text without its leading question mark.
 
 ```rbel code
 (namespace http/server)
-(set layers nil)
+(set layers nil timing-installed nil timing-state (list nil))
+
+(define-function timing (request next)
+  (bel/xar timing-state t)
+  (next))
+(export timing)
+
+(define-function measure (name work)
+  (if (and (first timing-state)
+           (not (bel/in name "queue" "decode" "dispatch" "handler" "encode")))
+      (let start (rbel/trace '(stamp))
+        (let result (work)
+          (rbel/capability "http/timing" (list name start (rbel/trace '(stamp))))
+          result))
+      (work)))
+(export measure)
 
 (define-function timed-handler (handler request)
   (let start (rbel/trace '(stamp))
     (let result (handler request)
-      (rbel/capability "http/timing" (list 'handler start (rbel/trace '(stamp))))
+      (rbel/capability "http/timing" (list "handler" start (rbel/trace '(stamp))))
       result)))
 
 (define-function use (middleware)
+  (when (identical? middleware timing) (set timing-installed t))
   (set layers (append layers (list middleware))))
 (export use)
 
@@ -24,7 +40,7 @@ request record. The query is raw text without its leading question mark.
          (let verb (record/get request 'method)
            (if (and (= path (record/get request 'path))
                     (or (= verb method) (and (= verb "HEAD") (= method "GET"))))
-               (if timing (timed-handler handler request)
+               (if (first timing-state) (timed-handler handler request)
                    (handler request))
                (next))))))
 (export route)
@@ -60,6 +76,7 @@ request record. The query is raw text without its leading question mark.
     (list (json/schema/types/array) (json/schema/items (json/schema/types/string)))))
 
 (define-function timed-response (data)
+  (bel/xar timing-state nil)
   (bel/withs (start (rbel/trace '(stamp))
               request (decode data)
               decoded (rbel/trace '(stamp))
@@ -67,20 +84,21 @@ request record. The query is raw text without its leading question mark.
               dispatched (rbel/trace '(stamp))
               body (encode result)
               encoded (rbel/trace '(stamp)))
-    (rbel/capability "http/timing" (list 'decode start decoded))
-    (rbel/capability "http/timing" (list 'dispatch decoded dispatched))
-    (rbel/capability "http/timing" (list 'encode dispatched encoded))
+    (when (first timing-state)
+      (rbel/capability "http/timing" (list "queue"))
+      (rbel/capability "http/timing" (list "decode" start decoded))
+      (rbel/capability "http/timing" (list "dispatch" decoded dispatched))
+      (rbel/capability "http/timing" (list "encode" dispatched encoded)))
     body))
 
 (define-function serve-one ()
   (let data (rbel/capability "http/receive" "")
     (rbel/capability "http/respond"
-      (if timing
+      (if timing-installed
           (timed-response data)
           (encode (dispatch layers (decode data)))))))
 
 (define-function run ()
-  (set timing (rbel/capability "http/timing" nil))
   (rbel/capability "http/listen" port-text)
   (while t (serve-one)))
 (export run)

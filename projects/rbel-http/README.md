@@ -63,11 +63,27 @@ middleware, response policy, dispatch and the listener grant. See the
 
 ## Dev timing
 
-Pass `--server-timing` immediately after the port to publish wall time in
-milliseconds on responses. The default is off. In Chrome DevTools open
-Network, select the request and open Timing. Each metric is a separate
-Server-Timing field. Only the following labels and numeric durations are
-published. A client cannot turn this on with a query or request header.
+Register timing before the routes to inspect. Remove the registration
+to turn it off. There is no command line switch. In Chrome DevTools open
+Network, select the request and open Timing. Each field reports milliseconds.
+
+```lisp
+(http/server/use http/server/timing)
+(http/server/measure "lookup" (function () (lookup-item)))
+```
+
+Call measure inside a handler or middleware. It calls the zero-argument
+function once and returns its value, with or without instrumentation.
+Use constant public labels, never user data or private identifiers. Start
+with an ASCII letter, followed by letters, digits, underscores or hyphens,
+up to 32 characters total. Invalid names and the five reserved names below
+are ignored. The host retains the last 32 completed samples per request.
+Repeated names produce separate samples. Each nested span is included in
+its parent. An uncaught error discards the samples for that request.
+
+Registration prepares the early measurements. Publication requires that
+dispatch reaches the middleware. An earlier short circuit emits nothing.
+A later short circuit still measures dispatch but skips the handler.
 
 | Metric | Measurement |
 | --- | --- |
@@ -79,9 +95,8 @@ published. A client cannot turn this on with a query or request header.
 
 **Handler is inside dispatch.** Do not add them together. Dispatch minus
 handler approximates routing and middleware time, including probe overhead.
-A short circuit or unmatched route has no handler sample. Repeated invocations
-of a phase in one request accumulate. Transport failures and uncaught errors
-before a response have no timing fields.
+An unmatched route has no handler sample. Transport failures before dispatch
+have no timing fields.
 
 The library takes monotonic microsecond stamps using `(rbel/trace '(stamp))`
 on the evaluator thread. Subtract stamps on that thread only. This operation
@@ -93,8 +108,8 @@ Rust response parsing, framing, socket writes, nginx, TLS and the network are
 outside these metrics. Delivery and browser rendering finish after headers
 are sent. Compare off and on using a separate end-to-end measurement.
 
-Run `bash tests/compare.sh` before deploying on a machine with port
-18763 free. It uses the same executable and Hello World documents in four
+Run `bash tests/compare.sh /path/to/Metal-CEO.html` before deployment with
+port 18765 free. It uses the same executable and demo documents in four
 runs (off, on, on, off), discards warmups and reports curl loopback time
-to first byte for 100 GETs per mode. This includes a TCP connection per
+to first byte for 100 root and 20 prototype GETs per mode. This includes a TCP connection per
 request. Repeat on the deployment machine before drawing conclusions.
