@@ -1,0 +1,16 @@
+[Unit]
+Description=Serve Hello World and the Metal CEO prototype with RBel
+
+[Service]
+WorkingDirectory=/opt/cwr-client/server-middleware
+ExecStart=/opt/cwr-client/server-middleware/rbel-http 18765 --resource prototype-html Metal-CEO.html http-server.rbel.md server.rbel.md
+Restart=on-failure
+DynamicUser=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_INET
+
+[Install]
+WantedBy=multi-user.target

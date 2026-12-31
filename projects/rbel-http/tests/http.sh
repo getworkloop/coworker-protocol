@@ -6,13 +6,16 @@ if [[ $# == 0 ]]; then
   bash tests/http.sh on
   exit
 fi
-flag=
-if [[ $1 == on ]]; then flag=--server-timing; fi
 tmp=$(mktemp -d)
+program=tests/count.rbel.md
+if [[ $1 == off ]]; then
+  sed '/^(http\/server\/use http\/server\/timing)$/d' "$program" >"$tmp/off.rbel.md"
+  program="$tmp/off.rbel.md"
+fi
 trap 'kill "$pid" 2>/dev/null || true; rm -rf "$tmp"' EXIT
 printf '<p>café</p>\n' >"$tmp/page.html"
-target/release/rbel-http 0 $flag --resource test-page "$tmp/page.html" \
-  http-server.rbel.md tests/count.rbel.md >"$tmp/address" &
+target/release/rbel-http 0 --resource test-page "$tmp/page.html" \
+  http-server.rbel.md "$program" >"$tmp/address" &
 pid=$!
 for i in {1..100}; do
   if grep -q listening "$tmp/address"; then break; fi
@@ -23,9 +26,9 @@ port=$(cut -d: -f2 "$tmp/address")
 base=http://127.0.0.1:$port
 request() { curl --noproxy '*' -fsS --max-time 2 "$@"; }
 check_timing() {
-  tr -d '\r' <"$tmp/headers" | awk -v mode="$1" -v handler="$2" '
+  tr -d '\r' <"$tmp/headers" | awk -v mode="$1" -v handler="$2" -v nested="${3:-0}" '
     tolower($1) == "server-timing:" {
-      if (NF != 2 || $2 !~ /^(queue|decode|dispatch|handler|encode);dur=[0-9]+\.[0-9][0-9][0-9]$/) bad=1
+      if (NF != 2 || $2 !~ /^(queue|decode|dispatch|handler|encode|inner-1|outer);dur=[0-9]+\.[0-9][0-9][0-9]$/) bad=1
       split($2, pair, ";dur=")
       if (++seen[pair[1]] > 1) bad=1
       duration[pair[1]]=pair[2]+0
@@ -34,7 +37,9 @@ check_timing() {
     END {
       if (bad) exit 1
       if (mode == "off") exit (n != 0)
-      if (n != 4+handler || seen["handler"]+0 != handler) exit 1
+      if (n != 4+handler+2*nested || seen["handler"]+0 != handler) exit 1
+      if (seen["inner-1"]+0 != nested || seen["outer"]+0 != nested) exit 1
+      if (nested && (duration["handler"] < duration["outer"] || duration["outer"] < duration["inner-1"])) exit 1
       if (handler && duration["dispatch"] < duration["handler"]) exit 1
     }'
 }
@@ -61,7 +66,12 @@ check_page
 printf '<p>updated</p>' >"$tmp/page.html"
 check_page
 [[ $(curl -sS -o /dev/null -w '%{http_code}' -X POST "$base/") == 404 ]]
-[[ $(curl -sS -o /dev/null -w '%{http_code}' "$base/fail") == 500 ]]
+[[ $(request -D "$tmp/headers" "$base/nested") == nested ]]
+check_timing "$1" 1 1
+[[ $(request -D "$tmp/headers" "$base/skip") == before ]]
+check_timing off 0
+[[ $(curl -sS -D "$tmp/headers" -o /dev/null -w '%{http_code}' "$base/fail") == 500 ]]
+check_timing off 0
 [[ $(request "$base/recovered") == 'café GET /recovered!' ]]
 check_page
 [[ $(request "$base/messages?x=1") == 'café GET /messages!!' ]]
