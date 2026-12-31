@@ -133,7 +133,7 @@ build tool.
           (append log-project "/Cargo.lock")
           "projects/cwp-launch/examples/document-edit/trace.rbel.md")
     (documents-for "areas/rbel"
-      '("bel" "rbel" "cli" "repl" "repl-reader" "repl-start" "scratch" "subprocess"
+      '("bel" "rbel" "component" "cli" "repl" "repl-reader" "repl-start" "scratch" "subprocess"
         "stdlib" "stdlib/record" "stdlib/json-aliases" "stdlib/json/json"
         "stdlib/json/schema" "stdlib/toml" "stdlib/yaml" "compact-integer-comparison"
         "exact-arithmetic" "large-integers"))
