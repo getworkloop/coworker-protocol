@@ -34,6 +34,48 @@ fresh environment and reports the expected and actual values on failure.
 coworkers/bin/rbel test transcript-exports transcript-order catalog-empty-values
 ```
 
+## Quote records and unquote the values that change
+
+Use a single quote for a static record. In `'((gap md) (align center))`,
+both the keys and the values are symbols. For a mixed record, start with
+a backtick (quasiquote) and put a comma before each expression to evaluate.
+The comma can introduce a variable or a whole function call.
+
+```rbel example=mixed-configuration
+(let summary "Ship"
+  `((size small) (title ,summary) (label ,(append summary " today"))))
+=> ((size small) (title "Ship") (label "Ship today"))
+```
+
+Use the same convention for a component’s optional configuration.
+Pass one record expression between the name and the closing angle
+bracket. Children are ordinary expressions, so write a variable directly
+and put double quotes around literal text. See the
+[task row](../cwp/memos/task-components.rbel.md) for nested components and actions.
+
+```rbel example=static-configuration
+(do
+  (bind-resources '((~bfds cwp://01a2cc77-ecd8-739d-bbb2-edc581e7d57d)))
+  (require "~bfds"))
+=> nil
+
+(let status 'assigned
+  (render/tree <~bfds/Badge '((size small) (variant secondary))>status</~bfds/Badge>))
+=> (bfds/Badge ((size small) (variant secondary)) (assigned))
+```
+
+A tag builds a delayed `render` form. Use a pack export like
+`~bfds/Badge`, a local reference like `~task-row`
+for a specific component or a parameter like `row` for the caller’s
+choice. Pass a bound component in a quasiquoted record with
+`(row ,~task-row)`. Invoke it with named inputs as in
+``<row `((task ,task)) />``.
+
+Declare typed inputs with `define-component`, even for stateless rows.
+Write `((task ~task))` and read fields in the body with
+`(record/get task 'summary)`. i2 follows those reads through helpers
+and child components. Keep sample records in acceptance tests.
+
 ## Give the work a name
 
 Choose a short title that names the subject. Imagine a coworker scanning
