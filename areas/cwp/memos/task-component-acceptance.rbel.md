@@ -112,3 +112,66 @@ occurred before dispatch.
     (list writes (dispatch (record/get (second button) 'onClick)))))
 => (nil (complete))
 ```
+
+## Independent disclosures
+
+```rbel code
+(set ~disclosure task-components/~disclosure)
+(set mount-page task-components/mount-page)
+(set update-page task-components/update-page)
+(set disclosure-page task-components/disclosure-page)
+(set button-event task-components/button-event)
+(set backlog-options task-components/backlog-options)
+(set completed-options task-components/completed-options)
+```
+
+Read the event from each actual button. Open completed work and then
+close the backlog. Repeating a render retains the same state. The
+original snapshot still shows only the backlog. Neither task records
+nor rendered lists appear in the state.
+
+```rbel code
+(define-function visible-sections (stacks)
+  (map stacks (function (stack) (if (second (third stack)) t nil))))
+```
+
+```rbel example=disclosure-events
+(with (initial (mount-page)
+       before (third (render/tree (disclosure-page initial project)))
+       show (button-event (second before))
+       both (update-page initial show)
+       opened (third (render/tree (disclosure-page both project)))
+       hide (button-event (first opened))
+       after (update-page both hide))
+  (list initial show hide after (visible-sections before) (visible-sections opened)
+        (visible-sections (third (render/tree (disclosure-page after project))))
+        (= opened (third (render/tree (disclosure-page both project))))))
+=> (((backlog ((expanded t))) (completed ((expanded nil))))
+    (toggle completed expanded) (toggle backlog expanded)
+    ((backlog ((expanded nil))) (completed ((expanded t))))
+    (t nil) (t t) (nil t) t)
+```
+
+## Release a mounted instance
+
+Changing the initial input on rerender cannot reinitialize a mounted
+instance. A closed disclosure must ignore even a failing child.
+Unmount removes the entry. An event for the absent entry is rejected.
+Remounting starts from the new initial input.
+
+```rbel example=disclosure-remount
+(with (initial (component/mount nil 'one ~disclosure completed-options)
+       closed (component/bind initial 'one ~disclosure)
+       released (component/unmount initial 'one)
+       fresh (component/mount released 'one ~disclosure backlog-options)
+       opened (component/bind fresh 'one ~disclosure))
+  (list (render/tree <closed backlog-options>(error 'unused-child)</closed>)
+        released (safe (component/dispatch released '(toggle one expanded)))
+        (render/tree <opened completed-options>"Visible"</opened>)))
+=> ((bfds/Stack ((gap sm))
+      ((bfds/Button ((variant ghost) (onClick (toggle one expanded))) ("Backlog")) nil))
+    nil nil
+    (bfds/Stack ((gap sm))
+      ((bfds/Button ((variant ghost) (onClick (toggle one expanded))) ("Completed"))
+       ("Visible"))))
+```
