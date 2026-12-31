@@ -314,6 +314,8 @@ as shallow ones.
   (if (no frames) (list 'done (rbel/reader-ok value source))
       (let frame (car frames)
         (if (id (car frame) 'root) (list 'done (rbel/reader-ok value source))
+            (or (id (car frame) 'header) (id (car frame) 'children))
+            (rbel/tag-accept source frames budget value)
             (id (car frame) 'target) (rbel/reader-target source frames budget value)
             (id (car frame) 'wrap)
             (rbel/reader-accept source (cdr frames) (join nil budget)
@@ -346,11 +348,114 @@ as shallow ones.
           (rbel/reader-dispatch source frames budget)))))
 ```
 
+## Read a component
+
+The reader expands `<~ui/Badge options>status</~ui/Badge>` to
+`(render ~ui/Badge options status)`. The tag name is an expression.
+A slash has the same meaning here as in any variable lookup.
+Both `<row task />` and `<~task-row task />` look up the component
+in the surrounding scope.
+
+[Render](rbel.rbel.md#render-a-component) checks the record after
+evaluation. Each slash-separated name segment starts with a letter or
+underscore and may also contain digits and hyphens. A leading tilde
+is part of the name.
+
+A component contributes one ordinary call to the surrounding expression.
+Its frame holds the spelling for matching the close tag, the optional
+configuration form, the children in reverse order and the opening site.
+Only the opening tag and its direct children need extra word boundaries.
+Lists inside either position still read comparisons as usual.
+
+The public Bel queue reader supplies bracket parameters on its root frame.
+Leave that reader and Bel source files on the original word grammar.
+
+```rbel code runtime
+(def rbel/tag-start (tail frames)
+  (and (or (rbel/alphabetic-character (car tail)) (id (car tail) \~)
+           (id (car tail) \/))
+       (no (caddr (rbel/reader-root frames)))
+       (no (rbel/repl-host 'bel-source?))))
+
+(def rbel/tag-end (source)
+  (and (id (car source) \/) (id (cadr source) \>)))
+
+(def rbel/tag-span (source reversed header)
+  (let c (car source)
+    (if (or (rbel/repl-break c) (id c \<)
+            (and header (or (id c \>) (rbel/tag-end source))))
+        (list (repl-reverse reversed) source)
+        (rbel/tag-span (cdr source) (join c reversed) header))))
+
+; Prefixes like 'ready leave the word at the same delimiter depth.
+(def rbel/reader-expression-word (source reversed frames)
+  (let kind (car (car frames))
+    (if (id kind 'header) (rbel/tag-span source reversed t)
+        (id kind 'children) (rbel/tag-span source reversed nil)
+        (in kind 'wrap 'target)
+        (rbel/reader-expression-word source reversed (cdr frames))
+        (rbel/repl-word-span source reversed))))
+
+(def rbel/tag-name (name)
+  (and (rbel/alphabetic-character (car name))
+       (rbel/tag-tail (cdr name))))
+
+(def rbel/tag-tail (tail)
+  (if (no tail) t
+      (id (car tail) \/) (rbel/tag-name (cdr tail))
+      (or (rbel/alphabetic-character (car tail)) (mem (car tail) "0123456789-"))
+      (rbel/tag-tail (cdr tail))))
+
+(def rbel/tag-attribute (word)
+  (and (rbel/alphabetic-character (car word)) (mem \= word)))
+
+(def rbel/tag-open (source frames budget)
+  (if (id (cadr source) \/) (rbel/reader-done 'invalid "unexpected closing tag")
+      (rbel/repl-let (name rest) (rbel/tag-span (cdr source) nil t)
+        (if (rbel/tag-name (if (id (car name) \~) (cdr name) name))
+            (rbel/reader-open rest frames budget (list 'header name nil nil source))
+            (rbel/reader-done 'invalid "invalid component name")))))
+
+(def rbel/tag-finish (rest frames budget)
+  (rbel/repl-let (kind name config children site) (car frames)
+    (let call (join 'render
+                (join (sym name) (join config (repl-reverse children))))
+      (rbel/reader-more rest (cdr frames) (join nil budget)
+        (list (rbel/repl-host 'located call site))))))
+
+(def rbel/tag-step (source frames budget)
+  (rbel/repl-let (kind name config children site) (car frames)
+    (if (no source) (rbel/reader-done 'incomplete (append "unterminated component " name))
+        (id kind 'children)
+        (if (and (id (car source) \<) (id (cadr source) \/))
+            (rbel/repl-let (closing tail) (rbel/tag-span (cddr source) nil t)
+              (let end (rbel/reader-skip tail)
+                (if (no end) (rbel/reader-done 'incomplete "unterminated closing tag")
+                    (no (id (car end) \>)) (rbel/reader-done 'invalid "invalid closing tag")
+                    (no (rbel/repl-same-text name closing))
+                    (rbel/reader-done 'invalid (append "expected </" name ">, got </" closing ">"))
+                    (rbel/tag-finish (cdr end) frames budget))))
+            (rbel/reader-dispatch source frames budget))
+        (rbel/tag-end source) (rbel/tag-finish (cddr source) frames budget)
+        (id (car source) \>)
+        (rbel/reader-more (cdr source)
+          (join (list 'children name config nil site) (cdr frames)) budget nil)
+        (id kind 'configured)
+        (rbel/reader-done 'invalid "expected > or /> after component configuration")
+        (rbel/reader-dispatch source frames budget))))
+
+(def rbel/tag-accept (source frames budget value)
+  (rbel/repl-let (kind name config children site) (car frames)
+    (let next (if (id kind 'header) (list 'configured name value nil site)
+                  (list 'children name config (join value children) site))
+      (rbel/reader-more source (join next (cdr frames)) budget nil))))
+```
+
 ## Dispatch on the first character
 
 Like `rdex`, the reader dispatches on the opening character and falls
-back to reading a word. It uses the same syntax subset and nesting
-limit as the bootstrap reader. A word can be delivered as soon as its end
+back to reading a word. It extends the bootstrap syntax with component
+tags and keeps the same nesting limit. A word can be delivered as soon as its end
 cursor is known.
 
 ```rbel code runtime
@@ -375,12 +480,16 @@ cursor is known.
               (id c \") (rbel/reader-deliver (rbel/reader-string tail) frames budget source)
               (id c \¦) (rbel/reader-deliver (rbel/reader-escaped-symbol tail nil) frames budget source)
               (id c \#) (rbel/reader-shared tail source frames budget)
+              (and (id c \<) (rbel/tag-start tail frames)) (rbel/tag-open source frames budget)
               (rbel/repl-break c) (rbel/reader-done 'invalid "syntax is outside the bootstrap reader subset")
               (and (id c \.) (rbel/repl-break (car tail))) (rbel/reader-done 'invalid "unexpected dot")
-              (rbel/repl-let (word end) (rbel/repl-word-span tail (join c nil))
-                (let value (rbel/reader-word-value word)
-                  (rbel/reader-accept end frames budget
-                    (rbel/repl-host 'located value source)))))))))
+              (rbel/repl-let (word end)
+                (rbel/reader-expression-word tail (join c nil) frames)
+                (if (and (id (car (car frames)) 'header) (rbel/tag-attribute word))
+                    (rbel/reader-done 'invalid "component attributes are not supported")
+                    (let value (rbel/reader-word-value word)
+                      (rbel/reader-accept end frames budget
+                        (rbel/repl-host 'located value source))))))))))
 
 (def rbel/reader-step (state)
   (rbel/repl-let (source frames budget value) state
@@ -388,6 +497,7 @@ cursor is known.
         (let rest (rbel/reader-skip source)
           (let frame (car frames)
             (if (id (car frame) 'list) (rbel/reader-in-list rest frames budget frame)
+                (in (car frame) 'header 'configured 'children) (rbel/tag-step rest frames budget)
                 (rbel/reader-dispatch rest frames budget)))))))
 
 (def rbel/reader-iterate (state)
