@@ -107,6 +107,53 @@ A directory binding resolves children. For example,
 adapter. The directory itself cannot be evaluated. Unknown bindings
 fail without searching the host root.
 
+### Pack-local document bindings
+
+A local document declares its own names before requiring them. This
+consumer names the [Workloop pack](../../resources/packs/workloop/pack.rbel.md).
+The UUID identifies the logical dependency. The host selects the file.
+A trusted installation snapshot can pin the selected contents separately.
+
+```rbel code pending
+(bind-resources '((~workloop cwp://01a2ca19-6c15-76ca-8c6b-7950fc7061ec)))
+(require "~workloop")
+```
+
+From the consumer checkout, point `WORKLOOP_RBEL_SOURCE` at a trusted
+protocol checkout. For a consumer in `team/pack.rbel.md`, supply
+the file under the declared logical ID.
+
+```sh
+rbel="$WORKLOOP_RBEL_SOURCE/coworkers/bin/rbel"
+pack="$WORKLOOP_RBEL_SOURCE/resources/packs/workloop/pack.rbel.md"
+id=cwp://01a2ca19-6c15-76ca-8c6b-7950fc7061ec
+"$rbel" --resource "$id" "$pack" team/pack.rbel.md
+```
+
+To try a local edit, add an override for that consumer. Omit the
+override on the next run to use the original mapping again.
+
+```sh
+"$rbel" --resource "$id" "$pack" \
+  --override team/pack.rbel.md '~workloop' "$edited_pack" test --dir team
+```
+
+The native CLI accepts repeated options before a file, `--eval-with`
+or `test`. Paths resolve from the working directory. A declaration
+pairs an alias with a resource symbol. Only the declaring file sees the
+alias. An override for that canonical file and alias wins over the
+resource map. An undeclared alias or an unmapped ID fails on use.
+Built-in names are reserved. Local aliases use ASCII letters, digits,
+hyphens and underscores after `~`.
+
+IDs are opaque to the loader. The caller verifies content and supplies
+existing local files. No directory search or remote lookup occurs.
+Relative imports stay under the importing file’s directory and `~@/`
+still selects the host root. Canonical file paths determine `require`
+identity. Exported RBel namespaces still share the interpreter.
+
+### Relative loads
+
 Resolve other relative loads from the file containing the load. Anonymous code
 uses the active document, or the working directory when there is no active
 document. On the local filesystem, when the bare name `rbel.rbel.md` has no local file, use the bundled

@@ -20,7 +20,7 @@ against the installed link, then stage the parent and child together.
                             (text-to-symbol (append "append-" (symbol-to-text forward))) grants)
          entry (cwr/latest-entry graph parent) row (first entry)
          owner (record/get (first plan) (second parent)))
-    (unless (and (identical? instance graph) link row declared
+    (unless (and (identical? instance graph) link row declared (not (cwr/adapter-owned? owner))
                  (= (cwp/revision-ref declared) (cwp/revision-ref link))
                  (= (cwp/revision-ref inverse) (cwp/revision-ref link))
                  (= (record/get link 'source) (second parent))
@@ -108,7 +108,9 @@ An addressable parent needs its own fresh revision for the append.
       (when (and parent-revision (not parent)) (error 'invalid-entity-revision))
       (with (result (action-result spec evaluate data definition)
              roles (record/get (record/get definition 'read-policy) 'allow)
-             readers (unique (filter (map roles (function (key) (record/get result key))) member?))
+             readers (if (record/get (record/get definition 'read-policy) 'lookup)
+                         (map bindings first)
+                         (unique (filter (map roles (function (key) (record/get result key))) member?)))
              revisions (when revision (list (list ref revision)))
              replacement nil)
         (when parent
@@ -117,6 +119,12 @@ An addressable parent needs its own fresh revision for the append.
                                (record/with (third (rest row)) forward (list 'append-link ref)))
                  result (record/with result (first change) parent))
             (when parent-revision (bel/push (list parent parent-revision) revisions))))
+        ; The subject comes from the checked new links on create and
+        ; the committed row on update. The posting always predates this write.
+        (when (get 'lookup spec)
+          (unless (cwr/indexed-role? graph actor
+                    (if create (list ref nil nil result) prior) (record/get spec 'lookup) nil)
+            (error 'permission-denied)))
         (unless (identical? config (first graph)) (error 'stale-graph))
         (cwr/publish--mutation graph state actor ref name result readers replacement revisions)))))
 (export apply--mutation)

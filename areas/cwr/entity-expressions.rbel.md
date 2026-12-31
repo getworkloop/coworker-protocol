@@ -7,7 +7,7 @@ from an input or a stored value.
 
 ```rbel code
 (namespace cwr)
-(require "~@/areas/cwp/entity-expressions.rbel.md")
+(require "~cwp-entities/entity-expressions.rbel.md")
 
 (define-function evaluate--expression (form data input actor participant? can-append? (optional totals))
   (if (identical? form 'actor) actor
@@ -90,7 +90,7 @@ zero. Wrap a successful total in a list so an empty collection is distinct
 from an inaccessible one.
 
 ```rbel code
-(require "~@/areas/cwr/entity-count.rbel.md")
+(require "entity-count.rbel.md")
 
 (define-function contribution (graph actor checkpoint dependencies path predicate item)
   (with ((child definition data current) item
@@ -131,7 +131,11 @@ from an inaccessible one.
                 (set complete nil))))
         (when complete
           (if (not context) (list total)
+              ; An indexed reader also depends on grant postings. A bit
+              ; per child cannot represent those dependencies. Retain
+              ; the full scan and its watches, including empty postings.
               (let next (and (identical? members (first dependencies))
+                             (not (find members (function (item) (= 4 (length item)))))
                               (cwr/maintain--count previous entries member-bit save-bit))
                 (if next
                     (do (bel/xar dependencies before)

@@ -1,15 +1,27 @@
 use std::borrow::Cow;
+use std::collections::BTreeMap;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 const BUNDLED: &[(&str, &str)] = &[
+    ("cwp/entities/grant.rbel.md", include_str!("../../areas/cwp/entities/grant.rbel.md")),
+    ("cwp/compile-entity.rbel.md", include_str!("../../areas/cwp/compile-entity.rbel.md")),
+    ("cwp/entity.rbel.md", include_str!("../../areas/cwp/entity.rbel.md")),
+    ("cwp/entity-expressions.rbel.md", include_str!("../../areas/cwp/entity-expressions.rbel.md")),
+    ("cwp/entity-policy.rbel.md", include_str!("../../areas/cwp/entity-policy.rbel.md")),
+    ("cwr/entity-query.rbel.md", include_str!("../../areas/cwr/entity-query.rbel.md")),
     ("cwp/cwp.rbel.md", include_str!("../../areas/cwp/cwp.rbel.md")),
     ("cwp/declarations.rbel.md", include_str!("../../areas/cwp/declarations.rbel.md")),
     ("cwp/grants.rbel.md", include_str!("../../areas/cwp/grants.rbel.md")),
     ("cwp/pack-composition.rbel.md", include_str!("../../areas/cwp/pack-composition.rbel.md")),
+    ("cwr/entity-index.rbel.md", include_str!("../../areas/cwr/entity-index.rbel.md")),
+    ("cwr/entity-policy.rbel.md", include_str!("../../areas/cwr/entity-policy.rbel.md")),
+    ("cwr/entity-count.rbel.md", include_str!("../../areas/cwr/entity-count.rbel.md")),
+    ("cwr/entity-expressions.rbel.md", include_str!("../../areas/cwr/entity-expressions.rbel.md")),
     ("cwr/runtime.rbel.md", include_str!("../../areas/cwr/runtime.rbel.md")),
     ("cwr/discovery.rbel.md", include_str!("../../areas/cwr/discovery.rbel.md")),
+    ("cwr/legacy-conversations.rbel.md", include_str!("../../areas/cwr/legacy-conversations.rbel.md")),
     ("cwr/builtin.rbel.md", include_str!("../../areas/cwr/builtin.rbel.md")),
     ("cwr/adapters/software.rbel.md", include_str!("../../areas/cwr/adapters/software.rbel.md")),
     ("rbel.rbel.md", include_str!("../../areas/rbel/rbel.rbel.md")),
@@ -87,6 +99,8 @@ const BUILTINS: &[(&str, Binding)] = &[
     ("rbel", Binding::Document("rbel.rbel.md")),
     ("cwp", Binding::Document("cwp/cwp.rbel.md")),
     ("cwr", Binding::Document("cwr/builtin.rbel.md")),
+    ("cwp-entities", Binding::Directory("cwp")),
+    ("entity-index", Binding::Document("cwr/entity-index.rbel.md")),
     ("adapters", Binding::Directory("cwr/adapters")),
 ];
 
@@ -123,7 +137,65 @@ impl Source {
     }
 }
 
+// Workspace paths come only from the caller. An inline declaration names
+// a resource, never a path to open on behalf of the document.
+#[derive(Default, Clone)]
+pub(super) struct LocalBindings {
+    resources: BTreeMap<String, PathBuf>,
+    overrides: BTreeMap<(PathBuf, String), PathBuf>,
+    declarations: BTreeMap<(PathBuf, String), String>,
+}
+
+fn alias_name(alias: &str) -> Result<&str, String> {
+    let name = alias.strip_prefix('~').ok_or("expected ~NAME")?;
+    if name.is_empty() || !name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'))
+        || BUILTINS.iter().any(|(builtin, _)| *builtin == name) {
+        return Err(format!("invalid or reserved binding: {alias}"));
+    }
+    Ok(name)
+}
+
+impl LocalBindings {
+    pub(super) fn parse(mut args: &[String]) -> Result<(Self, &[String]), String> {
+        let file = |path: &str| {
+            let resolved = Path::new(path).canonicalize().map_err(|e| format!("binding {path}: {e}"))?;
+            if !resolved.is_file() { return Err(format!("expected a regular file: {path}")); }
+            Ok(resolved)
+        };
+        let mut local = Self::default();
+        loop {
+            match args {
+                [flag, id, path, rest @ ..] if flag == "--resource" => {
+                    if local.resources.insert(id.clone(), file(path)?).is_some() {
+                        return Err(format!("duplicate resource: {id}"));
+                    }
+                    args = rest;
+                }
+                [flag, owner, alias, path, rest @ ..] if flag == "--override" => {
+                    let key = (file(owner)?, alias_name(alias)?.to_owned());
+                    if local.overrides.insert(key, file(path)?).is_some() {
+                        return Err(format!("duplicate override: {alias} in {owner}"));
+                    }
+                    args = rest;
+                }
+                [flag, ..] if flag == "--resource" || flag == "--override" =>
+                    return Err("expected --resource ID FILE or --override CONSUMER ~NAME FILE".into()),
+                _ => return Ok((local, args)),
+            }
+        }
+    }
+
+    fn lookup(&self, owner: &Path, name: &str) -> Result<Option<Source>, String> {
+        let key = (owner.to_owned(), name.to_owned());
+        let Some(id) = self.declarations.get(&key) else { return Ok(None) };
+        let path = self.overrides.get(&key).or_else(|| self.resources.get(id))
+            .ok_or_else(|| format!("unresolved binding: ~{name} ({id})"))?;
+        Ok(Some(Source::File(path.clone())))
+    }
+}
+
 pub(super) struct Document {
+    pub(super) bindings: LocalBindings,
     pub(super) loaded: std::collections::BTreeSet<DocumentId>,
     root: PathBuf,
     pub(super) reader: Option<Rc<dyn Fn(&str) -> Result<Option<String>, String>>>,
@@ -135,7 +207,7 @@ impl Document {
     pub(super) fn stdin() -> Result<Self, String> {
         let root = std::env::current_dir().and_then(|path| path.canonicalize())
             .map_err(|error| format!("working directory: {error}"))?;
-        Ok(Self { root, loaded: Default::default(), entry: None, reader: None, chain: vec![] })
+        Ok(Self { bindings: Default::default(), root, loaded: Default::default(), entry: None, reader: None, chain: vec![] })
     }
 
     pub(super) fn file(path: &Path) -> Result<Self, String> {
@@ -146,6 +218,22 @@ impl Document {
         }
         context.chain.push(Source::File(path));
         Ok(context)
+    }
+
+    pub(super) fn bind_resources(&mut self, origin: Option<&Source>, entries: Vec<(String, String)>) -> Result<(), String> {
+        let Some(Source::File(owner)) = origin.or_else(|| self.current()) else {
+            return Err("bind-resources requires a local document".into());
+        };
+        let mut additions = BTreeMap::new();
+        for (alias, id) in entries {
+            let key = (owner.clone(), alias_name(&alias)?.to_owned());
+            if self.bindings.declarations.get(&key).is_some_and(|old| old != &id)
+                || additions.insert(key, id).is_some() {
+                return Err(format!("duplicate declaration: {alias}"));
+            }
+        }
+        self.bindings.declarations.extend(additions);
+        Ok(())
     }
 
     pub(super) fn current(&self) -> Option<&Source> {
@@ -171,6 +259,11 @@ impl Document {
         }
         if rooted.is_none() {
             if let Some(binding) = reference.strip_prefix('~') {
+                if let Some(Source::File(path)) = current {
+                    if let Some(source) = self.bindings.lookup(path, binding)? {
+                        return self.check_cycle(source, once);
+                    }
+                }
                 let source = resolve_binding(binding)?;
                 return self.check_cycle(source, once);
             }
@@ -234,7 +327,12 @@ impl Document {
 
     fn authorize(&self, path: &Path, directory: &Path) -> Result<PathBuf, String> {
         let path = path.canonicalize().map_err(|error| format!("load source {}: {error}", path.display()))?;
-        if !path.starts_with(&self.root) || !path.starts_with(directory) {
+        // A bound file may live outside the entry root. Its relative loads
+        // still have to stay below the importing file's canonical directory.
+        let allowed = directory.starts_with(&self.root) || self.bindings.resources.values()
+            .chain(self.bindings.overrides.values())
+            .any(|file| file.parent().is_some_and(|root| directory.starts_with(root)));
+        if !allowed || !path.starts_with(directory) {
             return Err(format!("load source read denied: {}", path.display()));
         }
         Ok(path)
@@ -262,7 +360,7 @@ mod tests {
     #[test]
     fn host_root_is_independent_of_the_loading_document() {
         let context = Document {
-            root: PathBuf::new(), loaded: Default::default(), entry: None,
+            bindings: Default::default(), root: PathBuf::new(), loaded: Default::default(), entry: None,
             reader: Some(Rc::new(|key| Ok((key != "pkg").then(|| key.to_owned())))),
             chain: vec![Source::Hosted("nested/main.bel".into(), Rc::from(""))],
         };
@@ -277,7 +375,7 @@ mod tests {
     #[test]
     fn local_loads_stay_within_the_canonical_read_boundary() {
         let root = Path::new("areas/rbel").canonicalize().unwrap();
-        let context = Document { root: root.clone(), loaded: Default::default(), entry: None, reader: None, chain: vec![] };
+        let context = Document { bindings: Default::default(), root: root.clone(), loaded: Default::default(), entry: None, reader: None, chain: vec![] };
         for reference in ["../cwp/cwp.rbel.md", "missing/../base.bel", "/base.bel", "~@/../cwp/cwp.rbel.md", "cwp://x"] {
             assert!(context.resolve(reference, None).is_err());
         }

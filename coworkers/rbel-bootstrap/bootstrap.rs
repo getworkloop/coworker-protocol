@@ -722,7 +722,11 @@ fn main() -> ExitCode {
         Err(error) => { eprintln!("rbel: observer unavailable: {error}"); None }
     };
     let args: Vec<_> = std::env::args().skip(1).collect();
-    let action = match cli_action(&args, io::stdin().is_terminal()) {
+    let (bindings, args) = match source::LocalBindings::parse(&args) {
+        Ok(parsed) => parsed,
+        Err(error) => { eprintln!("rbel: {error}"); return ExitCode::FAILURE; }
+    };
+    let action = match cli_action(args, io::stdin().is_terminal()) {
         Ok(action) => action,
         Err(error) => {
             eprintln!("rbel: {error}");
@@ -747,8 +751,8 @@ fn main() -> ExitCode {
         eprintln!("rbel: CLI router returned an invalid action");
         return ExitCode::FAILURE;
     };
-    let result = match (action.as_ref(), args.as_slice()) {
-        ("test", [_, rest @ ..]) => test_runner::run(rest),
+    let result = match (action.as_ref(), args) {
+        ("test", [_, rest @ ..]) => test_runner::run(rest, &bindings),
         ("stdin", []) => run_stdin(),
         ("read", [_, source]) => cli_evaluator().and_then(|mut evaluator| {
             let value = document_repl::read_one(&mut evaluator, source)?;
@@ -756,12 +760,12 @@ fn main() -> ExitCode {
         }),
         ("eval", [_, sources @ ..]) => cli_evaluator().and_then(|evaluator| print_evaluations(evaluator, sources)),
         ("eval-with", [_, path, sources @ ..]) => {
-            load_document(path, &[], |_, _| Ok(())).and_then(|evaluator| print_evaluations(evaluator, sources))
+            load_document(path, &[], &bindings, |_, _| Ok(())).and_then(|evaluator| print_evaluations(evaluator, sources))
         }
         ("benchmark", [_, path]) => benchmark::run(path),
-        ("file", [path, rest @ ..]) => load_document(path, rest, print_result).map(|_| ()),
+        ("file", [path, rest @ ..]) => load_document(path, rest, &bindings, print_result).map(|_| ()),
         ("usage", _) => {
-            eprintln!("usage: rbel [<file> [args ...]] | --read '<expression>' | --eval '<expression>' ... | --eval-with <file> '<expression>' ... | --benchmark <file> | test [--dir DIR] [NAME|~@/FILE#ID ... | --list | --catalog | --register-native]");
+            eprintln!("usage: rbel [--resource ID FILE]... [--override CONSUMER ~NAME FILE]... [<file> [args ...]] | --read '<expression>' | --eval '<expression>' ... | --eval-with <file> '<expression>' ... | --benchmark <file> | test [--dir DIR] [NAME|~@/FILE#ID ... | --list | --catalog | --register-native]");
             return ExitCode::from(2);
         }
         _ => Err(format!("CLI router returned an invalid action for these arguments: {action}")),
@@ -775,9 +779,10 @@ fn main() -> ExitCode {
     }
 }
 
-fn load_document(path: &str, args: &[String], report: impl FnMut(&mut eval::Evaluator, Value) -> Result<(), String>) -> Result<eval::Evaluator, String> {
+fn load_document(path: &str, args: &[String], bindings: &source::LocalBindings, report: impl FnMut(&mut eval::Evaluator, Value) -> Result<(), String>) -> Result<eval::Evaluator, String> {
     let document = std::fs::read_to_string(path).map_err(|error| format!("{path}: {error}"))?;
     let mut evaluator = eval::Evaluator::for_document(std::path::Path::new(path))?;
+    evaluator.document.bindings = bindings.clone();
     // Set invocation-specific values after loading the startup image.
     if let Some(executable) = std::env::args().next() {
         let cell = evaluator.evaluate_bel(Reader::new("(get 'rbel/executable globe identical?)").read_one()?)?;

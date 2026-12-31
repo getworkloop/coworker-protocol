@@ -10,8 +10,8 @@ parent on the target. Use its local name for a direct lookup.
 ```rbel code
 (namespace cwr)
 (require "~cwr")
-(require "~@/areas/cwp/entity.rbel.md")
-(require "~@/areas/cwr/entity-count.rbel.md")
+(require "~cwp-entities/entity.rbel.md")
+(require "entity-count.rbel.md")
 ```
 
 ## Read a page
@@ -55,7 +55,7 @@ A parent can have a public type and an ordered collection of protected
 children. Ordinary edits must preserve that collection. Only the checked
 link effect may append a child.
 Validate the entire batch before publishing a checkpoint. A caller can
-remove their own read access. Conversations and messages use the runtime’s
+remove their own read access. Only adapter-owned definitions use the runtime’s
 dedicated operations so a writer cannot forge an author or change delivery
 routing through an entity update.
 
@@ -72,7 +72,7 @@ routing through an entity update.
              definition (and (cwr/local-reference? ref (record/get (first graph) 'ref))
                              (cwr/row-definition plan (second ref) prior)))
         (unless definition (error 'unknown-entity-type))
-        (when (or (contains? '(conversation message) (second ref))
+        (when (or (cwr/adapter-owned? definition)
                   (cwr/protected? definition))
           (error 'permission-denied))
         (each field (record/get definition 'derived)
@@ -174,11 +174,11 @@ remain under host control.
          owner (if authored definition (record/get definition 'policy))
          spec (record/get (record/get owner 'mutations) name))
     (cwr/authorize--operation session 'read-resource grants)
-    (unless (and spec (not (contains? '(conversation message) (second ref))))
+    (unless (and spec (not (cwr/adapter-owned? definition)))
       (error 'permission-denied))
     (if authored
         (do (cwr/authorize--operation session name grants)
-            (require "~@/areas/cwr/entity-policy.rbel.md")
+            (require "entity-policy.rbel.md")
             (cwr/apply--mutation session grants graph state actor ref definition spec name input
                                  revision parent-revision))
         (do (when (or revision parent-revision) (error 'invalid-entity-revision))
@@ -226,7 +226,7 @@ The dependency cell stays inside the trusted runtime.
                      (and direction (= (cwr/row-pin (first entry))
                        (record/get direction (if (= kind (record/get direction 'source)) 'from 'to)))))
                  (cwr/row-visible? actor (first entry)
-                   (cwr/row-definition plan kind (first entry)) direction graph)) entry))))
+                   (cwr/row-definition plan kind (first entry)) direction graph dependencies)) entry))))
 
 (define-function find--parent (graph actor ref entry link dependencies)
   (when (identical? (second ref) (record/get link 'target))
@@ -568,7 +568,7 @@ receivers short and schedule subsequent writes outside commit delivery.
 (export drain--reads)
 
 (define-function subscribe--entity-query (session grants query bindings receive (optional deltas))
-  (require "~@/areas/cwr/entity-query.rbel.md")
+  (require "entity-query.rbel.md")
   (let (actor graph) (cwr/authorize--operation session 'read-resource grants)
     (unless (third graph) (bel/xdr (rest graph) (list (list nil nil))))
     (with (listeners (third graph) previous (list nil nil)
@@ -708,4 +708,90 @@ available. A bare address returns the visible projection.
       (when (and exact (not (= exact (cwr/row-address row)))) (error 'resource-unavailable))
       (follow--path session grants graph state checkpoint ref (record/get parsed 'path)))))
 (export read--entity-path)
+```
+
+## Invoke a mutation capability
+
+Check the interface against the installed schema. The caller supplies
+a fresh local key and the mutation input. The ordinary writer still
+checks the session, append permission and current indexed authorization.
+The return value is the invocation produced by that same mutation.
+
+```rbel code
+(define-function invoke--capability (session capability key input)
+  (require "~cwp-entities/compile-entity.rbel.md")
+  (with (grants (cwr/get--session-grants session)
+         (actor graph) (cwr/authorize--operation session 'write-entities grants)
+         schema (cwr/compiled--schema (cwr/entity-plan (cwr/get--graph-state graph)))
+         declaration (record/get capability 'declaration)
+         checked (cwp/compile--capability schema (record/get capability 'id) declaration))
+    (unless (= checked capability) (error 'invalid-capability))
+    (cwr/mutate--entity session
+      (list (record/get (first graph) 'ref) (record/get checked 'kind) key)
+      (second (record/get declaration 'mutation)) input grants)))
+(export invoke--capability)
+```
+
+## Read through a named capability
+
+The installed query sets a recursive ceiling on selectable fields.
+Only the narrower plan comes from the caller. Resolve the UUID scope
+against the same type and indexed role used by the ordinary reader.
+The one-shot and live evaluators still enforce every entity, field and
+link policy. Live reads watch the posting that authorized the root.
+
+```rbel code
+(define-function within-query? (schema registry fields allowed)
+  (all? fields
+    (function (field)
+      (let limit (record/get allowed (first field))
+        (if (contains? '(ordered-many inverse-one) (second field))
+            (and (pair? limit)
+                 (within-query? schema registry (rest (first (drop field 4))) limit))
+            (= 4 (length field))
+            (with ((name plan) (first (drop field 3)))
+              (if name (and (= limit t) (cwr/check--view schema registry name plan))
+                  (and (pair? limit) (within-query? schema registry (rest (third plan)) limit))))
+            (= limit t))))))
+
+(define-function check--view (schema registry name plan)
+  (with (action (record/get (record/get registry 'read-capabilities) name)
+         query (record/get (record/get registry 'queries) (record/get action 'query))
+         scope (record/get action 'scope)
+         row (third plan) pin (first row) owner (cwp/pinned-definition schema pin)
+         via (record/get query 'via)
+         target (if via (cwp/pinned-definition schema
+                          (second (record/get (record/get owner 'relationships) via))) owner)
+         rule (record/get (record/get target 'read-policy) 'lookup))
+    (unless (and action query (= (first scope) 'input) (second scope)
+                 (= (first plan) 'entity-query) (= (second plan) '(id uuid))
+                 (if via (and (= (map (rest row) first) (list via)) (= 4 (length (second row))))
+                     (= (third rule) 'self))
+                 (record/get action 'id) (= (record/get action 'id) (first (drop rule 3)))
+                 (= pin (record/get (cwp/resolve--entity-name schema nil (record/get query 'entity)) 'definition_ref))
+                 (within-query? schema registry (rest row) (record/get query 'select)))
+      (error 'outside-query))
+    (list name plan)))
+(export check--view)
+```
+
+i2 supplies the qualified capability and its projection. Recheck both
+against the installed registry on entry. Bind only the target resource
+from the session's graph. A callback opens a subscription.
+
+```rbel code
+(define-function read--view (session view target (optional receive))
+  (require "entity-query.rbel.md")
+  (with (grants (cwr/get--session-grants session)
+         (actor graph) (cwr/authorize--operation session 'read-resource grants)
+         setup (second (record/get (first graph) 'assembly_inputs))
+         schema (cwr/compiled--schema (cwr/entity-plan (cwr/get--graph-state graph)))
+         (name plan) (check--view schema setup (first view) (second view))
+         kind (cwp/definition-kind schema (first (third plan))))
+    (unless (= target (list (record/get (first graph) 'ref) kind (third target)))
+      (error 'outside-query))
+    (let bindings (record/create 'id (third target))
+      (if receive (cwr/subscribe--entity-query session grants plan bindings receive)
+          (cwr/execute--entity-query session grants plan bindings)))))
+(export read--view)
 ```

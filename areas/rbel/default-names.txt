@@ -1,5 +1,5 @@
 != * + - / < <= = >
->= abs all? and any? append apply case
+>= abs all? and any? append apply bind-resources case
 ceil character? compose contains? define-function define-macro difference do
 drop duplicates each error even? filter find first
 floor function function? get identical? iflet integer? intersection

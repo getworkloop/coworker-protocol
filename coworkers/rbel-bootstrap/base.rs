@@ -646,6 +646,18 @@ impl Primitive {
             #[cfg(not(any(rbel_startup_images, rbel_compile_builder)))]
             return Ok(Value::Nil);
         }
+        if self == Self::BindResources {
+            let [bindings] = args else { return Err("bind-resources expects a list".into()) };
+            let entries = proper_list(bindings.clone())?.into_iter().map(|entry| {
+                let pair = proper_list(entry)?;
+                let [Value::Symbol(alias), Value::Symbol(id)] = pair.as_slice() else {
+                    return Err("expected (~name resource-id) symbols".into());
+                };
+                Ok((alias.to_string(), id.to_string()))
+            }).collect::<Result<Vec<_>>>()?;
+            evaluator.document.bind_resources(evaluator.origin.as_deref(), entries)?;
+            return Ok(Value::Nil);
+        }
         if matches!(self, Self::Load | Self::Require | Self::Loaded) {
             let [reference] = args else { return Err("load expects one path string".into()) };
             let reference = proper_list(reference.clone())?.into_iter().map(|value| match value {
@@ -699,7 +711,7 @@ impl Primitive {
             Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine | Self::Subprocess | Self::Trace | Self::CompactIs | Self::CompactCandidate | Self::DecimalIs | Self::ExactIs | Self::ExactFormat | Self::ExactMaterialize | Self::ExactDecimalText | Self::CharFromCodepoint | Self::CharCodepoint | Self::ReplaceFiles | Self::Printable => 1,
             Self::Coin => 0,
             Self::Snapshot | Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost | Self::FileMatches | Self::WriteText | Self::RegionBindPrefix | Self::Capability | Self::CompactMembership | Self::ExactArithmetic | Self::ExactPart | Self::ExactCompare => 2,
-            Self::Load | Self::Require | Self::Loaded | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary | Self::CompactEqual | Self::UnicodeStreamEntry | Self::UnicodeCharOrder => unreachable!(),
+            Self::Load | Self::Require | Self::Loaded | Self::BindResources | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary | Self::CompactEqual | Self::UnicodeStreamEntry | Self::UnicodeCharOrder => unreachable!(),
         };
         if args.len() > arity {
             return Err("too many arguments to bootstrap primitive".into());
@@ -910,7 +922,7 @@ impl Primitive {
             }
             Self::Error => Err(evaluator.error_text(first.clone())),
             Self::Join => Ok(Value::pair(first.clone(), second.clone())),
-            Self::Load | Self::Require | Self::Loaded | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary | Self::CompactEqual | Self::UnicodeStreamEntry | Self::UnicodeCharOrder => unreachable!(),
+            Self::Load | Self::Require | Self::Loaded | Self::BindResources | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary | Self::CompactEqual | Self::UnicodeStreamEntry | Self::UnicodeCharOrder => unreachable!(),
         }
     }
 }
@@ -2015,6 +2027,7 @@ impl Evaluator {
         for (name, primitive) in [
             ("id", Primitive::Id), ("type", Primitive::Type), ("join", Primitive::Join),
             ("car", Primitive::Car), ("cdr", Primitive::Cdr), ("err", Primitive::Error),
+            ("bind-resources", Primitive::BindResources),
             ("require", Primitive::Require), ("rbel/loader/loaded?", Primitive::Loaded),
             ("bel/load", Primitive::Load), ("xdr", Primitive::Xdr), ("xar", Primitive::Xar),
             ("sym", Primitive::Sym), ("nom", Primitive::Nom), ("wrb", Primitive::Wrb),

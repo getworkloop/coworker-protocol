@@ -22,8 +22,8 @@ sources=(
   "$bootstrap/compile_bel.py"
   "$bootstrap"/**/*.rs
   "$repo"/areas/rbel/**/*.(bel|rbel.md)
-  "$repo"/areas/cwp/{cwp,declarations,grants,pack-composition}.rbel.md(N)
-  "$repo"/areas/cwr/{builtin,discovery,runtime,adapters/software}.rbel.md(N)
+  "$repo"/areas/cwp/{cwp,declarations,grants,pack-composition,compile-entity,entity,entity-expressions,entity-policy,entities/grant}.rbel.md(N)
+  "$repo"/areas/cwr/{builtin,discovery,legacy-conversations,runtime,adapters/software,entity-index,entity-query,entity-policy,entity-count,entity-expressions}.rbel.md(N)
   "$repo"/projects/cwp-launch/examples/document-edit/trace.rbel.md
 )
 # Standalone example suites are read at test time.

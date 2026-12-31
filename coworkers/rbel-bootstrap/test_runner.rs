@@ -1,5 +1,5 @@
 //! Discover RBel examples, run isolated forms and batch native checks.
-use super::{source::Document, document::{self, BlockKind}, eval::Evaluator, json::write_string};
+use super::{source::{Document, LocalBindings}, document::{self, BlockKind}, eval::Evaluator, json::write_string};
 use std::{collections::{BTreeMap, BTreeSet}, fs, path::{Path, PathBuf}, time::Instant};
 
 struct Example {
@@ -15,8 +15,9 @@ impl Example {
         format!("{}:{}", self.path.display(), self.line)
     }
 
-    fn check(&self, name: &str) -> Result<(), String> {
+    fn check(&self, name: &str, local: &LocalBindings) -> Result<(), String> {
         let mut evaluator = Evaluator::for_document(&self.path)?;
+        evaluator.document.bindings = local.clone();
         document::check_example_block(&mut evaluator, &self.body, self.line, Some(name))
     }
 }
@@ -184,7 +185,7 @@ fn run_native(names: &BTreeMap<String, String>) -> Result<usize, String> {
     Ok(failed)
 }
 
-pub(super) fn run(args: &[String]) -> Result<(), String> {
+pub(super) fn run(args: &[String], local: &LocalBindings) -> Result<(), String> {
     let (dir, rest) = match args {
         [flag, dir, rest @ ..] if flag == "--dir" => (dir.as_str(), rest),
         _ => ("areas/rbel", args),
@@ -237,7 +238,7 @@ pub(super) fn run(args: &[String]) -> Result<(), String> {
     for (name, case) in &cases {
         if name.split_once('#').unwrap().0 == REGISTRY { continue; }
         let start = Instant::now();
-        let result = case.check(&case.name);
+        let result = case.check(&case.name, local);
         let elapsed = start.elapsed().as_secs_f64() * 1000.0;
         let status = if result.is_ok() { "ok" } else { "FAILED" };
         println!("test {name} ... {status} ({elapsed:.2} ms)");

@@ -46,6 +46,16 @@ can replace a link through a scalar assignment.
     (unless (get key kinds) (error 'invalid-entity-policy))
     (cwp/check--expression expression prior inputs (record/get kinds key) participant?)))
 
+(define-function valid-lookup? (spec schema definition)
+  (let lookup (record/get spec 'lookup)
+    (or (not (get 'lookup spec))
+        (and (list? lookup) (> (length lookup) 3)
+             (cwp/publication-ref? (first lookup)) (symbol? (second lookup))
+             (or (= (third lookup) 'self) (policy-link schema definition (third lookup))
+                 (let kind (record/get (record/get definition 'fields) (third lookup))
+                   (and (pair? kind) (= 'ref (first kind)))))
+             (all? (drop lookup 3) (function (value) (or (not value) (symbol? value))))))))
+
 (define-function check--mutation (schema definition spec role? participant?)
   (with (fields (record/get definition 'fields) mode (record/get spec 'mode)
          inputs (record/get spec 'input) effects (record/get spec 'set)
@@ -53,9 +63,9 @@ can replace a link through a scalar assignment.
          roles (cwp/relationship-fields definition)
          create (= mode 'create) prior (unless create (cwp/entity-columns definition)))
     (unless (and (record? spec) (record? inputs) (or effects links)
-                 (record? effects) (record? links)
+                 (record? effects) (record? links) (valid-lookup? spec schema definition)
                  (all? spec (function ((key value))
-                   (contains? '(mode input allow require set link) key))))
+                   (contains? '(mode input allow lookup require set link) key))))
       (error 'invalid-entity-policy))
     (let parents (filter links (function ((key value)) (not (get key roles))))
       (if create
@@ -81,6 +91,13 @@ can replace a link through a scalar assignment.
 
 ## Check the read rules
 
+An explicit `lookup` gives the single role `indexed` to a bound actor
+when a current posting exists for (subject, actor, literal values). The subject
+is `self`, a published relationship or a typed reference field. A forward reference to a pinned
+type stays closed until the index is installed. A mutation lookup adds a condition to its existing
+creation guard or update role. It cannot authorize a write by itself. The indexed type must protect its own writes.
+
+
 The field groups are disjoint. A missing rule never grants access.
 A new publication can retain a relationship on an earlier revision
 of the same logical type. Execution still checks exact endpoint pins.
@@ -92,10 +109,13 @@ of the same logical type. Execution still checks exact endpoint pins.
          participant? (function (kind) (role-kind? schema kind))
          relationships (cwp/relationship-fields definition)
          role? (function (key) (role-link? definition schema key))
-         roles? (function (keys) (and keys (list? keys) (all? keys role?)))
+         lookup (record/get policy 'lookup)
+         roles? (function (keys) (if lookup (= keys '(indexed))
+                                    (and keys (list? keys) (all? keys role?))))
          groups (record/get policy 'fields) links (record/get policy 'links) seen nil)
     (unless (and (not (get 'policy definition)) (record? policy)
-                 (all? policy (function ((key value)) (contains? '(allow fields links) key)))
+                 (all? policy (function ((key value)) (contains? '(allow fields links lookup) key)))
+                 (valid-lookup? policy schema definition)
                  (roles? (record/get policy 'allow))
                  (list? groups) (record? links) (record? actions))
       (error 'invalid-entity-policy))

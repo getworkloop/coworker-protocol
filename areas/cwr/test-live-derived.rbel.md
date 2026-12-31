@@ -222,4 +222,52 @@ until assignment. Neither may receive a partial count.
   (list hidden (reverse events)))
 => (nil ((ok 2 ((open-count 0))) (ok 4 nil) (ok 5 ((open-count 0)))
          (unavailable 6 nil) (ok 7 ((open-count 0)))))
+
+; Replace the role check with a posting for each ticket. Revoking
+; only the first permit hides the complete count. Editing its sibling
+; must not restore a cached partial result. Regrant recomputes both.
+(do
+  (set permit-pin 'cwp://01940000-0000-7000-8000-000000000008@01940000-0000-7000-8000-000000000018
+       rule `((allow (indexed)) (lookup (,permit-pin access self active))
+              (fields (((status pending?) (indexed)))) (links ((queue (indexed)))))
+       protected (cwp/compile--entity
+                   (record/with (record/without authored 'mutations) 'read-policy rule)
+                   publication allocate)
+       slot `((publisher local) (pin ((type_ref cwp://01940000-0000-7000-8000-000000000008)
+                                     (definition_ref ,permit-pin))))
+       permits (cwp/compile--entity
+                 `((name ~permit) (fields ((subject (ref ~ticket)) (reader (ref ~coworker)) (state symbol)))
+                   (indexes ((access ((keys (subject reader state))))))
+                   (read-policy ((allow (indexed)) (lookup (,permit-pin access self active)))))
+                 (record/create 'types (record/with (record/get protected 'types) 'permit slot))
+                 allocate protected)
+       current (cwr/initialize--graph config permits)
+       reader (cwr/open--session current 'sam)
+       events nil)
+  (cwr/commit--entities current
+    '(((local queue 1) ((title "Queue") (inbox ((local ticket 1) (local ticket 2)))) (lee sam))
+      ((local ticket 1) ((queue (local queue 1)) (dispatcher lee) (status ready)) (lee sam))
+      ((local ticket 2) ((queue (local queue 1)) (dispatcher lee) (status ready)) (lee sam))
+      ((local permit 1) ((subject (local ticket 1)) (reader sam) (state active)) (lee))
+      ((local permit 2) ((subject (local ticket 2)) (reader sam) (state active)) (lee))))
+  (set stop (cwr/subscribe--entity-query reader '(work) count-query '((id 1))
+              (function (status at value) (bel/push value events))))
+  (list (try reason (cwr/grade--resource reader ticket 1 "private") reason 'unexpected)
+        (try reason (cwr/list--grades reader ticket) reason 'unexpected)
+        events))
+=> (resource-unavailable resource-unavailable (((open-count 2))))
+
+(do
+  (define-function permit (state)
+    (cwr/commit--entities current
+      `(((local permit 1) ((subject (local ticket 1)) (reader sam) (state ,state)) (lee)))))
+  (permit 'revoked)
+  (set cleared (first events))
+  (cwr/commit--entities current
+    '(((local ticket 2) ((queue (local queue 1)) (dispatcher lee) (status done)) (lee sam))))
+  (set hidden (cwr/execute--entity-query reader '(work) count-query '((id 1))))
+  (permit 'active)
+  (stop)
+  (list cleared hidden (reverse events)))
+=> (nil nil (((open-count 2)) nil ((open-count 1))))
 ```

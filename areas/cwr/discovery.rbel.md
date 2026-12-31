@@ -26,6 +26,7 @@ to last week’s decision. Both records must include everyone in the audience.
 ```rbel code
 (namespace cwr)
 (define-function read--shared-record (graph actor audience ref checkpoint)
+  (cwr/check--discussion graph)
   (let row (safe (cwr/read--record graph actor ref checkpoint))
     (when (and row (all? audience (function (reader) (contains? (third row) reader))))
       (third (rest row)))))
@@ -310,6 +311,7 @@ cannot select the audience.
   (with (access (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
          actor (first access) graph (second access)
          checkpoint (first (cwr/get--graph-state graph))
+         checked (cwr/check--discussion graph)
          readers (third (cwr/read--record graph actor origin checkpoint))
          audience (if delivery (filter readers (function (reader) (not (identical? reader delivery))))
                       readers)
