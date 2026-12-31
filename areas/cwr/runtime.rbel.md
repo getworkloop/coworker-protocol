@@ -269,13 +269,33 @@ an edit to one endpoint never requires rewriting the other endpoint.
 
 Partition each posting list by owner revision and index. Resolve the
 declared keys against that exact publication. A relationship contributes
-its own revision and a scalar contributes its field name. Route values
-by printed characters to avoid scanning unrelated tuples. Compare the
-original tuple at the leaf too, since different values can print alike.
+its own revision and a scalar contributes its field name. Route by typed
+components. To narrow wide branches with shared prefixes, visit up to
+three trailing characters in reverse order before each exact component.
+A suffix collision never decides equality. A singleton list keeps nil and the structural key
+`entry` separate from tree metadata. Compare the complete tuple at the
+leaf. A lookup borrows its values. A write snapshots both paths so a
+mutable input cannot rename a shared branch through an alias.
+
+Posting trees are derived in memory. Reopening a log rebuilds them from
+committed rows. The log format and public posting path stay unchanged.
 
 ```rbel code
 (define-function posting-path (pin name values) (list pin name values))
 (export posting-path)
+
+(define-function snapshot-key (value)
+  (if (bel/atom value) value
+      (string? value) (append value nil)
+      (bel/cons (snapshot-key (bel/car value)) (snapshot-key (bel/cdr value)))))
+
+(define-function posting-branches (value)
+  (with (key (if (and (pair? value) (local-reference? value (first value)))
+                 (third value) value)
+         text (if (symbol? key) (symbol-to-text key)
+                  (string? key) key
+                  (integer? key) (to-text key)))
+    (append (take (reverse text) 3) (list (list value)))))
 
 (define-function posting-digits (definition name values)
   (with (pin (cwp/revision-ref definition)
@@ -283,7 +303,8 @@ original tuple at the leaf too, since different values can print alike.
          columns (map keys
                    (function (key)
                      (or (record/get (cwp/relationship-pin definition key) 'definition_ref) key))))
-    (append (list 'postings pin name columns) (to-text values) (list values))))
+    (append (list 'postings pin name columns)
+            (apply append (map values posting-branches)) (list values))))
 
 (define-function find--posting (state kind path)
   (with ((pin name values) path
@@ -355,8 +376,8 @@ keeps its position and is tracked by the usual reference dependency.
              new (map keys (function (key) (record/get after key))))
         (unless (and prior (= old new))
           (set tree (move--posting tree (first row)
-                      (when prior (posting-digits definition name old))
-                      (posting-digits definition name new))))))
+                      (when prior (posting-digits definition name (snapshot-key old)))
+                      (posting-digits definition name (snapshot-key new)))))))
     (each publication (record/get definition 'relationship-publications)
       (with (field (first publication) old (record/get before field) new (record/get after field))
         (unless (= old new)

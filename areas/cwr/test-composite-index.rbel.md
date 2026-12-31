@@ -204,3 +204,57 @@ leaves its neighbors in order and the saved checkpoint untouched.
         (identical? (first (posting changed)) (first (posting done)))))
 => (t nil t t t t t nil)
 ```
+
+## Keep component keys distinct
+
+Use the storage boundary to exercise values independently of the
+session field validators. Changing an input after insertion must not
+rename a posting branch shared with a previous row. Check nil, the
+tree sentinel, text, numbers, nested values and partial keys.
+
+```rbel example=posting-components
+(do
+  (require "~cwr")
+  (require "~@/areas/cwp/compile-entity.rbel.md")
+  (set pin 'cwp://01a2c7e6-dd36-7683-8cbe-73fcabc65913@01a2c7e6-dd36-7683-8cbe-73fd9a675cc0
+       metadata '((publisher local)
+                  (pin ((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73fcabc65913)
+                        (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73fcabc65913@01a2c7e6-dd36-7683-8cbe-73fd9a675cc0))))
+       publication (record/create 'types (record/create 'task metadata))
+       authored '((name ~task) (fields ((assignee text) (status symbol)))
+                  (indexes ((assigned-work ((keys (assignee status)))))))
+       schema (cwp/compile--entity authored publication nil)
+       graph (cwr/initialize--graph '((ref release)) schema)
+       lookup-key (function (state values)
+                    (second (cwr/find--posting state 'task
+                              (cwr/posting-path pin 'assigned-work values))))
+       row (function (id values)
+             (list (list 'release 'task id)
+                   (record/create 'assignee (first values) 'status (second values))
+                   '(lee sam pat)))
+       mutable (list 'release 'project (append "é🙂" nil)))
+  (cwr/commit--entities graph (list (row 1 '((release project "é🙂") ready))))
+  (set saved (cwr/get--graph-state graph))
+  (cwr/commit--entities graph (list (row 2 (list mutable 'entry))))
+  (set changed (cwr/get--graph-state graph))
+  (bel/xar (third mutable) \x)
+  (list (lookup-key saved '((release project "é🙂") ready))
+        (lookup-key changed '((release project "é🙂") ready))
+        (lookup-key changed '((release project "é🙂") entry))
+        (lookup-key changed (list mutable 'entry))))
+=> (((release task 1)) ((release task 1)) ((release task 2)) nil)
+
+(do
+  (set tuples '((nil nil) (entry nil) ("entry" nil) ((entry) nil)
+                (1 10) (10 1) (1 1) (1 nil) ("1" 1)
+                (alpha-123 nil) (beta-123 nil) ("alpha-123" nil))
+       id 10)
+  (each values tuples
+    (cwr/commit--entities graph (list (row id values)))
+    (set id (+ id 1)))
+  (set state (cwr/get--graph-state graph))
+  (list (map tuples (function (values) (third (first (lookup-key state values)))))
+        (lookup-key state '(1)) (lookup-key state '(entry))
+        (lookup-key state '(entry nil nil))))
+=> ((10 11 12 13 14 15 16 17 18 19 20 21) nil nil nil)
+```
