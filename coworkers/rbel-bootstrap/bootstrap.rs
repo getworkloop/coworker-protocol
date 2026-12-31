@@ -263,6 +263,8 @@ thread_local! {
 // No remembered numeric value survives the first observation of either field.
 enum PairParts {
     Ready((Value, Value)),
+    // Nonempty UTF-8. No alias to a tail can exist until materialized.
+    Text(Rc<str>),
     Small(i16),
     Refs(Box<log_entry::SavedRefs>),
 }
@@ -308,6 +310,9 @@ impl Pair {
     #[cold]
     fn materialize(&self) {
         let value = match &*self.parts.borrow() {
+            // Build exactly the original character list on first inspection
+            // or mutation. The outer Rc retains its identity and watch state.
+            PairParts::Text(text) => Value::list(text.chars().map(Value::Character), Value::Nil),
             PairParts::Small(n) => eval::integer_value(i64::from(*n)),
             PairParts::Refs(refs) => refs.expand(),
             PairParts::Ready(_) => return,
@@ -402,6 +407,17 @@ impl Value {
             static TYPES: [Rc<str>; TYPE_NAMES.len()] = TYPE_NAMES.map(Rc::<str>::from);
         }
         Self::Symbol(TYPES.with(|types| types[self.value_type() as usize].clone()))
+    }
+
+    // A fresh borrow of the entire string or a decline. No cache survives
+    // the first observation of either field, including through an alias.
+    fn unforced_text(&self) -> Option<Rc<str>> {
+        if let Self::Pair(cell) = self {
+            if let PairParts::Text(text) = &*cell.parts.borrow() {
+                return Some(Rc::clone(text));
+            }
+        }
+        None
     }
 
     fn pair(car: Self, cdr: Self) -> Self {
@@ -1312,5 +1328,71 @@ mod tests {
         pair.borrow_mut().0 = reader.symbol("b");
         assert_value(&Value::Pair(alias), "(b)");
         assert_value(&Value::Pair(other), "(a)");
+    }
+}
+
+#[cfg(test)]
+mod deferred_text_checks {
+    use super::*;
+    use crate::{document_repl::bel_text, eval::text_value};
+
+    fn encoded(value: Value) -> Result<Value, String> {
+        let schema = eval::list([eval::list([text_value("type"), text_value("string")])]);
+        crate::json::schema::call("json/encode", &eval::list([value, schema]))
+    }
+
+    #[test]
+    fn deferred_text_schema_round_trip_before_and_after_alias_edit() {
+        let source = "🙂\u{301}日\t\n\"\\\0".repeat(1024);
+        let text = text_value(&source);
+        let alias = text.clone();
+        let encoded_before = encoded(text.clone()).unwrap();
+        let mut want = String::new();
+        crate::json::write_string(&source, &mut want);
+        assert_eq!(bel_text(encoded_before.clone()).unwrap(), want);
+        assert!(encoded_before.unforced_text().is_some());
+        assert!(text.unforced_text().is_some());
+        let Value::Pair(cell) = alias else { panic!() };
+        cell.borrow_mut().0 = Value::Character('Ω');
+        let edited = source.replacen('🙂', "Ω", 1);
+        let encoded_after = encoded(text.clone()).unwrap();
+        let mut changed = String::new();
+        crate::json::write_string(&edited, &mut changed);
+        assert_eq!(bel_text(encoded_after).unwrap(), changed);
+        assert_eq!(bel_text(encoded_before).unwrap(), want);
+        cell.borrow_mut().1 = Value::Symbol(Rc::from("bad-tail"));
+        assert!(encoded(text).is_err());
+    }
+
+    #[test]
+    fn deferred_text_preserves_mutable_bel_aliases() {
+        assert!(matches!(text_value(""), Value::Nil));
+        let original = "é𐐀\0\n".repeat(512);
+        let a = text_value(&original);
+        let b = text_value(&original);
+        let alias = a.clone();
+        assert!(a.unforced_text().is_some());
+        let (Value::Pair(root), Value::Pair(other)) = (&a, &b) else {
+            panic!()
+        };
+        assert!(!Rc::ptr_eq(root, other));
+        let Value::Pair(tail) = root.borrow().1.clone() else {
+            panic!()
+        };
+        assert!(alias.unforced_text().is_none());
+        assert!(b.unforced_text().is_some());
+        assert!(matches!(tail.borrow().0, Value::Character('𐐀')));
+        tail.borrow_mut().0 = Value::Character('α');
+        let expected = original.replacen('𐐀', "α", 1);
+        assert_eq!(bel_text(alias.clone()).unwrap(), expected);
+        assert_eq!(bel_text(b.clone()).unwrap(), original);
+        root.borrow_mut().1 = Value::Symbol(Rc::from("bad-tail"));
+        assert!(bel_text(alias).is_err());
+        let c = text_value(&original);
+        let Value::Pair(cell) = c.clone() else {
+            panic!()
+        };
+        cell.borrow_mut().0 = Value::Character('X');
+        assert_eq!(bel_text(c).unwrap(), original.replacen('é', "X", 1));
     }
 }

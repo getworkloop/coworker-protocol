@@ -1145,6 +1145,19 @@ fn compact_scan<const TEXT: bool>(
         // root counts as one). Map also retains the original argument lists
         // while scanning cloned elements. Only these joins need deduplication.
         if Rc::strong_count(&pair) > 2 && !seen.visit(&pair) { continue; }
+        // The entire deferred tail consists of character cells. No tail
+        // alias can exist before force. Respect the original scalar-count
+        // budget and the root-identity deduplication immediately above.
+        if let crate::PairParts::Text(text) = &*pair.parts.borrow() {
+            if let Some(limit) = scan_limit {
+                let left = limit.saturating_sub(ordinary_pairs);
+                if text.len() > left.saturating_mul(4) { return true; }
+                let cells = text.chars().count();
+                if cells > left { return true; }
+                ordinary_pairs += cells;
+            }
+            continue;
+        }
         let (head, tail) = &*pair.borrow();
         if TEXT && ordinary_pairs != 0 && !matches!(head, Value::Character(_)) {
             return false;
@@ -5677,4 +5690,159 @@ fn scan_equal_borrowed_prefix_keeps_cursor_fuel_order_and_cycle_limits() {
     let right = Value::pair(symbol("b"), cycle.clone());
     assert_eq!(simple_equal(&left, &right), Some(false));
     cell.borrow_mut().1 = Value::Nil;
+}
+
+#[cfg(test)]
+mod planner_text_contract {
+    use super::*;
+    // Force every reachable pair so the second scan takes the ordinary list path.
+    fn materialized_scan<const TEXT: bool>(
+        graph: &Value,
+        limit: Option<usize>,
+        seen: &mut ScanMarks,
+    ) -> bool {
+        let mut pending = vec![graph.clone()];
+        let mut visited = ScanMarks::default();
+        while let Some(Value::Pair(pair)) = pending.pop() {
+            if !visited.visit(&pair) {
+                continue;
+            }
+            let (head, tail) = &*pair.borrow();
+            for part in [head, tail] {
+                if matches!(part, Value::Pair(_)) {
+                    pending.push(part.clone());
+                }
+            }
+        }
+        drop(visited);
+        compact_scan::<TEXT>(graph, limit, seen)
+    }
+
+    fn number() -> Value {
+        crate::eval::integer_from_digits("12345")
+    }
+
+    fn compare<const TEXT: bool>(graph: &Value, limit: Option<usize>) -> bool {
+        let got = compact_scan::<TEXT>(graph, limit, &mut ScanMarks::default());
+        let want = materialized_scan::<TEXT>(graph, limit, &mut ScanMarks::default());
+        assert_eq!(got, want, "text={TEXT} limit={limit:?}");
+        got
+    }
+
+    #[test]
+    fn unicode_counts_scalars_and_outer_argument_at_budget() {
+        for c in ['x', 'é', '日', '🙂', '\u{301}', '\0'] {
+            for n in [
+                255usize, 256, 257, 510, 511, 512, 513, 1023, 1024, 1025, 4097,
+            ] {
+                let raw = c.to_string().repeat(n);
+                for limit in [0, 1, COMPACT_LIMIT, n - 1, n, n + 1, n + 2, usize::MAX] {
+                    let text = text_value(&raw);
+                    let args = list([text.clone()]);
+                    let expected = n + 1 > limit;
+                    assert_eq!(
+                        compact_scan::<false>(&args, Some(limit), &mut ScanMarks::default()),
+                        expected
+                    );
+                    assert_eq!(
+                        compact_scan::<true>(&args, Some(limit), &mut ScanMarks::default()),
+                        expected
+                    );
+                    assert_eq!(text.unforced_text().is_some(), raw.len() >= 1024);
+                    assert_eq!(compare::<true>(&args, Some(limit)), expected);
+                    assert_eq!(compare::<false>(&args, Some(limit)), expected);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn identities_shared_spines_and_alias_edits() {
+        let source = "🙂".repeat(511);
+        let x = text_value(&source);
+        let alias = x.clone();
+        let distinct = text_value(&source);
+        assert!(identical(&x, &alias) && !identical(&x, &distinct));
+        let shared = Value::pair(x.clone(), alias.clone());
+        let separate = Value::pair(x.clone(), distinct.clone());
+        assert!(!contains_compact_candidate(&shared));
+        assert!(contains_compact_candidate(&separate));
+        assert!(x.unforced_text().is_some() && distinct.unforced_text().is_some());
+        assert!(!compare::<false>(&shared, Some(512)));
+        assert!(compare::<false>(&separate, Some(512)));
+        let Value::Pair(root) = &alias else {
+            unreachable!()
+        };
+        let tail = root.borrow().1.clone();
+        let Value::Pair(child) = &tail else {
+            unreachable!()
+        };
+        assert!(identical(&tail, &root.borrow().1));
+        let two = list([x.clone(), tail.clone()]);
+        assert!(!compare::<false>(&two, Some(513)));
+        assert!(compare::<false>(&two, Some(512)));
+        child.borrow_mut().0 = number();
+        assert!(compare::<false>(&two, None));
+        assert!(contains_compact_candidate_for_full_traversal(&x));
+        child.borrow_mut().0 = Value::Character('Ω');
+        assert!(!compare::<false>(&two, None));
+        assert_eq!(
+            crate::document_repl::bel_text(x.clone()).unwrap(),
+            format!("🙂Ω{}", "🙂".repeat(509))
+        );
+        assert_eq!(crate::document_repl::bel_text(distinct).unwrap(), source);
+        assert!(identical(&x, &alias) && x.unforced_text().is_none());
+    }
+
+    #[test]
+    fn mixed_cyclic_and_unary_inputs() {
+        let x = text_value(&"a".repeat(8192));
+        for args in [list([number(), x.clone()]), list([x.clone(), number()])] {
+            assert!(compare::<false>(&args, None));
+        }
+        let y = text_value(&"🙂".repeat(256));
+        let cycle = Value::pair(y.clone(), Value::Nil);
+        let Value::Pair(node) = &cycle else {
+            unreachable!()
+        };
+        node.borrow_mut().1 = cycle.clone();
+        assert!(!contains_compact_candidate_for_full_traversal(&cycle));
+        assert!(y.unforced_text().is_some());
+        assert!(!compare::<false>(&cycle, Some(257)));
+        assert!(compare::<false>(&cycle, Some(256)));
+        node.borrow_mut().0 = number();
+        assert!(compare::<false>(&cycle, None));
+        node.borrow_mut().1 = Value::Nil;
+        for n in [UNARY_LIMIT, UNARY_LIMIT + 1] {
+            let args = Value::list((0..n).map(|_| symbol("t")), text_value(&"日".repeat(400)));
+            assert_eq!(compare::<false>(&args, Some(400)), n > UNARY_LIMIT);
+        }
+    }
+
+    #[test]
+    fn non_http_map_and_full_scan_materializations() {
+        let rows: Vec<_> = (0..32).map(|_| text_value(&"日🙂a".repeat(1024))).collect();
+        let graph = list(rows.clone());
+        let arguments = list([symbol("f"), graph.clone()]);
+        assert!(!map_inputs_may_contain_compact(&arguments));
+        assert!(!contains_compact_candidate_for_full_traversal(&graph));
+        let forced = || rows.iter().filter(|x| x.unforced_text().is_none()).count();
+        assert_eq!(forced(), 0);
+        assert!(!materialized_scan::<false>(
+            &graph,
+            None,
+            &mut ScanMarks::default()
+        ));
+        assert_eq!(forced(), 32);
+        let input = text_value(&"x".repeat(128 * 1024));
+        let wrapped = list([input.clone()]);
+        assert!(contains_compact_candidate(&wrapped));
+        assert!(input.unforced_text().is_some());
+        assert!(materialized_scan::<false>(
+            &wrapped,
+            Some(COMPACT_LIMIT),
+            &mut ScanMarks::default()
+        ));
+        assert!(input.unforced_text().is_none());
+    }
 }
