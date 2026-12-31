@@ -1,4 +1,7 @@
 ```rbel code
+(bind-resources '((~page test-page)))
+(define-function page (request)
+  (http/server/html (std/io/read-text "~page")))
 (set visits "" order "")
 (define-function begin-request (request next)
   (set order "A")
@@ -21,6 +24,7 @@
 (http/server/use continue-request)
 (http/server/get "/blocked" fail)
 (http/server/get "/fail" fail)
+(http/server/get "/page" page)
 (http/server/get "/messages" count-request)
 (http/server/post "/messages" send-message)
 (http/server/route "PATCH" "/messages" custom)

@@ -86,6 +86,19 @@ impl RbelHost {
         Ok(())
     }
 
+    /// Load trusted local startup documents with the native CLI's resource
+    /// flags. Keep each file's identity for delayed document-local reads.
+    pub fn load_local_documents(&mut self, args: &[String]) -> Result<(), String> {
+        let (bindings, paths) = source::LocalBindings::parse(args)?;
+        if paths.is_empty() { return Err("expected a local document".into()); }
+        self.evaluator.document.bindings = bindings;
+        for path in paths {
+            let file = std::fs::canonicalize(path).map_err(|e| format!("{path}: {e}"))?;
+            self.evaluator.evaluate_source(source::Source::File(file))?;
+        }
+        Ok(())
+    }
+
     /// Load active code blocks from an RBel document into this evaluator.
     pub fn load_document(&mut self, path: &std::path::Path) -> Result<(), String> {
         if self.evaluator.document.reader.is_some() {

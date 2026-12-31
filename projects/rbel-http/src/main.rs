@@ -9,8 +9,7 @@ use hyper::{
 use hyper_util::rt::TokioIo;
 use rbel_host::{Event, HostScheduler, RbelHost, RbelValue, Request as Job};
 use std::{
-    cell::RefCell, convert::Infallible, num::NonZeroUsize, path::Path, rc::Rc, sync::Arc,
-    time::Duration,
+    cell::RefCell, convert::Infallible, num::NonZeroUsize, rc::Rc, sync::Arc, time::Duration,
 };
 use tokio::{
     net::TcpListener,
@@ -110,9 +109,7 @@ fn load(documents: &[String]) -> Result<Job, String> {
         *slot.borrow_mut() = Some(form.as_text()?);
         Ok(RbelValue::symbol("t"))
     });
-    for path in documents {
-        host.load_document(Path::new(path))?;
-    }
+    host.load_local_documents(documents)?;
     let source = entry.borrow_mut().take().ok_or("no scheduled program")?;
     host.bind_value("schedule", |_| Err("startup only".into()));
     Ok(Job::Expression(host.start_evaluation(&source)?))
@@ -195,7 +192,7 @@ async fn serve(port: u16, documents: &[String]) -> Result<(), String> {
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args().collect();
     let [_, port, documents @ ..] = &args[..] else {
-        return Err("usage: rbel-http ALLOWED_PORT DOCUMENT...".into());
+        return Err("usage: rbel-http ALLOWED_PORT [--resource ID FILE] DOCUMENT...".into());
     };
     tokio::runtime::Builder::new_current_thread()
         .enable_all()

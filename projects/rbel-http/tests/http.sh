@@ -3,7 +3,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'kill "$pid" 2>/dev/null || true; rm -rf "$tmp"' EXIT
-target/release/rbel-http 0 http-server.rbel.md tests/count.rbel.md >"$tmp/address" &
+printf '<p>café</p>\n' >"$tmp/page.html"
+target/release/rbel-http 0 --resource test-page "$tmp/page.html" \
+  http-server.rbel.md tests/count.rbel.md >"$tmp/address" &
 pid=$!
 for i in {1..100}; do
   if grep -q listening "$tmp/address"; then break; fi
@@ -25,9 +27,18 @@ exec 4<>"/dev/tcp/127.0.0.1/$port"
 printf "GET /abandoned HTTP/1.1\r\n" >&4
 exec 4>&-
 [[ $(request "$base/next") == "café GET /next!!!!!" ]]
+check_page() {
+  request -D "$tmp/headers" -o "$tmp/body" "$base/page"
+  grep -i '^content-type: text/html; charset=utf-8' "$tmp/headers"
+  cmp "$tmp/page.html" "$tmp/body"
+}
+check_page
+printf '<p>updated</p>' >"$tmp/page.html"
+check_page
 [[ $(curl -sS -o /dev/null -w '%{http_code}' -X POST "$base/") == 404 ]]
 [[ $(curl -sS -o /dev/null -w '%{http_code}' "$base/fail") == 500 ]]
 [[ $(request "$base/recovered") == 'café GET /recovered!' ]]
+check_page
 [[ $(request "$base/messages?x=1") == 'café GET /messages!!' ]]
 [[ $(request -D "$tmp/headers" --data-binary 'hello "world"' "$base/messages?x=1") == 'AB:x=1:hello "world"' ]]
 grep -i '^HTTP/1.1 201 ' "$tmp/headers"

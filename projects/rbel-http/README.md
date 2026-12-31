@@ -4,6 +4,11 @@ Build with `cargo build --release --locked` here. Run a trusted program with
 `target/release/rbel-http 8080 http-server.rbel.md example.rbel.md`.
 The first argument grants a loopback port. The remaining arguments load
 RBel documents in order. Port zero grants an ephemeral port for tests.
+Supply native resource flags after the port and before the documents.
+For example, `target/release/rbel-http 0 --resource test-page page.html http-server.rbel.md tests/count.rbel.md`
+serves a local UTF-8 file at /page. The fixture declares
+`(bind-resources '((~page test-page)))` and calls
+`(http/server/html (std/io/read-text "~page"))` on each GET.
 
 ## Example program
 
