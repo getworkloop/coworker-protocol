@@ -21,7 +21,7 @@ may open it and which operations they can perform.
 (export person)
 ```
 
-The collection holds participant references. [Pack composition](../pack-composition.rbel.md)
+The collection holds participant references. [Pack composition](../../../areas/cwp/pack-composition.rbel.md)
 qualifies each `cwp/ref` with the name chosen by the installation.
 CWR creates the conversation and its messages later.
 
@@ -39,4 +39,4 @@ CWR creates the conversation and its messages later.
 (export create--pack)
 ```
 
-[TeamWorkloop](teamworkloop.rbel.md) installs this pack for three people.
+Run `coworkers/bin/rbel test --dir resources/packs/workloop` from the repository root.
