@@ -458,8 +458,8 @@ test("read-text resolves the active document's asset without evaluating it", asy
     assert.deepEqual(reads, [
       "main.rbel.md",
       "nested/pack.rbel.md",
-      "sibling.rbel.md",
       "prototype.html",
+      "sibling.rbel.md",
       "empty.html",
       "prototype.html",
     ]);
