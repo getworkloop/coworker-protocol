@@ -494,8 +494,10 @@ its actor and request ID as the path.
     (while (not (identical? requests (third before)))
       (unless requests (error 'missing-request-history))
       (bel/push (bel/pop requests) additions))
+    ; Older logs may contain an opaque retry marker at the same checkpoint.
+    ; Retain it in request history without treating it as a keyed send.
     (while additions
-      (with (receipt (bel/pop additions) key (first receipt))
+      (with (receipt (bel/pop additions) key (when (pair? receipt) (first receipt)))
         (when (and (pair? key) (= 2 (length key)) (string? (second key)))
           (set retries (with-entry retries (prepend (second key) (first key)) receipt)))))
     (list checkpoint (second state) (third state) plan trees retries addresses)))

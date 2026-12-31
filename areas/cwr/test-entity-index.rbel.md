@@ -164,6 +164,14 @@ the batch restores both directions and the original send receipt.
         '(((demo message 3) ((author_ref sam) (text "new")) (lee))) '(edit)) reason 'unexpected)
       (= receipt (post reader "first")) (length entries))
 => (permission-denied permission-denied permission-denied t 3)
+
+; A pre-upgrade retry marker advances the reader without a new checkpoint.
+(do
+  (log/append "test" 3 '(commit 2 nil (retry)))
+  (set reopened (graph-log/open (fresh) "test" "two"))
+  (list (refresh) (first (third (cwr/get--graph-state reopened)))
+        (= receipt (post (cwr/open--session reopened 'lee) "first")) (length entries)))
+=> (4 retry t 4)
 ```
 
 ## The pack owns both names

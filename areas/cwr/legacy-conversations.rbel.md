@@ -866,7 +866,7 @@ by the response's audience so the player can follow the reply's evidence.
                        (list 'parent_invocation_ref parent)
                        (list 'input (list (list 'sides sides) (list 'seed seed))))
                  grants)
-            (let execution (run--invocation
+            (let execution (cwr/run--invocation
                              (cwr/open--session graph target)
                              invocation
                              (record/get (record/get (first graph) 'execution_grants)

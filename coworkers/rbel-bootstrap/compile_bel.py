@@ -1540,10 +1540,10 @@ PRS_IMAGE_SOURCES = {
     'areas/cwp/declarations.rbel.md': '6c2bc2f27ed88c416f852fca629ec1973ac25a8d1caada1bc70523c4841eeee9',
     'areas/cwp/grants.rbel.md': '8998c8d0d02c3cb090071bc7d05e8820452b2b1f2be8dff74caea5c8cb1ab567',
     'areas/cwp/pack-composition.rbel.md': 'd8f88c5e01439982b54c4010351ab1950ada61aad06e5ce3f8aba8c37499edfe',
-    'areas/cwr/runtime.rbel.md': 'e8805368b81d4f0a49246faa59e20e5a8e9c574032200533da19aaa930be1e3b',
+    'areas/cwr/runtime.rbel.md': '79bc7ae92c4e718d8dbd41ecb664bf57d19650a51b5ff51757377a61eef3b674',
     'areas/cwr/builtin.rbel.md': '09c93796cd2dfa5c34d7ab7ec9817071269ff89d2ab4f463604f6436da571a8a',
     'areas/cwr/discovery.rbel.md': '2512c82614ff84327c66a3b351c3eb3ee9fbb97531b21fdd58c9f5a4e5314e68',
-    'areas/cwr/legacy-conversations.rbel.md': '42e95aad902af0995b854d2ba67afbefa4e9be3a049b2a92fa08e45fdb176852',
+    'areas/cwr/legacy-conversations.rbel.md': '6438576ef36022ae2fe22a923db19dea1b900975e5fd4a914b44ce608298503f',
     'areas/cwr/adapters/software.rbel.md': 'b955b637cd4be2ecce0494b8e3227c7b4b78b403322f30453e3ae80f72abf9a3',
     'projects/cwp-launch/examples/document-edit/trace.rbel.md': '6edc8dffaa078971e19496e08432f3bb187254654c65fe7d1cf5acfd338dedd6',
 }
