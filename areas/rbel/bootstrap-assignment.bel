@@ -32,6 +32,7 @@
            (pair (cddr operator))
            (or (id (caddr operator) 'bel/load)
                (id (caddr operator) 'require)
+               (id (caddr operator) 'bind-resources)
                (id (caddr operator) 'rbel/loader/loaded?)))))
 
 (def evcall2 (call environment stack results machine)

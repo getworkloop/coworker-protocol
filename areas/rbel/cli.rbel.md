@@ -1,5 +1,9 @@
 # RBel CLI policy
 
+For a dependency in another checkout, put a
+[pack-local binding](rbel.rbel.md#pack-local-document-bindings) before
+the command or entry file.
+
 ## Running tests
 
 From the repository root, `coworkers/bin/rbel test` runs every named

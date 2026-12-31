@@ -6,7 +6,7 @@ to start conversations. Everyone on the list participates in each one.
 
 ```rbel code
 (namespace workloop)
-(require "~@/areas/cwp/cwp.rbel.md")
+(require "~cwp")
 ```
 
 Each person has one local session integration. The host decides who

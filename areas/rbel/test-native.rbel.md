@@ -5493,6 +5493,13 @@ Invalid namespace and export forms fail.
 => t
 ```
 
+Local bindings follow the importing document.
+
+```rbel example=native-local-bindings-follow-the-importing-document
+(rust/test "loader_tests::local_bindings_follow_the_importing_document")
+=> t
+```
+
 Local layers replace definitions in source order.
 
 ```rbel example=native-local-layers-replace-definitions-in-source-order

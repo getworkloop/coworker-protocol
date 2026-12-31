@@ -1491,12 +1491,12 @@ def canonical_simple_fn_source():
 # Fail closed if any source used to construct an embedded printer image changes.
 # Update these reviewed digests only after validating printer semantics on the new sources.
 PRS_IMAGE_SOURCES = {
-    'areas/rbel/default-names.txt': 'c2af43cb320c9a4deadf87c9c7e5095158bd93a7bb2660a819988d1455f44284',
+    'areas/rbel/default-names.txt': '2c91fe28be3e7daa3629ed536484e822e98b5022145e82f65982190a33f03be5',
     'areas/rbel/base.bel': '46e502413784f525056710991672da2b056e11fca3fcdf5d129caf522d7ccaa6',
     'areas/rbel/bel.rbel.md': '29582267f238f0b0996e85673e6b84dfad28653033580acc684beca545235218',
     'areas/rbel/bootstrap-reference-overrides.bel': '70a30677fcd58307ad5ef2c3680884c77f573f75234c9e1cd1cd2b709b22862e',
     'areas/rbel/bootstrap-arithmetic.bel': '7fd90d4a04514b823de454e87b0b102a71972255737cbf8f43ef8904b4bd775c',
-    'areas/rbel/bootstrap-assignment.bel': 'dab4f9776867cecc1449eeee0b94a24abc3187162ef1daf34d82420874327aed',
+    'areas/rbel/bootstrap-assignment.bel': 'd4982647f4fb1c68662131dda3bc88781cfc7f565961161f3e4a325ad28d5cce',
     'areas/rbel/bootstrap-control.bel': '013a49115152896307a42759a84ef0d6655cb42f1029e24880d211ee676ca691',
     'areas/rbel/bootstrap-core.bel': '952ff1683f85051bf0d95f95826c3d1fd59b8b8deffadeb28922f2affb129e41',
     'areas/rbel/bootstrap-dispatch.bel': '7f82087401ca3f7fe81ef8b19bf3608b54de901910d8c7f472d197805a5a4a38',
@@ -1510,10 +1510,10 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/bootstrap-sampling.bel': '3c956ce56d96953dc185b6acc341972f8e4c6fce88139c39211d69d0b961a4f4',
     'areas/rbel/bootstrap-sort.bel': '49698bb8c64124912e2759f893d136cd2ad85d35a9cc185f6cae91ca23e9719b',
     'areas/rbel/bootstrap-words.bel': 'f103f71f38db2baf3cb3f8929ce5fe73f481a07b55700a7e86f852f7bbf915ce',
-    'areas/rbel/cli.rbel.md': '1a0cb0cfdabbea3249d87c6ad813f19eaea2606a4a6483dac82ce8f928446ab7',
+    'areas/rbel/cli.rbel.md': 'd8ccd7d1af0938dce447fa41924ca4245e04958a74d7fbb54e08164e9f8f4500',
     'areas/rbel/public-optimizer.bel': '1fbb828e6e9eeddd211e8988445c86a980eacc89669a16058613653db36e88ea',
     'areas/rbel/public-regions.bel': 'a8088d8c0ed296b1698509c2e02b8e295bb37c086d8893f1ed7facc877965a80',
-    'areas/rbel/rbel.rbel.md': 'cc9bd8fde95c238094d33b9c42e126bc515946b0848834aceaedde7dc677f8ae',
+    'areas/rbel/rbel.rbel.md': 'c167dbe26f0800118f90a9f4ef9a37ad96a5d0127701ef7a6716ad2196afdc55',
     'areas/rbel/repl-reader.rbel.md': 'e0d9c3055a828b41a9c5b4dc297ed484281adfc45739dfd79f84e6aa41fb13d0',
     'areas/rbel/repl-start.rbel.md': '59d02dd514832ac5bfe97d651cc5acf1a011bd3396475b0bab80ca8488e1e8f0',
     'areas/rbel/repl.rbel.md': '9c7b8569675922fc0b65ab1ba120d43c6e6c5b8505b86457b6a1992ef7df3f38',

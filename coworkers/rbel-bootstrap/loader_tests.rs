@@ -38,7 +38,7 @@ fn value(evaluator: &mut Evaluator, expression: &str) -> Result<Value, String> {
 }
 
 fn run(path: &Path) -> Evaluator {
-    load_document(path.to_str().unwrap(), &[], |_, _| Ok(())).unwrap()
+    load_document(path.to_str().unwrap(), &[], &Default::default(), |_, _| Ok(())).unwrap()
 }
 
 #[test]
@@ -1004,4 +1004,50 @@ fn require_retries_failures_and_reports_cycles() {
     value(&mut e, request).unwrap();
     crate::assert_value(&value(&mut e, "(list partial complete)").unwrap(), "(t t)");
     crate::assert_value(&value(&mut e, query).unwrap(), "t");
+}
+
+#[test]
+fn local_bindings_follow_the_importing_document() {
+    use super::source::LocalBindings;
+    let app = Files::new();
+    let deps = Files::new();
+    let entry = app.shared_document("main.rbel.md", "(set visits nil)");
+    let mut args = Vec::new();
+    for name in ["left", "right"] {
+        app.document(&format!("{name}.rbel.md"), &format!(
+            r#"(bind-resources '((~tool {name}))) (require "~tool")"#));
+        let target = deps.document(&format!("{name}/pack.rbel.md"), r#"(require "part.rbel.md")"#);
+        deps.shared_document(&format!("{name}/part.rbel.md"), &format!("(set visits (bel/join '{name} visits))"));
+        args.extend(["--resource".to_owned(), name.to_owned(), target.display().to_string()]);
+    }
+    let mut e = run(&entry);
+    assert!(value(&mut e, r#"(require "left.rbel.md")"#).err().unwrap().contains("unresolved binding"));
+    let workspace = |args: &[String]| {
+        let mut e = run(&entry);
+        e.document.bindings = LocalBindings::parse(args).unwrap().0;
+        for name in ["left", "right", "left"] {
+            value(&mut e, &format!(r#"(bel/load "{name}.rbel.md")"#)).unwrap();
+        }
+        assert!(value(&mut e, r#"(require "~tool")"#).err().unwrap().contains("unknown binding"));
+        e
+    };
+    let mut e = workspace(&args);
+    crate::assert_value(&value(&mut e, "visits").unwrap(), "(right left)");
+    let origin = super::source::Source::File(deps.0.canonicalize().unwrap().join("left/pack.rbel.md"));
+    for path in ["~tool", "../right/part.rbel.md", "~@/../part.rbel.md"] {
+        assert!(e.document.resolve(path, Some(&origin)).is_err());
+    }
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(deps.0.join("right/part.rbel.md"), deps.0.join("left/link")).unwrap();
+        assert!(e.document.resolve("link", Some(&origin)).is_err());
+    }
+    let mut dev = args.clone();
+    dev.extend(["--override".to_owned(), app.0.join("left.rbel.md").display().to_string(),
+                "~tool".to_owned(), args[5].clone()]);
+    crate::assert_value(&value(&mut workspace(&dev), "visits").unwrap(), "(right)");
+    crate::assert_value(&value(&mut workspace(&args), "visits").unwrap(), "(right left)");
+    dev[8] = "~cwp".into();
+    assert!(LocalBindings::parse(&dev).is_err());
+    assert!(value(&mut e, "(bind-resources '((~cwp left)))").is_err());
 }
