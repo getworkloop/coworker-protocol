@@ -1,6 +1,6 @@
 # CWP decisions on views, authority, execution and graph identity
 
-Design record · December 30, 2026 · Decisions 1–89, including 8a and 8b
+Design record · December 30, 2026 · Decisions 1–102, including 8a and 8b
 
 These decisions guide pack authors and runtime implementers. They describe
 agreed behavior. Some features still need implementation and tests. The
@@ -203,10 +203,12 @@ See [intents, roles and grading](intents-roles-and-grading.md).
 32. **A graph can participate as a coworker.** Metal can address Workloop,
     grant it capabilities, delegate an objective and receive results.
     Workloop can route work internally without exposing its organization.
-33. **Graph nesting is a relationship.** A recruiting graph can serve
+33. **Graph nesting describes an organization.** A recruiting graph can serve
     Engineering and Sales at once. Nesting and navigation confer no
     implicit data access or administrative rights in either direction.
-    Joining or leaving a graph preserves the participant's identity.
+    Nesting creates no entity edge that a query can follow into another
+    graph (decision 101). Joining or leaving a graph preserves the
+    participant's identity.
 34. **Graphs declare their external interfaces.** Expose selected views,
     capabilities, entities, events and intents to authorized audiences.
     A graph can present different interfaces to different participants.
@@ -296,9 +298,10 @@ project from its first render through Back and Forward.
     present the same graph data. A graph can author its own application
     using definitions from multiple packs.
 50. **A pack is an entity people can distribute and reuse.** Each immutable
-    published revision identifies definitions, pinned dependencies and
-    publisher attestations. A pack can supply several applications or
-    have no user interface at all.
+    published revision identifies its definitions and declared dependencies.
+    Publisher attestations refer to that revision. The installation snapshot
+    pins the resolved dependency revisions (decision 95). A pack can supply
+    several applications or have no user interface at all.
 51. **Installation and activation are separate.** Installing a pack makes
     definitions available. The graph decides what can run and grants
     access separately. A visitor can open an application whose hosting
@@ -497,6 +500,66 @@ depends on the outcome the sender asked for.
 
 If the evidence falls short, the intent remains unsatisfied. Follow its
 retry and escalation conditions within the existing grants.
+
+## Pack identity and publication
+
+90. **Packs own their application vocabulary.** A pack can define
+    `~conversation`, `~message` or `~grade` using ordinary CWP entities.
+    CWR enforces the declared policies and keeps legacy runtime records
+    distinct, even when a pack uses the same names.
+91. **Separate reusable definitions from team configuration.** The
+    `~workloop` pack supplies conversation types, operations and views.
+    `~teamworkloop` owns the organization, participant identities and
+    explicit grants for the shared graph.
+92. **Names resolve within a pack.** Declare dependency bindings in the
+    pack document. A developer can override a binding in the workspace
+    to try a local checkout without editing the published declaration.
+93. **Identity survives edits and renames.** Commit the generated UUIDv7
+    mappings in `identities.generated.rbel.md` alongside the pack. When
+    renaming a binding, carry its existing UUID forward.
+94. **Published revisions are content-addressed.** In `cwp://uuidv7@hash`,
+    the UUID identifies the entity and the hash pins a revision. Publish
+    content as a Merkle DAG. Editing one block changes its hash and the
+    hashes of its ancestors. Unchanged branches retain their hashes.
+95. **An installation has its own snapshot.** The snapshot records which
+    immutable revisions satisfy the pack bindings. Upgrading `~workloop`
+    changes the installation hash while the unchanged `~teamworkloop`
+    pack retains its revision.
+
+## Capabilities in composed views
+
+96. **Capabilities reference operations.** Derive inputs and outputs from
+    the referenced query or mutation. A grant specifies who may invoke
+    the capability and within what scope.
+97. **Queries exist independently of views.** A query bounds the fields
+    and relationships a consumer can request. i2 derives each view's
+    selection within that boundary. A compact transcript can request
+    only message text even when the query also exposes authors.
+98. **Views declare their read capabilities.** The root view names the
+    capability it needs. i2 resolves the reference and includes it in the
+    plan so the caller can execute the view without choosing a capability.
+99. **Nested views inherit the current query context.** A child that
+    declares a capability starts a separately authorized read. The
+    conversation uses `~read-messages`. Its author card can request
+    `~read-profile` without the conversation declaring that dependency.
+100. **Enforce each read independently.** When profile access is revoked,
+     an open conversation drops the author's name and picture and shows
+     a fallback. Messages the viewer can still read remain in order, and
+     new authorized messages continue to arrive.
+
+## Graph boundaries
+
+101. **Queries and entity relationships stay within one graph.** To obtain
+     a profile from another graph, invoke the author's coworker under an
+     explicit grant. Store only the fields permitted for local use under
+     the exposure or publication terms in decisions 8a and 8b. Local
+     readers still need permission to read that profile.
+102. **Rendering never initiates external operations.** Opening a view,
+     refreshing it or processing a live update reads the local graph.
+     If the picture is missing, show a fallback. Even an image URL must
+     not cause the renderer to contact the author's graph or another
+     provider. A separate authorized operation can bring the picture
+     into the graph.
 
 ## Examples to keep testing
 

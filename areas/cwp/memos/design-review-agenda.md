@@ -54,3 +54,18 @@ Q38 on pack installation is resolved by [decision 51](design-decisions.md#applic
 - **Q46 · Who can inspect evidence after access changes?** Authorize receipt
     metadata, source material and external disclosure separately. Test a
     parent receiving a school update and a manager reviewing a hiring decision.
+
+## Coworker-mediated synchronization
+
+Decisions 101–102 keep reads local. When someone changes a profile picture,
+how should their coworker keep authorized copies up to date?
+
+- When should the recipient request an update, the owner push one, or the
+  two coworkers agree to a subscription? How can either end it?
+- How should delivery survive downtime, retries and duplicate or out-of-order
+  updates without reverting to an older picture?
+- How long may a recipient retain or display a picture when the source is
+  offline? How do freshness checks differ for a live exposure and an
+  independently published copy?
+- When should a standing intent trigger automatic synchronization within
+  existing grants, and when should the coworker ask before sharing?
