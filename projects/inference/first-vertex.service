@@ -1,0 +1,28 @@
+[Unit]
+Description=Budgeted Gemini for the Workloop lab
+RequiresMountsFor=/srv/graph-lab
+ConditionPathIsMountPoint=/srv/graph-lab
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=firstvertex
+Group=firstvertex
+ExecStart=/usr/bin/python3 -I -B /opt/first-lab/vertex_bridge.py
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/graph-lab/vertex
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+Restart=on-failure
+RestartSec=5
+MemoryMax=128M
+TasksMax=16
+
+[Install]
+WantedBy=multi-user.target
