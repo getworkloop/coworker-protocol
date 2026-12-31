@@ -1,0 +1,16 @@
+[Unit]
+Description=Render a plain text page with native RBel
+
+[Service]
+WorkingDirectory=/opt/cwr-client/server-v2
+ExecStart=/opt/cwr-client/server-v2/rbel-http 18762 http-server.rbel.md server.rbel.md
+Restart=on-failure
+DynamicUser=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_INET
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+tmp=$(mktemp -d)
+trap 'kill "$pid" 2>/dev/null || true; rm -rf "$tmp"' EXIT
+printf '<p>café</p>\n' >"$tmp/page.html"
+target/release/rbel-http 0 --resource test-page "$tmp/page.html" \
+  http-server.rbel.md tests/count.rbel.md >"$tmp/address" &
+pid=$!
+for i in {1..100}; do
+  if grep -q listening "$tmp/address"; then break; fi
+  kill -0 "$pid"
+  sleep .1
+done
+port=$(cut -d: -f2 "$tmp/address")
+base=http://127.0.0.1:$port
+request() { curl --noproxy '*' -fsS --max-time 2 "$@"; }
+exec 3<>"/dev/tcp/127.0.0.1/$port"
+printf 'GET / HTTP/1.1\r\nHost: ' >&3
+[[ $(request "$base/one") == 'café GET /one!' ]]
+request -I "$base/two" | grep -i '^content-length: 17'
+[[ $(request "$base/three") == 'café GET /three!!!' ]]
+printf "localhost\r\n\r\n" >&3
+timeout 2 cat <&3 | grep -F "café GET /!!!!"
+exec 3>&-
+exec 4<>"/dev/tcp/127.0.0.1/$port"
+printf "GET /abandoned HTTP/1.1\r\n" >&4
+exec 4>&-
+[[ $(request "$base/next") == "café GET /next!!!!!" ]]
+check_page() {
+  request -D "$tmp/headers" -o "$tmp/body" "$base/page"
+  grep -i '^content-type: text/html; charset=utf-8' "$tmp/headers"
+  cmp "$tmp/page.html" "$tmp/body"
+}
+check_page
+printf '<p>updated</p>' >"$tmp/page.html"
+check_page
+[[ $(curl -sS -o /dev/null -w '%{http_code}' -X POST "$base/") == 404 ]]
+[[ $(curl -sS -o /dev/null -w '%{http_code}' "$base/fail") == 500 ]]
+[[ $(request "$base/recovered") == 'café GET /recovered!' ]]
+check_page
+[[ $(request "$base/messages?x=1") == 'café GET /messages!!' ]]
+[[ $(request -D "$tmp/headers" --data-binary 'hello "world"' "$base/messages?x=1") == 'AB:x=1:hello "world"' ]]
+grep -i '^HTTP/1.1 201 ' "$tmp/headers"
+grep -i '^content-type: text/html; charset=utf-8' "$tmp/headers"
+[[ $(request -D "$tmp/headers" -X PATCH "$base/messages") == accepted ]]
+grep -i '^HTTP/1.1 202 ' "$tmp/headers"
+grep -i '^content-type: application/octet-stream' "$tmp/headers"
+grep -i '^x-trace: AB' "$tmp/headers"
+if grep -qi "^cache-control:" "$tmp/headers"; then exit 1; fi
+[[ $(curl -sS -o "$tmp/blocked" -w '%{http_code}' "$base/blocked") == 403 ]]
+[[ $(cat "$tmp/blocked") == blocked ]]
+[[ $(curl -sS -o /dev/null -w '%{http_code}' "$base/missing") == 404 ]]
+kill -0 "$pid"
+echo "Passed with PID $pid"
+if timeout 3 target/release/rbel-http 1 http-server.rbel.md tests/count.rbel.md 2>"$tmp/error"; then
+  exit 1
+fi
+grep -F 'denied operation: http/listen' "$tmp/error"
