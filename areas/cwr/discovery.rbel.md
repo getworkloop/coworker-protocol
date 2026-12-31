@@ -26,7 +26,7 @@ to last week’s decision. Both records must include everyone in the audience.
 ```rbel code
 (namespace cwr)
 (define-function read--shared-record (graph actor audience ref checkpoint)
-  (let row (safe (cwr/read--record graph actor ref checkpoint))
+  (let row (safe (cwr/read--application graph actor ref checkpoint))
     (when (and row (all? audience (function (reader) (contains? (third row) reader))))
       (third (rest row)))))
 ```
@@ -42,7 +42,6 @@ purpose without exposing the message that started the branch.
   (with (access (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
          actor (first access) graph (second access)
          checkpoint (first (cwr/get--graph-state graph))
-         checked (cwr/check--discussion graph)
          (number title parent source . rest-row) row
          data (read--shared-record graph actor audience (cwr/create--ref graph 'conversation number) checkpoint))
     (when data
@@ -311,11 +310,10 @@ cannot select the audience.
   (with (access (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
          actor (first access) graph (second access)
          checkpoint (first (cwr/get--graph-state graph))
-         checked (cwr/check--discussion graph)
-         readers (third (cwr/read--record graph actor origin checkpoint))
+         readers (third (cwr/read--application graph actor origin checkpoint))
          audience (if delivery (filter readers (function (reader) (not (identical? reader delivery))))
                       readers)
-         request (third (rest (cwr/read--record graph actor source checkpoint)))
+         request (third (rest (cwr/read--application graph actor source checkpoint)))
          read-shared (function (ref) (read--shared-record graph actor audience ref checkpoint))
          resolve (identical? mode 'resolve)
          navigate (identical? mode 'navigate)

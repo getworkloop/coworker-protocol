@@ -104,7 +104,7 @@ A graph owns its definitions. A pack supplies the first ones and a
 registration adds new names at a checkpoint. Every endpoint names an
 exact revision. A new publication leaves earlier pins intact. Runtime control
 records own their storage kinds. Compiling the schema checks those
-kinds on installation, graph-local registration and replay. Adapter control records share that namespace.
+kinds on installation, graph-local registration and replay. Legacy application records keep their own namespace.
 Published data types keep their own logical identities.
 
 A kind shares its link indexes across publications. Keep scalar names
@@ -134,11 +134,9 @@ pin by kind.
          types (record/get combined 'types)
          links nil outgoing nil incoming nil)
     (unless (and types
-                 (not (any? types
-                        (function ((kind definition))
-                          (or (contains? '(entity-schema entity-invocation entity-outcome
-                                           issued-grant invocation outcome grade) kind)
-                              (cwr/adapter-control? kind))))))
+                 (not (any? '(entity-schema entity-invocation entity-outcome issued-grant
+                              invocation outcome)
+                        (function (kind) (get kind types)))))
       (error 'invalid-entity-schema))
     (when (= current combined) (error 'conflicting-entity-definition))
     (each link (record/get combined 'relationships)
@@ -224,13 +222,25 @@ an edit to one endpoint never requires rewriting the other endpoint.
         current)))
 (export row-definition)
 
-(define-function pin--rows (space state rows (optional revisions))
+; Only the entity writer may assign a publication to a pack row. Legacy
+; operations retain their four-field log format, including during replay.
+; The original indexed discussion schema still pins its own writes.
+(define-function shared-slot? (plan ref)
+  (and plan (pair? ref) (pair? (rest ref))
+       (let definition (record/get (first plan) (second ref))
+         (and definition (cwr/adapter-kind? (second ref))
+              (not (cwr/adapter-index? (second ref) definition))))))
+
+(export shared-slot?)
+
+(define-function pin--rows (space state rows (optional revisions) (optional application))
   (let plan (entity-plan state)
     (if plan
         (map rows
           (function (row)
             (let ref (first row)
-              (if (indexed-reference? ref space plan)
+              (if (and (indexed-reference? ref space plan)
+                       (not (and application (shared-slot? plan ref))))
                   (with (previous (first (lookup (entity-trees state) ref))
                          address (record/get revisions ref)
                          pin (or (row-pin previous) (cwp/revision-ref (record/get (first plan) (second ref)))))
@@ -359,7 +369,8 @@ keeps its position and is tracked by the usual reference dependency.
   (let (ref version readers data . metadata) row
     (let indexed (indexed-reference? ref space plan)
       (when (and metadata (not indexed)) (error 'invalid-record-pin))
-      (if (and indexed (<= version checkpoint))
+      (if (and indexed (<= version checkpoint)
+               (or metadata (not (shared-slot? plan ref))))
         (with (kind (second ref) path (key-path (third ref))
                tree (record/get trees kind) previous (find--entry tree path)
                definition (row-definition plan kind row))
@@ -534,12 +545,13 @@ same checkpoint. A failed listener cannot undo the write.
         (each change records
           (let key (first change)
             (when (and (pair? key) (pair? (rest key))
+                       (not (shared-slot? (entity-plan (get--graph-state instance)) key))
                        (protected? (record/get types (second key))))
               (error 'permission-denied)))))))
   (with (cell (second instance)
           before (bel/car cell)
           space (record/get (first instance) 'ref)
-          pinned (pin--rows space before records revisions)
+          pinned (pin--rows space before records revisions (not trusted))
           after (index--changes space before
                   (list checkpoint (append pinned (second before)) sends)
                   (record/get (or configuration (first instance)) 'bindings)))
@@ -619,7 +631,7 @@ same checkpoint. A failed listener cannot undo the write.
                         (with (rows (second state) posts nil done nil)
                           (while (and rows (not done))
                             (let (key at audience saved . metadata) (bel/pop rows)
-                              (when (and (= key ref) (<= at version))
+                              (when (and metadata (= key ref) (<= at version))
                                 (let links (record/get saved field)
                                   (if (link-change? links) (bel/push (second links) posts)
                                       (set posts (append links posts) done t))))))
@@ -628,15 +640,19 @@ same checkpoint. A failed listener cannot undo the write.
                  row (append (list ref version readers data) (drop row 4)))))))
     row))
 
-(define-function find--record (instance ref checkpoint)
+(define-function find--record (instance ref checkpoint (optional application))
   (with (state (get--graph-state instance)
-         current (and (= checkpoint (first state)) (indexed-reference? ref (record/get (first instance) 'ref) (entity-plan state)))
+         split (shared-slot? (entity-plan state) ref)
+         legacy (and split application)
+         current (and (not legacy) (= checkpoint (first state))
+                      (indexed-reference? ref (record/get (first instance) 'ref) (entity-plan state)))
          entry (when current (latest-entry instance ref))
          saved (if current (first entry)
                  (find (second state)
                    (function ((record-ref version readers data . metadata))
-                     (and (= ref record-ref) (<= version checkpoint)))))
-         row (when saved (expand--links instance saved entry)))
+                     (and (= ref record-ref) (<= version checkpoint)
+                          (or (not split) (if legacy (not metadata) metadata))))))
+         row (when saved (if legacy saved (expand--links instance saved entry))))
     ; Resolve the exact saved version, including historical reads.
     (if (and row (symbol? ref) (> (second row) 0)
              (identical? (record/get (first (drop row 3)) 'kind) 'coworker-version))
@@ -851,8 +867,8 @@ same checkpoint. A failed listener cannot undo the write.
                     graph ref checkpoint nil))))
     data))
 
-(define-function read--record (instance actor ref checkpoint)
-  (let record (find--record instance ref checkpoint)
+(define-function read--record (instance actor ref checkpoint (optional application))
+  (let record (find--record instance ref checkpoint application)
     (if (and record (contains? (third record) actor))
         ; The target shares the outcome, but only the caller gets grant details.
         (let (key version readers data . metadata) record
@@ -863,6 +879,7 @@ same checkpoint. A failed listener cannot undo the write.
                                            (record/get data 'version_ref))))
             (error 'resource-unavailable))
           (if (and (pair? key) (pair? (rest key))
+                   (not (and application (shared-slot? (entity-plan (get--graph-state instance)) key)))
                    (protected? (record/get (first (entity-plan (get--graph-state instance))) (second key))))
               (list key version readers (visible-fields instance actor key checkpoint data))
           ; Only outcome records need a version comparison. Initial keys can be dotted pairs.
@@ -1037,7 +1054,7 @@ those policies, refuse grading and grade lists for entity subjects.
           readers (third (read--record graph actor subject version))
           grade (cwp/define--grade subject version actor score reason rubric)
           data (if request (record/with grade 'observation_request request) grade))
-    (if (find--record graph ref next) (error 'duplicate-resource-ref))
+    (if (find--record graph ref next t) (error 'duplicate-resource-ref))
     (commit--checkpoint graph next (list (list ref next readers data)) (third state))
     ref))
 
@@ -1050,7 +1067,7 @@ those policies, refuse grading and grade lists for entity subjects.
     ; Only matching grades need to be retained. Preserve newest-first order.
     (while rows
       (let (ref checkpoint readers data . metadata) (bel/pop rows)
-        (when (and (pair? ref) (pair? (rest ref)) (identical? 'grade (second ref))
+        (when (and (not metadata) (pair? ref) (pair? (rest ref)) (identical? 'grade (second ref))
                    (> checkpoint 0) (= ref (cwr/create--ref graph 'grade checkpoint))
                    (= subject (record/get data 'subject_ref))
                    (= version (record/get data 'version_ref)))
@@ -1104,9 +1121,10 @@ consumed grant. Already admitted requests retain normal retry semantics.
 (define-function await--outcome (session invocation)
   (let (actor instance) (resolve--session session)
     (let (ref version readers data)
-         (read--record instance actor invocation (first (get--graph-state instance)))
-      (when (indexed-reference? ref (record/get (first instance) 'ref)
-                                (entity-plan (get--graph-state instance)))
+         (read--record instance actor invocation (first (get--graph-state instance)) t)
+      (when (and (indexed-reference? ref (record/get (first instance) 'ref)
+                                     (entity-plan (get--graph-state instance)))
+                 (not (shared-slot? (entity-plan (get--graph-state instance)) ref)))
         (error 'outcome-unavailable))
       (or (record/get data 'final_outcome_ref) (error 'outcome-unavailable)))))
 
@@ -1310,7 +1328,7 @@ need a read grant. The child requires its own action grant.
 (define-function check--parent (session parent)
   (let (actor graph route) (get--session-binding session)
     (let (ref version audience data)
-         (read--record graph actor parent (first (get--graph-state graph)))
+         (read--record graph actor parent (first (get--graph-state graph)) t)
       (if (not (and (identical? actor (record/get data 'executor_ref))
                    (identical? route (record/get data 'execution_integration_ref))
                    (or (and (identical? 'invocation (second ref)) (identical? 'running (record/get data 'state)))

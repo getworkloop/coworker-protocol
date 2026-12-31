@@ -978,8 +978,9 @@ history for compact integers before recovery finishes.
   (set stopped-work nil)
   (let rows (reverse (second (cwr/get--graph-state instance)))
     (while rows
-      (let (ref version readers data) (first rows)
-        (when (pair? ref)
+      ; Published entities never enqueue a Desktop job, even with the same kind.
+      (let (ref version readers data . metadata) (first rows)
+        (when (and (not metadata) (pair? ref))
           (if (identical? (second ref) 'response) (recover--response ref version data)
               (and (identical? (second ref) 'watch) (= "pending" (record/get data 'status)))
               (index--watch ref)
@@ -1824,7 +1825,7 @@ the current conversation. Never infer a contribution from membership.
   (with (seen nil rows nil)
     (each row (second (cwr/get--graph-state instance))
       (let ref (first row)
-        (when (and (pair? ref) (contains? '(objective advance) (second ref))
+        (when (and (not (cwr/row-pin row)) (pair? ref) (contains? '(objective advance) (second ref))
                    (not (contains? seen ref)))
           (bel/push ref seen)
           (bel/push row rows))))

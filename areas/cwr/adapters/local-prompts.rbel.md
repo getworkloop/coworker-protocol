@@ -57,8 +57,11 @@ graph after admission, so replaying the log never calls it.
 (define-function local-threads (session)
   (let (actor graph) (cwr/resolve--session session)
     (map (filter (reverse (second (cwr/get--graph-state graph)))
-           (function ((ref version readers data))
+           (function ((ref version readers data . metadata))
              (and (pair? ref) (identical? 'conversation (second ref))
+                  (or (not metadata)
+                      (cwr/adapter-index? 'conversation
+                        (record/get (first (cwr/entity-plan (cwr/get--graph-state graph))) 'conversation)))
                   (= version (third ref)) (contains? readers actor))))
          first)))
 
