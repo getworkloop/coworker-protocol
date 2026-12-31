@@ -10,20 +10,65 @@ text. The logical IDs cover every revision, including aliases.
 
 ```rbel code
 (namespace cwr)
+(set discussion-slots
+  '((conversation cwp://01a2c7e6-dd36-7683-8cbe-73c64d802755)
+    (message cwp://01a2c7e6-dd36-7683-8cbe-73c00540c3cc)))
+
 (define-function adapter-owned? (definition)
-  (contains? '(cwp://01a2c7e6-dd36-7683-8cbe-73c64d802755
-               cwp://01a2c7e6-dd36-7683-8cbe-73c00540c3cc)
-             (cwp/logical-ref definition)))
+  (let id (cwp/logical-ref definition)
+    (any? discussion-slots (function (slot) (= id (second slot))))))
 (export adapter-owned?)
 
 (define-function check--discussion (graph)
   (let types (first (cwr/entity-plan (cwr/get--graph-state graph)))
-    (each slot '((conversation cwp://01a2c7e6-dd36-7683-8cbe-73c64d802755)
-                 (message cwp://01a2c7e6-dd36-7683-8cbe-73c00540c3cc))
+    (each slot discussion-slots
       (let definition (record/get types (first slot))
         (when (and definition (not (= (second slot) (cwp/logical-ref definition))))
           (error 'permission-denied))))))
 (export check--discussion)
+```
+
+## Connect old action handlers
+
+These records share the historical graph log with generic invocations.
+Keep their storage names protected during registration and replay.
+The session dispatcher recognizes the two original actions before
+looking up ordinary pack actions.
+
+```rbel code
+(define-function adapter-control? (kind)
+  (contains? '(response response-outcome create-conversation create-conversation-outcome
+               post post-outcome reply-action reply-action-outcome progress-outcome
+               reaction read-receipt publish-read-receipt add-reaction
+               remove-reaction message-activity-outcome) kind))
+
+(define-function adapter-action? (action)
+  (contains? '(reply_to--message respond_to--message) action))
+
+(define-function adapter-contract (action)
+  (when (identical? action 'respond_to--message) (list cwp/respond-to-message-action)))
+
+(define-function adapter-handler (handler)
+  (function (session invocation source conversation)
+    (handler session invocation 'respond_to--message
+      (list (list 'source_message_ref source) (list 'conversation_ref conversation))
+      cwp/respond-to-message-action)))
+
+(define-function adapter-parent? (ref data)
+  (and (identical? 'response (second ref)) (identical? 'pending (record/get data 'state))))
+
+(define-function adapter-operations () '(reply_to--message publish-progress))
+
+(define-function adapter-worker? (worker)
+  (get 'respond_to--message (record/get worker 'actions)))
+
+(export adapter-control?)
+(export adapter-action?)
+(export adapter-contract)
+(export adapter-handler)
+(export adapter-parent?)
+(export adapter-operations)
+(export adapter-worker?)
 ```
 
 ## Create a conversation
@@ -448,9 +493,9 @@ Earlier messages keep their original readers, including on a retry.
               (fail--unfinished-response instance target invocation))))
         invocation))))
 
-(define-function request--message-invocation (session target action request grants)
+(define-function request--adapter-invocation (session target action request grants)
   (check--discussion (second (cwr/resolve--session session)))
-  (if (not (contains? '(reply_to--message respond_to--message) action)) (error 'unsupported-invocation)
+  (if (not (adapter-action? action)) (error 'unsupported-invocation)
       (let (actor instance) (cwr/authorize--operation session action grants)
         (let key (cwr/create--request-key action actor (record/get request 'request_id))
           (let previous (cwr/retry--request key (list target request) (third (cwr/get--graph-state instance)))
@@ -460,7 +505,7 @@ Earlier messages keep their original readers, including on a retry.
                 (or previous
                     (finish--response instance actor
                       (third (cwr/get--session-binding session)) target request key))))))))
-(export request--message-invocation)
+(export request--adapter-invocation)
 ```
 
 A read receipt identifies the version @gm saw. The conversation's
@@ -716,4 +761,141 @@ the invocation itself is needed.
 (export admit--prompt)
 (export create--message-id)
 (export send--prompt)
+```
+
+## Request a declared tool
+
+CWR reads the tool selected for the session’s coworker and integration. The
+selection supplies the target, action, and software binding. The action
+contract supplies the input fields. A model calls the tool by name.
+
+The session must own a pending `respond_to--message` invocation before it
+can request the tool. CWR checks the name against the session’s declaration,
+then uses ordinary action admission to validate arguments and check grants.
+The parent invocation and call ID identify repeated delivery of the same call.
+
+```rbel code=request-declared-tool
+(define-function resolve--tool (session)
+  (let (actor graph integration) (cwr/get--session-binding session)
+    (let (ref version readers coworker)
+         (cwr/read--record graph actor actor (first (cwr/get--graph-state graph)))
+      (let selection (record/get (record/get coworker 'native_tools) integration)
+        (bel/with (target (record/get selection 'target)
+               action (record/get selection 'action)
+               binding (record/get selection 'integration))
+          (let contract (cwr/get--action-contract graph target action)
+            (if (and contract (record/get contract 'input)
+                     (record/get (record/get (first graph) 'action_handlers) (list target binding action)))
+                (put 'input (list (record/get contract 'input)) selection)
+                (error 'unavailable-tool-action))))))))
+
+(define-function request--tool (session parent name call-id arguments grants)
+  (let (actor graph integration) (cwr/get--session-binding session)
+    (let (ref version readers response)
+         (cwr/read--record graph actor parent (first (cwr/get--graph-state graph)))
+      (if (not (and (pair? ref) (identical? 'response (second ref))
+                   (identical? actor (record/get response 'executor_ref))
+                   (identical? integration (record/get response 'execution_integration_ref))
+                   (identical? 'respond_to--message (record/get response 'action))
+                   (identical? 'pending (record/get response 'state))))
+          (error 'tool-parent-unavailable))))
+  (let tool (resolve--tool session)
+    (if (not (= name (append "cwp." (record/get tool 'name))))
+        (error 'unavailable-tool-action))
+    (cwr/request--invocation session (record/get tool 'target) (record/get tool 'action)
+      (list (list 'request_id (to-text (list parent call-id)))
+            (list 'parent_invocation_ref parent)
+            (list 'input arguments)
+            (list 'required_execution_integration_ref (record/get tool 'integration)))
+      grants)))
+(export resolve--tool)
+(export request--tool)
+```
+
+Here, the game master owns a pending response but has no declared tool. CWR
+rejects the request before creating an invocation, leaving checkpoint zero
+unchanged.
+
+```rbel example=reject-undeclared-tool
+(do (require "~cwr")
+(let graph (cwr/initialize--graph
+             '((runtime_ref demo-runtime)
+               (bindings ((gm codex)))
+               (resources
+                 ((gm ((ref gm)) (gm))
+                  ((demo response 1) ((action respond_to--message)
+                                      (state pending)
+                                      (executor_ref gm)
+                                      (execution_integration_ref codex)) (gm))))))
+  (let session (cwr/open--session graph 'gm 'codex)
+    (list (if (safe (cwr/request--tool session '(demo response 1) "cwp.roller--roll--die"
+                     "call-1" '((sides 6)) nil))
+              'admitted 'rejected)
+          (first (cwr/get--graph-state graph))))))
+=> (rejected 0)
+```
+
+### Roll a die during a response
+
+The adventure's software game master uses the same action dispatcher for dice
+work. Its parent response must still be pending and owned by the calling
+session. The child roll retains that parent ref. Its outcome remains readable
+by the response's audience so the player can follow the reply's evidence.
+
+```rbel code=adventure-roll-action
+(define-function request--roll (session target parent sides seed grants)
+  (let (actor graph) (cwr/resolve--session session)
+    (let (ref version readers response)
+         (cwr/read--record graph actor parent (first (cwr/get--graph-state graph)))
+      (if (not (and (identical? 'response (second ref))
+                   (identical? 'pending (record/get response 'state))
+                   (identical? actor (record/get response 'executor_ref))
+                   (identical? (third (cwr/get--session-binding session))
+                       (record/get response 'execution_integration_ref))))
+          (error 'roll-unavailable)
+          (let invocation
+               (cwr/request--invocation session target 'roll--die
+                 (list (list 'request_id (to-text (list parent target sides seed)))
+                       (list 'parent_invocation_ref parent)
+                       (list 'input (list (list 'sides sides) (list 'seed seed))))
+                 grants)
+            (let execution (run--invocation
+                             (cwr/open--session graph target)
+                             invocation
+                             (record/get (record/get (first graph) 'execution_grants)
+                               (list target (record/get (record/get (first graph) 'bindings) target))))
+              (let outcome (cwr/await--outcome session invocation)
+              (let (latest records requests . indexes) (cwr/get--graph-state graph)
+                (let (ref version audience data) (cwr/read--record graph actor invocation latest)
+                  (let (ref version audience result) (cwr/read--record graph actor outcome latest)
+                    (if (not (= 200 (record/get result 'status_code))) (error 'roll-failed))
+                    (cwr/commit--checkpoint graph (+ latest 1)
+                      (list
+                        (list invocation (+ latest 1) readers
+                          (put 'source_message_ref
+                            (list (record/get response 'source_message_ref)) data))
+                        (list outcome (+ latest 1) readers result))
+                      requests)
+                    outcome))))))))))
+(export request--roll)
+```
+
+## Grade by replying
+
+A host passes the checkpoint of the item being answered. A signed score
+(or zero) may stand alone or precede a comma and an explanation. Leave
+ordinary replies in the conversation without adding a grade.
+
+```rbel code=grade-reply
+(define-function grade--reply (session subject checkpoint text (optional rubric))
+  (if (and text (string? text))
+    (with (width (if (= (first text) (first "0")) 1 2)
+            token (take text width)
+            score (record/get '(("+3" 3) ("+2" 2) ("+1" 1) ("0" 0)
+                                ("-1" -1) ("-2" -2) ("-3" -3)
+                                ("−1" -1) ("−2" -2) ("−3" -3)) token)
+            rest (drop text width))
+      (if (and score (or (not rest) (= (take rest 2) ", ")))
+        (cwr/grade--resource session subject score (drop rest 2) rubric checkpoint)))))
+(export grade--reply)
 ```

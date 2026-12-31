@@ -5,7 +5,7 @@ a list in place of SQLite. The writer records only the same header and
 changes that cross the host boundary. Reopening starts from an empty graph.
 
 ```sh
-coworkers/bin/rbel test --dir areas/cwr entity-registration entity-append
+coworkers/bin/rbel test --dir areas/cwr entity-registration entity-append pack-discussion-names discussion-mutation-identity
 ```
 
 ## Define a type in one graph
@@ -210,6 +210,21 @@ the pack's message appear and then disappear on the same subscription.
       (cwr/write--entities lee '(((demo message 1) ((text "Private")) (lee))) '(edit))
       (reverse events))
 => (permission-denied permission-denied permission-denied 3 ((ok 1 nil) (ok 2 ((text "Hello"))) (ok 3 nil)))
+
+; Rebuilding cannot reinterpret unpinned history as a new publication.
+; The failed registration must preserve both the session and the receipt.
+(do
+  (set old (cwr/initialize--graph
+              (record/with (first graph) 'resources
+                '(((demo conversation 0) ((message_refs nil)) (lee)))))
+       writer (cwr/open--session old 'lee)
+       request '((send_id "original") (text "Legacy"))
+       receipt (cwr/send--message writer '(demo conversation 0) request '(edit))
+       before (cwr/get--graph-state old))
+  (list (try reason (cwr/define--entities writer schema '(edit)) reason 'unexpected)
+        (identical? before (cwr/get--graph-state old))
+        (= receipt (cwr/send--message writer '(demo conversation 0) request '(edit)))))
+=> (invalid-record-pin t t)
 ```
 
 ## A different label cannot grant a legacy mutation

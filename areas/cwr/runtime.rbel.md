@@ -13,8 +13,8 @@ lets a person complete pending work in the REPL.
 uses the same [action lifecycle](cwr.rbel.md#action-lifecycle).
 
 The examples use grants that list allowed operations. They cover part
-of the CWP policy model. The conversation demos keep their earlier
-contracts. For a configured action the runtime separately records
+of the CWP policy model. The [legacy adapter](legacy-conversations.rbel.md) keeps the
+original discussion contracts and provider bindings. For a configured action the runtime separately records
 admission, receipt by the executor and submission of the result.
 
 ## Read a graph at a checkpoint
@@ -104,8 +104,8 @@ A graph owns its definitions. A pack supplies the first ones and a
 registration adds new names at a checkpoint. Every endpoint names an
 exact revision. A new publication leaves earlier pins intact. Runtime control
 records own their storage kinds. Compiling the schema checks those
-kinds on installation, graph-local registration and replay. Conversations
-and messages remain indexable.
+kinds on installation, graph-local registration and replay. Adapter control records share that namespace.
+Published data types keep their own logical identities.
 
 A kind shares its link indexes across publications. Keep scalar names
 from every publication separate from link names. A self-link must use
@@ -134,13 +134,11 @@ pin by kind.
          types (record/get combined 'types)
          links nil outgoing nil incoming nil)
     (unless (and types
-                 (not (any? '(entity-schema entity-invocation entity-outcome issued-grant
-                              invocation outcome response response-outcome grade
-                              create-conversation create-conversation-outcome post post-outcome
-                              reply-action reply-action-outcome progress-outcome
-                              reaction read-receipt publish-read-receipt add-reaction
-                              remove-reaction message-activity-outcome)
-                        (function (kind) (get kind types)))))
+                 (not (any? types
+                        (function ((kind definition))
+                          (or (contains? '(entity-schema entity-invocation entity-outcome
+                                           issued-grant invocation outcome grade) kind)
+                              (cwr/adapter-control? kind))))))
       (error 'invalid-entity-schema))
     (when (= current combined) (error 'conflicting-entity-definition))
     (each link (record/get combined 'relationships)
@@ -552,9 +550,9 @@ same checkpoint. A failed listener cannot undo the write.
     after))
 
 (define-function action-code (setup action)
-  (if (identical? action 'respond_to--message) (list cwp/respond-to-message-action)
-      (or (record/get (record/get setup 'action_code) action)
-          (error 'unregistered-action-code))))
+  (or (cwr/adapter-contract action)
+      (record/get (record/get setup 'action_code) action)
+      (error 'unregistered-action-code)))
 
 (define-function save-definition (setup worker)
   (each pair (record/get worker 'actions)
@@ -1316,7 +1314,7 @@ need a read grant. The child requires its own action grant.
       (if (not (and (identical? actor (record/get data 'executor_ref))
                    (identical? route (record/get data 'execution_integration_ref))
                    (or (and (identical? 'invocation (second ref)) (identical? 'running (record/get data 'state)))
-                       (and (identical? 'response (second ref)) (identical? 'pending (record/get data 'state))))))
+                       (cwr/adapter-parent? ref data))))
           (error 'inactive-or-unowned-parent)))))
 ```
 
@@ -1420,82 +1418,11 @@ need a handler for the requested action.
                     (select--action graph actor invocation integration issued)))))))))
 
 (define-function request--invocation (session target action request grants)
-  (if (contains? '(reply_to--message respond_to--message) action)
-      (cwr/request--message-invocation session target action request grants)
+  (if (cwr/adapter-action? action)
+      (cwr/request--adapter-invocation session target action request grants)
       (request--action session target action request grants)))
 (export select--action-integration)
 (export request--invocation)
-```
-
-## Request a declared tool
-
-CWR reads the tool selected for the session’s coworker and integration. The
-selection supplies the target, action, and software binding. The action
-contract supplies the input fields. A model calls the tool by name.
-
-The session must own a pending `respond_to--message` invocation before it
-can request the tool. CWR checks the name against the session’s declaration,
-then uses ordinary action admission to validate arguments and check grants.
-The parent invocation and call ID identify repeated delivery of the same call.
-
-```rbel code=request-declared-tool
-(define-function resolve--tool (session)
-  (let (actor graph integration) (get--session-binding session)
-    (let (ref version readers coworker)
-         (read--record graph actor actor (first (get--graph-state graph)))
-      (let selection (record/get (record/get coworker 'native_tools) integration)
-        (bel/with (target (record/get selection 'target)
-               action (record/get selection 'action)
-               binding (record/get selection 'integration))
-          (let contract (get--action-contract graph target action)
-            (if (and contract (record/get contract 'input)
-                     (record/get (record/get (first graph) 'action_handlers) (list target binding action)))
-                (put 'input (list (record/get contract 'input)) selection)
-                (error 'unavailable-tool-action))))))))
-
-(define-function request--tool (session parent name call-id arguments grants)
-  (let (actor graph integration) (get--session-binding session)
-    (let (ref version readers response)
-         (read--record graph actor parent (first (get--graph-state graph)))
-      (if (not (and (pair? ref) (identical? 'response (second ref))
-                   (identical? actor (record/get response 'executor_ref))
-                   (identical? integration (record/get response 'execution_integration_ref))
-                   (identical? 'respond_to--message (record/get response 'action))
-                   (identical? 'pending (record/get response 'state))))
-          (error 'tool-parent-unavailable))))
-  (let tool (resolve--tool session)
-    (if (not (= name (append "cwp." (record/get tool 'name))))
-        (error 'unavailable-tool-action))
-    (request--invocation session (record/get tool 'target) (record/get tool 'action)
-      (list (list 'request_id (to-text (list parent call-id)))
-            (list 'parent_invocation_ref parent)
-            (list 'input arguments)
-            (list 'required_execution_integration_ref (record/get tool 'integration)))
-      grants)))
-(export resolve--tool)
-(export request--tool)
-```
-
-Here, the game master owns a pending response but has no declared tool. CWR
-rejects the request before creating an invocation, leaving checkpoint zero
-unchanged.
-
-```rbel example=reject-undeclared-tool
-(let graph (cwr/initialize--graph
-             '((runtime_ref demo-runtime)
-               (bindings ((gm codex)))
-               (resources
-                 ((gm ((ref gm)) (gm))
-                  ((demo response 1) ((action respond_to--message)
-                                      (state pending)
-                                      (executor_ref gm)
-                                      (execution_integration_ref codex)) (gm))))))
-  (let session (cwr/open--session graph 'gm 'codex)
-    (list (if (safe (cwr/request--tool session '(demo response 1) "cwp.roller--roll--die"
-                     "call-1" '((sides 6)) nil))
-              'admitted 'rejected)
-          (first (cwr/get--graph-state graph)))))
-=> (rejected 0)
 ```
 
 ## Receive pending work
@@ -1634,51 +1561,6 @@ to see how the caller gets the result.
                               '(status_code 500) '(result ((reason invalid-action-result)))) grants))
                   (await--outcome session invocation)))))))))
 (export run--invocation)
-```
-
-### Roll a die during a response
-
-The adventure's software game master uses the same action dispatcher for dice
-work. Its parent response must still be pending and owned by the calling
-session. The child roll retains that parent ref. Its outcome remains readable
-by the response's audience so the player can follow the reply's evidence.
-
-```rbel code=adventure-roll-action
-(define-function request--roll (session target parent sides seed grants)
-  (let (actor graph) (resolve--session session)
-    (let (ref version readers response)
-         (read--record graph actor parent (first (get--graph-state graph)))
-      (if (not (and (identical? 'response (second ref))
-                   (identical? 'pending (record/get response 'state))
-                   (identical? actor (record/get response 'executor_ref))
-                   (identical? (third (get--session-binding session))
-                       (record/get response 'execution_integration_ref))))
-          (error 'roll-unavailable)
-          (let invocation
-               (request--invocation session target 'roll--die
-                 (list (list 'request_id (to-text (list parent target sides seed)))
-                       (list 'parent_invocation_ref parent)
-                       (list 'input (list (list 'sides sides) (list 'seed seed))))
-                 grants)
-            (let execution (run--invocation
-                             (open--session graph target)
-                             invocation
-                             (record/get (record/get (first graph) 'execution_grants)
-                               (list target (record/get (record/get (first graph) 'bindings) target))))
-              (let outcome (await--outcome session invocation)
-              (let (latest records requests . indexes) (get--graph-state graph)
-                (let (ref version audience data) (read--record graph actor invocation latest)
-                  (let (ref version audience result) (read--record graph actor outcome latest)
-                    (if (not (= 200 (record/get result 'status_code))) (error 'roll-failed))
-                    (commit--checkpoint graph (+ latest 1)
-                      (list
-                        (list invocation (+ latest 1) readers
-                          (put 'source_message_ref
-                            (list (record/get response 'source_message_ref)) data))
-                        (list outcome (+ latest 1) readers result))
-                      requests)
-                    outcome))))))))))
-(export request--roll)
 ```
 
 ## Assemble a graph from a pack
@@ -1854,7 +1736,7 @@ action binding must have a corresponding entry.
                  (bel/with (rule (record/get policy 'rule)
                         template (record/get resources (record/get policy 'slot)))
                    (and (record/get actions key)
-                        (not (contains? '(reply_to--message respond_to--message) (second key)))
+                        (not (cwr/adapter-action? (second key)))
                         (contains? (record/get template 'readers) (record/get rule 'reviewer_ref))
                         (contains? '(1 2 3) (record/get rule 'minimum))))))
          (assembly-record? (record/get setup 'delegations))
@@ -1978,11 +1860,7 @@ does not register sessions or publish a partially usable graph.
                           (let handler (third (get adapter adapters))
                             (list (list actor ref)
                               (if (identical? mode 'provider)
-                                  (function (session invocation source conversation)
-                                    (handler session invocation 'respond_to--message
-                                      (list (list 'source_message_ref source)
-                                            (list 'conversation_ref conversation))
-                                      cwp/respond-to-message-action))
+                                  (cwr/adapter-handler handler)
                                   handler))))))
                  (list 'action_handlers
                    (append
@@ -2088,26 +1966,6 @@ handles continue to refer to that graph. No adapter runs during extension.
 (export extend--graph)
 ```
 
-## Grade by replying
-
-A host passes the checkpoint of the item being answered. A signed score
-(or zero) may stand alone or precede a comma and an explanation. Leave
-ordinary replies in the conversation without adding a grade.
-
-```rbel code=grade-reply
-(define-function grade--reply (session subject checkpoint text (optional rubric))
-  (if (and text (string? text))
-    (with (width (if (= (first text) (first "0")) 1 2)
-            token (take text width)
-            score (record/get '(("+3" 3) ("+2" 2) ("+1" 1) ("0" 0)
-                                ("-1" -1) ("-2" -2) ("-3" -3)
-                                ("−1" -1) ("−2" -2) ("−3" -3)) token)
-            rest (drop text width))
-      (if (and score (or (not rest) (= (take rest 2) ", ")))
-        (grade--resource session subject score (drop rest 2) rubric checkpoint)))))
-(export grade--reply)
-```
-
 ## Duplicate a coworker on a running graph
 
 Any member can duplicate a coworker and immediately edit the copy. Any
@@ -2165,8 +2023,8 @@ a copy if those exact functions cannot be recovered.
          allowed (function (op)
                    (any? grants (function ((_ actor ops))
                      (and (identical? source actor) (contains? ops op)))))
-         operations (filter '(execute--invocation complete--invocation read-resource
-                               reply_to--message publish-progress) allowed)
+         operations (filter (append '(execute--invocation complete--invocation read-resource)
+                                    (cwr/adapter-operations)) allowed)
          grant (list 'worker name)
          executions nil
          reviews nil)
@@ -2240,7 +2098,7 @@ original receipt without taking another copy or overwriting a newer edit.
     (let integration (get route (record/get worker 'integrations))
       (unless integration (error 'unknown-integration))
       (when (and (identical? 'action (third integration))
-                 (get 'respond_to--message (record/get worker 'actions)))
+                 (cwr/adapter-worker? worker))
         (error 'invalid-edit)))
     (when instructions
       (set worker (record/with worker 'integration_instructions
