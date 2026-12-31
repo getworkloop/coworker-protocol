@@ -157,6 +157,14 @@ fn alias_name(alias: &str) -> Result<&str, String> {
 }
 
 impl LocalBindings {
+    pub(super) fn register(&mut self, id: &str, path: &Path) -> Result<(), String> {
+        if self.resources.contains_key(id) { return Err(format!("duplicate resource: {id}")); }
+        let resolved = path.canonicalize().map_err(|e| format!("binding {}: {e}", path.display()))?;
+        if !resolved.is_file() { return Err(format!("expected a regular file: {}", path.display())); }
+        self.resources.insert(id.to_owned(), resolved);
+        Ok(())
+    }
+
     pub(super) fn parse(mut args: &[String]) -> Result<(Self, &[String]), String> {
         let file = |path: &str| {
             let resolved = Path::new(path).canonicalize().map_err(|e| format!("binding {path}: {e}"))?;
@@ -167,9 +175,7 @@ impl LocalBindings {
         loop {
             match args {
                 [flag, id, path, rest @ ..] if flag == "--resource" => {
-                    if local.resources.insert(id.clone(), file(path)?).is_some() {
-                        return Err(format!("duplicate resource: {id}"));
-                    }
+                    local.register(id, Path::new(path))?;
                     args = rest;
                 }
                 [flag, owner, alias, path, rest @ ..] if flag == "--override" => {

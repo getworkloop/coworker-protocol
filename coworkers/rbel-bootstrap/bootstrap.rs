@@ -90,6 +90,14 @@ impl RbelHost {
         Ok(())
     }
 
+    /// Supply a trusted local resource for document-local bind-resources declarations.
+    pub fn register_resource(&mut self, id: &str, path: &std::path::Path) -> Result<(), String> {
+        if self.evaluator.document.reader.is_some() {
+            return Err("local resources require a filesystem host".into());
+        }
+        self.evaluator.document.bindings.register(id, path)
+    }
+
     /// Load active code blocks from an RBel document into this evaluator.
     pub fn load_document(&mut self, path: &std::path::Path) -> Result<(), String> {
         if self.evaluator.document.reader.is_some() {

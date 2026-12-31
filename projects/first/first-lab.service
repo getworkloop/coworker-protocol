@@ -1,0 +1,35 @@
+[Unit]
+Description=Isolated Workloop first conversation lab
+RequiresMountsFor=/srv/graph-lab
+ConditionPathIsMountPoint=/srv/graph-lab
+After=network.target
+
+[Service]
+User=firstlab
+Group=firstlab
+WorkingDirectory=/opt/first-lab/current
+Environment=GRAPH_LAB_ORIGIN=https://graph-34-41-225-201.sslip.io
+Environment=DENO_DIR=/var/cache/first-lab
+Environment=DENO_NO_UPDATE_CHECK=1
+Environment=RBEL_BUILD_MODE=planner
+Environment=MODE=offline
+EnvironmentFile=-/run/first-lab-mode
+ExecStart=/usr/local/bin/deno run --cached-only -A projects/first/server.ts /srv/graph-lab/first 45131 ${MODE}
+CacheDirectory=first-lab
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/graph-lab/first
+PrivateTmp=yes
+ProtectHome=yes
+RestrictSUIDSGID=yes
+IPAddressDeny=any
+IPAddressAllow=localhost
+CPUQuota=90%
+MemoryMax=1800M
+Nice=8
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target
