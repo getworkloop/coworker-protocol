@@ -12,7 +12,8 @@ graph after admission, so replaying the log never calls it.
   (let now (rbel/integer/to-text (rbel/now))
     (each change (if (identical? (first entry) 'batch) (rest entry) (list entry))
       (each row (third change)
-        (when (and (not (cwr/row-pin row)) (pair? (first row)) (contains? '(message response) (second (first row))))
+        (when (and (pair? (first row)) (contains? '(message response) (second (first row)))
+                   (cwr/adapter-row? (second (first row)) (cwr/row-pin row)))
           (let data (rest (rest (rest row)))
             (bel/xar data (put 'recorded_ms (list now) (first data)))))))))
 
@@ -61,9 +62,7 @@ graph after admission, so replaying the log never calls it.
     (map (filter (reverse (second (cwr/get--graph-state graph)))
            (function ((ref version readers data . metadata))
              (and (pair? ref) (identical? 'conversation (second ref))
-                  (or (not metadata)
-                      (cwr/adapter-index? 'conversation
-                        (record/get (first (cwr/entity-plan (cwr/get--graph-state graph))) 'conversation)))
+                  (cwr/adapter-row? 'conversation (first metadata))
                   (= version (third ref)) (contains? readers actor))))
          first)))
 

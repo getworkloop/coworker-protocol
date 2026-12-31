@@ -455,4 +455,10 @@ A real request with the same key must use the original post and audience.
               reason 'unexpected)
         (record/get (cwr/read--adapter-resource (cwr/open--session reopened 'lee) grade) 'version_ref)))
 => (resource-unavailable 3)
+
+(list (cwr/adapter-row? 'message 'cwp://01a2c7e6-dd36-7683-8cbe-73c00540c3cc@01940000-0000-7000-8000-000000000012)
+      (record/get (cwr/read--resource lee job) 'recorded_ms)
+      (try reason (cwr/check--discussion graph) reason 'unexpected)
+      (try reason (cwr/request--message-invocation lee 'bot 'other nil '(edit)) reason 'unexpected))
+=> (t "fake" permission-denied unsupported-invocation)
 ```

@@ -28,6 +28,19 @@ schema to a different publication still requires an explicit conversion.
     (and id (= id (cwp/logical-ref definition)))))
 (export adapter-index?)
 
+(define-function adapter-row? (kind pin)
+  (or (not pin) (= (record/get discussion-slots kind) (cwp/revision-owner pin))))
+(export adapter-row?)
+
+; Callers that require exclusive discussion slots can still check them.
+(define-function check--discussion (graph)
+  (let types (first (cwr/entity-plan (cwr/get--graph-state graph)))
+    (each slot discussion-slots
+      (let definition (record/get types (first slot))
+        (when (and definition (not (adapter-index? (first slot) definition)))
+          (error 'permission-denied))))))
+(export check--discussion)
+
 (define-function find--application (graph ref checkpoint)
   (cwr/find--record graph ref checkpoint t))
 
@@ -526,6 +539,10 @@ Earlier messages keep their original readers, including on a retry.
                     (finish--response instance actor
                       (third (cwr/get--session-binding session)) target request key))))))))
 (export request--adapter-invocation)
+
+(define-function request--message-invocation (session target action request grants)
+  (request--adapter-invocation session target action request grants))
+(export request--message-invocation)
 ```
 
 A read receipt identifies the version @gm saw. The conversation's
