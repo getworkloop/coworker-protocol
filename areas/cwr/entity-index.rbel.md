@@ -256,7 +256,10 @@ goes to the front of the answer. A hidden child consumes no page slot.
 (define-function query--entity (graph actor state operation ref name limit dependencies)
   (when (cwr/local-reference? ref (record/get (first graph) 'ref))
     (with (plan (cwr/entity-plan state) kind (second ref)
-           entry (and (get kind (first plan)) (visible-entry graph actor ref kind nil dependencies))
+           entry (and (get kind (first plan))
+                      (visible-entry graph actor ref kind nil dependencies
+                        (and (identical? operation 'read) (cwr/aggregate-rules plan)
+                             (cwr/aggregate-owner state ref))))
            definition (when entry (cwr/row-definition plan kind (first entry))))
       (when entry
         (if (identical? operation 'read)
@@ -324,7 +327,9 @@ and read grant before resolving a reference.
         (function (dependency)
           (when (= 4 (length dependency))
             (let (tag kind path token) dependency
-              (not (identical? token (first (cwr/find--posting state kind path))))))))))
+              (if (= tag 'aggregate)
+                  (not (= token (cwr/find--entry (record/get (third (drop state 2)) kind) path)))
+                  (not (identical? token (first (cwr/find--posting state kind path)))))))))))
 
 ; A subscription walks its previous reads in order. A different reference
 ; is a miss, even at the same position. This avoids quadratic searches and

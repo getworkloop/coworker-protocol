@@ -1542,7 +1542,7 @@ PRS_IMAGE_SOURCES = {
     'areas/cwp/declarations.rbel.md': '6c2bc2f27ed88c416f852fca629ec1973ac25a8d1caada1bc70523c4841eeee9',
     'areas/cwp/grants.rbel.md': '8998c8d0d02c3cb090071bc7d05e8820452b2b1f2be8dff74caea5c8cb1ab567',
     'areas/cwp/pack-composition.rbel.md': 'd8f88c5e01439982b54c4010351ab1950ada61aad06e5ce3f8aba8c37499edfe',
-    'areas/cwr/runtime.rbel.md': '0d66327268224d2269e0e16c050ba22593840e9c2c5a86926918c1ac28936c4c',
+    'areas/cwr/runtime.rbel.md': '9886fff7a42e409c575cf472cfab8a721f4dd2b9e279c611018a6f743b44afa1',
     'areas/cwr/builtin.rbel.md': '09c93796cd2dfa5c34d7ab7ec9817071269ff89d2ab4f463604f6436da571a8a',
     'areas/cwr/discovery.rbel.md': '2512c82614ff84327c66a3b351c3eb3ee9fbb97531b21fdd58c9f5a4e5314e68',
     'areas/cwr/legacy-conversations.rbel.md': '3b5eb300c513f1f71cbba56969dd41b2933f5e5720a06a59dbd8e50105e31464',

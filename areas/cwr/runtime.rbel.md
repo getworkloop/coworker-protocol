@@ -73,12 +73,14 @@ a tree with a new path to that entry. The other branches stay shared.
       (append (take (drop key 24) 4) (list key))))
 
 (define-function find--entry (tree digits)
-  (while (and tree digits)
-    (set tree (record/get tree (first digits)) digits (rest digits)))
-  (record/get tree 'entry))
+  (if (identical? (first tree) 'blocks) (blocks/fetch tree digits)
+      (do (while (and tree digits)
+            (set tree (record/get tree (first digits)) digits (rest digits)))
+          (record/get tree 'entry))))
 
 (define-function with-entry (tree digits entry)
-  (if digits
+  (if (identical? (first tree) 'blocks) (blocks/put tree digits entry)
+      digits
       (let digit (first digits)
         (record/with-entry
           (list digit (with-entry (when tree (record/get tree digit)) (rest digits) entry))
@@ -153,7 +155,16 @@ pin by kind.
       (each field (second source)
         (when (get (first field) (record/get incoming (first source)))
           (error 'invalid-relationship-field))))
-    (list types links outgoing incoming combined)))
+    (let base (list types links outgoing incoming combined)
+      (if (and outgoing (safe (= "1" (rbel/getenv "CWR_AUTHORIZED_AGGREGATES"))))
+          (do (require "~@/areas/cwr/entity-aggregate.rbel.md")
+              (append base (list (list 'authorized-counts (cwr/compile--aggregates base)))))
+          base))))
+
+(define-function aggregate-rules (plan)
+  (let table (third (drop plan 3))
+    (when (identical? 'authorized-counts (first table)) (second table))))
+(export aggregate-rules)
 
 (define-function entity-plan (state) (third (rest state)))
 (define-function entity-trees (state) (third (drop state 2)))
@@ -183,10 +194,10 @@ an edit to one endpoint never requires rewriting the other endpoint.
 (define-function link-change? (refs)
   (and (pair? refs) (identical? (first refs) 'append-link)))
 
-(define-function index--links (space target refs previous)
+(define-function index--links (space target refs previous empty)
   (with (change (link-change? refs)
          prior (when change previous)
-         (ordered members history) (or prior (list nil nil nil))
+         (ordered members history) (or prior (list nil empty nil))
          pending (if change (rest refs) refs))
     (when (and change (not (= (length refs) 2))) (error 'invalid-link-change))
     (while pending
@@ -251,13 +262,13 @@ an edit to one endpoint never requires rewriting the other endpoint.
                   row))))
         rows)))
 
-(define-function index--entity (plan space row previous)
+(define-function index--entity (plan space row previous (optional empty))
   (with ((ref version readers data . metadata) row kind (second ref)
          forward nil inverse nil)
     (each direction (record/get (third plan) kind)
       (let (field link) direction
         (bel/push (list field (index--links space (record/get link 'target)
-                               (record/get data field) (record/get (second previous) field))) forward)))
+                               (record/get data field) (record/get (second previous) field) empty)) forward)))
     (each direction (record/get (third (rest plan)) kind)
       (let field (first direction)
         (bel/push (list field (record/get data field)) inverse)))
@@ -372,7 +383,8 @@ keeps its position and is tracked by the usual reference dependency.
       (if (and indexed (<= version checkpoint)
                (or metadata (not (shared-slot? plan ref))))
         (with (kind (second ref) path (key-path (third ref))
-               tree (record/get trees kind) previous (find--entry tree path)
+               empty (when (identical? (first (second (first trees))) 'blocks) (blocks/empty))
+               tree (or (record/get trees kind) empty) previous (find--entry tree path)
                definition (row-definition plan kind row))
           (when (and previous (or (not (= (row-pin (first previous)) (row-pin row)))
                                   (not (= (not (row-address (first previous))) (not (row-address row))))))
@@ -380,7 +392,7 @@ keeps its position and is tracked by the usual reference dependency.
           (if (and previous (> (second (first previous)) version)) trees
               (record/with trees kind
                 (with-entry (index--keys tree definition row (first previous))
-                            path (index--entity plan space row previous)))))
+                            path (index--entity plan space row previous empty)))))
           trees))))
 ```
 
@@ -466,10 +478,11 @@ its actor and request ID as the path.
   (with ((checkpoint rows requests . prior) state
          plan (entity-plan before) trees (entity-trees before)
          retries (request-tree before) addresses (entity-addresses before)
-         additions nil rebuild nil batch nil)
+         additions nil rebuild nil batch nil changed nil)
     (while (not (identical? rows (second before)))
       (unless rows (error 'missing-record-history))
       (bel/push (bel/pop rows) additions))
+    (set changed additions)
     (while additions
       (with (row (bel/pop additions) ref (first row))
         (when (and batch (not (= (second (first batch)) (second row))))
@@ -488,9 +501,14 @@ its actor and request ID as the path.
     (when rebuild
       (each key (cwp/schema-keys (compiled--schema plan))
         (when (get key addresses) (error 'conflicting-entity-revision)))
-      (set additions (reverse (second state)) trees nil)
+      (set additions (reverse (second state))
+           trees (when (identical? (first (second (first trees))) 'blocks)
+                   (list (list (first (first trees)) (blocks/empty)))))
       (while additions
         (set trees (index--row trees plan space checkpoint (bel/pop additions)))))
+    (when (and changed (aggregate-rules plan))
+      (set trees (cwr/update--aggregates space plan (unless rebuild (entity-trees before))
+                   trees (if rebuild (second state) changed))))
     (while (not (identical? requests (third before)))
       (unless requests (error 'missing-request-history))
       (bel/push (bel/pop requests) additions))
@@ -815,15 +833,18 @@ same checkpoint. A failed listener cannot undo the write.
                         (record/get (third (rest (cwr/find--record graph ref checkpoint))) field))
              target (record/get link 'target) inverse (record/get link 'inverse-one)
              complete t result nil)
-        (each child children
-          (cwr/track--dependency dependencies child)
-          (with (entry (readable-endpoint graph actor child target checkpoint link dependencies)
-                 latest (when entry (latest-entry graph child)))
-            (if (and entry (= ref (record/get (third entry) inverse))
-                     (= ref (record/get (third latest) inverse)))
-                (bel/push (list child (row-definition plan target (first entry))
-                                (third (rest (first entry))) (third (rest (first latest)))) result)
-                (set complete nil))))
+        ; Walk the spine directly. A map of side effects would retain
+        ; one continuation per child during the authorization scan.
+        (while children
+          (let child (bel/pop children)
+            (cwr/track--dependency dependencies child)
+            (with (entry (readable-endpoint graph actor child target checkpoint link dependencies)
+                   latest (when entry (latest-entry graph child)))
+              (if (and entry (= ref (record/get (third entry) inverse))
+                       (= ref (record/get (third latest) inverse)))
+                  (bel/push (list child (row-definition plan target (first entry))
+                                  (third (rest (first entry))) (third (rest (first latest)))) result)
+                  (set complete nil)))))
         (when complete (prepend (reverse result) t))))))
 (export derived-children)
 

@@ -32,8 +32,8 @@ environment access can still run the ordinary scan.
 ; Decline duplicate members during initialization (bag semantics).
 (define-function maintain--count (previous entries lookup insert)
   (with ((total tree) (or previous (list 0 nil)) valid t)
-    (each (key bit) entries
-      (let old (lookup tree key)
+    (while entries
+      (with ((key bit) (bel/pop entries) old (lookup tree key))
         (if (if previous (not old) old) (set valid nil)
             (unless (and old (= (first old) bit))
               (set total (+ (- total (if old (first old) 0)) bit)
