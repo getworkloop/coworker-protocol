@@ -604,7 +604,6 @@ dependencies = [
  "hyper",
  "hyper-util",
  "rbel-host",
- "serde_json",
  "tokio",
 ]
 

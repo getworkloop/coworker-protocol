@@ -1,5 +1,6 @@
 //! Optional round-robin policy. A queue slot follows a request through
 //! cancellation, so a rush of disconnects cannot evade admission control.
+use crate::eval::RequestMode;
 use crate::{Cleanup, Evaluation, RbelHost, RbelValue, SymbolRead, SymbolTurn, Turn};
 use std::collections::VecDeque;
 use std::num::NonZeroUsize;
@@ -10,7 +11,14 @@ use std::sync::Arc;
 #[derive(Clone, Debug)]
 pub struct ReplyToken(Arc<()>);
 
+#[derive(Clone)]
+pub(crate) enum Input {
+    Text(String),
+    Value(RbelValue),
+}
+
 struct Waiting {
+    mode: RequestMode,
     id: RequestId,
     token: ReplyToken,
     task: Evaluation,
@@ -21,7 +29,9 @@ struct Waiting {
 pub struct RequestId(u64);
 
 impl RequestId {
-    pub(crate) fn number(self) -> u64 { self.0 }
+    pub(crate) fn number(self) -> u64 {
+        self.0
+    }
 }
 
 pub enum Request {
@@ -36,7 +46,7 @@ enum Work {
     Failed(Evaluation, String),
 }
 
-/// Waiting, Suspended and Cleaning retain their queue slot. All other events are final.
+/// Both wait variants, Suspended and Cleaning retain their queue slot. All other events are final.
 #[must_use]
 pub enum Event {
     Suspended,
@@ -45,6 +55,12 @@ pub enum Event {
         token: ReplyToken,
         capability: String,
         input: String,
+    },
+    /// Native input is a local alias, not a snapshot. Never send it off-thread.
+    ValueWaiting {
+        token: ReplyToken,
+        capability: String,
+        input: RbelValue,
     },
     Cleaning,
     Cancelled,
@@ -95,15 +111,31 @@ impl HostScheduler {
     /// Wake exactly one continuation at the back of the runnable queue.
     /// Unknown, duplicate, stale and foreign replies have no effect.
     pub fn reply(&mut self, token: ReplyToken, result: Result<String, String>) -> bool {
+        self.wake(token, RequestMode::Text, || {
+            result.map(|s| RbelValue::text(&s))
+        })
+    }
+
+    /// Reply to ValueWaiting on the evaluator thread. A wrong reply type leaves the wait live.
+    pub fn reply_value(&mut self, token: ReplyToken, result: Result<RbelValue, String>) -> bool {
+        self.wake(token, RequestMode::Value, || result)
+    }
+
+    fn wake(
+        &mut self,
+        token: ReplyToken,
+        mode: RequestMode,
+        result: impl FnOnce() -> Result<RbelValue, String>,
+    ) -> bool {
         let Some(index) = self
             .waiting
             .iter()
-            .position(|w| Arc::ptr_eq(&w.token.0, &token.0))
+            .position(|w| Arc::ptr_eq(&w.token.0, &token.0) && w.mode == mode)
         else {
             return false;
         };
         let Waiting { id, mut task, .. } = self.waiting.swap_remove(index);
-        let work = match task.reply(result) {
+        let work = match task.reply(result()) {
             Ok(()) => Work::Running(Request::Expression(task)),
             Err(error) => Work::Failed(task, error),
         };
@@ -146,19 +178,31 @@ impl HostScheduler {
                 Ok(Turn::Suspended(next)) => {
                     if let Some((capability, input)) = next.request().cloned() {
                         let token = ReplyToken(Arc::new(()));
+                        let (mode, event) = match input {
+                            Input::Text(input) => (
+                                RequestMode::Text,
+                                Event::Waiting {
+                                    token: token.clone(),
+                                    capability,
+                                    input,
+                                },
+                            ),
+                            Input::Value(input) => (
+                                RequestMode::Value,
+                                Event::ValueWaiting {
+                                    token: token.clone(),
+                                    capability,
+                                    input,
+                                },
+                            ),
+                        };
                         self.waiting.push(Waiting {
                             id,
-                            token: token.clone(),
+                            token,
+                            mode,
                             task: next,
                         });
-                        return Some((
-                            id,
-                            Event::Waiting {
-                                token,
-                                capability,
-                                input,
-                            },
-                        ));
+                        return Some((id, event));
                     }
                     self.slots
                         .push_back((id, Work::Running(Request::Expression(next))));
