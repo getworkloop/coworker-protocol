@@ -60,3 +60,41 @@ Run `bash tests/http.sh` after building. The independent fixture exercises
 state across GET and HEAD, partial requests, disconnect, error recovery,
 middleware, response policy, dispatch and the listener grant. See the
 [plain text demo](../cwr-client/README.md) for deployment and TLS checks.
+
+## Dev timing
+
+Pass `--server-timing` immediately after the port to publish wall time in
+milliseconds on responses. The default is off. In Chrome DevTools open
+Network, select the request and open Timing. Each metric is a separate
+Server-Timing field. Only the following labels and numeric durations are
+published. A client cannot turn this on with a query or request header.
+
+| Metric | Measurement |
+| --- | --- |
+| queue | From enqueue of a complete request until the scheduler takes it to resume http/receive |
+| decode | RBel JSON decode and request record creation |
+| dispatch | Middleware, route matching, any handler and return through middleware |
+| handler | Matched handler, including pack calls and response construction |
+| encode | RBel serialization of the selected response to JSON |
+
+**Handler is inside dispatch.** Do not add them together. Dispatch minus
+handler approximates routing and middleware time, including probe overhead.
+A short circuit or unmatched route has no handler sample. Repeated invocations
+of a phase in one request accumulate. Transport failures and uncaught errors
+before a response have no timing fields.
+
+The library takes monotonic microsecond stamps using `(rbel/trace '(stamp))`
+on the evaluator thread. Subtract stamps on that thread only. This operation
+does not start a full function profile or disable compiled paths. The intervals
+include scheduling interruptions and the cost of entering and leaving the
+measured work. They exclude time between probes. Queue excludes socket reads,
+host request conversion and the time from dequeue through evaluator resumption.
+Rust response parsing, framing, socket writes, nginx, TLS and the network are
+outside these metrics. Delivery and browser rendering finish after headers
+are sent. Compare off and on using a separate end-to-end measurement.
+
+Run `bash tests/compare.sh` before deploying on a machine with port
+18763 free. It uses the same executable and Hello World documents in four
+runs (off, on, on, off), discards warmups and reports curl loopback time
+to first byte for 100 GETs per mode. This includes a TCP connection per
+request. Repeat on the deployment machine before drawing conclusions.
