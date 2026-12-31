@@ -103,6 +103,8 @@ from an inaccessible one.
       (if (identical? t (second entry)) 1
           (not (second entry)) 0))))
 
+(export contribution)
+
 (define-function member-bit (tree ref)
   (when (and (pair? ref) (pair? (rest ref))
              (cwr/local-reference? ref (first ref)))
@@ -123,8 +125,10 @@ from an inaccessible one.
     (when children
       (with (total 0 complete t entries nil members (first dependencies)
              nested (prepend path step))
-        (each item (rest children)
-          (let bit (contribution graph actor checkpoint dependencies nested predicate item)
+        (set children (rest children))
+        (while children
+          (with (item (bel/pop children)
+                 bit (contribution graph actor checkpoint dependencies nested predicate item))
             (if bit
                 (if context (bel/push (list (first item) bit) entries)
                     (= bit 1) (set total (+ total 1)))
@@ -142,18 +146,23 @@ from an inaccessible one.
                         (bel/xar context (prepend (first context) (list step next)))
                         (list (first next)))
                     (unless previous
-                      (each entry entries (set total (+ total (second entry))))
+                      (while entries (set total (+ total (second (bel/pop entries)))))
                       (list total))))))))))
 
 (define-function count--related (graph actor ref checkpoint dependencies filter-form path)
   (with ((op field predicate) filter-form step (list ref field predicate)
          context (and (not path) (second dependencies)
                       (cwr/plan--count (list 'count filter-form)) (second dependencies))
-         previous (when context (record/get (second context) step)))
+         previous (when context (record/get (second context) step))
+         hit (and (not path) (cwr/aggregate-rules (cwr/entity-plan (cwr/get--graph-state graph)))
+                  (cwr/lookup--aggregate graph actor ref checkpoint dependencies filter-form)))
     (when (contains? path step) (error 'cyclic-derived-field))
-    (or (when previous
-          (let touched (filter (third context) (function (key) (member-bit (second previous) key)))
-            (evaluate--count graph actor checkpoint dependencies step path context previous (list touched))))
-        (evaluate--count graph actor checkpoint dependencies step path context nil nil))))
+    (if hit (first hit)
+        (or (when previous
+              (let touched (filter (third context)
+                             (function (key) (member-bit (second previous) key)))
+                (evaluate--count graph actor checkpoint dependencies step path context previous
+                                 (list touched))))
+            (evaluate--count graph actor checkpoint dependencies step path context nil nil)))))
 (export count--related)
 ```
