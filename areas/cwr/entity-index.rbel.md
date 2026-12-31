@@ -55,7 +55,7 @@ A parent can have a public type and an ordered collection of protected
 children. Ordinary edits must preserve that collection. Only the checked
 link effect may append a child.
 Validate the entire batch before publishing a checkpoint. A caller can
-remove their own read access. Conversations and messages use the runtime’s
+remove their own read access. Only adapter-owned definitions use the runtime’s
 dedicated operations so a writer cannot forge an author or change delivery
 routing through an entity update.
 
@@ -72,7 +72,7 @@ routing through an entity update.
              definition (and (cwr/local-reference? ref (record/get (first graph) 'ref))
                              (cwr/row-definition plan (second ref) prior)))
         (unless definition (error 'unknown-entity-type))
-        (when (or (contains? '(conversation message) (second ref))
+        (when (or (cwr/adapter-owned? definition)
                   (cwr/protected? definition))
           (error 'permission-denied))
         (each field (record/get definition 'derived)
@@ -174,7 +174,7 @@ remain under host control.
          owner (if authored definition (record/get definition 'policy))
          spec (record/get (record/get owner 'mutations) name))
     (cwr/authorize--operation session 'read-resource grants)
-    (unless (and spec (not (contains? '(conversation message) (second ref))))
+    (unless (and spec (not (cwr/adapter-owned? definition)))
       (error 'permission-denied))
     (if authored
         (do (cwr/authorize--operation session name grants)

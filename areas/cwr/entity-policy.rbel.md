@@ -20,7 +20,7 @@ against the installed link, then stage the parent and child together.
                             (text-to-symbol (append "append-" (symbol-to-text forward))) grants)
          entry (cwr/latest-entry graph parent) row (first entry)
          owner (record/get (first plan) (second parent)))
-    (unless (and (identical? instance graph) link row declared
+    (unless (and (identical? instance graph) link row declared (not (cwr/adapter-owned? owner))
                  (= (cwp/revision-ref declared) (cwp/revision-ref link))
                  (= (cwp/revision-ref inverse) (cwp/revision-ref link))
                  (= (record/get link 'source) (second parent))

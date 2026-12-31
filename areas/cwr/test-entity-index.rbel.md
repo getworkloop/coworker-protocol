@@ -123,7 +123,7 @@ the batch restores both directions and the original send receipt.
   (define-function fresh ()
     (conversation/initialize--conversation-graph
       '((ref demo) (runtime_ref here) (bindings ((lee app)))
-        (grants ((edit lee (send-message read-resource))))
+        (grants ((edit lee (send-message read-resource write-entities))))
         (resources (((demo conversation 0) ((message_refs nil)) (lee)))))))
   (set graph (graph-log/open (fresh) "test" "two")
        follower (fresh) refresh (graph-log/reader follower "test" "two")
@@ -157,4 +157,87 @@ the batch restores both directions and the original send receipt.
         (record/get (cwr/read--resource reader room) 'message_refs)
         (record/get (record/get (cwr/read--resource-version reader room 1 '(edit)) 'data) 'message_refs)))
 => (((demo message 2)) (demo conversation 0) t 3 ((demo message 1) (demo message 2)) ((demo message 1)))
+
+; A broad grant cannot replace either recovered row or create a forged post.
+(list (try reason (cwr/write--entities reader
+        '(((demo conversation 0) ((message_refs nil)) (lee))) '(edit)) reason 'unexpected)
+      (try reason (cwr/write--entities reader
+        '(((demo message 1) ((author_ref sam) (text "replacement")) (lee))) '(edit)) reason 'unexpected)
+      (try reason (cwr/write--entities reader
+        '(((demo message 3) ((author_ref sam) (text "new")) (lee))) '(edit)) reason 'unexpected)
+      (= receipt (post reader "first")) (length entries))
+=> (permission-denied permission-denied permission-denied t 3)
+```
+
+## The pack owns both names
+
+Lee already has an open session when the pack registers the names.
+A legacy grant cannot route a post through these definitions. Sam sees
+the pack's message appear and then disappear on the same subscription.
+
+```rbel example=pack-discussion-names
+(do
+  (require "live-query.rbel.md")
+  (set graph (cwr/initialize--graph
+        '((ref demo) (runtime_ref here) (bindings ((lee app) (sam app)))
+          (grants ((edit lee (define-entities write-entities read-resource send-message))
+                   (see sam (read-resource))))))
+       lee (cwr/open--session graph 'lee) sam (cwr/open--session graph 'sam)
+       schema '((types
+          ((conversation ((publisher discussion)
+            (pin ((type_ref cwp://01940000-0000-7000-8000-000000000001)
+                  (definition_ref cwp://01940000-0000-7000-8000-000000000001@01940000-0000-7000-8000-000000000011)))
+            (fields ((title text)))))
+           (message ((publisher discussion)
+            (pin ((type_ref cwp://01940000-0000-7000-8000-000000000002)
+                  (definition_ref cwp://01940000-0000-7000-8000-000000000002@01940000-0000-7000-8000-000000000012)))
+            (fields ((text text)))))))
+          (relationships nil))
+       events nil)
+  (cwr/define--entities lee schema '(edit))
+  (set cancel (cwr/subscribe--entity-query sam '(see)
+    '(entity-query (id integer) (cwp://01940000-0000-7000-8000-000000000002@01940000-0000-7000-8000-000000000012 (text text)))
+    '((id 1)) (function (status checkpoint value) (bel/push (list status checkpoint value) events))))
+  (cwr/write--entities lee '(((demo conversation 0) ((title "Desk")) (lee sam))
+                             ((demo message 1) ((text "Hello")) (lee sam))) '(edit)))
+=> 2
+
+(list (try reason (cwr/send--message lee '(demo conversation 0)
+                    '((send_id "x") (text "wrong route")) '(edit)) reason 'unexpected)
+      (try reason (cwr/read--conversation-metadata lee '(lee) '(0 "Desk" 0 0)) reason 'unexpected)
+      (try reason (cwr/write--entities sam '(((demo message 1) ((text "edit")) (sam))) '(edit))
+           reason 'unexpected)
+      (cwr/write--entities lee '(((demo message 1) ((text "Private")) (lee))) '(edit))
+      (reverse events))
+=> (permission-denied permission-denied permission-denied 3 ((ok 1 nil) (ok 2 ((text "Hello"))) (ok 3 nil)))
+```
+
+## A different label cannot grant a legacy mutation
+
+Publish the same contract twice in separate graphs. Only the logical
+identity changes. Both graphs grant Lee the named operation.
+
+```rbel example=discussion-mutation-identity
+(do
+  (require "entity-index.rbel.md")
+  (require "~@/areas/cwp/entities/conversation.rbel.md")
+  (define-function attempt (pin)
+    (with (type (record/with (record/get (cwp/define--conversation-types) 'message)
+                 'pin pin 'policy
+                 '((read readers)
+                   (mutations ((draft ((mode create) (allow readers) (input ((text text)))
+                     (set ((text (input text)) (author_ref (session actor))))))))))
+           graph (cwr/initialize--graph
+             '((ref demo) (runtime_ref here) (bindings ((lee app)))
+               (grants ((edit lee (read-resource write-entities draft)))))
+             (record/create 'types (record/create 'entry type) 'relationships nil))
+           lee (cwr/open--session graph 'lee))
+      (list (try reason (cwr/mutate--entity lee '(demo entry 1) 'draft '((text "Hi")) '(edit))
+                 reason 'ok)
+            (first (cwr/get--graph-state graph)))))
+  (list (attempt '((type_ref cwp://01a2c7e6-dd36-7683-8cbe-73c00540c3cc)
+                   (definition_ref cwp://01a2c7e6-dd36-7683-8cbe-73c00540c3cc@01940000-0000-7000-8000-000000000012)))
+        (attempt '((type_ref cwp://01940000-0000-7000-8000-000000000002)
+                   (definition_ref cwp://01940000-0000-7000-8000-000000000002@01940000-0000-7000-8000-000000000012)))))
+=> ((permission-denied 0) (ok 1))
 ```

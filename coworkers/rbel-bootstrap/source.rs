@@ -21,6 +21,7 @@ const BUNDLED: &[(&str, &str)] = &[
     ("cwr/entity-expressions.rbel.md", include_str!("../../areas/cwr/entity-expressions.rbel.md")),
     ("cwr/runtime.rbel.md", include_str!("../../areas/cwr/runtime.rbel.md")),
     ("cwr/discovery.rbel.md", include_str!("../../areas/cwr/discovery.rbel.md")),
+    ("cwr/legacy-conversations.rbel.md", include_str!("../../areas/cwr/legacy-conversations.rbel.md")),
     ("cwr/builtin.rbel.md", include_str!("../../areas/cwr/builtin.rbel.md")),
     ("cwr/adapters/software.rbel.md", include_str!("../../areas/cwr/adapters/software.rbel.md")),
     ("rbel.rbel.md", include_str!("../../areas/rbel/rbel.rbel.md")),

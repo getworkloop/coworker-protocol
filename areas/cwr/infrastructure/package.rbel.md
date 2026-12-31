@@ -105,7 +105,7 @@ If either script moves, update both the list here and the path in
 (set runtime-files
   (append (list terminal)
     (documents-for "areas/rbel" '("turns"))
-    (documents-for "areas/cwr" '("runtime"))
+    (documents-for "areas/cwr" '("runtime" "legacy-conversations"))
     (documents-for manager '("pack" "organization"))
     (paths manager '("server" "views" "chat" "route" "organizations" "recovery" "import_launch" "import_launch_cli") ".ts")
     (documents-for app '("chat" "common" "coordination-input" "worker" "cwr"
@@ -138,7 +138,7 @@ build tool.
         "stdlib/json/schema" "stdlib/toml" "stdlib/yaml" "compact-integer-comparison"
         "exact-arithmetic" "large-integers"))
     (documents-for "areas/cwp" '("cwp" "declarations" "grants" "pack-composition" "compile-entity" "entity" "entity-expressions" "entity-policy" "entities/grant"))
-    (documents-for "areas/cwr" '("runtime" "builtin" "discovery" "adapters/software" "entity-index" "entity-query" "entity-policy" "entity-count" "entity-expressions" "adapters/graph-log"))
+    (documents-for "areas/cwr" '("runtime" "legacy-conversations" "builtin" "discovery" "adapters/software" "entity-index" "entity-query" "entity-policy" "entity-count" "entity-expressions" "adapters/graph-log"))
     (documents-for log-project '("log" "runner"))))
 ```
 
