@@ -89,6 +89,9 @@ pub(super) fn printable(ch: char) -> bool {
 }
 
 pub(super) fn bel_text(value: Value) -> Result<String, String> {
+    if let Some(text) = value.unforced_text() {
+        return Ok(text.to_string());
+    }
     proper_list(value)?.into_iter().map(|value| match value {
         Value::Character(character) => Ok(character),
         Value::Surrogate(_) => Err("text contains an unpaired surrogate that cannot be encoded as UTF-8".into()),

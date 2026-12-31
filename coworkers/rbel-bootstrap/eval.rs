@@ -1221,7 +1221,10 @@ pub(super) fn integer(value: &Value) -> Option<i64> {
 }
 
 pub(super) fn text_value(text: &str) -> Value {
-    list(text.chars().map(Value::Character).collect::<Vec<_>>())
+    if text.len() >= 1024 {
+        return Value::from_parts(crate::PairParts::Text(Rc::from(text)), None);
+    }
+    list(text.chars().map(Value::Character))
 }
 
 pub(super) fn source_text(text: &str, file: Option<Rc<Source>>, first_line: usize) -> Value {
