@@ -858,6 +858,12 @@ same checkpoint. A failed listener cannot undo the write.
     (if (and record (contains? (third record) actor))
         ; The target shares the outcome, but only the caller gets grant details.
         (let (key version readers data . metadata) record
+          ; An old grade must never expose a pinned entity's copied audience.
+          (when (and (not metadata) (pair? key) (pair? (rest key)) (= 'grade (second key))
+                     (record/get data 'subject_ref) (integer? (record/get data 'version_ref))
+                     (row-pin (find--record instance (record/get data 'subject_ref)
+                                           (record/get data 'version_ref))))
+            (error 'resource-unavailable))
           (if (and (pair? key) (pair? (rest key))
                    (protected? (record/get (first (entity-plan (get--graph-state instance))) (second key))))
               (list key version readers (visible-fields instance actor key checkpoint data))
@@ -1009,11 +1015,20 @@ Supply a subject reference and optionally the checkpoint you read.
 CWR resolves the actual version and copies its audience onto a new
 grade resource. History is newest first. A workflow reads the latest
 matching assessment from its reviewer for that version and rubric.
-Other grades remain available for context.
+Other grades remain available for context. A pinned entity can change
+visibility independently of its stored readers. Until grades can inherit
+those policies, refuse grading and grade lists for entity subjects.
 
 ```rbel code=resource-grades
-(define-function grade--resource (session subject score (optional reason) (optional rubric) (optional at 'latest) (optional request))
+(define-function read--grade-subject (session subject at)
   (with (receipt (read--resource-version session subject at (get--session-grants session))
+         graph (second (resolve--session session))
+         row (find--record graph subject (record/get receipt 'version_ref)))
+    (when (row-pin row) (error 'resource-unavailable))
+    receipt))
+
+(define-function grade--resource (session subject score (optional reason) (optional rubric) (optional at 'latest) (optional request))
+  (with (receipt (read--grade-subject session subject at)
           version (record/get receipt 'version_ref)
           binding (resolve--session session)
           actor (first binding)
@@ -1029,7 +1044,7 @@ Other grades remain available for context.
     ref))
 
 (define-function list--grades (session subject (optional at 'latest))
-  (with (receipt (read--resource-version session subject at (get--session-grants session))
+  (with (receipt (read--grade-subject session subject at)
           version (record/get receipt 'version_ref)
           graph (second (resolve--session session))
           rows (second (get--graph-state graph))

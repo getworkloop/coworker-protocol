@@ -131,7 +131,11 @@ from an inaccessible one.
                 (set complete nil))))
         (when complete
           (if (not context) (list total)
+              ; An indexed reader also depends on grant postings. A bit
+              ; per child cannot represent those dependencies. Retain
+              ; the full scan and its watches, including empty postings.
               (let next (and (identical? members (first dependencies))
+                             (not (find members (function (item) (= 4 (length item)))))
                               (cwr/maintain--count previous entries member-bit save-bit))
                 (if next
                     (do (bel/xar dependencies before)

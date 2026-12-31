@@ -21,6 +21,10 @@ prevent the full view from compiling. Compact stays independent.
        private (record/with registry 'queries
                  (record/with queries '~workloop/profile-query
                    (record/with profile 'select '((profile ((name t)))))))
+       detail (record/get views 'detail)
+       only (record/with views 'detail
+              (record/with detail 'body (record/without (record/get detail 'body) 'text)))
+       simple (i2/compile--root workloop/publication 'workloop registry only 'full)
        unknown (record/with views 'author (record/with (record/get views 'author) 'capability '~missing))
        missing (record/with views 'full (record/with (record/get views 'full) 'capability '~missing)))
   (define-function attempt (source roots)
@@ -28,11 +32,12 @@ prevent the full view from compiling. Compact stays independent.
       reason 'unexpected))
   (list (map '(compact full) (function (key)
           (= (record/get workloop-views/plans key) (workloop/view key))))
+        (map (rest (first (drop (get 'messages (rest (third (second simple)))) 4))) first)
         (attempt registry missing)
         (attempt narrow views)
         (attempt registry unknown)
         (attempt private views)
         (= (workloop/view 'compact)
            (i2/compile--root workloop/publication 'workloop private unknown 'compact))))
-=> ((t t) outside-query outside-query outside-query outside-query t)
+=> ((t t) (author) outside-query outside-query outside-query outside-query t)
 ```
