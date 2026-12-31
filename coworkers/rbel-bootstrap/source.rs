@@ -57,6 +57,29 @@ pub(super) struct SourceSite {
     pub(super) line: Option<usize>,
 }
 
+// Keep the syntax location for loads and diagnostics. A bundled helper
+// may read data for its immediate caller, but cannot pass that caller's
+// bindings on to another module. Save both together across evaluator turns.
+#[derive(Clone, Default)]
+pub(super) struct SourceContext {
+    pub(super) file: Option<Rc<Source>>,
+    pub(super) resource_owner: Option<Rc<Source>>,
+}
+
+impl SourceContext {
+    pub(super) fn document(file: Rc<Source>) -> Self {
+        Self { file: Some(file.clone()), resource_owner: Some(file) }
+    }
+
+    pub(super) fn enter(&mut self, file: Option<Rc<Source>>) -> Self {
+        let resource_owner = match file.as_deref() {
+            Some(Source::Bundled(_)) => self.file.clone(),
+            _ => file.clone(),
+        };
+        std::mem::replace(self, Self { file, resource_owner })
+    }
+}
+
 impl Source {
     pub(super) fn matches_bundle(&self, name: &str, contents: &str) -> bool {
         self.path().file_name().is_some_and(|file| file == name) &&
@@ -141,6 +164,7 @@ impl Source {
 // a resource, never a path to open on behalf of the document.
 #[derive(Default, Clone)]
 pub(super) struct LocalBindings {
+    pub(super) hosted: Option<fn(&Path, &str, &str) -> Result<Option<String>, String>>,
     resources: BTreeMap<String, PathBuf>,
     overrides: BTreeMap<(PathBuf, String), PathBuf>,
     declarations: BTreeMap<(PathBuf, String), String>,
@@ -184,14 +208,6 @@ impl LocalBindings {
             }
         }
     }
-
-    fn lookup(&self, owner: &Path, name: &str) -> Result<Option<Source>, String> {
-        let key = (owner.to_owned(), name.to_owned());
-        let Some(id) = self.declarations.get(&key) else { return Ok(None) };
-        let path = self.overrides.get(&key).or_else(|| self.resources.get(id))
-            .ok_or_else(|| format!("unresolved binding: ~{name} ({id})"))?;
-        Ok(Some(Source::File(path.clone())))
-    }
 }
 
 pub(super) struct Document {
@@ -221,8 +237,8 @@ impl Document {
     }
 
     pub(super) fn bind_resources(&mut self, origin: Option<&Source>, entries: Vec<(String, String)>) -> Result<(), String> {
-        let Some(Source::File(owner)) = origin.or_else(|| self.current()) else {
-            return Err("bind-resources requires a local document".into());
+        let Some(Source::File(owner) | Source::Hosted(owner, _)) = origin.or_else(|| self.current()) else {
+            return Err("bind-resources requires a local or hosted document".into());
         };
         let mut additions = BTreeMap::new();
         for (alias, id) in entries {
@@ -238,6 +254,13 @@ impl Document {
 
     pub(super) fn current(&self) -> Option<&Source> {
         self.chain.last().or(self.entry.as_ref())
+    }
+
+    // Only declared local aliases are data handles. Reading never
+    // evaluates a source or changes the require registry.
+    pub(super) fn resource(&self, alias: &str, origin: Option<&Source>) -> Result<Source, String> {
+        alias_name(alias)?;
+        self.resolve(alias, origin)
     }
 
     pub(super) fn resolve(&self, reference: &str, origin: Option<&Source>) -> Result<Source, String> {
@@ -259,9 +282,19 @@ impl Document {
         }
         if rooted.is_none() {
             if let Some(binding) = reference.strip_prefix('~') {
-                if let Some(Source::File(path)) = current {
-                    if let Some(source) = self.bindings.lookup(path, binding)? {
-                        return self.check_cycle(source, once);
+                if let Some(owner @ (Source::File(_) | Source::Hosted(_, _))) = current {
+                    let key = (owner.path().to_owned(), binding.to_owned());
+                    if let Some(id) = self.bindings.declarations.get(&key) {
+                        let missing = || format!("unresolved binding: ~{binding} ({id})");
+                        if matches!(owner, Source::Hosted(..)) {
+                            let resolve = self.bindings.hosted.ok_or_else(missing)?;
+                            let path = resolve(owner.path(), binding, id)?.ok_or_else(missing)?;
+                            // Reuse host-root validation, cycle checks and require-once.
+                            return self.resolve_request(&format!("~@/{path}"), None, once);
+                        }
+                        let path = self.bindings.overrides.get(&key)
+                            .or_else(|| self.bindings.resources.get(id)).ok_or_else(missing)?;
+                        return self.check_cycle(Source::File(path.clone()), once);
                     }
                 }
                 let source = resolve_binding(binding)?;

@@ -448,3 +448,26 @@ or callback tokens.
   required state and configuration versions. Reject stale proposals.
 
 The pool, snapshot broker and writer checks are separate integration work.
+
+## Read a bound text asset
+
+Use the [same pack](fixtures/read-text.rbel.md) on both hosts. Native RBel
+accepts `rbel --resource html prototype.html pack.rbel.md`. In the browser,
+supply the asset separately and map its logical ID to a root-relative key.
+
+```ts
+const vm = await RBel.create(module, new Map([
+  ["pack.rbel.md", packText],
+  ["assets/prototype.html", htmlText],
+]), { resources: new Map([["html", "assets/prototype.html"]]) });
+vm.load("pack.rbel.md");
+const html = vm.eval("prototype-html");
+vm.close();
+```
+
+For a per-document replacement, add
+`overrides: new Map([["pack.rbel.md", new Map([["~prototype", "preview.html"]])]])`
+and supply `preview.html` in the source map. Async hosts accept the same
+two maps in their options. Wasm asks `resolve-resource` for a source key
+using a single text field containing the owner, alias and ID separated by
+NULs. A null reply means unresolved. Only a mapped key goes to `read-source`.

@@ -128,7 +128,18 @@ pub(super) fn text_sources_enabled() -> bool {
 }
 
 pub(super) fn read_source(key: &str) -> Result<Option<String>, String> {
-    let response = exchange("read-source", format!("s{key}").as_bytes())?;
+    read_field("read-source", key)
+}
+
+// Ask for an explicitly mapped source key, never interpret an ID as a path.
+pub(super) fn resolve_resource(owner: &std::path::Path, name: &str, id: &str) -> Result<Option<String>, String> {
+    if !text_sources_enabled() || id.contains('\0') { return Ok(None); }
+    let owner = owner.to_str().ok_or("invalid resource owner")?;
+    read_field("resolve-resource", &format!("{owner}\0~{name}\0{id}"))
+}
+
+fn read_field(operation: &str, key: &str) -> Result<Option<String>, String> {
+    let response = exchange(operation, format!("s{key}").as_bytes())?;
     match response.as_slice() {
         [] => Ok(None),
         [b's', text @ ..] => Ok(Some(std::str::from_utf8(text).map_err(|_| "invalid UTF-8 source")?.to_owned())),

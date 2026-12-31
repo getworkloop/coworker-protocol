@@ -1051,3 +1051,40 @@ fn local_bindings_follow_the_importing_document() {
     assert!(LocalBindings::parse(&dev).is_err());
     assert!(value(&mut e, "(bind-resources '((~cwp left)))").is_err());
 }
+
+#[test]
+fn std_io_read_text_bound_assets_are_document_local_data() {
+    let app = Files::new();
+    let deps = Files::new();
+    let pack = app.write("nested/pack.rbel.md",
+        include_str!("../../areas/rbel/integrations/typescript/fixtures/read-text.rbel.md"));
+    app.shared_document("sibling.rbel.md", r#"
+        (def sibling-read (alias) (std/io/read-text alias))
+        (def sibling-forward (alias) (read-prototype-later alias))"#);
+    let entry = app.shared_document("main.rbel.md", r#"
+        (bind-resources '((~prototype html) (~missing absent)))
+        (require "nested/pack.rbel.md")
+        (require "sibling.rbel.md")
+        (set outer-html (std/io/read-text "~prototype"))"#);
+    let markup = format!("\u{feff}<html>雪😀\r\n```rbel code\n(error 'oops)\n```\n{}</html>",
+        "<p>prototype</p>".repeat(27_700));
+    let large = deps.write("prototype.html", &markup);
+    let empty = deps.write("empty.html", "");
+    let args = ["--resource", "html", empty.to_str().unwrap(), "--override",
+        pack.to_str().unwrap(), "~prototype", large.to_str().unwrap()].map(String::from);
+    let bindings = super::source::LocalBindings::parse(&args).unwrap().0;
+    let mut e = load_document(entry.to_str().unwrap(), &[], &bindings, |_, _| Ok(())).unwrap();
+    assert_eq!(super::document_repl::bel_text(value(&mut e, "prototype-html").unwrap()).unwrap(), markup);
+    // A sibling cannot borrow the outer binding, even after a successful
+    // read. Forwarding to the declaring module uses that module's override.
+    assert!(value(&mut e, r#"(sibling-read "~prototype")"#).err().unwrap().contains("unknown binding"));
+    let later = value(&mut e, r#"(sibling-forward "~prototype")"#).unwrap();
+    assert_eq!(super::document_repl::bel_text(later).unwrap(), markup);
+    assert!(matches!(value(&mut e, "outer-html").unwrap(), Value::Nil));
+    for (alias, error) in [("~missing", "unresolved binding"), ("~unknown", "unknown binding"),
+                           ("~@/main.rbel.md", "invalid or reserved binding")] {
+        assert!(value(&mut e, &format!("(std/io/read-text {alias:?})")).err().unwrap().contains(error));
+    }
+    fs::write(empty, [0xff]).unwrap();
+    assert!(value(&mut e, r#"(std/io/read-text "~prototype")"#).is_err());
+}

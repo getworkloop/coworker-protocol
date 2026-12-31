@@ -398,3 +398,72 @@ test("OpenResponses resumes with the host reply after an async POST", async () =
     await vm.close();
   }
 });
+
+test("read-text resolves the active document's asset without evaluating it", async () => {
+  const pack = readFileSync(
+    new URL("./fixtures/read-text.rbel.md", import.meta.url),
+    "utf8",
+  );
+  const markup = "\uFEFF<html>雪😀\r\n```rbel code\n(error 'oops)\n```\n" +
+    "<p>prototype</p>".repeat(27_700) + "</html>";
+  const sources = new Map([
+    [
+      "main.rbel.md",
+      "```rbel code\n(namespace nil)\n" +
+      "(bind-resources '((~prototype html) (~missing absent)))\n" +
+      '(require "nested/pack.rbel.md")\n' +
+      '(require "sibling.rbel.md")\n' +
+      '(set outer-html (std/io/read-text "~prototype"))\n```\n',
+    ],
+    ["nested/pack.rbel.md", pack],
+    [
+      "sibling.rbel.md",
+      "```rbel code\n(namespace nil)\n" +
+      "(def sibling-read (alias) (std/io/read-text alias))\n```\n",
+    ],
+    ["prototype.html", markup],
+    ["empty.html", ""],
+    ["absent", "must not use the ID as a source path"],
+    ["~unknown", "must not use the alias as a source path"],
+  ]);
+  const reads: string[] = [];
+  const get = sources.get.bind(sources);
+  sources.get = (key) => {
+    reads.push(key);
+    return get(key);
+  };
+  const vm = await RBel.create(wasm, sources, {
+    resources: new Map([["html", "empty.html"]]),
+    overrides: new Map([
+      ["nested/pack.rbel.md", new Map([["~prototype", "prototype.html"]])],
+    ]),
+  });
+  try {
+    vm.load("main.rbel.md");
+    assert.equal(vm.eval("prototype-html"), markup);
+    assert.throws(
+      () => vm.eval('(sibling-read "~prototype")'),
+      /unknown binding/,
+    );
+    assert.equal(vm.eval('(read-prototype-later "~prototype")'), markup);
+    assert.equal(vm.eval("outer-html"), "");
+    assert.throws(
+      () => vm.eval('(std/io/read-text "~missing")'),
+      /unresolved binding/,
+    );
+    assert.throws(
+      () => vm.eval('(std/io/read-text "~unknown")'),
+      /unknown binding/,
+    );
+    assert.deepEqual(reads, [
+      "main.rbel.md",
+      "nested/pack.rbel.md",
+      "prototype.html",
+      "sibling.rbel.md",
+      "empty.html",
+      "prototype.html",
+    ]);
+  } finally {
+    vm.close();
+  }
+});
