@@ -50,51 +50,51 @@ where CWR appends grants.
 
 ## Conversations and messages
 
-A conversation is a room. A message is a `room-message` appended to that room.
-Both use the same current grant index. The subject is the room itself
-for a room read and the parent room for a post. CWR supplies the actor
+Each conversation has an ordered list of messages.
+Both types use the same current grant index. The subject is the conversation itself
+for a conversation read and the parent conversation for a post. CWR supplies the actor
 for both the lookup and the author link.
 
 ```rbel code bind=grant-pin
 (pin-for 'grant)
 ```
 
-```rbel code bind=room
-`((name ~room) (fields ((title text)))
-  (relationships ((host (one ~organization) (inverse (ordered-many rooms)))))
+```rbel code bind=conversation
+`((name ~conversation) (fields ((title text)))
+  (relationships ((host (one ~organization) (inverse (ordered-many conversations)))))
   (read-policy ((allow (indexed)) (lookup (,grant-pin by-scope self ,(owned "read-messages") active))
                 (fields (((title) (indexed))))))
   (mutations
-    ((open-room ((mode create) (input ((host (ref ~organization)) (title text)))
-                 (allow (can-append? actor (input host) rooms))
+    ((open-conversation ((mode create) (input ((host (ref ~organization)) (title text)))
+                 (allow (can-append? actor (input host) conversations))
                  (lookup (,grant-pin by-authority host ,(owned "create-conversation") active nil))
                  (set ((title (input title)))) (link ((host (input host)))))))))
 ```
 
-```rbel code bind=room-message
-`((name ~room-message) (fields ((text text)))
+```rbel code bind=message
+`((name ~message) (fields ((text text)))
   (relationships ((author (one ~coworker))
-                  (thread (one ~room) (inverse (ordered-many posts)))))
-  (read-policy ((allow (indexed)) (lookup (,grant-pin by-scope thread ,(owned "read-messages") active))
+                  (conversation (one ~conversation) (inverse (ordered-many messages)))))
+  (read-policy ((allow (indexed)) (lookup (,grant-pin by-scope conversation ,(owned "read-messages") active))
                 (fields (((text) (indexed))))
-                (links ((author (indexed)) (thread (indexed))))))
+                (links ((author (indexed)) (conversation (indexed))))))
   (mutations
-    ((publish-post ((mode create) (input ((thread (ref ~room)) (text text)))
-                    (allow (can-append? actor (input thread) posts))
-                    (lookup (,grant-pin by-scope thread ,(owned "send-message") active))
+    ((publish-message ((mode create) (input ((conversation (ref ~conversation)) (text text)))
+                    (allow (can-append? actor (input conversation) messages))
+                    (lookup (,grant-pin by-scope conversation ,(owned "send-message") active))
                     (set ((text (input text))))
-                    (link ((thread (input thread)) (author actor))))))))
+                    (link ((conversation (input conversation)) (author actor))))))))
 ```
 
 ## Manage access
 
 Use [CWP’s grant](../../../areas/cwp/entities/grant.rbel.md) with the
-organization as authority and an optional room as the narrower scope.
+organization as authority and an optional conversation as the narrower scope.
 A post needs both a readable parent and a send grant. Managing grants
-and opening rooms require distinct organization capabilities.
+and opening conversations require distinct organization capabilities.
 
 ```rbel code bind=grant
-(cwp/grant grant-pin '~coworker '~organization '~room (owned "manage-access"))
+(cwp/grant grant-pin '~coworker '~organization '~conversation (owned "manage-access"))
 ```
 
 ## Publish the definitions
@@ -125,20 +125,20 @@ each declaration against its already published dependencies.
 
 The inverse fields become available after their children compile.
 Publish the complete schema with those rules checked together.
-Only the administrator may append to rooms and permissions.
+Only the administrator may append to conversations and permissions.
 
 ```rbel code
 (define-function finish (schema)
   (with (types (record/get schema 'types) org (record/get types 'organization)
-         root (record/get types 'room)
+         root (record/get types 'conversation)
          policy '((allow (administrator)) (fields (((name) (administrator))))
-                  (links ((permissions (administrator)) (rooms (administrator))
+                  (links ((permissions (administrator)) (conversations (administrator))
                           (administrator (administrator)))))
-         access (record/with (record/get root 'read-policy) 'links '((posts (indexed)))))
+         access (record/with (record/get root 'read-policy) 'links '((messages (indexed)))))
     (cwp/merge--entity-schemas nil
       (record/create 'types
         (record/with types 'organization (record/with org 'read-policy policy)
-                           'room (record/with root 'read-policy access))
+                           'conversation (record/with root 'read-policy access))
         'relationships (record/get schema 'relationships)))))
 ```
 
@@ -147,17 +147,17 @@ Only the administrator may append to rooms and permissions.
   (publish 'person person)
   (publish 'coworker coworker)
   (publish 'organization organization)
-  (publish 'room room)
+  (publish 'conversation conversation)
   (publish 'grant grant)
-  (publish 'room-message room-message)
+  (publish 'message message)
   (finish))
 ```
 
 ```rbel code bind=pack
 (cwp/define--pack
   `((ref ~workloop) (entity_schema ,publication)
-    (capabilities (read-resource write-entities publish-post append-posts
-                   open-room append-rooms issue append-permissions revoke))))
+    (capabilities (read-resource write-entities publish-message append-messages
+                   open-conversation append-conversations issue append-permissions revoke))))
 ```
 
 ```rbel code
@@ -167,7 +167,7 @@ Only the administrator may append to rooms and permissions.
 
 ## Capabilities
 
-A sender supplies the conversation in `thread`. The
+A sender supplies the conversation in `conversation`. The
 [compiler](../../../areas/cwp/compile-entity.rbel.md#describe-a-mutation-capability)
 derives inputs and the completed result from the referenced mutation.
 The target key stays separate from the input, just as it does in CWR.
@@ -175,15 +175,15 @@ The target key stays separate from the input, just as it does in CWR.
 ```rbel code bind=send-message
 '((ref ~workloop/send-message)
   (description "Post a message in a conversation.")
-  (scope (input thread))
-  (mutation (~workloop/room-message publish-post)))
+  (scope (input conversation))
+  (mutation (~workloop/message publish-message)))
 ```
 
 ```rbel code bind=create-conversation
 '((ref ~workloop/create-conversation)
   (description "Open a conversation in an organization.")
   (scope (input host))
-  (mutation (~workloop/room open-room)))
+  (mutation (~workloop/conversation open-conversation)))
 ```
 
 Reading is a row policy. Managing access guards both issue and revoke.
@@ -216,8 +216,8 @@ their controls use. CWR checks the selection against this ceiling and
 applies the current grant and record policies on every evaluation.
 
 ```rbel code bind=conversation-history
-`((id ,(owned "conversation-history")) (entity ~workloop/room)
-  (select ((title t) (posts ((author t) (text t))))))
+`((id ,(owned "conversation-history")) (entity ~workloop/conversation)
+  (select ((title t) (messages ((author t) (text t))))))
 ```
 
 ```rbel code bind=read-messages
@@ -231,9 +231,9 @@ applies the current grant and record policies on every evaluation.
   (or (record/get workloop-plans/views name) (error 'unknown-view)))
 (export view)
 
-(define-function history (session room name (optional receive))
+(define-function history (session conversation name (optional receive))
   (cwr/read--capability session '~workloop/read-messages
-    (record/create 'conversation room) (view name) receive))
+    (record/create 'conversation conversation) (view name) receive))
 (export history)
 ```
 
@@ -257,16 +257,16 @@ once, then use that same reference for the profile, account and grants.
   (with (names (record/get spec 'people)
          people (map names (function ((name display)) (list name (identity-ref ids name))))
          (org title admin) (record/get spec 'organization)
-         rooms (record/get spec 'conversations)
+         conversations (record/get spec 'conversations)
          grants (record/get spec 'permissions))
-    (unless (and (record? names) (record? rooms) (record? ids)
+    (unless (and (record? names) (record? conversations) (record? ids)
                  (= (length ids) (length (unique (map ids second))))
                  (get admin people) (get org ids)
-                 (all? rooms (function ((key label)) (get key ids)))
+                 (all? conversations (function ((key label)) (get key ids)))
                  (all? grants (function ((key actor scope action))
                    (and (get key ids) (get actor people)
                         (if (= scope org) (contains? '(~workloop/manage-access ~workloop/create-conversation) action)
-                            (and (get scope rooms) (contains? '(~workloop/read-messages ~workloop/send-message) action)))))))
+                            (and (get scope conversations) (contains? '(~workloop/read-messages ~workloop/send-message) action)))))))
       (error 'invalid-identities))
     (record/with spec 'ids ids 'people people 'display-names names 'administrator admin)))
 (export resolve--team)
@@ -293,7 +293,7 @@ Even a bound session needs a current grant for each protected action.
 (define-function directory (spec admin org bootstrap)
   (with (title (second (record/get spec 'organization))
          key (ref spec 'grant (first bootstrap))
-         root (record/create 'name title 'administrator admin 'permissions (list key) 'rooms nil)
+         root (record/create 'name title 'administrator admin 'permissions (list key) 'conversations nil)
          initial (record/create 'domain org 'authority org 'issuer admin 'recipient admin
                                 'state 'active 'capability (owned "manage-access"))
          rows (list (list org root (list admin)) (list key initial (list admin))))
@@ -312,7 +312,7 @@ Even a bound session needs a current grant for each protected action.
                     (append (record/get base 'coworkers) (map guests session-actor)))
          grants (map people (function ((name id))
                   (list name id (if (= id admin) (record/get pack 'capabilities)
-                                    '(read-resource write-entities publish-post append-posts)))))
+                                    '(read-resource write-entities publish-message append-messages)))))
          setup (record/create 'ref (record/get spec 'name) 'runtime_ref 'local
                               'grants (append grants extra)
                               'queries (record/create '~workloop/conversation-history conversation-history)
@@ -320,8 +320,8 @@ Even a bound session needs a current grant for each protected action.
     (cwr/create--graph declared admin setup '((local session nil)))))
 ```
 
-Issue organization grants before creating rooms. Then grant access to
-those rooms. The optional extra sessions and operation grants exercise
+Issue organization grants before creating conversations. Then grant access to
+those conversations. The optional extra sessions and operation grants exercise
 outsiders and excessive session capabilities in the acceptance tests.
 
 ```rbel code
@@ -338,18 +338,18 @@ outsiders and excessive session capabilities in the acceptance tests.
          name (first (record/get spec 'organization)) org (ref spec 'organization name)
          grants (record/get spec 'permissions)
          bootstrap (find grants (function (entry) (= (rest entry) (list manager name '~workloop/manage-access))))
-         rooms (record/get spec 'conversations))
+         conversations (record/get spec 'conversations))
     (unless bootstrap (error 'missing-management-grant))
     (cwr/commit--entities graph (directory spec id org bootstrap))
     (each (key who scope action) grants
       (when (and (= scope name) (not (= key (first bootstrap))))
         (issue admin org (ref spec 'grant key) nil (record/get people who) (capability-id action))))
-    (each (key title) rooms
+    (each (key title) conversations
       (cwr/invoke--capability admin (capability '~workloop/create-conversation)
-        (third (ref spec 'room key)) (record/create 'host org 'title title)))
+        (third (ref spec 'conversation key)) (record/create 'host org 'title title)))
     (each (key who scope action) grants
       (unless (= scope name)
-        (issue admin org (ref spec 'grant key) (ref spec 'room scope) (record/get people who) (capability-id action))))
-    (list graph (ref spec 'room (first (first rooms))) org)))
+        (issue admin org (ref spec 'grant key) (ref spec 'conversation scope) (record/get people who) (capability-id action))))
+    (list graph (ref spec 'conversation (first (first conversations))) org)))
 (export open--team)
 ```

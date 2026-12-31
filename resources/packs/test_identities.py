@@ -13,10 +13,10 @@ class Allocations(unittest.TestCase):
         prior = (folder / FILE).read_text()
         self.assertEqual(prior, generate(source, prior, prior))
         ids, history = parse("workloop", prior)
-        for damaged in [dict(ids, **{"~room": ids["~person"]}),
-                        {k: v for k, v in ids.items() if k != "~room"}]:
+        for damaged in [dict(ids, **{"~conversation": ids["~person"]}),
+                        {k: v for k, v in ids.items() if k != "~conversation"}]:
             with self.assertRaises(ValueError):
-                generate(source, render("workloop", damaged, history), prior, ["~room"])
+                generate(source, render("workloop", damaged, history), prior, ["~conversation"])
         with self.assertRaises(ValueError):
             generate(source, render("workloop", ids, {}), prior)
 

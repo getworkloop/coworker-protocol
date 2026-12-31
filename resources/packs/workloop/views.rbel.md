@@ -1,7 +1,7 @@
 # Conversation views
 
 The compact view shows only message text. The full view also shows
-the room title and authors. Each view lists its controls. The existing
+the conversation title and authors. Each view lists its controls. The existing
 [i2 compiler](../../../projects/teamworkloop/i2/views.rbel.md) derives
 the two pinned selections from the published schema at build time.
 
@@ -12,12 +12,12 @@ the two pinned selections from the published schema at build time.
 ```
 
 ```rbel code bind=views
-'((compact ((name compact) (entity ~room)
-            (body ((posts (list (row line)))))))
-  (line ((name line) (entity ~room-message) (body ((text text)))))
-  (full ((name full) (entity ~room)
-         (body ((title heading) (posts (list (row detail)))))))
-  (detail ((name detail) (entity ~room-message)
+'((compact ((name compact) (entity ~conversation)
+            (body ((messages (list (row line)))))))
+  (line ((name line) (entity ~message) (body ((text text)))))
+  (full ((name full) (entity ~conversation)
+         (body ((title heading) (messages (list (row detail)))))))
+  (detail ((name detail) (entity ~message)
            (body ((author person) (text text))))))
 ```
 
