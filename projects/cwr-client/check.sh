@@ -12,6 +12,11 @@ for method in GET GET GET HEAD; do
   grep -ix 'content-type: text/plain; charset=utf-8' "$tmp/clean"
   grep -ix 'cache-control: no-store' "$tmp/clean"
   grep -ix 'content-length: 13' "$tmp/clean"
+  if [[ ${2:-} == --server-timing ]]; then
+    for phase in queue decode dispatch handler encode; do
+      grep -Eix "server-timing: $phase;dur=[0-9]+[.][0-9]{3}" "$tmp/clean"
+    done
+  fi
   if [[ $method == HEAD ]]; then
     [[ ! -s $tmp/body ]]
   else

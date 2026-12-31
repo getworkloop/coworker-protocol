@@ -9,6 +9,13 @@ use std::{
 };
 
 const MAX_SPANS: u32 = 1_024;
+
+// Local monotonic timestamps for explicit probes within one evaluation.
+// No trace session, file, function discovery or reference-mode switch.
+pub(super) fn stamp() -> String {
+    thread_local! { static ORIGIN: Instant = Instant::now(); }
+    ORIGIN.with(|origin| origin.elapsed().as_micros().to_string())
+}
 const HEADER: &str = "time_us\tevent\tid\tparent\tname\tstatus\tduration_us\n";
 
 #[derive(Clone)]

@@ -840,6 +840,8 @@ impl Primitive {
             Self::Trace => {
                 let fields = proper_list(first.clone())?;
                 match fields.as_slice() {
+                    [Value::Symbol(operation)] if operation.as_ref() == "stamp" =>
+                        Ok(text_value(&super::super::trace::stamp())),
                     [Value::Symbol(operation), path] if operation.as_ref() == "start" => {
                         if evaluator.trace.is_some() { return Err("a trace is already running".into()); }
                         let path = if matches!(path, Value::Nil) { None } else {
@@ -861,7 +863,7 @@ impl Primitive {
                         let output = function_observer::interactive_stop(evaluator)?;
                         Ok(if output.is_empty() { Value::Nil } else { text_value(&output) })
                     }
-                    _ => Err("expected trace or profile start/stop".into()),
+                    _ => Err("expected stamp, start, stop, profile-start or profile-stop".into()),
                 }
             }
             Self::Capability => {
