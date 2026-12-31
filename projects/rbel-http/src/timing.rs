@@ -68,3 +68,9 @@ fn valid(name: &str) -> bool {
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
 }
+
+impl Timing {
+    pub fn swap(&self, other: &Self) {
+        self.0.swap(&other.0);
+    }
+}

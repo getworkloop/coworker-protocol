@@ -72,9 +72,10 @@ check_timing "$1" 1 1
 check_timing off 0
 [[ $(curl -sS -D "$tmp/headers" -o /dev/null -w '%{http_code}' "$base/fail") == 500 ]]
 check_timing off 0
-[[ $(request "$base/recovered") == 'café GET /recovered!' ]]
+# Request errors leave the shared application's visit counter intact.
+[[ $(request "$base/recovered") == 'café GET /recovered!!!!!!' ]]
 check_page
-[[ $(request "$base/messages?x=1") == 'café GET /messages!!' ]]
+[[ $(request "$base/messages?x=1") == 'café GET /messages!!!!!!!' ]]
 [[ $(request -D "$tmp/headers" --data-binary 'hello "world"' "$base/messages?x=1") == 'AB:x=1:hello "world"' ]]
 grep -i '^HTTP/1.1 201 ' "$tmp/headers"
 grep -i '^content-type: text/html; charset=utf-8' "$tmp/headers"
@@ -94,7 +95,7 @@ check_timing "$1" 1
 [[ $(request --data-binary '🌐 "x"' "$base/messages?q=%22") == 'AB:q=%22:🌐 "x"' ]]
 [[ $(curl -sS -D "$tmp/headers" -o /dev/null -w '%{http_code}' "$base/bad-body") == 500 ]]
 check_timing off 0
-[[ $(request "$base/recovered") == 'café GET /recovered!' ]]
+[[ $(request "$base/recovered") == 'café GET /recovered!!!!!!!!' ]]
 kill -0 "$pid"
 echo "Passed with PID $pid"
 if timeout 3 target/release/rbel-http 1 http-server.rbel.md tests/count.rbel.md 2>"$tmp/error"; then

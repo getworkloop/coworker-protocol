@@ -85,20 +85,66 @@ request record. The query is raw text without its leading question mark.
       (rbel/capability "http/timing" (list "encode")))
     result))
 
-(define-function serve-one ()
-  (let data (rbel/capability "http/receive" "")
+(define-function await (name input)
+  (let enabled (first timing-state)
+    (let outcome (rbel/park (function (resume)
+                   (if (rbel/capability "async/start" (list name input resume))
+                       (thread (http/server/pump))
+                       (resume nil))))
+      (bel/xar timing-state enabled)
+      (if outcome (first outcome) (bel/err 'cancelled)))))
+(export await)
+
+(define-function handle (data)
+  (bel/onerr (rbel/capability "http/fail" "")
     (rbel/capability "http/respond"
       (if timing-installed
           (timed-response data)
           (dispatch layers (decode data))))))
 
+(set ready nil)
+
+(define-function restore ((resume enabled))
+  (bel/xar timing-state enabled)
+  (resume nil))
+
+(define-function pump ()
+  (while t
+    (if ready
+        (let prior ready
+          (set ready nil)
+          (rbel/capability "http/restore" "")
+          (restore prior))
+        (let (resume data) (rbel/capability "http/receive" "")
+          (if resume (resume data) (handle data))))))
+(export pump)
+
+(define-function start-handler (data)
+  (handle data)
+  (pump))
+(export start-handler)
+
+(define-function tick (resume)
+  (let saved (list resume (first timing-state))
+    (if ready
+        (let prior ready
+          (set ready saved)
+          (rbel/capability "http/exchange" "")
+          (restore prior))
+        (let data (rbel/capability "http/poll" "")
+          (if data
+              (do (set ready saved)
+                  (thread (http/server/start-handler data)))
+              (resume nil))))))
+(export tick)
+
 (define-function run ()
   (rbel/capability "http/listen" port-text)
-  (while t (serve-one)))
+  (pump))
 (export run)
 
 (define-function listen (port)
   (set port-text (rbel/integer/to-text port))
-  (rbel/capability "schedule" "(http/server/run)"))
+  (rbel/capability "schedule" (list "(http/server/run)" "http/server/tick" "4")))
 (export listen)
 ```

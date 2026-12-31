@@ -109,11 +109,35 @@ async fn listen(listener: TcpListener, tx: mpsc::Sender<Call>) -> std::io::Resul
 }
 
 // Only trusted startup documents can register the scheduled entry point.
-fn load(documents: &[String], timing: &Timing) -> Result<Job, String> {
+fn load(
+    documents: &[String],
+    timing: &Timing,
+    checkpoint: Rc<std::cell::Cell<bool>>,
+) -> Result<(Job, usize), String> {
     let mut host = RbelHost::new()?;
     timing.bind(&mut host);
+    #[cfg(feature = "test-gate")]
+    if std::env::var_os("RBEL_TEST_GATE").is_some() {
+        host.bind_value("test/mark", |input| {
+            let key = input.as_text()?;
+            if !matches!(key.as_str(), "started" | "locked" | "done" | "inside") {
+                return Err("bad marker".into());
+            }
+            std::fs::write(&key, b"").map_err(|e| e.to_string())?;
+            eprintln!("mark {key}");
+            Ok(RbelValue::symbol("t"))
+        });
+    }
     host.bind_request("http/listen");
-    for grant in ["http/receive", "http/respond"] {
+    for grant in [
+        "http/receive",
+        "http/respond",
+        "http/fail",
+        "async/start",
+        "http/poll",
+        "http/exchange",
+        "http/restore",
+    ] {
         host.bind_value_request(grant);
     }
     let entry = Rc::new(RefCell::new(None));
@@ -122,108 +146,275 @@ fn load(documents: &[String], timing: &Timing) -> Result<Job, String> {
         if slot.borrow().is_some() {
             return Err("already scheduled".into());
         }
-        *slot.borrow_mut() = Some(form.as_text()?);
+        let entry = if form.is_text() {
+            (form.as_text()?, None, 0)
+        } else {
+            let fields = form.items()?;
+            let [expression, hook, period] = fields.as_slice() else {
+                return Err("expected expression, checkpoint hook and turn interval".into());
+            };
+            let turns = period
+                .as_text()?
+                .parse::<NonZeroUsize>()
+                .map_err(|e| e.to_string())?;
+            (expression.as_text()?, Some(hook.as_text()?), turns.get())
+        };
+        *slot.borrow_mut() = Some(entry);
         Ok(RbelValue::symbol("t"))
     });
     host.load_local_documents(documents)?;
-    let source = entry.borrow_mut().take().ok_or("no scheduled program")?;
+    let (source, hook, interval) = entry.borrow_mut().take().ok_or("no scheduled program")?;
     host.bind_value("schedule", |_| Err("startup only".into()));
-    Ok(Job::Expression(host.start_evaluation(&source)?))
+    if let Some(hook) = hook {
+        host.bind_checkpoint(checkpoint, &hook);
+    }
+    Ok((Job::Expression(host.start_evaluation(&source)?), interval))
 }
+
+struct Parked {
+    sink: oneshot::Sender<Reply>,
+    samples: Timing,
+    resume: RbelValue,
+}
+
+enum Ready {
+    New(Option<Call>),
+    Resume(u64, Option<String>),
+}
+
+type Waits = std::collections::BTreeMap<u64, Parked>;
+
+// Keep the evaluator and all Bel aliases on its owning thread. Wake for
+// disconnects even if the provider never produces a completion.
+async fn next_event(
+    rx: &mut mpsc::Receiver<Call>,
+    completions: &mut mpsc::Receiver<(u64, String)>,
+    parked: &mut Waits,
+) -> Ready {
+    use std::task::Poll;
+    std::future::poll_fn(|cx| {
+        for (id, wait) in parked.iter_mut() {
+            if wait.sink.poll_closed(cx).is_ready() {
+                return Poll::Ready(Ready::Resume(*id, None));
+            }
+        }
+        if let Poll::Ready(Some((id, data))) = completions.poll_recv(cx) {
+            return Poll::Ready(Ready::Resume(id, Some(data)));
+        }
+        if parked.len() < 16 {
+            return rx.poll_recv(cx).map(Ready::New);
+        }
+        Poll::Pending
+    })
+    .await
+}
+
+mod gate;
 
 async fn serve(port: u16, documents: &[String]) -> Result<(), String> {
     let timing = Timing::default();
+    let checkpoint = Rc::new(std::cell::Cell::new(false));
+    let mut other: Option<(oneshot::Sender<Reply>, Timing)> = None;
+    let mut turns = 0;
+    let trace = cfg!(feature = "test-gate") && std::env::var_os("RBEL_TEST_GATE").is_some();
     let mut symbols = RbelHost::new()?;
-    let mut scheduler = HostScheduler::new(NonZeroUsize::MIN, NonZeroUsize::new(8192).unwrap());
+    let mut scheduler = HostScheduler::new(NonZeroUsize::MIN, NonZeroUsize::new(2048).unwrap());
     let mut incoming: Option<mpsc::Receiver<Call>> = None;
     let mut pending: Option<oneshot::Sender<Reply>> = None;
+    let mut parked = Waits::new();
+    let slots = Arc::new(Semaphore::new(16));
+    let (tx, mut completions) = mpsc::channel::<(u64, String)>(16);
+    let mut sequence = 0u64;
     let mut count = 0u64;
+    let (job, interval) = load(documents, &timing, checkpoint.clone())?;
+    scheduler.submit(job).map_err(|_| "scheduler full")?;
     loop {
-        scheduler
-            .submit(load(documents, &timing)?)
-            .map_err(|_| "scheduler full")?;
-        loop {
-            match scheduler
-                .run_one(&mut symbols)
-                .ok_or("scheduler stalled")?
-                .1
-            {
-                Event::Waiting {
-                    token,
-                    capability,
-                    input,
-                } => {
-                    if capability != "http/listen" || input != port.to_string() {
-                        return Err(format!("invalid or denied operation: {capability}"));
-                    }
-                    if incoming.is_none() {
-                        let socket = TcpListener::bind(("127.0.0.1", port))
-                            .await
-                            .map_err(|e| e.to_string())?;
-                        println!("listening {}", socket.local_addr().unwrap());
-                        let (tx, rx) = mpsc::channel(16);
-                        tokio::spawn(listen(socket, tx));
-                        incoming = Some(rx);
-                    }
-                    assert!(scheduler.reply(token, Ok(String::new())));
+        match scheduler
+            .run_one(&mut symbols)
+            .ok_or("scheduler stalled")?
+            .1
+        {
+            Event::Waiting {
+                token,
+                capability,
+                input,
+            } => {
+                if capability != "http/listen" || input != port.to_string() {
+                    return Err(format!("invalid or denied operation: {capability}"));
                 }
-                Event::ValueWaiting {
-                    token,
-                    capability,
-                    input,
-                } => {
-                    let result = match capability.as_str() {
-                        "http/receive" if pending.is_none() && input.as_text().is_ok() => {
-                            let rx = incoming.as_mut().ok_or("not listening")?;
-                            loop {
-                                let call = rx.recv().await.ok_or("listener stopped")?;
-                                if !call.reply.is_closed() {
-                                    timing.begin(call.queued);
-                                    pending = Some(call.reply);
-                                    break RbelValue::list(
-                                        call.data.iter().map(|s| RbelValue::text(s)).collect(),
-                                    );
-                                }
-                            }
-                        }
-                        "http/respond" => {
-                            let start = Instant::now();
-                            let fields = match response_fields(&input) {
-                                Ok(validated) => validated,
-                                Err(reason) => {
-                                    // A malformed string array previously failed in json/encode.
-                                    // Return an error to the same suspended handler. Keep the
-                                    // pending response for its existing failure/restart path.
-                                    assert!(scheduler.reply_value(token, Err(reason)));
-                                    continue;
-                                }
-                            };
-                            let sink = pending.take().ok_or("no request")?;
-                            match response(fields) {
-                                Ok(mut reply) => {
-                                    timing.publish(reply.headers_mut(), start.elapsed());
-                                    count += 1;
-                                    eprintln!("RBel response {count} status={}", reply.status());
-                                    let _ = sink.send(reply);
-                                }
-                                Err(e) => eprintln!("invalid response: {e}"),
-                            }
-                            RbelValue::text("")
-                        }
-                        _ => return Err(format!("invalid or denied operation: {capability}")),
-                    };
-                    assert!(scheduler.reply_value(token, Ok(result)));
+                if incoming.is_none() {
+                    let socket = TcpListener::bind(("127.0.0.1", port))
+                        .await
+                        .map_err(|e| e.to_string())?;
+                    println!("listening {}", socket.local_addr().unwrap());
+                    let (tx, rx) = mpsc::channel(16);
+                    tokio::spawn(listen(socket, tx));
+                    incoming = Some(rx);
                 }
-                Event::Failed(e) if pending.is_some() => {
-                    drop(pending.take());
-                    eprintln!("handler failed: {e}");
-                    break;
-                }
-                Event::Failed(e) => return Err(e),
-                Event::ExpressionComplete(..) => return Ok(()),
-                Event::Suspended | Event::Cleaning => tokio::task::yield_now().await,
-                _ => return Err("unexpected scheduler event".into()),
+                assert!(scheduler.reply(token, Ok(String::new())));
             }
+            Event::ValueWaiting {
+                token,
+                capability,
+                input,
+            } => {
+                checkpoint.set(false);
+                turns = 0;
+                let result = match capability.as_str() {
+                    "http/poll" if pending.is_some() && other.is_none() && parked.len() < 15 => {
+                        let rx = incoming.as_mut().ok_or("not listening")?;
+                        match rx.try_recv() {
+                            Ok(call) if !call.reply.is_closed() => {
+                                let samples = Timing::default();
+                                timing.swap(&samples);
+                                other = Some((pending.replace(call.reply).unwrap(), samples));
+                                timing.begin(call.queued);
+                                if trace {
+                                    eprintln!("poll hit")
+                                }
+                                RbelValue::list(
+                                    call.data.iter().map(|s| RbelValue::text(s)).collect(),
+                                )
+                            }
+                            _ => RbelValue::list(vec![]),
+                        }
+                    }
+                    "http/exchange" if pending.is_some() => {
+                        let (sink, samples) = other.as_mut().ok_or("missing peer")?;
+                        std::mem::swap(pending.as_mut().unwrap(), sink);
+                        timing.swap(samples);
+                        if trace {
+                            eprintln!("exchange")
+                        }
+                        RbelValue::symbol("t")
+                    }
+                    "http/restore" if pending.is_none() => {
+                        let (sink, samples) = other.take().ok_or("missing peer")?;
+                        pending = Some(sink);
+                        timing.swap(&samples);
+                        if trace {
+                            eprintln!("restore")
+                        }
+                        RbelValue::symbol("t")
+                    }
+                    "http/receive" if pending.is_none() && input.as_text().is_ok() => {
+                        let rx = incoming.as_mut().ok_or("not listening")?;
+                        loop {
+                            let call = match next_event(rx, &mut completions, &mut parked).await {
+                                Ready::Resume(id, data) => {
+                                    let Some(w) = parked.remove(&id) else {
+                                        eprintln!("late {id}");
+                                        continue;
+                                    };
+                                    timing.swap(&w.samples);
+                                    pending = Some(w.sink);
+                                    eprintln!(
+                                        "{} {id}",
+                                        if data.is_some() { "resume" } else { "cancel" }
+                                    );
+                                    let outcome = match data {
+                                        Some(value) => {
+                                            RbelValue::list(vec![RbelValue::text(&value)])
+                                        }
+                                        None => RbelValue::list(vec![]),
+                                    };
+                                    break RbelValue::list(vec![w.resume, outcome]);
+                                }
+                                Ready::New(call) => call.ok_or("listener stopped")?,
+                            };
+                            if !call.reply.is_closed() {
+                                timing.begin(call.queued);
+                                pending = Some(call.reply);
+                                break RbelValue::list(vec![
+                                    RbelValue::text(""),
+                                    RbelValue::list(
+                                        call.data.iter().map(|s| RbelValue::text(s)).collect(),
+                                    ),
+                                ]);
+                            }
+                        }
+                    }
+                    "async/start" => {
+                        let args = input.items()?;
+                        let [name, key, resume] = args.as_slice() else {
+                            return Err("invalid start".into());
+                        };
+
+                        sequence = sequence.checked_add(1).ok_or("wait id exhausted")?;
+                        if !gate::start(
+                            &name.as_text()?,
+                            key.as_text()?,
+                            sequence,
+                            tx.clone(),
+                            slots.clone(),
+                        ) {
+                            // Resume a rejected operation through its own error handler.
+                            assert!(scheduler.reply_value(token, Ok(RbelValue::list(vec![]))));
+                            continue;
+                        }
+                        let samples = Timing::default();
+                        timing.swap(&samples);
+                        parked.insert(
+                            sequence,
+                            Parked {
+                                sink: pending.take().ok_or("no request")?,
+                                samples,
+                                resume: resume.clone(),
+                            },
+                        );
+                        eprintln!("park {sequence}");
+                        RbelValue::symbol("t")
+                    }
+                    "http/fail" => {
+                        drop(pending.take().ok_or("no request")?);
+                        RbelValue::text("")
+                    }
+                    "http/respond" => {
+                        let start = Instant::now();
+                        let fields = match response_fields(&input) {
+                            Ok(validated) => validated,
+                            Err(reason) => {
+                                // Raise inside this handler’s Bel error boundary.
+                                assert!(scheduler.reply_value(token, Err(reason)));
+                                continue;
+                            }
+                        };
+                        let sink = pending.take().ok_or("no request")?;
+                        match response(fields) {
+                            Ok(mut reply) => {
+                                timing.publish(reply.headers_mut(), start.elapsed());
+                                count += 1;
+                                eprintln!("RBel response {count} status={}", reply.status());
+                                let _ = sink.send(reply);
+                            }
+                            Err(e) => eprintln!("invalid response: {e}"),
+                        }
+                        RbelValue::text("")
+                    }
+                    _ => return Err(format!("invalid or denied operation: {capability}")),
+                };
+                assert!(scheduler.reply_value(token, Ok(result)));
+            }
+            Event::Failed(e) => return Err(e),
+            Event::ExpressionComplete(..) => return Ok(()),
+            Event::Suspended | Event::Cleaning => {
+                tokio::task::yield_now().await;
+                turns = usize::saturating_add(turns, 1);
+                if interval != 0
+                    && turns >= interval
+                    && pending.is_some()
+                    && (other.is_some()
+                        || (parked.len() < 15
+                            && incoming.as_ref().is_some_and(|rx| !rx.is_empty())))
+                {
+                    checkpoint.set(true);
+                    turns = 0;
+                    if trace {
+                        eprintln!("wake")
+                    }
+                }
+            }
+            _ => return Err("unexpected scheduler event".into()),
         }
     }
 }
