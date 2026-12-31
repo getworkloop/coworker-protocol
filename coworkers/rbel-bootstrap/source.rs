@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 const BUNDLED: &[(&str, &str)] = &[
+    ("cwp/entities/grant.rbel.md", include_str!("../../areas/cwp/entities/grant.rbel.md")),
     ("cwp/compile-entity.rbel.md", include_str!("../../areas/cwp/compile-entity.rbel.md")),
     ("cwp/entity.rbel.md", include_str!("../../areas/cwp/entity.rbel.md")),
     ("cwp/entity-expressions.rbel.md", include_str!("../../areas/cwp/entity-expressions.rbel.md")),

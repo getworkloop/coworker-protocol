@@ -152,3 +152,39 @@ a type revision requires the expected previous pin in `replaces`.
         (record/with snapshot 'types (record/with types key definition) 'relationships links)))))
 (export compile--entity)
 ```
+
+## Describe a mutation capability
+
+A capability names a published creation mutation and the input that
+selects its parent. Resolve the existing append guard and require the
+same subject and capability in the mutation’s indexed check. Copy the
+published inputs without re-declaring any fields.
+
+CWR returns an invocation reference. Its completed outcome contains
+`result.entity_ref`, a reference to the mutated type. There is no
+separate output declaration in the current mutation language.
+
+```rbel code
+(define-function compile--capability (schema id declaration)
+  (with ((name action) (record/get declaration 'mutation)
+         pin (record/get (cwp/resolve--entity-name schema nil name) 'definition_ref)
+         definition (cwp/pinned-definition schema pin)
+         spec (record/get (record/get definition 'mutations) action)
+         input (record/get spec 'input) scope (record/get declaration 'scope)
+         lookup (record/get spec 'lookup) field (third lookup))
+    (unless (and (record? declaration) (= (length declaration) 4)
+                 (symbol? (record/get declaration 'ref))
+                 (string? (record/get declaration 'description))
+                 (= (record/get declaration 'mutation) (list name action))
+                 (= (record/get spec 'mode) 'create)
+                 (= scope (list 'input (second scope)))
+                 (= scope (third (record/get spec 'allow)))
+                 (= scope (record/get (record/get spec 'link) field))
+                 (= 'ref (first (record/get input (second scope))))
+                 id (= id (first (drop lookup 3))))
+      (error 'invalid-capability))
+    (record/create 'id id 'declaration declaration 'input input
+                   'output `((returns invocation-ref) (result ((entity_ref (ref ,pin)))))
+                   'kind (cwp/definition-kind schema pin))))
+(export compile--capability)
+```

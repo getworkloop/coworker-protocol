@@ -9,6 +9,19 @@ this pack adds no people and grants no permissions.
 (require "~cwr")
 (require "~cwp-entities/compile-entity.rbel.md")
 (require "~entity-index")
+(require "~cwp-entities/entities/grant.rbel.md")
+(require "identities.generated.rbel.md")
+
+(define-function identity-ref (ids key)
+  (or (record/get ids key) (error 'missing-identity)))
+
+(define-function owned (name)
+  (identity-ref workloop-identities/ids (text-to-symbol (append "~" name))))
+
+(define-function pin-for (key)
+  (let name (symbol-to-text key)
+    (text-to-symbol (append (symbol-to-text (owned name)) "@"
+      (drop (symbol-to-text (owned (append name "-revision"))) 6)))))
 ```
 
 ## People and organizations
@@ -43,17 +56,18 @@ for a room read and the parent room for a post. CWR supplies the actor
 for both the lookup and the author link.
 
 ```rbel code bind=grant-pin
-'cwp://01940000-0000-7000-8000-000000000015@01940000-0000-7000-8000-000000000065
+(pin-for 'grant)
 ```
 
 ```rbel code bind=room
 `((name ~room) (fields ((title text)))
   (relationships ((host (one ~organization) (inverse (ordered-many rooms)))))
-  (read-policy ((allow (indexed)) (lookup (,grant-pin by-access self active))
+  (read-policy ((allow (indexed)) (lookup (,grant-pin by-scope self ,(owned "read-messages") active))
                 (fields (((title) (indexed))))))
   (mutations
     ((open-room ((mode create) (input ((host (ref ~organization)) (title text)))
                  (allow (can-append? actor (input host) rooms))
+                 (lookup (,grant-pin by-authority host ,(owned "create-conversation") active nil))
                  (set ((title (input title)))) (link ((host (input host)))))))))
 ```
 
@@ -61,70 +75,45 @@ for both the lookup and the author link.
 `((name ~room-message) (fields ((text text)))
   (relationships ((author (one ~coworker))
                   (thread (one ~room) (inverse (ordered-many posts)))))
-  (read-policy ((allow (indexed)) (lookup (,grant-pin by-access thread active))
+  (read-policy ((allow (indexed)) (lookup (,grant-pin by-scope thread ,(owned "read-messages") active))
                 (fields (((text) (indexed))))
                 (links ((author (indexed)) (thread (indexed))))))
   (mutations
     ((publish-post ((mode create) (input ((thread (ref ~room)) (text text)))
                     (allow (can-append? actor (input thread) posts))
+                    (lookup (,grant-pin by-scope thread ,(owned "send-message") active))
                     (set ((text (input text))))
                     (link ((thread (input thread)) (author actor))))))))
 ```
 
-## Grant read and send access
+## Manage access
 
-Issuing a grant requires the graph’s issue and append capabilities and
-access to the organization’s permissions collection. CWR supplies the
-issuer from the session. Only that issuer may revoke an active grant.
-Neither mutation accepts an issuer or a caller-supplied state.
+Use [CWP’s grant](../../../areas/cwp/entities/grant.rbel.md) with the
+organization as authority and an optional room as the narrower scope.
+A post needs both a readable parent and a send grant. Managing grants
+and opening rooms require distinct organization capabilities.
 
 ```rbel code bind=grant
-'((name ~grant)
-  (fields ((state (enum active revoked)) (access (enum read-and-send))))
-  (relationships ((organization (one ~organization) (inverse (ordered-many permissions)))
-                  (room (one ~room))
-                  (issuer (one ~coworker))
-                  (recipient (one ~coworker))))
-  (indexes ((by-access ((keys (room recipient state))))))
-  (read-policy ((allow (issuer recipient))
-                (fields (((state access) (issuer recipient))))
-                (links ((room (issuer recipient)) (recipient (issuer recipient))
-                        (issuer (issuer recipient)) (organization (issuer))))))
-  (mutations
-    ((issue ((mode create)
-             (input ((organization (ref ~organization)) (room (ref ~room))
-                     (recipient (ref ~coworker))))
-             (allow (can-append? actor (input organization) permissions))
-             (set ((state (constant active)) (access (constant read-and-send))))
-             (link ((organization (input organization)) (room (input room))
-                    (issuer actor) (recipient (input recipient))))))
-     (revoke ((mode update) (allow issuer)
-              (require (= state (constant active)))
-              (set ((state (constant revoked)))))))))
+(cwp/grant grant-pin '~coworker '~organization '~room (owned "manage-access"))
 ```
 
 ## Publish the definitions
 
-These fixed UUIDv7 allocations keep the example reproducible. Each
-type and each relationship has a distinct logical and revision slot.
+The [generated mapping](identities.generated.rbel.md) keeps a separate
+logical ID and revision for each type and relationship. See the
+[authoring workflow](../identities.md) before changing local names.
 The [entity compiler](../../../areas/cwp/compile-entity.rbel.md) checks
 each declaration against its already published dependencies.
 
 ```rbel code
-(define-function uuid (slot)
-  (append "01940000-0000-7000-8000-0000000000" (to-text slot)))
-
 (define-function allocate (owner key purpose)
-  (let slot (record/get '((profile 20) (administrator 21) (author 22)
-                         (thread 23) (organization 24) (room 25)
-                         (issuer 26) (recipient 27) (host 28) (account 29) (manager 30)) key)
-    (uuid (if (= purpose 'logical) slot (+ 50 slot)))))
+  (let name (append "link-" (symbol-to-text key) (if (= purpose 'logical) "" "-revision"))
+    (drop (symbol-to-text (owned name)) 6)))
 
-(define-function publish (schema key slot definition)
-  (with (id (append "cwp://" (uuid slot))
-         pin (record/create 'type_ref (text-to-symbol id)
-               'definition_ref (text-to-symbol (append id "@" (uuid (+ 50 slot)))))
-         metadata (record/create 'publisher 'workloop 'pin pin)
+(define-function publish (schema key definition)
+  (with (pin (record/create 'type_ref (owned (symbol-to-text key))
+                            'definition_ref (pin-for key))
+         metadata (record/create 'publisher (if (= key 'grant) 'cwp 'workloop) 'pin pin)
          types (record/with (record/get schema 'types) key
                  (if (= key 'coworker) (record/with metadata 'participant t) metadata)))
     (when (= key 'person)
@@ -155,12 +144,12 @@ Only the administrator may append to rooms and permissions.
 
 ```rbel code bind=publication
 (pipeline nil
-  (publish 'person 10 person)
-  (publish 'coworker 11 coworker)
-  (publish 'organization 14 organization)
-  (publish 'room 12 room)
-  (publish 'grant 15 grant)
-  (publish 'room-message 13 room-message)
+  (publish 'person person)
+  (publish 'coworker coworker)
+  (publish 'organization organization)
+  (publish 'room room)
+  (publish 'grant grant)
+  (publish 'room-message room-message)
   (finish))
 ```
 
@@ -176,13 +165,112 @@ Only the administrator may append to rooms and permissions.
 (export publication)
 ```
 
-## Install a team
+## Capabilities
 
-The installation supplies the UUIDs. The runtime binds each session
-directly to its person’s reference. Only the reusable schema and
-capabilities come from the included pack.
+A sender supplies the conversation in `thread`. The
+[compiler](../../../areas/cwp/compile-entity.rbel.md#describe-a-mutation-capability)
+derives inputs and the completed result from the referenced mutation.
+The target key stays separate from the input, just as it does in CWR.
+
+```rbel code bind=send-message
+'((ref ~workloop/send-message)
+  (description "Post a message in a conversation.")
+  (scope (input thread))
+  (mutation (~workloop/room-message publish-post)))
+```
+
+```rbel code bind=create-conversation
+'((ref ~workloop/create-conversation)
+  (description "Open a conversation in an organization.")
+  (scope (input host))
+  (mutation (~workloop/room open-room)))
+```
+
+Reading is a row policy. Managing access guards both issue and revoke.
+Neither names a single creation mutation.
+
+```rbel code bind=actions
+(list (cwp/compile--capability publication (owned "send-message") send-message)
+      (cwp/compile--capability publication (owned "create-conversation") create-conversation))
+```
 
 ```rbel code
+(define-function capability (name)
+  (or (find actions (function (action) (= name (record/get (record/get action 'declaration) 'ref))))
+      (error 'unknown-capability)))
+(export capability)
+
+(define-function capability-id (name)
+  (if (= name '~workloop/read-messages) (owned "read-messages")
+      (= name '~workloop/manage-access) (owned "manage-access")
+      (record/get (capability name) 'id)))
+(export capability-id)
+```
+
+## Conversation history
+
+One query sets the maximum visible fields independently of any view.
+The read capability takes the requested conversation as its scope.
+The [compact and full views](views.rbel.md) supply only the fields
+their controls use. CWR checks the selection against this ceiling and
+applies the current grant and record policies on every evaluation.
+
+```rbel code bind=conversation-history
+`((id ,(owned "conversation-history")) (entity ~workloop/room)
+  (select ((title t) (posts ((author t) (text t))))))
+```
+
+```rbel code bind=read-messages
+`((id ,(owned "read-messages")) (scope (input conversation))
+  (query ~workloop/conversation-history))
+```
+
+```rbel code
+(define-function view (name)
+  (require "views.generated.rbel.md")
+  (or (record/get workloop-plans/views name) (error 'unknown-view)))
+(export view)
+
+(define-function history (session room name (optional receive))
+  (cwr/read--capability session '~workloop/read-messages
+    (record/create 'conversation room) (view name) receive))
+(export history)
+```
+
+## Install a team
+
+The installation owns the names and display text. Resolve each actor
+once, then use that same reference for the profile, account and grants.
+
+```rbel code
+(define-function local-id (ref)
+  (let text (symbol-to-text ref)
+    (unless (and (starts-with? text "cwp://") (cwp/uuidv7? (drop text 6)))
+      (error 'invalid-identity))
+    (drop text 6)))
+
+(define-function ref (spec kind name)
+  (list (record/get spec 'name) kind (local-id (identity-ref (record/get spec 'ids) name))))
+(export ref)
+
+(define-function resolve--team (spec ids)
+  (with (names (record/get spec 'people)
+         people (map names (function ((name display)) (list name (identity-ref ids name))))
+         (org title admin) (record/get spec 'organization)
+         rooms (record/get spec 'conversations)
+         grants (record/get spec 'permissions))
+    (unless (and (record? names) (record? rooms) (record? ids)
+                 (= (length ids) (length (unique (map ids second))))
+                 (get admin people) (get org ids)
+                 (all? rooms (function ((key label)) (get key ids)))
+                 (all? grants (function ((key actor scope action))
+                   (and (get key ids) (get actor people)
+                        (if (= scope org) (contains? '(~workloop/manage-access ~workloop/create-conversation) action)
+                            (and (get scope rooms) (contains? '(~workloop/read-messages ~workloop/send-message) action)))))))
+      (error 'invalid-identities))
+    (record/with spec 'ids ids 'people people 'display-names names 'administrator admin)))
+(export resolve--team)
+
 (define-function session-actor (id)
   (cwp/define--coworker
     `((ref ,id) (integrations ((,id local session))) (default_integration ,id))))
@@ -196,68 +284,72 @@ capabilities come from the included pack.
 (export installation)
 ```
 
-Only the trusted host seeds the directory. The graph grants bound the
-operations a session may attempt. Room access still requires a successful
-issue mutation. The optional extra actors and grants let the acceptance
-test exercise an outsider and a separately authorized operation.
+Only the trusted host seeds the directory and the explicitly named
+first management grant. The administrator relationship restricts
+access to the permissions collection. Session operations are a ceiling.
+Even a bound session needs a current grant for each protected action.
 
 ```rbel code
-(define-function local-id (ref)
-  (let text (symbol-to-text ref)
-    (unless (and (starts-with? text "cwp://") (cwp/uuidv7? (drop text 6)))
-      (error 'invalid-identity))
-    (drop text 6)))
-
-(define-function directory (people admin org)
-  (let rows (list (list org (record/create 'name (symbol-to-text (first org)) 'administrator admin
-                                             'permissions nil 'rooms nil)
-                       (list admin)))
-    (each (name id) people
-      (with (key (local-id id) profile (list (first org) 'person key)
-             member (list (first org) 'coworker key) readers (unique (list admin id)))
-        (bel/push (list profile (record/create 'name (symbol-to-text name)) readers) rows)
+(define-function directory (spec admin org bootstrap)
+  (with (title (second (record/get spec 'organization))
+         key (ref spec 'grant (first bootstrap))
+         root (record/create 'name title 'administrator admin 'permissions (list key) 'rooms nil)
+         initial (record/create 'domain org 'authority org 'issuer admin 'recipient admin
+                                'state 'active 'capability (owned "manage-access"))
+         rows (list (list org root (list admin)) (list key initial (list admin))))
+    (each (name id) (record/get spec 'people)
+      (with (profile (ref spec 'person name) member (ref spec 'coworker name)
+             readers (unique (list admin id)) display (record/get (record/get spec 'display-names) name))
+        (bel/push (list profile (record/create 'name display) readers) rows)
         (bel/push (list member (record/create 'profile profile 'account id 'manager admin) readers) rows)))
     rows))
 
-(define-function create--graph (spec (optional guests) (optional extra))
+(define-function create--graph (spec guests extra)
   (with (people (record/get spec 'people)
          admin (record/get people (record/get spec 'administrator))
-         org (list (record/get spec 'name) 'organization (local-id (record/get spec 'organization)))
          base (installation spec)
          declared (record/with base 'coworkers
                     (append (record/get base 'coworkers) (map guests session-actor)))
-         grants (map (record/get spec 'operations)
-                  (function ((name actions)) (list name (record/get people name) actions)))
-         setup (record/create 'ref (first org) 'runtime_ref 'local
-                 'grants (append grants extra))
-         graph (cwr/create--graph declared admin setup '((local session nil))))
-    (cwr/commit--entities graph (directory people admin org))
-    graph))
-(export create--graph)
+         grants (map people (function ((name id))
+                  (list name id (if (= id admin) (record/get pack 'capabilities)
+                                    '(read-resource write-entities publish-post append-posts)))))
+         setup (record/create 'ref (record/get spec 'name) 'runtime_ref 'local
+                              'grants (append grants extra)
+                              'queries (record/create '~workloop/conversation-history conversation-history)
+                              'read-capabilities (record/create '~workloop/read-messages read-messages)))
+    (cwr/create--graph declared admin setup '((local session nil)))))
 ```
 
-The administrator opens the room, then issues each named permission.
-Grant keys come from the installation so changing roster order does
-not change the target of a revocation.
+Issue organization grants before creating rooms. Then grant access to
+those rooms. The optional extra sessions and operation grants exercise
+outsiders and excessive session capabilities in the acceptance tests.
 
 ```rbel code
-(define-function issue (session organization key room recipient)
+(define-function issue (session authority key scope recipient capability)
   (cwr/mutate--entity session key 'issue
-    (record/create 'organization organization 'room room 'recipient recipient)
+    (record/create 'authority authority 'scope scope 'recipient recipient 'capability capability)
     (cwr/get--session-grants session)))
 (export issue)
 
 (define-function open--team (spec (optional guests) (optional extra))
   (with (graph (create--graph spec guests extra)
-         people (record/get spec 'people)
-         admin (cwr/open--session graph (record/get people (record/get spec 'administrator)))
-         room (list (record/get spec 'name) 'room 1)
-         org (list (first room) 'organization (local-id (record/get spec 'organization))))
-    (cwr/mutate--entity admin room 'open-room
-      (record/create 'host org 'title (record/get spec 'conversation))
-      (cwr/get--session-grants admin))
-    (each (name key) (record/get spec 'read-and-send)
-      (issue admin org (list (first room) 'grant key) room (record/get people name)))
-    (list graph room org)))
+         people (record/get spec 'people) manager (record/get spec 'administrator)
+         id (record/get people manager) admin (cwr/open--session graph id)
+         name (first (record/get spec 'organization)) org (ref spec 'organization name)
+         grants (record/get spec 'permissions)
+         bootstrap (find grants (function (entry) (= (rest entry) (list manager name '~workloop/manage-access))))
+         rooms (record/get spec 'conversations))
+    (unless bootstrap (error 'missing-management-grant))
+    (cwr/commit--entities graph (directory spec id org bootstrap))
+    (each (key who scope action) grants
+      (when (and (= scope name) (not (= key (first bootstrap))))
+        (issue admin org (ref spec 'grant key) nil (record/get people who) (capability-id action))))
+    (each (key title) rooms
+      (cwr/invoke--capability admin (capability '~workloop/create-conversation)
+        (third (ref spec 'room key)) (record/create 'host org 'title title)))
+    (each (key who scope action) grants
+      (unless (= scope name)
+        (issue admin org (ref spec 'grant key) (ref spec 'room scope) (record/get people who) (capability-id action))))
+    (list graph (ref spec 'room (first (first rooms))) org)))
 (export open--team)
 ```

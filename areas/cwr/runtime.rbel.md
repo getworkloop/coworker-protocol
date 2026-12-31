@@ -660,7 +660,7 @@ same checkpoint. A failed listener cannot undo the write.
 ; Look up the current posting even for historical reads. Record its
 ; identity, including an empty posting, just like an indexed query.
 (define-function indexed-role? (graph actor row lookup dependencies)
-  (with ((pin name field value) lookup state (get--graph-state graph)
+  (with ((pin name field . values) lookup state (get--graph-state graph)
          schema (compiled--schema (entity-plan state))
          kind (cwp/definition-kind schema pin)
          target (cwp/pinned-definition schema pin)
@@ -668,10 +668,12 @@ same checkpoint. A failed listener cannot undo the write.
     (when (and kind subject (record/get target 'read-policy)
                (= pin (cwp/revision-ref (record/get (record/get schema 'types) kind)))
                (get name (record/get target 'indexes)))
-      (with (path (posting-path pin name (list subject actor value))
+      (with (path (posting-path pin name (append (list subject actor) values))
              posting (find--posting state kind path))
         (track--dependency dependencies (list 'posting kind path (first posting)))
         (second posting)))))
+
+(export indexed-role?)
 
 (define-function row-visible? (actor row definition (optional link) (optional graph) (optional dependencies))
   (and row (contains? (third row) actor)

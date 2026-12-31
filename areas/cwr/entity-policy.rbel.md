@@ -119,6 +119,12 @@ An addressable parent needs its own fresh revision for the append.
                                (record/with (third (rest row)) forward (list 'append-link ref)))
                  result (record/with result (first change) parent))
             (when parent-revision (bel/push (list parent parent-revision) revisions))))
+        ; The subject comes from the checked new links on create and
+        ; the committed row on update. The posting always predates this write.
+        (when (get 'lookup spec)
+          (unless (cwr/indexed-role? graph actor
+                    (if create (list ref nil nil result) prior) (record/get spec 'lookup) nil)
+            (error 'permission-denied)))
         (unless (identical? config (first graph)) (error 'stale-graph))
         (cwr/publish--mutation graph state actor ref name result readers replacement revisions)))))
 (export apply--mutation)

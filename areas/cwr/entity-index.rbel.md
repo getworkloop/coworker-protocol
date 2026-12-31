@@ -709,3 +709,66 @@ available. A bare address returns the visible projection.
       (follow--path session grants graph state checkpoint ref (record/get parsed 'path)))))
 (export read--entity-path)
 ```
+
+## Invoke a mutation capability
+
+Check the interface against the installed schema. The caller supplies
+a fresh local key and the mutation input. The ordinary writer still
+checks the session, append permission and current indexed authorization.
+The return value is the invocation produced by that same mutation.
+
+```rbel code
+(define-function invoke--capability (session capability key input)
+  (require "~cwp-entities/compile-entity.rbel.md")
+  (with (grants (cwr/get--session-grants session)
+         (actor graph) (cwr/authorize--operation session 'write-entities grants)
+         schema (cwr/compiled--schema (cwr/entity-plan (cwr/get--graph-state graph)))
+         declaration (record/get capability 'declaration)
+         checked (cwp/compile--capability schema (record/get capability 'id) declaration))
+    (unless (= checked capability) (error 'invalid-capability))
+    (cwr/mutate--entity session
+      (list (record/get (first graph) 'ref) (record/get checked 'kind) key)
+      (second (record/get declaration 'mutation)) input grants)))
+(export invoke--capability)
+```
+
+## Read through a named capability
+
+The installed query sets a recursive ceiling on selectable fields.
+Only the narrower plan comes from the caller. Resolve the UUID scope
+against the same type and indexed role used by the ordinary reader.
+The one-shot and live evaluators still enforce every entity, field and
+link policy. Live reads watch the posting that authorized the root.
+
+```rbel code
+(define-function within-query? (fields allowed)
+  (all? fields
+    (function (field)
+      (let limit (record/get allowed (first field))
+        (if (contains? '(ordered-many inverse-one) (second field))
+            (and (pair? limit) (within-query? (rest (first (drop field 4))) limit))
+            (= limit t))))))
+
+(define-function read--capability (session name input plan (optional receive))
+  (require "entity-query.rbel.md")
+  (with (grants (cwr/get--session-grants session)
+         (actor graph) (cwr/authorize--operation session 'read-resource grants)
+         setup (second (record/get (first graph) 'assembly_inputs))
+         schema (cwr/compiled--schema (cwr/entity-plan (cwr/get--graph-state graph)))
+         action (record/get (record/get setup 'read-capabilities) name)
+         query (record/get (record/get setup 'queries) (record/get action 'query))
+         scope (record/get action 'scope) target (record/get input (second scope))
+         row (third plan) pin (first row) owner (cwp/pinned-definition schema pin)
+         rule (record/get (record/get owner 'read-policy) 'lookup))
+    (unless (and action query (= (first scope) 'input) (= input (list (list (second scope) target)))
+                 (= (second plan) '(id uuid)) (= (third rule) 'self)
+                 (record/get action 'id) (= (record/get action 'id) (first (drop rule 3)))
+                 (= pin (record/get (cwp/resolve--entity-name schema nil (record/get query 'entity)) 'definition_ref))
+                 (= target (list (record/get (first graph) 'ref) (cwp/definition-kind schema pin) (third target)))
+                 (within-query? (rest row) (record/get query 'select)))
+      (error 'outside-query))
+    (let bindings (record/create 'id (third target))
+      (if receive (cwr/subscribe--entity-query session grants plan bindings receive)
+          (cwr/execute--entity-query session grants plan bindings)))))
+(export read--capability)
+```
