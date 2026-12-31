@@ -123,6 +123,13 @@ if [[ $1 == test && -z ${RBEL_NATIVE_TESTS:-} && ( -f areas/rbel/test-native.rbe
     fi
   done
 fi
+# Install only the repository's declared test resources. An explicit
+# --resource or --override invocation supplies its own installation.
+if [[ $1 == test || $1 == --benchmark ]]; then
+  for resource in "$repo"/resources/packs/*/test-resource(N.); do
+    set -- --resource "$(<"$resource")" "${resource:h}/pack.rbel.md" "$@"
+  done
+fi
 if fingerprint=$(build_key); then
   binary="$cache_dir/${fingerprint%% *}"
   if [[ -f "$binary" && -x "$binary" ]]; then

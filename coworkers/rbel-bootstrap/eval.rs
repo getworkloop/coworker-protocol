@@ -589,7 +589,7 @@ impl Evaluator {
             compiler.repl && compiler.dependencies == Some(self.compiler_dependencies()));
         let trusted_setup = source.matches_bundle("rbel.rbel.md", &contents)
             && self.has_bundled_compiler()
-            && ["bel.rbel.md", "stdlib.rbel.md", "subprocess.rbel.md"].iter().all(|name|
+            && ["bel.rbel.md", "component.rbel.md", "stdlib.rbel.md", "subprocess.rbel.md"].iter().all(|name|
                 self.document.resolve(name, Some(&source)).is_ok_and(|child|
                     child.read().is_ok_and(|contents| child.matches_bundle(name, &contents))));
         let mut output = Vec::new();
@@ -760,7 +760,7 @@ impl Evaluator {
         }
         let multiple = match op.as_deref() {
             Some("set" | "rbel/set-unsafe") => true,
-            Some("def" | "mac" | "define-function" | "define-macro") => false,
+            Some("def" | "mac" | "define-component" | "define-function" | "define-macro") => false,
             _ => return self.evaluate_bel(form),
         };
         let parts = proper_list(form.clone())?;

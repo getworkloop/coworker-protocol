@@ -286,6 +286,7 @@ fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
     let files = Files::new();
     files.write("rbel.rbel.md", include_str!("../../areas/rbel/rbel.rbel.md"));
     files.write("bel.rbel.md", include_str!("../../areas/rbel/bel.rbel.md"));
+    files.write("component.rbel.md", include_str!("../../areas/rbel/component.rbel.md"));
     files.write("stdlib.rbel.md", include_str!("../../areas/rbel/stdlib.rbel.md"));
     files.write("stdlib/record.rbel.md", include_str!("../../areas/rbel/stdlib/record.rbel.md"));
     files.write("stdlib/json-aliases.rbel.md", include_str!("../../areas/rbel/stdlib/json-aliases.rbel.md"));
@@ -314,7 +315,7 @@ fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
                 let super::Value::Symbol(name) = &event[0] else { panic!("expected a binding name") };
                 entry_names.insert(name.to_string());
             }
-            Some("record.rbel.md" | "json-aliases.rbel.md"
+            Some("component.rbel.md" | "record.rbel.md" | "json-aliases.rbel.md"
                 | "stdlib.rbel.md" | "subprocess.rbel.md" | "json.rbel.md" | "schema.rbel.md" | "toml.rbel.md" | "yaml.rbel.md") => {}
             _ => panic!("unexpected assignment from {path}"),
         }
@@ -328,6 +329,7 @@ fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
         "intersection", "difference", "subset?", "string?", "symbol?", "character?", "pair?", "list?",
         "define-function", "define-macro", "function", "reduce", "with", "error", "identical?", "optional", "try", "to-text", "text-to-symbol", "symbol-to-text", "function?", "even?", "odd?",
         "!=", "not", "number?", "real?", "integer?", "nonnegative-integer?", "record?", "pipeline",
+        "render", "render/build", "render/tree", "define-component",
     ].into_iter().map(String::from).collect());
 }
 

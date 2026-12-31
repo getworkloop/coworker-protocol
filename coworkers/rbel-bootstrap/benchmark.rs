@@ -2,6 +2,10 @@ use super::{document::{self, BlockKind}, document_repl, eval::{list, proper_list
 use std::{collections::HashSet, hint::black_box, io::Write, path::Path, process::{Command, Stdio}, time::{Duration, Instant}};
 
 pub(super) fn run(path: &str) -> Result<(), String> {
+    run_with_bindings(path, &Default::default())
+}
+
+pub(super) fn run_with_bindings(path: &str, bindings: &super::source::LocalBindings) -> Result<(), String> {
     let source = std::fs::read_to_string(path).map_err(|error| format!("{path}: {error}"))?;
     if let Some(fixture) = source.lines().next().and_then(|line| {
         line.strip_prefix("<!-- benchmark-host-text: ")?.strip_suffix(" -->")
@@ -9,6 +13,7 @@ pub(super) fn run(path: &str) -> Result<(), String> {
         return run_host_text(&Path::new(path).with_file_name(fixture));
     }
     let mut evaluator = Evaluator::for_document(Path::new(path))?;
+    evaluator.document.bindings = bindings.clone();
     evaluator.protect_bundled_compiler();
     evaluator.with_document_locals(|evaluator| measure_document(evaluator, path, &source))
 }

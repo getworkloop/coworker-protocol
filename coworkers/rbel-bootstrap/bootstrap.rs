@@ -762,7 +762,7 @@ fn main() -> ExitCode {
         ("eval-with", [_, path, sources @ ..]) => {
             load_document(path, &[], &bindings, |_, _| Ok(())).and_then(|evaluator| print_evaluations(evaluator, sources))
         }
-        ("benchmark", [_, path]) => benchmark::run(path),
+        ("benchmark", [_, path]) => benchmark::run_with_bindings(path, &bindings),
         ("file", [path, rest @ ..]) => load_document(path, rest, &bindings, print_result).map(|_| ()),
         ("usage", _) => {
             eprintln!("usage: rbel [--resource ID FILE]... [--override CONSUMER ~NAME FILE]... [<file> [args ...]] | --read '<expression>' | --eval '<expression>' ... | --eval-with <file> '<expression>' ... | --benchmark <file> | test [--dir DIR] [NAME|~@/FILE#ID ... | --list | --catalog | --register-native]");
