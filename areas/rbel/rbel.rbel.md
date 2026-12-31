@@ -110,27 +110,28 @@ fail without searching the host root.
 ### Pack-local document bindings
 
 A local document declares its own names before requiring them. This
-consumer pins the Git blob of the [Workloop pack](../../resources/packs/workloop/pack.rbel.md).
-The pin identifies the file contents. The host supplies the file.
+consumer names the [Workloop pack](../../resources/packs/workloop/pack.rbel.md).
+The UUID identifies the logical dependency. The host selects the file.
+A trusted installation snapshot can pin the selected contents separately.
 
 ```rbel code pending
-(bind-resources '((~workloop git-blob-4fb7f1cc76800bae7c46d5f028d39dd9054d9fda)))
+(bind-resources '((~workloop cwp://01a2ca19-6c15-76ca-8c6b-7950fc7061ec)))
 (require "~workloop")
 ```
 
 From the consumer checkout, point `WORKLOOP_RBEL_SOURCE` at a trusted
-protocol checkout. For a consumer in `team/pack.rbel.md`, compute the
-ID from the actual file so an edited copy no longer matches the pin.
+protocol checkout. For a consumer in `team/pack.rbel.md`, supply
+the file under the declared logical ID.
 
 ```sh
 rbel="$WORKLOOP_RBEL_SOURCE/coworkers/bin/rbel"
 pack="$WORKLOOP_RBEL_SOURCE/resources/packs/workloop/pack.rbel.md"
-id="git-blob-$(git hash-object --no-filters "$pack")"
+id=cwp://01a2ca19-6c15-76ca-8c6b-7950fc7061ec
 "$rbel" --resource "$id" "$pack" team/pack.rbel.md
 ```
 
 To try a local edit, add an override for that consumer. Omit the
-override on the next run to use the declared pin again.
+override on the next run to use the original mapping again.
 
 ```sh
 "$rbel" --resource "$id" "$pack" \
