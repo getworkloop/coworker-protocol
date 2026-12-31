@@ -5,10 +5,19 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 const BUNDLED: &[(&str, &str)] = &[
+    ("cwp/compile-entity.rbel.md", include_str!("../../areas/cwp/compile-entity.rbel.md")),
+    ("cwp/entity.rbel.md", include_str!("../../areas/cwp/entity.rbel.md")),
+    ("cwp/entity-expressions.rbel.md", include_str!("../../areas/cwp/entity-expressions.rbel.md")),
+    ("cwp/entity-policy.rbel.md", include_str!("../../areas/cwp/entity-policy.rbel.md")),
+    ("cwr/entity-query.rbel.md", include_str!("../../areas/cwr/entity-query.rbel.md")),
     ("cwp/cwp.rbel.md", include_str!("../../areas/cwp/cwp.rbel.md")),
     ("cwp/declarations.rbel.md", include_str!("../../areas/cwp/declarations.rbel.md")),
     ("cwp/grants.rbel.md", include_str!("../../areas/cwp/grants.rbel.md")),
     ("cwp/pack-composition.rbel.md", include_str!("../../areas/cwp/pack-composition.rbel.md")),
+    ("cwr/entity-index.rbel.md", include_str!("../../areas/cwr/entity-index.rbel.md")),
+    ("cwr/entity-policy.rbel.md", include_str!("../../areas/cwr/entity-policy.rbel.md")),
+    ("cwr/entity-count.rbel.md", include_str!("../../areas/cwr/entity-count.rbel.md")),
+    ("cwr/entity-expressions.rbel.md", include_str!("../../areas/cwr/entity-expressions.rbel.md")),
     ("cwr/runtime.rbel.md", include_str!("../../areas/cwr/runtime.rbel.md")),
     ("cwr/discovery.rbel.md", include_str!("../../areas/cwr/discovery.rbel.md")),
     ("cwr/builtin.rbel.md", include_str!("../../areas/cwr/builtin.rbel.md")),
@@ -88,6 +97,8 @@ const BUILTINS: &[(&str, Binding)] = &[
     ("rbel", Binding::Document("rbel.rbel.md")),
     ("cwp", Binding::Document("cwp/cwp.rbel.md")),
     ("cwr", Binding::Document("cwr/builtin.rbel.md")),
+    ("cwp-entities", Binding::Directory("cwp")),
+    ("entity-index", Binding::Document("cwr/entity-index.rbel.md")),
     ("adapters", Binding::Directory("cwr/adapters")),
 ];
 

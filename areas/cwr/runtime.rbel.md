@@ -657,18 +657,38 @@ same checkpoint. A failed listener cannot undo the write.
   (or (identical? rule 'readers)
       (any? rule (function (key) (identical? actor (record/get data key))))))
 
-(define-function row-visible? (actor row definition (optional link) (optional graph))
+; Look up the current posting even for historical reads. Record its
+; identity, including an empty posting, just like an indexed query.
+(define-function indexed-role? (graph actor row lookup dependencies)
+  (with ((pin name field value) lookup state (get--graph-state graph)
+         schema (compiled--schema (entity-plan state))
+         kind (cwp/definition-kind schema pin)
+         target (cwp/pinned-definition schema pin)
+         subject (if (= field 'self) (first row) (record/get (third (rest row)) field)))
+    (when (and kind subject (record/get target 'read-policy)
+               (= pin (cwp/revision-ref (record/get (record/get schema 'types) kind)))
+               (get name (record/get target 'indexes)))
+      (with (path (posting-path pin name (list subject actor value))
+             posting (find--posting state kind path))
+        (track--dependency dependencies (list 'posting kind path (first posting)))
+        (second posting)))))
+
+(define-function row-visible? (actor row definition (optional link) (optional graph) (optional dependencies))
   (and row (contains? (third row) actor)
        (with (policy (protected? definition) data (third (rest row)))
          (or (not policy)
              (if (record/get definition 'read-policy)
                  (and graph (record/get (record/get (first graph) 'bindings) actor)
-                      (admitted? actor data (record/get policy 'allow))
+                      (if (record/get policy 'lookup)
+                          (indexed-role? graph actor row (record/get policy 'lookup) dependencies)
+                          (admitted? actor data (record/get policy 'allow)))
                       (or (not link)
                           (let field (record/get link
                                        (if (= (second (first row)) (record/get link 'source))
                                            'ordered-many 'inverse-one))
-                            (admitted? actor data (record/get (record/get policy 'links) field)))))
+                            (let rule (record/get (record/get policy 'links) field)
+                              (if (record/get policy 'lookup) (= rule '(indexed))
+                                  (admitted? actor data rule))))))
                  (and (admitted? actor data (record/get policy 'read))
                       (or (not link)
                           (admitted? actor data (record/get (record/get policy 'links)
@@ -686,7 +706,8 @@ same checkpoint. A failed listener cannot undo the write.
                   authored
                   (second (find rules (function ((names roles)) (contains? names key))))
                   (record/get rules key)))
-    (if rule (and (admitted? actor data rule) (admitted? actor current rule))
+    (if (record/get authored 'lookup) (= rule '(indexed))
+        rule (and (admitted? actor data rule) (admitted? actor current rule))
         (not authored))))
 (export column-visible?)
 
@@ -704,7 +725,7 @@ same checkpoint. A failed listener cannot undo the write.
          sources (if (record/get definition 'relationships) (cwp/entity-columns definition) fields))
     (if (or derived (any? sources (function ((name kind))
                                    (and (pair? kind) (= (first kind) 'optional)))))
-        (do (require "~@/areas/cwr/entity-expressions.rbel.md")
+        (do (require "entity-expressions.rbel.md")
             (let columns (select--columns actor
                            (record/with definition 'fields (append fields derived)) original current)
               (cwr/project--derived sources derived visible (function (key) (get key columns))
@@ -746,7 +767,7 @@ same checkpoint. A failed listener cannot undo the write.
                                'target (cwp/definition-kind schema (record/get saved 'to))))))))
 (export pinned-link)
 
-(define-function readable-endpoint (graph actor ref kind checkpoint link)
+(define-function readable-endpoint (graph actor ref kind checkpoint link (optional dependencies))
   (with (state (get--graph-state graph)
          entry (and (local-reference? ref (record/get (first graph) 'ref))
                     (identical? (second ref) kind) (latest-entry graph ref)))
@@ -754,10 +775,10 @@ same checkpoint. A failed listener cannot undo the write.
            definition (when entry (row-definition plan kind (first entry)))
            direction (when entry (resolve--direction plan link (row-pin (first entry))
                                    (= kind (record/get link 'source)))))
-      (when (and direction (row-visible? actor (first entry) definition direction graph))
+      (when (and direction (row-visible? actor (first entry) definition direction graph dependencies))
       (if (= checkpoint (first state)) entry
           (let row (find--record graph ref checkpoint)
-            (when (row-visible? actor row definition direction graph)
+            (when (row-visible? actor row definition direction graph dependencies)
               (index--entity (entity-plan state) (record/get (first graph) 'ref) row nil))))))))
 
 ; A projection may skip a private child. A count cannot, since the
@@ -769,7 +790,7 @@ same checkpoint. A failed listener cannot undo the write.
 (define-function derived-children (graph actor ref checkpoint field dependencies (optional subset))
   (with (state (get--graph-state graph) plan (entity-plan state)
          kind (second ref) link (record/get (record/get (third plan) kind) field)
-         parent (and link (readable-endpoint graph actor ref kind checkpoint link)))
+         parent (and link (readable-endpoint graph actor ref kind checkpoint link dependencies)))
     (when parent
       (with (children (if subset (first subset)
                         (record/get (third (rest (cwr/find--record graph ref checkpoint))) field))
@@ -777,7 +798,7 @@ same checkpoint. A failed listener cannot undo the write.
              complete t result nil)
         (each child children
           (cwr/track--dependency dependencies child)
-          (with (entry (readable-endpoint graph actor child target checkpoint link)
+          (with (entry (readable-endpoint graph actor child target checkpoint link dependencies)
                  latest (when entry (latest-entry graph child)))
             (if (and entry (= ref (record/get (third entry) inverse))
                      (= ref (record/get (third latest) inverse)))

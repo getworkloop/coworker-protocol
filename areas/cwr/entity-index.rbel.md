@@ -10,8 +10,8 @@ parent on the target. Use its local name for a direct lookup.
 ```rbel code
 (namespace cwr)
 (require "~cwr")
-(require "~@/areas/cwp/entity.rbel.md")
-(require "~@/areas/cwr/entity-count.rbel.md")
+(require "~cwp-entities/entity.rbel.md")
+(require "entity-count.rbel.md")
 ```
 
 ## Read a page
@@ -178,7 +178,7 @@ remain under host control.
       (error 'permission-denied))
     (if authored
         (do (cwr/authorize--operation session name grants)
-            (require "~@/areas/cwr/entity-policy.rbel.md")
+            (require "entity-policy.rbel.md")
             (cwr/apply--mutation session grants graph state actor ref definition spec name input
                                  revision parent-revision))
         (do (when (or revision parent-revision) (error 'invalid-entity-revision))
@@ -226,7 +226,7 @@ The dependency cell stays inside the trusted runtime.
                      (and direction (= (cwr/row-pin (first entry))
                        (record/get direction (if (= kind (record/get direction 'source)) 'from 'to)))))
                  (cwr/row-visible? actor (first entry)
-                   (cwr/row-definition plan kind (first entry)) direction graph)) entry))))
+                   (cwr/row-definition plan kind (first entry)) direction graph dependencies)) entry))))
 
 (define-function find--parent (graph actor ref entry link dependencies)
   (when (identical? (second ref) (record/get link 'target))
@@ -568,7 +568,7 @@ receivers short and schedule subsequent writes outside commit delivery.
 (export drain--reads)
 
 (define-function subscribe--entity-query (session grants query bindings receive (optional deltas))
-  (require "~@/areas/cwr/entity-query.rbel.md")
+  (require "entity-query.rbel.md")
   (let (actor graph) (cwr/authorize--operation session 'read-resource grants)
     (unless (third graph) (bel/xdr (rest graph) (list (list nil nil))))
     (with (listeners (third graph) previous (list nil nil)

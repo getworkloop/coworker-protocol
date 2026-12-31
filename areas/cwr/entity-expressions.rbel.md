@@ -7,7 +7,7 @@ from an input or a stored value.
 
 ```rbel code
 (namespace cwr)
-(require "~@/areas/cwp/entity-expressions.rbel.md")
+(require "~cwp-entities/entity-expressions.rbel.md")
 
 (define-function evaluate--expression (form data input actor participant? can-append? (optional totals))
   (if (identical? form 'actor) actor
@@ -90,7 +90,7 @@ zero. Wrap a successful total in a list so an empty collection is distinct
 from an inaccessible one.
 
 ```rbel code
-(require "~@/areas/cwr/entity-count.rbel.md")
+(require "entity-count.rbel.md")
 
 (define-function contribution (graph actor checkpoint dependencies path predicate item)
   (with ((child definition data current) item

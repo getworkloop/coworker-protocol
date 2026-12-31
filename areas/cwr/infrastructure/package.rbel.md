@@ -137,8 +137,8 @@ build tool.
         "stdlib" "stdlib/record" "stdlib/json-aliases" "stdlib/json/json"
         "stdlib/json/schema" "stdlib/toml" "stdlib/yaml" "compact-integer-comparison"
         "exact-arithmetic" "large-integers"))
-    (documents-for "areas/cwp" '("cwp" "declarations" "grants" "pack-composition"))
-    (documents-for "areas/cwr" '("runtime" "builtin" "discovery" "adapters/software" "adapters/graph-log"))
+    (documents-for "areas/cwp" '("cwp" "declarations" "grants" "pack-composition" "compile-entity" "entity" "entity-expressions" "entity-policy"))
+    (documents-for "areas/cwr" '("runtime" "builtin" "discovery" "adapters/software" "entity-index" "entity-query" "entity-policy" "entity-count" "entity-expressions" "adapters/graph-log"))
     (documents-for log-project '("log" "runner"))))
 ```
 

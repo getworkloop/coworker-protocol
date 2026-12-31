@@ -81,6 +81,13 @@ can replace a link through a scalar assignment.
 
 ## Check the read rules
 
+An explicit `lookup` gives the single role `indexed` to a bound actor
+when a current posting exists for (subject, actor, value). The subject
+is `self` or a published relationship. A forward reference to a pinned
+type stays closed until the index is installed. This role cannot
+authorize an update. The indexed type must protect its own writes.
+
+
 The field groups are disjoint. A missing rule never grants access.
 A new publication can retain a relationship on an earlier revision
 of the same logical type. Execution still checks exact endpoint pins.
@@ -92,10 +99,17 @@ of the same logical type. Execution still checks exact endpoint pins.
          participant? (function (kind) (role-kind? schema kind))
          relationships (cwp/relationship-fields definition)
          role? (function (key) (role-link? definition schema key))
-         roles? (function (keys) (and keys (list? keys) (all? keys role?)))
+         lookup (record/get policy 'lookup)
+         roles? (function (keys) (if lookup (= keys '(indexed))
+                                    (and keys (list? keys) (all? keys role?))))
          groups (record/get policy 'fields) links (record/get policy 'links) seen nil)
     (unless (and (not (get 'policy definition)) (record? policy)
-                 (all? policy (function ((key value)) (contains? '(allow fields links) key)))
+                 (all? policy (function ((key value)) (contains? '(allow fields links lookup) key)))
+                 (or (not (get 'lookup policy))
+                     (and (list? lookup) (= 4 (length lookup))
+                          (cwp/publication-ref? (first lookup)) (symbol? (second lookup))
+                          (or (= (third lookup) 'self) (policy-link schema definition (third lookup)))
+                          (symbol? (first (drop lookup 3)))))
                  (roles? (record/get policy 'allow))
                  (list? groups) (record? links) (record? actions))
       (error 'invalid-entity-policy))

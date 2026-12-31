@@ -108,7 +108,9 @@ An addressable parent needs its own fresh revision for the append.
       (when (and parent-revision (not parent)) (error 'invalid-entity-revision))
       (with (result (action-result spec evaluate data definition)
              roles (record/get (record/get definition 'read-policy) 'allow)
-             readers (unique (filter (map roles (function (key) (record/get result key))) member?))
+             readers (if (record/get (record/get definition 'read-policy) 'lookup)
+                         (map bindings first)
+                         (unique (filter (map roles (function (key) (record/get result key))) member?)))
              revisions (when revision (list (list ref revision)))
              replacement nil)
         (when parent
