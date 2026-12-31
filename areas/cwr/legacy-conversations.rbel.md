@@ -31,16 +31,25 @@ schema to a different publication still requires an explicit conversion.
 (define-function find--application (graph ref checkpoint)
   (cwr/find--record graph ref checkpoint t))
 
+(export find--application)
+
 (define-function read--application (graph actor ref checkpoint)
   (cwr/read--record graph actor ref checkpoint t))
 (export read--application)
 
-(define-function read--adapter-resource (session ref grants)
+(define-function read--adapter-version (session ref at grants)
   (with ((actor graph) (cwr/authorize--operation session 'read-resource grants)
-         state (cwr/get--graph-state graph))
+         state (cwr/get--graph-state graph)
+         checkpoint (if (identical? at 'latest) (first state) at))
     (if (cwr/shared-slot? (cwr/entity-plan state) ref)
-        (third (rest (read--application graph actor ref (first state))))
-        (cwr/read--resource session ref grants))))
+        (do (unless (<= 0 checkpoint (first state)) (error 'unknown-checkpoint))
+            (let (key version readers data) (read--application graph actor ref checkpoint)
+              (record/create 'checkpoint_ref checkpoint 'version_ref version 'data data)))
+        (cwr/read--resource-version session ref at grants))))
+(export read--adapter-version)
+
+(define-function read--adapter-resource (session ref (optional grants (cwr/get--session-grants session)))
+  (record/get (read--adapter-version session ref 'latest grants) 'data))
 (export read--adapter-resource)
 ```
 

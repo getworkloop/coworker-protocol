@@ -70,7 +70,7 @@ messages after the join point recorded in the conversation.
     (if since (filter refs (function (ref) (> (third ref) since))) refs)))
 
 (define-function session-messages (session target)
-  (thread-messages (session-name session) (cwr/read--resource session target)))
+  (thread-messages (session-name session) (cwr/read--adapter-resource session target)))
 
 (define-function visible-messages (name target)
   (session-messages (member-session name member-sessions) target))
@@ -85,12 +85,12 @@ saving the grade. Return both the grade and the version it describes.
 ```rbel code=grades
 (define-function save--grade (session invocation input)
   (with (actor (first (cwr/resolve--session session))
-         data (cwr/read--resource session invocation)
+         data (cwr/read--adapter-resource session invocation)
          subject (record/get input 'subject_ref)
          version (record/get input 'version_ref))
     (unless (and (identical? actor (record/get data 'caller_ref))
                  (contains? (session-messages session (second (record/get input 'request))) subject)
-                 (= version (record/get (cwr/read--resource-version session subject 'latest
+                 (= version (record/get (cwr/read--adapter-version session subject 'latest
                                (cwr/get--session-grants session)) 'version_ref)))
       (error 'permission-denied))
     (let grade (cwr/grade--resource session subject (record/get input 'score)
@@ -137,7 +137,7 @@ receipt tells the client which change it can expect to see.
 
 (define-function save--reaction (session invocation input)
   (with (actor (first (cwr/resolve--session session))
-         data (cwr/read--resource session invocation)
+         data (cwr/read--adapter-resource session invocation)
          source (record/get input 'subject_ref)
          target (record/get input 'conversation_ref)
          action (if (= "add" (record/get input 'operation)) cwr/add--reaction cwr/remove--reaction))
@@ -274,12 +274,12 @@ fields it can send.
             message)))
 
 (define-function read--message (session ref)
-  (read-with (function (key) (cwr/read--resource session key)) ref
-             (cwr/read--resource session ref)))
+  (read-with (function (key) (cwr/read--adapter-resource session key)) ref
+             (cwr/read--adapter-resource session ref)))
 
 (define-function read--message-version (reader ref)
-  (let receipt (cwr/read--resource-version reader ref 'latest (cwr/get--session-grants reader))
-    (read-with (function (key) (cwr/read--resource reader key)) ref
+  (let receipt (cwr/read--adapter-version reader ref 'latest (cwr/get--session-grants reader))
+    (read-with (function (key) (cwr/read--adapter-resource reader key)) ref
                (record/get receipt 'data) (record/get receipt 'version_ref))))
 
 ```
@@ -319,7 +319,7 @@ in an observation can omit the version because the enclosing reply has it.
     (reverse rows)))
 
 (define-function desktop-history (refs actor checkpoint)
-  (with (read-row (function (key) (cwr/read--record instance actor key checkpoint))
+  (with (read-row (function (key) (cwr/read--application instance actor key checkpoint))
          read-data (function (key) (first (drop (read-row key) 3))))
     (replay-rows refs (function (ref)
       (let row (read-row ref)
@@ -339,7 +339,7 @@ in an observation can omit the version because the enclosing reply has it.
     (while (and rooms (> room-budget 0) (> budget 0))
       (with (n (first rooms)
              target (cwr/create--ref graph 'conversation n)
-             thread (third (rest (cwr/read--record graph actor target checkpoint)))
+             thread (third (rest (cwr/read--application graph actor target checkpoint)))
              refs (thread-messages (session-name session) thread)
              remaining (drop refs offset)
              page (take remaining budget)
@@ -364,7 +364,7 @@ in an observation can omit the version because the enclosing reply has it.
              n (first rooms))
         (unless (and (identical? graph instance) (not (rest rooms))) (error 'invalid-session))
         (with (target (cwr/create--ref graph 'conversation n)
-               thread (third (rest (cwr/read--record graph actor target checkpoint)))
+               thread (third (rest (cwr/read--application graph actor target checkpoint)))
                refs (thread-messages (session-name session) thread)
                size (length refs)
                end (if (and (> offset 0) (<= offset size)) offset size)
@@ -381,7 +381,7 @@ in an observation can omit the version because the enclosing reply has it.
          (actor graph) (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
          checkpoint (first (cwr/get--graph-state graph)))
     (unless (identical? graph instance) (error 'invalid-session))
-    (let thread (third (rest (cwr/read--record graph actor target checkpoint)))
+    (let thread (third (rest (cwr/read--application graph actor target checkpoint)))
       (desktop-history (thread-messages (session-name session) thread) actor checkpoint))))
 
 (define-function deliver (ref)
@@ -400,7 +400,7 @@ records which channels the host can offer when someone joins.
 
 ```rbel code=directory
 (define-function saved-data (graph ref)
-  (let row (cwr/find--record graph ref (first (cwr/get--graph-state graph)))
+  (let row (cwr/find--application graph ref (first (cwr/get--graph-state graph)))
     (when row
       (let data (first (drop row 3))
         (if (identical? (second ref) 'schedule) (room-store/read--schedule data) data)))))
@@ -410,9 +410,9 @@ records which channels the host can offer when someone joins.
 
 (define-function room-directory ()
   (with (reader (first member-sessions)
-         thread (cwr/read--resource reader first-conversation)
+         thread (cwr/read--adapter-resource reader first-conversation)
          ref (record/get thread 'directory_ref))
-    (or (record/get (if ref (cwr/read--resource reader ref) thread) 'directory)
+    (or (record/get (if ref (cwr/read--adapter-resource reader ref) thread) 'directory)
         '((1 "#general" 0 0 "open" "" "")))))
 ```
 
@@ -428,7 +428,7 @@ Keep unscoped maintenance reads in directory order.
                (actor graph) (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
                checkpoint (first (cwr/get--graph-state graph)))
           (filter rows (function (row)
-            (try result (cwr/read--record graph actor (cwr/create--ref graph 'conversation (first row)) checkpoint)
+            (try result (cwr/read--application graph actor (cwr/create--ref graph 'conversation (first row)) checkpoint)
               (unless (identical? result 'resource-unavailable) (error result))
               t))))
         rows)))
@@ -472,7 +472,7 @@ the conversation reference too, since checkpoint numbers are graph-wide.
          pinned? (and read? (> revision 0))
          data (when (and session (get (third target) (room-directory)))
                 (if pinned? (intent/read--snapshot session nil target revision)
-                    (safe (cwr/read--resource session target))))
+                    (safe (cwr/read--adapter-resource session target))))
          current (if pinned? data (record/get data 'intent))
          rows (record/get current 'bullets)
          replace? (= "save" (first request)))
@@ -498,8 +498,8 @@ Replayed and out-of-order reads never move their position backwards.
           actor (first (cwr/resolve--session session))
           cursor (cwr/create--ref instance 'read-position (list actor n))
           graph instance
-          through (if (cwr/find--record graph cursor (first (cwr/get--graph-state graph)))
-                      (record/get (cwr/read--resource session cursor) 'through) 0))
+          through (if (cwr/find--application graph cursor (first (cwr/get--graph-state graph)))
+                      (record/get (cwr/read--adapter-resource session cursor) 'through) 0))
     (if (and id (> id through) (get n (room-directory))
              (contains? (visible-messages name (cwr/create--ref graph 'conversation n))
                         (cwr/create--ref graph 'message id)))
@@ -613,7 +613,7 @@ Desktop to keep every post visible. The request key stays on the host.
         (with (session (member-session name member-sessions)
                data (cwr/read--conversation-metadata session nil row)
                posted (and (> announcement 0)
-                           (safe (cwr/read--resource session
+                           (safe (cwr/read--adapter-resource session
                              (cwr/create--ref instance 'message announcement)))))
           (append (list id title (record/get data 'parent 0) (record/get data 'source 0)
                         state (if posted announcement 0)) actions))
@@ -645,7 +645,7 @@ because they arrive without the directory check.
            (actor graph) (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
            checkpoint (first (cwr/get--graph-state graph))
            read-data (function (ref)
-             (safe (third (rest (cwr/read--record graph actor ref checkpoint))))))
+             (safe (third (rest (cwr/read--application graph actor ref checkpoint))))))
       (replay-rows rows (function (entry) (catalog-row (render entry) read-data))))))
 
 (define-function catalog-rows (name render)
@@ -692,7 +692,7 @@ Only a queued response triggers a pending event for connected clients.
     (when previous
         (let (id thread original receipt) previous
           (if (and (= thread target) (= original text)
-                   (= files (room-store/message-files (cwr/read--resource session (record/get receipt 'message_ref)))))
+                   (= files (room-store/message-files (cwr/read--adapter-resource session (record/get receipt 'message_ref)))))
               (list "replay" (wire-ref (record/get receipt 'message_ref)))
               '("conflict"))))))
 
@@ -728,8 +728,8 @@ read the room and that the assistant can answer there.
       (cwr/authorize--operation member 'respond_to--message grants)
       (cwr/authorize--operation assistant-reader 'execute--invocation
         (cwr/get--session-grants assistant-reader))
-      (cwr/read--resource member target)
-      (cwr/read--resource assistant-reader target)
+      (cwr/read--adapter-resource member target)
+      (cwr/read--adapter-resource assistant-reader target)
       (and (can-reply?)
            (= "open" (first (drop (get (third target) (room-directory)) 4)))
            (identical? 'assistant (record/get (record/get fixture 'bindings) 'assistant))
@@ -748,7 +748,7 @@ determines their order, even after a restart.
 (define-function index--schedule (ref)
   (set timers (filter timers (function (row) (not (= ref (first row))))))
   (let (_ version readers data)
-       (cwr/find--record instance ref (first (cwr/get--graph-state instance)))
+       (cwr/find--application instance ref (first (cwr/get--graph-state instance)))
     (when (= "pending" (record/get data 'status))
       (set timers (prepend timers (list ref (record/get (room-store/read--schedule data) 'due) version))))))
 
@@ -797,7 +797,7 @@ A lookup leaves the timer alone.
          data (edit (function ()
            (let old (saved-data draft-graph ref)
              (if old
-                 (when (and (safe (cwr/read--resource member (record/get old 'target)))
+                 (when (and (safe (cwr/read--adapter-resource member (record/get old 'target)))
                             (or (not create)
                                 (and (= target (record/get old 'target)) (= due (record/get old 'due))
                                      (= text (record/get old 'instruction)))))
@@ -881,7 +881,7 @@ member’s own cancellable schedules in rooms they can still read.
 ```rbel code=list-schedules
 (define-function schedule-origin (work)
   (let source (record/get (saved-data instance work) 'source_message_ref)
-    (record/get (cwr/read--resource assistant-reader source) 'schedule_ref)))
+    (record/get (cwr/read--adapter-resource assistant-reader source) 'schedule_ref)))
 
 (define-function schedules (name)
   (with (member (member-session name member-sessions)
@@ -891,7 +891,7 @@ member’s own cancellable schedules in rooms they can still read.
     (map refs (function (ref)
       (when (and ref (= name (symbol-to-text (first (third ref)))))
         (with (data (saved-data instance ref) target (record/get data 'target))
-          (when (and (cancellable? data) (safe (cwr/read--resource member target)))
+          (when (and (cancellable? data) (safe (cwr/read--adapter-resource member target)))
             (let row (list (third target) (second (third ref)) (record/get data 'instruction)
                            (record/get data 'due) (or (record/get data 'interval) 0)
                            (record/get data 'status))
@@ -1008,7 +1008,7 @@ work and the writer publishes the reply inside the graph transaction.
   (with (job (saved-data instance work)
          actor (record/get job 'executor_ref)
          source (record/get job 'source_message_ref))
-    (let message (cwr/read--resource (responder-reader actor) source)
+    (let message (cwr/read--adapter-resource (responder-reader actor) source)
       (list (to-text work) (record/get message 'text)
             (symbol-to-text (record/get message 'author_ref))
             (third (record/get message 'conversation_ref)) (third source)
@@ -1025,17 +1025,17 @@ work and the writer publishes the reply inside the graph transaction.
     (with (actor (record/get (saved-data instance work) 'executor_ref)
            reader (responder-reader actor) writer (responder-writer actor))
       (let saved (edit (function ()
-        (with (job (cwr/read--resource reader work)
+        (with (job (cwr/read--adapter-resource reader work)
                target (record/get job 'conversation_ref))
           (cwr/request--invocation writer target 'reply_to--message
             (record/create 'request_id key 'fulfills_invocation_ref work 'reply (record/create 'text text))
             (cwr/get--session-grants writer))
-          (let outcome (cwr/read--resource writer (cwr/await--outcome writer work))
+          (let outcome (cwr/read--adapter-resource writer (cwr/await--outcome writer work))
             (room-store/stamp draft-graph (record/get (record/get outcome 'result) 'reply_message_ref) time nil updates))
           (mark--schedule work (if (= failed "failed") "failed" "completed") time))))
         (when saved (index--schedule saved)))
       (set pending-work (filter pending-work (function (ref) (not (= ref work)))))
-      (let outcome (cwr/read--resource reader (cwr/await--outcome reader work))
+      (let outcome (cwr/read--adapter-resource reader (cwr/await--outcome reader work))
         (deliver (record/get (record/get outcome 'result) 'reply_message_ref))))))
 ```
 
@@ -1069,7 +1069,7 @@ operation name. Read it as data, without evaluating the form.
   (rbel/capability "read-call" line))
 ; Work updates are for room readers, never input to later assistant turns.
 (define-function shared-data (actor ref audience)
-  (let row (safe (cwr/read--record instance actor ref
+  (let row (safe (cwr/read--application instance actor ref
                    (first (cwr/get--graph-state instance))))
     (when (and row (or (not audience)
                        (all? audience (function (person) (contains? (third row) person)))))
@@ -1098,7 +1098,7 @@ on every turn, even when the session has already replayed its history.
   (with (actor (text-to-symbol (or coworker "assistant"))
          reader (responder-reader actor)
          read-message (function (ref) (read--message reader ref))
-         thread (cwr/read--resource reader target)
+         thread (cwr/read--adapter-resource reader target)
          participants (turn-audience thread)
          audience (when (= mode "upgrade") participants)
          question (when (> source 0)
@@ -1227,7 +1227,7 @@ assistant acts during a turn, keep the parent invocation on the request.
          invocation (cwr/request--invocation writer actor action request (list route))
          executor (member-session name executors)
          outcome (cwr/run--invocation executor invocation (list route)))
-    (record/get (cwr/read--resource writer outcome) 'result)))
+    (record/get (cwr/read--adapter-resource writer outcome) 'result)))
 ```
 
 ### Read or record an observation
@@ -1252,7 +1252,7 @@ so someone who lost the reply can still recover it.
          visible (session-messages reader target))
     (unless (contains? visible ref) (error 'hidden))
     (with (state (cwr/get--graph-state instance)
-           current (cwr/read--record instance actor ref (first state))
+           current (cwr/read--application instance actor ref (first state))
            version (second current))
       (if (not args)
           (list "observations" key version (read--message reader ref)
@@ -1261,8 +1261,8 @@ so someone who lost the reply can still recover it.
               (function (g) (observation-row (record/get g 'grade_ref) g))))
           (with ((at score note) args
                  request (list key target)
-                 old (find (second state) (function ((r v readers data))
-                   (and (pair? r) (pair? (rest r)) (identical? (second r) 'grade)
+                 old (find (second state) (function ((r v readers data . metadata))
+                   (and (not metadata) (pair? r) (pair? (rest r)) (identical? (second r) 'grade)
                         (identical? actor (record/get data 'grader_ref))
                         (record/get data 'observation_request) (= key (first (record/get data 'observation_request)))))))
             (if old
@@ -1271,7 +1271,7 @@ so someone who lost the reply can still recover it.
                            (= ref (record/get data 'subject_ref))
                            (= at (record/get data 'version_ref))
                            (= score (record/get data 'score)) (= note (record/get data 'reason)))
-                      (do (cwr/read--record instance actor ref at)
+                      (do (cwr/read--application instance actor ref at)
                           (list "observed" key (observation-row r data)))
                       (list "observation-error" key "request-id-conflict")))
                 (not (= at version)) (list "observation-error" key "stale")
@@ -1279,7 +1279,7 @@ so someone who lost the reply can still recover it.
                        result (run-personal name writer 'observe--resource key input parent)
                        saved (or (record/get result 'grade_ref) (error 'missing-grade)))
                   (list "observed" key
-                        (observation-row saved (cwr/read--resource writer saved))))))))))
+                        (observation-row saved (cwr/read--adapter-resource writer saved))))))))))
 ```
 
 ### Rebuild reaction history
@@ -1301,7 +1301,7 @@ each visible post in the room.
 
 (define-function room-reactions (reader n)
   (with (target (cwr/create--ref instance 'conversation n)
-         thread (cwr/read--resource reader target)
+         thread (cwr/read--adapter-resource reader target)
          index (get 'reactions_by_message thread)
          visible (when (record/get thread 'reaction_refs)
                    (session-messages reader target)))
@@ -1330,7 +1330,7 @@ runs the action and returns its checkpoint.
          source (cwr/create--ref instance 'message raw-id)
          writer (if parent assistant-writer (member-session name member-writers)))
     (unless (and (contains? (session-messages writer target) source)
-                 (= target (record/get (cwr/read--resource writer source) 'conversation_ref)))
+                 (= target (record/get (cwr/read--adapter-resource writer source) 'conversation_ref)))
       (error 'hidden))
     (if (not args)
         (list "reactions" key (reaction-entries writer source))
@@ -1360,7 +1360,7 @@ the message version before interpreting the requested change.
 ```rbel code=worker-action
 (define-function worker-reaction (actor source version input call key target parent)
   (if (not (record? input)) '(400 "invalid-input")
-      (not (= version (second (cwr/read--record instance actor
+      (not (= version (second (cwr/read--application instance actor
                     (cwr/create--ref instance 'message source)
                     (first (cwr/get--graph-state instance))))))
       '(409 "stale")
@@ -1431,10 +1431,10 @@ read it. Writes return a revision and, for an addition, the allocated ID.
          summary? (identical? action 'set--conversation_summary)
          read? (or (identical? action 'read--conversation_intent) (and summary? (= 1 (length fields))))
          revision (record/get fields 'revision))
-    (unless (and (responder? target actor) (safe (cwr/read--resource reader target)))
+    (unless (and (responder? target actor) (safe (cwr/read--adapter-resource reader target)))
       (error 'permission-denied))
     (when read?
-      (unless (shared-data actor target (turn-audience (cwr/read--resource reader origin)))
+      (unless (shared-data actor target (turn-audience (cwr/read--adapter-resource reader origin)))
         (error 'permission-denied)))
     (let result (if summary?
                     (conversation-metadata reader target (record/get fields 'summary) (if read? -1 revision))
@@ -1540,8 +1540,8 @@ reader to both rooms cannot publish an old instruction to a new audience.
              path (room-store/ancestry rows id) home (room-store/ancestry rows room)
              grants (map rules (function ((effect actor scope action))
                       (list effect actor (if (= scope "tree") (first home) scope) action)))
-             audience (turn-audience (cwr/read--resource assistant-reader origin))
-             readers (turn-audience (cwr/read--resource assistant-reader branch)))
+             audience (turn-audience (cwr/read--adapter-resource assistant-reader origin))
+             readers (turn-audience (cwr/read--adapter-resource assistant-reader branch)))
         (and (not (= room id)) (contains? path room)
              (can-schedule? (record/get data 'name) origin)
              (all? (list assistant-reader scheduler-session) (function (session)
@@ -1833,9 +1833,9 @@ the current conversation. Never infer a contribution from membership.
 
 (define-function objective-command (job name fields origin)
   (with (work (find pending-work (function (ref) (= job (to-text ref))))
-         turn (cwr/read--resource assistant-reader work)
+         turn (cwr/read--adapter-resource assistant-reader work)
          source (record/get turn 'source_message_ref)
-         audience (turn-audience (cwr/read--resource assistant-reader origin))
+         audience (turn-audience (cwr/read--adapter-resource assistant-reader origin))
          input (shared-data 'assistant source audience))
     (unless (and coordination-enabled (identical? 'assistant (record/get turn 'executor_ref))
                  (identical? 'pending (record/get turn 'state))
@@ -1936,7 +1936,7 @@ additional responders the caller has permission to include.
 (define-function coordinate-branch (rows parent source text key participants responders)
   (with (prior (find rows (function (r) (= (take (drop r 5) 2) (list "assistant" key))))
          ref (cwr/create--ref instance 'message source)
-         message (cwr/read--resource assistant-reader ref))
+         message (cwr/read--adapter-resource assistant-reader ref))
     (unless (and (= parent (record/get message 'conversation_ref))
                  (provider-history? 'assistant ref participants))
       (error 'unavailable))
@@ -1976,13 +1976,13 @@ worker slot is occupied.
       (unless prior
         (when child (set pending-work (append pending-work (list child)))))
       (if (and child (not (contains? pending-work child)))
-          (with (outcome (cwr/read--resource assistant-reader (cwr/await--outcome assistant-reader child))
+          (with (outcome (cwr/read--adapter-resource assistant-reader (cwr/await--outcome assistant-reader child))
                  ref (record/get (record/get outcome 'result) 'reply_message_ref)
-                 reply (cwr/read--resource assistant-reader ref))
+                 reply (cwr/read--adapter-resource assistant-reader ref))
             (unless (and (= source (record/get reply 'reply_to_message_ref))
                          (= target (record/get reply 'conversation_ref))
                          (provider-history? 'assistant ref
-                           (turn-audience (cwr/read--resource assistant-reader target))))
+                           (turn-audience (cwr/read--adapter-resource assistant-reader target))))
               (error 'unavailable))
             (list 'answered (third source) (third ref)
                   (record/get reply 'author_ref) (record/get reply 'text)))
@@ -2019,16 +2019,16 @@ the scheduling member’s access on every call, including permission discovery.
 (define-function coordinate (job room fields rules time admit)
   (sync)
   (with (work (find pending-work (function (ref) (= job (to-text ref))))
-         turn (cwr/read--resource assistant-reader work)
+         turn (cwr/read--adapter-resource assistant-reader work)
          origin (record/get turn 'conversation_ref)
-         input (cwr/read--resource assistant-reader (record/get turn 'source_message_ref))
+         input (cwr/read--adapter-resource assistant-reader (record/get turn 'source_message_ref))
          schedule (record/get input 'schedule_ref)
          rows (room-directory)
          (op id request text source mention) fields
          path (room-store/ancestry rows id)
          target (cwr/create--ref instance 'conversation id)
-         members (turn-audience (cwr/read--resource assistant-reader target))
-         audience (turn-audience (cwr/read--resource assistant-reader origin))
+         members (turn-audience (cwr/read--adapter-resource assistant-reader target))
+         audience (turn-audience (cwr/read--adapter-resource assistant-reader origin))
          origin-path (unless (= room id) (room-store/ancestry rows room))
          ; The default scope covers only the active top-level conversation.
          rules (map rules (function ((effect actor scope action))
@@ -2086,7 +2086,7 @@ the scheduling member’s access on every call, including permission discovery.
         (and (= op "stop") invoke)
         (with (scope (function (room-ref)
                        (with (branch-path (room-store/ancestry rows (third room-ref))
-                              people (turn-audience (cwr/read--resource assistant-reader room-ref)))
+                              people (turn-audience (cwr/read--adapter-resource assistant-reader room-ref)))
                          (and (cwp/grants/permits? rules "assistant" branch-path "send")
                               (cwp/grants/permits? rules "assistant" branch-path "invoke")
                               (= (length people) (length audience))
@@ -2196,7 +2196,7 @@ change commits. Looking up a schedule leaves the timer alone.
   (try row (let reader (member-session name member-sessions)
              (let ref (cwr/create--ref instance 'message text)
                (when (contains? (session-messages reader target) ref)
-                 (cwr/read--resource reader ref))))
+                 (cwr/read--adapter-resource reader ref))))
     (if (access-denied? row)
         '("denied") (error row))
     (if row '("visible") '("denied"))))
@@ -2259,7 +2259,7 @@ an assistant can invite another coworker or run scheduled work.
   (with (session (member-session name member-sessions)
          (actor graph) (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
          checkpoint (first (cwr/get--graph-state graph))
-         data (function (ref) (third (rest (cwr/read--record graph actor ref checkpoint)))))
+         data (function (ref) (third (rest (cwr/read--application graph actor ref checkpoint)))))
     (replay-rows rows (function ((room . metadata))
       (with (thread (data (cwr/create--ref graph 'conversation room))
              refs (thread-messages name thread)
@@ -2360,10 +2360,10 @@ content. The serialized store runs this read at one checkpoint.
          source (record/get metadata 'source 0))
     (when (and (> parent 0) (> source 0))
       (with (target (cwr/create--ref instance 'conversation parent)
-             thread (cwr/read--resource session target)
+             thread (cwr/read--adapter-resource session target)
              ref (cwr/create--ref instance 'message source))
         (when (contains? (thread-messages name thread) ref)
-          (let message (cwr/read--resource session ref)
+          (let message (cwr/read--adapter-resource session ref)
             (when (= target (record/get message 'conversation_ref))
               (i2-source-row parent source message))))))))
 ```
@@ -2450,7 +2450,7 @@ value selects the conversation and defaults to room 1.
         (let ref (cwr/create--ref instance 'message key)
           (safe
             (when (and (get n (room-directory)) (contains? (visible-messages name target) ref))
-              (room-store/message-files (cwr/read--resource (member-session name member-sessions) ref)))))
+              (room-store/message-files (cwr/read--adapter-resource (member-session name member-sessions) ref)))))
         (or (= op "send") (and enabled (= op "ask")))
         (send-command op name key text n target extra)
         (and enabled (= op "next")) (if pending-work '(t) nil)

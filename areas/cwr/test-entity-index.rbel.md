@@ -371,3 +371,74 @@ Recovery must retain the original receipt, even after a pack edit.
         (record/get (record/get (cwr/read--resource-version reader '(demo response 7) 7 '(edit)) 'data) 'title)))
 => (t 9 (demo response 7) "Legacy" "Private" nil nil "Pack")
 ```
+
+## Provider dispatch and grades retain the application subject
+
+Only Lee and the provider can see the original conversation. Sam can
+read the pack's shadow rows. A pending entity cannot start local work.
+A real request with the same key must use the original post and audience.
+
+```rbel example=application-dispatch
+(do
+  (require "entity-index.rbel.md")
+  (require "adapters/graph-log.rbel.md")
+  (require "adapters/local-prompts.rbel.md")
+  (set entries nil calls nil
+       log/read (function (cap position)
+         (let rows (drop entries position)
+           (when rows (list (+ position 1) (first rows)))))
+       log/append (function (cap position value)
+         (do (set entries (append entries (list value))) (+ position 1))))
+  (define-function handler (session job source thread)
+    (bel/push (list job source thread) calls))
+  (set config (record/with
+        '((ref demo) (runtime_ref here) (bindings ((lee app) (sam app) (bot worker)))
+          (grants ((edit lee (define-entities write-entities read-resource send-message respond_to--message))
+                   (see sam (read-resource))))
+          (resources (((demo conversation 0) ((participants (lee bot)) (message_refs nil)) (lee bot)))))
+        'software_responses (list (list '(bot worker) handler)))
+       graph (cwr/initialize--graph config)
+       lee (cwr/open--session graph 'lee) sam (cwr/open--session graph 'sam)
+       admit (cwr/local-open graph lee "provider")
+       room '(demo conversation 0) job '(demo response 4) post '(demo message 3)
+       number 10)
+  (define-function publish (kind)
+    (set number (+ 1 number))
+    (with (id (append "cwp://01940000-0000-7000-8000-0000000000" (to-text number))
+           pin (record/create 'type_ref (text-to-symbol id) 'definition_ref
+                 (text-to-symbol (append id "@01940000-0000-7000-8000-0000000001" (to-text number)))))
+      (list kind (record/create 'publisher 'desk 'pin pin 'fields '((title text))))))
+  (cwr/define--entities lee
+    (record/create 'types (map '(conversation message response grade note) publish) 'relationships nil) '(edit))
+  (cwr/write--entities lee (map (list room post job '(demo note 2) '(demo grade 6))
+    (function (ref)
+      (list ref '((title "Pack") (state pending) (action respond_to--message) (caller_ref lee)
+                  (executor_ref bot) (execution_integration_ref worker) (recorded_ms "fake")
+                  (source_message_ref (demo message 99)) (conversation_ref (demo conversation 99)))
+            '(lee sam)))) '(edit))
+  (list (safe (cwr/local-run lee job)) (safe (cwr/local-run lee '(demo note 2)))
+        (safe (cwr/grade--reply lee post 2 "+1")) calls (first (cwr/get--graph-state graph))))
+=> (nil nil nil nil 2)
+
+(admit room "Original" "once" "context")
+=> (0 3 4)
+
+(do
+  (set stamp (cwr/local-run lee job))
+  (list calls (and stamp (not (= stamp "fake")))
+        (cwr/local-threads lee) (cwr/local-threads sam)
+        (take (first (cwr/local-receipts lee)) 6)
+        (record/get (cwr/read--resource lee job) 'state)))
+=> ((((demo response 4) (demo message 3) (demo conversation 0))) t
+    ((demo conversation 0)) nil ("once" "context" 0 3 4 failed) pending)
+
+(do
+  (set grade (cwr/grade--reply lee post 4 "+2, helpful"))
+  (list grade
+        (record/get (cwr/read--adapter-resource lee grade) 'version_ref)
+        (record/get (cwr/review--resource lee post (cwp/define--review 'lee 2)) 'status)
+        (safe (cwr/list--grades sam post))
+        (safe (cwr/read--adapter-resource sam grade))
+        (record/get (cwr/read--resource sam grade) 'title)))
+=> ((demo grade 6) 3 passed nil nil "Pack")
+```
