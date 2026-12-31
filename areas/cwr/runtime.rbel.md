@@ -877,8 +877,9 @@ same checkpoint. A failed listener cannot undo the write.
           ; An old grade must never expose a pinned entity's copied audience.
           (when (and (not metadata) (pair? key) (pair? (rest key)) (= 'grade (second key))
                      (record/get data 'subject_ref) (integer? (record/get data 'version_ref))
-                     (row-pin (find--record instance (record/get data 'subject_ref)
-                                           (record/get data 'version_ref))))
+                     (with (at (record/get data 'version_ref)
+                            subject (find--record instance (record/get data 'subject_ref) at t))
+                       (or (not subject) (not (= at (second subject))) (row-pin subject))))
             (error 'resource-unavailable))
           (if (and (pair? key) (pair? (rest key))
                    (not (and application (shared-slot? (entity-plan (get--graph-state instance)) key)))
@@ -1038,9 +1039,9 @@ those policies, refuse grading and grade lists for entity subjects.
 
 ```rbel code=resource-grades
 (define-function read--grade-subject (session subject at)
-  (with (receipt (read--resource-version session subject at (get--session-grants session))
+  (with (receipt (cwr/read--adapter-version session subject at (get--session-grants session))
          graph (second (resolve--session session))
-         row (find--record graph subject (record/get receipt 'version_ref)))
+         row (find--record graph subject (record/get receipt 'version_ref) t))
     (when (row-pin row) (error 'resource-unavailable))
     receipt))
 
@@ -1053,7 +1054,7 @@ those policies, refuse grading and grade lists for entity subjects.
           state (get--graph-state graph)
           next (+ 1 (first state))
           ref (cwr/create--ref graph 'grade next)
-          readers (third (read--record graph actor subject version))
+          readers (third (read--record graph actor subject version t))
           grade (cwp/define--grade subject version actor score reason rubric)
           data (if request (record/with grade 'observation_request request) grade))
     (if (find--record graph ref next t) (error 'duplicate-resource-ref))
@@ -1070,6 +1071,7 @@ those policies, refuse grading and grade lists for entity subjects.
     (while rows
       (let (ref checkpoint readers data . metadata) (bel/pop rows)
         (when (and (not metadata) (pair? ref) (pair? (rest ref)) (identical? 'grade (second ref))
+                   (contains? readers (first (resolve--session session)))
                    (> checkpoint 0) (= ref (cwr/create--ref graph 'grade checkpoint))
                    (= subject (record/get data 'subject_ref))
                    (= version (record/get data 'version_ref)))
@@ -1101,7 +1103,7 @@ consumed grant. Already admitted requests retain normal retry semantics.
   (let policy (record/get (record/get (first graph) 'reviews) (list target action))
     (if policy
         (let subject (cwr/get--graph-resource-ref graph (record/get policy 'slot))
-          (if (not (= input (read--resource session subject))) (error 'different-proposal))
+          (if (not (= input (cwr/read--adapter-resource session subject))) (error 'different-proposal))
           (let review (review--resource session subject (record/get policy 'rule))
             (if (not (identical? 'passed (record/get review 'status)))
                 (error (list 'review-required (record/get review 'status)))))))))

@@ -12,7 +12,7 @@ graph after admission, so replaying the log never calls it.
   (let now (rbel/integer/to-text (rbel/now))
     (each change (if (identical? (first entry) 'batch) (rest entry) (list entry))
       (each row (third change)
-        (when (and (pair? (first row)) (contains? '(message response) (second (first row))))
+        (when (and (not (cwr/row-pin row)) (pair? (first row)) (contains? '(message response) (second (first row))))
           (let data (rest (rest (rest row)))
             (bel/xar data (put 'recorded_ms (list now) (first data)))))))))
 

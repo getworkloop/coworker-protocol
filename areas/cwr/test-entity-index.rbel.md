@@ -383,7 +383,7 @@ A real request with the same key must use the original post and audience.
   (require "entity-index.rbel.md")
   (require "adapters/graph-log.rbel.md")
   (require "adapters/local-prompts.rbel.md")
-  (set entries nil calls nil
+  (set entries nil calls nil rbel/now (function () 123)
        log/read (function (cap position)
          (let rows (drop entries position)
            (when rows (list (+ position 1) (first rows)))))
@@ -441,4 +441,18 @@ A real request with the same key must use the original post and audience.
         (safe (cwr/read--adapter-resource sam grade))
         (record/get (cwr/read--resource sam grade) 'title)))
 => ((demo grade 6) 3 passed nil nil "Pack")
+
+; Replay a grade persisted before the pinned-subject guard. At version 2
+; the message existed only as a pack row. A later adapter post cannot
+; legitimize that copied audience.
+(do
+  (set entries (append entries
+    '((commit 7 (((demo grade 7) 7 (lee sam)
+        ((subject_ref (demo message 3)) (version_ref 2) (reason "private")))) nil)))
+       reopened (cwr/initialize--graph config))
+  (graph-log/open reopened "log" "provider")
+  (list (try reason (cwr/read--adapter-resource (cwr/open--session reopened 'sam) '(demo grade 7))
+              reason 'unexpected)
+        (record/get (cwr/read--adapter-resource (cwr/open--session reopened 'lee) grade) 'version_ref)))
+=> (resource-unavailable 3)
 ```

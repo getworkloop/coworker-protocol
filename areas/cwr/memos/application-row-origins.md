@@ -27,6 +27,17 @@ also checks a mutation's parent before appending a link. Application scans
 for pending responses and grades ignore pack projections, even when a
 writer supplies identical fields and checkpoint numbers.
 
+Desktop prompts, history and receipts use adapter reads. The local provider
+only accepts a pending application response from its caller. The
+`application-dispatch` test registers a pack response at the same reference
+before queueing the application response. Only the latter runs the handler.
+
+Grades and configured reviews use the application subject and its exact
+version. Pinned subjects, including original indexed discussion subjects,
+cannot be graded until grades can follow their visibility policies. An
+old grade on a pinned subject is unavailable after replay, even if an
+application record later occupies the same reference.
+
 ## Migration limits
 
 One graph still binds one indexed logical identity to each kind. A graph
