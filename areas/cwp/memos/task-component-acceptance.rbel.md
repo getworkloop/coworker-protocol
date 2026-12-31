@@ -74,3 +74,41 @@ The task and the write log must remain unchanged.
     nil ((summary "Ship") (status assigned) (assignee ((name "Sam")))
          (available (complete)) (pending (complete))))
 ```
+
+## Page layout and actions
+
+```rbel code
+(set page task-components/page)
+```
+
+Check the page order, both headings and the lists beneath them. Each
+list must match a direct call with the intended row.
+
+```rbel example=page-layout
+(with (parts (third (render/tree (page project)))
+       sections (third (first (third parts)))
+       open (third (first sections))
+       done (third (second sections)))
+  (list (first parts) (second parts) (last parts)
+        (first open) (first done)
+        (= (first (second open))
+           (render/tree <~task-list `((tasks ,backlog) (row ,~task-row)) />))
+        (= (first (second done))
+           (render/tree <~task-list `((tasks ,(record/get project 'completed))
+                                     (row ,~compact-task-row)) />))
+        writes))
+=> ("Release" "Tasks" "End"
+    (bfds/TextStack ((title "Backlog") (subtitle "Open work")) nil)
+    (bfds/TextStack ((title "Completed") (subtitle nil)) nil)
+    t t nil)
+```
+
+Finally, simulate one explicit click after rendering. No mutation
+occurred before dispatch.
+
+```rbel example=explicit-click
+(let items (contents (render/tree <~task-row `((task ,(record/without task 'pending))) />))
+  (let button (second (third (third items)))
+    (list writes (dispatch (record/get (second button) 'onClick)))))
+=> (nil (complete))
+```

@@ -76,6 +76,12 @@ Write `((task ~task))` and read fields in the body with
 `(record/get task 'summary)`. i2 follows those reads through helpers
 and child components. Keep sample records in acceptance tests.
 
+Pass body content as ordered children. For a named child, put a tag
+in an ordinary record field, as in the [page example](../cwp/memos/task-components.rbel.md#compose-a-page).
+Unquote the tag to construct its delayed value. Keep expensive inputs
+inside the tag. Ordinary unquoted calls in the record run when the
+record is built. Use `render/tree` at the boundary where you need data.
+
 ## Give the work a name
 
 Choose a short title that names the subject. Imagine a coworker scanning
