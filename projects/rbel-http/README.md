@@ -1,25 +1,57 @@
-# Native RBel HTTP host
+# Native RBel HTTP
 
-Build with `cargo build --release --locked` here and run
-`target/release/rbel-http 8080 tests/count.rbel.md`. The program is a
-trusted RBel document exporting `server/handle`. Its single argument is
-text such as `GET /items?q=1`. Return UTF-8 text. GET and HEAD both run
-the handler. Hyper sends status 200, the byte length, text/plain with
-UTF-8 and no-store. HEAD omits the body. Other methods receive 405.
-Headers and request bodies are not exposed.
+Build with `cargo build --release --locked` here. Run a trusted program with
+`target/release/rbel-http 8080 http-server.rbel.md example.rbel.md`.
+The first argument grants a loopback port. The remaining arguments load
+RBel documents in order. Port zero grants an ephemeral port for tests.
 
-The loopback listener accepts up to 32 concurrent HTTP/1 connections
-with one request each, a 16 KiB read buffer limit and a five-second
-connection deadline. A full 16-call queue returns 503. The scheduler
-parks at `http/receive` until Hyper has parsed the request. Only the
-fixed expression in src/main.rs is evaluated. A one-shot channel
-links each result to its connection. A dropped receiver discards the
-reply. Disconnecting cannot undo a handler's effects.
+## Example program
 
-One evaluator handles requests serially and stays warm across successful
-calls. A non-text result returns 500. An uncaught evaluation error returns
-500 and reloads the document, losing in-memory state. The connection
-deadline does not preempt application code. Use short, terminating handlers.
+Save this as example.rbel.md. The server library uses the http/server
+namespace so an outbound client can keep its existing http/get binding.
 
-Run `bash tests/http.sh` after building. The fixture changes its response
-on every call, including HEAD, and deliberately fails at /fail.
+```rbel code
+(define-function log-request (request next)
+  (bel/pr (record/get request 'path))
+  (next))
+(define-function home (request) (http/server/html "<p>Welcome</p>"))
+(define-function send-message (request)
+  (http/server/text (record/get request 'body) 201))
+
+(http/server/use log-request)
+(http/server/get "/" home)
+(http/server/post "/messages" send-message)
+(http/server/listen 8080)
+```
+
+[The library](http-server.rbel.md) runs middleware and routes in declaration
+order. Return a response to stop or call `(next)` to continue. Paths match
+exactly without the query. GET also handles HEAD. Register any verb with
+`(http/server/route "PATCH" "/messages" handler)`. A miss returns 404.
+Text and HTML take a body and optional status, default to 200 and set
+no-store. For other policies pass status, body and alternating header
+names and values to `http/server/response`.
+
+## Execution and limits
+
+During startup the library registers one trusted expression with
+`schedule`. The Rust host closes registration before scheduling it.
+RBel calls http/listen and loops over http/receive and http/respond.
+The scheduler parks the evaluator until Hyper supplies a complete request.
+The receive reply is a JSON array of method, path, raw query and UTF-8
+body. The response array carries decimal status, UTF-8 body and header
+pairs. Hyper handles framing and HEAD body suppression. Network data is
+never evaluated. The host grants no outbound HTTP access.
+
+One evaluator runs handlers serially. There are 32 concurrent HTTP/1
+connections, one request per connection, a 16 KiB read buffer limit,
+a 16 KiB body limit and a five-second connection deadline. A full
+16-call queue returns 503. A disconnected client loses its reply and
+cannot undo effects. A handler error returns 500 and reloads the program,
+losing in-memory state. The connection deadline cannot preempt application
+code. Use short, terminating handlers.
+
+Run `bash tests/http.sh` after building. The independent fixture exercises
+state across GET and HEAD, partial requests, disconnect, error recovery,
+middleware, response policy, dispatch and the listener grant. See the
+[plain text demo](../cwr-client/README.md) for deployment and TLS checks.

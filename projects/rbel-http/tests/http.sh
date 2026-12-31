@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'kill "$pid" 2>/dev/null || true; rm -rf "$tmp"' EXIT
-target/release/rbel-http 0 tests/count.rbel.md >"$tmp/address" &
+target/release/rbel-http 0 http-server.rbel.md tests/count.rbel.md >"$tmp/address" &
 pid=$!
 for i in {1..100}; do
   if grep -q listening "$tmp/address"; then break; fi
@@ -25,8 +25,24 @@ exec 4<>"/dev/tcp/127.0.0.1/$port"
 printf "GET /abandoned HTTP/1.1\r\n" >&4
 exec 4>&-
 [[ $(request "$base/next") == "café GET /next!!!!!" ]]
-[[ $(curl -sS -o /dev/null -w '%{http_code}' -X POST "$base/") == 405 ]]
+[[ $(curl -sS -o /dev/null -w '%{http_code}' -X POST "$base/") == 404 ]]
 [[ $(curl -sS -o /dev/null -w '%{http_code}' "$base/fail") == 500 ]]
 [[ $(request "$base/recovered") == 'café GET /recovered!' ]]
+[[ $(request "$base/messages?x=1") == 'café GET /messages!!' ]]
+[[ $(request -D "$tmp/headers" --data-binary 'hello "world"' "$base/messages?x=1") == 'AB:x=1:hello "world"' ]]
+grep -i '^HTTP/1.1 201 ' "$tmp/headers"
+grep -i '^content-type: text/html; charset=utf-8' "$tmp/headers"
+[[ $(request -D "$tmp/headers" -X PATCH "$base/messages") == accepted ]]
+grep -i '^HTTP/1.1 202 ' "$tmp/headers"
+grep -i '^content-type: application/octet-stream' "$tmp/headers"
+grep -i '^x-trace: AB' "$tmp/headers"
+if grep -qi "^cache-control:" "$tmp/headers"; then exit 1; fi
+[[ $(curl -sS -o "$tmp/blocked" -w '%{http_code}' "$base/blocked") == 403 ]]
+[[ $(cat "$tmp/blocked") == blocked ]]
+[[ $(curl -sS -o /dev/null -w '%{http_code}' "$base/missing") == 404 ]]
 kill -0 "$pid"
 echo "Passed with PID $pid"
+if timeout 3 target/release/rbel-http 1 http-server.rbel.md tests/count.rbel.md 2>"$tmp/error"; then
+  exit 1
+fi
+grep -F 'denied operation: http/listen' "$tmp/error"

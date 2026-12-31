@@ -1,50 +1,80 @@
-//! One warm scheduled evaluator. Hyper owns every socket, including slow peers.
-use http_body_util::Full;
+//! A scheduled RBel program with a single loopback HTTP grant.
+use http_body_util::{BodyExt, Full, Limited};
 use hyper::{
     body::{Bytes, Incoming},
     server::conn::http1,
     service::service_fn,
-    Method, Request, Response,
+    Request, Response,
 };
 use hyper_util::rt::TokioIo;
-use rbel_host::{Event, HostScheduler, RbelHost, Request as Job};
-use std::{convert::Infallible, num::NonZeroUsize, path::Path, sync::Arc, time::Duration};
+use rbel_host::{Event, HostScheduler, RbelHost, RbelValue, Request as Job};
+use std::{
+    cell::RefCell, convert::Infallible, num::NonZeroUsize, path::Path, rc::Rc, sync::Arc,
+    time::Duration,
+};
 use tokio::{
     net::TcpListener,
     sync::{mpsc, oneshot, Semaphore},
     time::timeout,
 };
 
+type Reply = Response<Full<Bytes>>;
 struct Call {
-    line: String,
-    reply: oneshot::Sender<String>,
+    data: String,
+    reply: oneshot::Sender<Reply>,
 }
 
-async fn handle(
-    req: Request<Incoming>,
-    tx: mpsc::Sender<Call>,
-) -> Result<Response<Full<Bytes>>, Infallible> {
-    let mut response = Response::builder()
-        .header("cache-control", "no-store")
-        .header("content-type", "text/plain; charset=utf-8");
-    let mut body = String::new();
-    if !matches!(*req.method(), Method::GET | Method::HEAD) {
-        response = response.status(405).header("allow", "GET, HEAD");
-    } else {
-        let (reply, rx) = oneshot::channel();
-        let line = format!("{} {}", req.method(), req.uri());
-        if tx.try_send(Call { line, reply }).is_err() {
-            response = response.status(503);
-        } else if let Ok(text) = rx.await {
-            response = response.header("content-length", text.len());
-            if req.method() == Method::GET {
-                body = text;
-            }
-        } else {
-            response = response.status(500);
-        }
+fn empty(status: u16) -> Reply {
+    Response::builder()
+        .status(status)
+        .body(Full::default())
+        .unwrap()
+}
+
+async fn handle(req: Request<Incoming>, tx: mpsc::Sender<Call>) -> Result<Reply, Infallible> {
+    let (head, body) = req.into_parts();
+    let Ok(bytes) = Limited::new(body, 16384).collect().await else {
+        return Ok(empty(413));
+    };
+    let bytes = bytes.to_bytes();
+    let Ok(body) = std::str::from_utf8(&bytes) else {
+        return Ok(empty(400));
+    };
+    let data = serde_json::to_string(&[
+        head.method.as_str(),
+        head.uri.path(),
+        head.uri.query().unwrap_or_default(),
+        body,
+    ])
+    .unwrap();
+    let (reply, rx) = oneshot::channel();
+    if tx.try_send(Call { data, reply }).is_err() {
+        return Ok(empty(503));
     }
-    Ok(response.body(Full::new(Bytes::from(body))).unwrap())
+    Ok(rx.await.unwrap_or_else(|_| empty(500)))
+}
+
+fn response(data: &str) -> Result<Reply, String> {
+    let fields: Vec<String> = serde_json::from_str(data).map_err(|e| e.to_string())?;
+    let [code, body, headers @ ..] = fields.as_slice() else {
+        return Err("missing status or body".into());
+    };
+    let mut builder = Response::builder().status(code.as_str());
+    for pair in headers.chunks(2) {
+        let [name, value] = pair else {
+            return Err("missing header value".into());
+        };
+        if ["content-length", "transfer-encoding", "connection"]
+            .iter()
+            .any(|h| name.eq_ignore_ascii_case(h))
+        {
+            return Err("framing header reserved".into());
+        }
+        builder = builder.header(name, value);
+    }
+    builder
+        .body(Full::new(Bytes::copy_from_slice(body.as_bytes())))
+        .map_err(|e| e.to_string())
 }
 
 async fn listen(listener: TcpListener, tx: mpsc::Sender<Call>) -> std::io::Result<()> {
@@ -65,31 +95,39 @@ async fn listen(listener: TcpListener, tx: mpsc::Sender<Call>) -> std::io::Resul
     }
 }
 
-fn load(path: &Path) -> Result<RbelHost, String> {
+// Only trusted startup documents can register the scheduled entry point.
+fn load(documents: &[String]) -> Result<Job, String> {
     let mut host = RbelHost::new()?;
-    host.bind_request("http/receive");
-    host.load_document(path)?;
-    Ok(host)
+    for grant in ["http/listen", "http/receive", "http/respond"] {
+        host.bind_request(grant);
+    }
+    let entry = Rc::new(RefCell::new(None));
+    let slot = entry.clone();
+    host.bind_value("schedule", move |form| {
+        if slot.borrow().is_some() {
+            return Err("already scheduled".into());
+        }
+        *slot.borrow_mut() = Some(form.as_text()?);
+        Ok(RbelValue::symbol("t"))
+    });
+    for path in documents {
+        host.load_document(Path::new(path))?;
+    }
+    let source = entry.borrow_mut().take().ok_or("no scheduled program")?;
+    host.bind_value("schedule", |_| Err("startup only".into()));
+    Ok(Job::Expression(host.start_evaluation(&source)?))
 }
 
-async fn serve(port: u16, path: &Path) -> Result<(), String> {
-    let mut host = load(path)?;
+async fn serve(port: u16, documents: &[String]) -> Result<(), String> {
     let mut symbols = RbelHost::new()?;
     let mut scheduler = HostScheduler::new(NonZeroUsize::MIN, NonZeroUsize::new(8192).unwrap());
-    let listener = TcpListener::bind(("127.0.0.1", port))
-        .await
-        .map_err(|e| e.to_string())?;
-    println!("listening {}", listener.local_addr().unwrap());
-    let (tx, mut rx) = mpsc::channel(16);
-    let driver = tokio::spawn(listen(listener, tx));
+    let mut incoming: Option<mpsc::Receiver<Call>> = None;
+    let mut pending: Option<oneshot::Sender<Reply>> = None;
     let mut count = 0u64;
     loop {
-        let job =
-            host.start_evaluation(r#"(server/handle (rbel/capability "http/receive" "next"))"#)?;
         scheduler
-            .submit(Job::Expression(job))
+            .submit(load(documents)?)
             .map_err(|_| "scheduler full")?;
-        let mut reply = None;
         loop {
             match scheduler
                 .run_one(&mut symbols)
@@ -97,37 +135,56 @@ async fn serve(port: u16, path: &Path) -> Result<(), String> {
                 .1
             {
                 Event::Waiting {
-                    token, capability, ..
-                } if capability == "http/receive" && reply.is_none() => {
-                    let call = loop {
-                        match rx.recv().await {
-                            Some(call) if call.reply.is_closed() => continue,
-                            Some(call) => break call,
-                            None => return Err(format!("listener stopped: {:?}", driver.await)),
+                    token,
+                    capability,
+                    input,
+                } => {
+                    let result = match capability.as_str() {
+                        "http/listen" if input == port.to_string() => {
+                            if incoming.is_none() {
+                                let socket = TcpListener::bind(("127.0.0.1", port))
+                                    .await
+                                    .map_err(|e| e.to_string())?;
+                                println!("listening {}", socket.local_addr().unwrap());
+                                let (tx, rx) = mpsc::channel(16);
+                                tokio::spawn(listen(socket, tx));
+                                incoming = Some(rx);
+                            }
+                            String::new()
                         }
+                        "http/receive" if pending.is_none() => {
+                            let rx = incoming.as_mut().ok_or("not listening")?;
+                            loop {
+                                let call = rx.recv().await.ok_or("listener stopped")?;
+                                if !call.reply.is_closed() {
+                                    pending = Some(call.reply);
+                                    break call.data;
+                                }
+                            }
+                        }
+                        "http/respond" => {
+                            let sink = pending.take().ok_or("no request")?;
+                            match response(&input) {
+                                Ok(reply) => {
+                                    count += 1;
+                                    eprintln!("RBel response {count} status={}", reply.status());
+                                    let _ = sink.send(reply);
+                                }
+                                Err(e) => eprintln!("invalid response: {e}"),
+                            }
+                            String::new()
+                        }
+                        _ => return Err(format!("invalid or denied operation: {capability}")),
                     };
-                    reply = Some(call.reply);
-                    assert!(scheduler.reply(token, Ok(call.line)));
+                    assert!(scheduler.reply(token, Ok(result)));
                 }
-                Event::ExpressionComplete(next, value) => {
-                    host = *next;
-                    let sink = reply.ok_or("missing request")?;
-                    match value.as_text() {
-                        Ok(text) => {
-                            count += 1;
-                            eprintln!("RBel completed {count} bytes={}", text.len());
-                            let _ = sink.send(text);
-                        }
-                        Err(e) => eprintln!("invalid response: {e}"),
-                    }
-                    break;
-                }
-                Event::Failed(e) => {
-                    drop(reply);
+                Event::Failed(e) if pending.is_some() => {
+                    drop(pending.take());
                     eprintln!("handler failed: {e}");
-                    host = load(path)?;
                     break;
                 }
+                Event::Failed(e) => return Err(e),
+                Event::ExpressionComplete(..) => return Ok(()),
                 Event::Suspended | Event::Cleaning => tokio::task::yield_now().await,
                 _ => return Err("unexpected scheduler event".into()),
             }
@@ -137,12 +194,12 @@ async fn serve(port: u16, path: &Path) -> Result<(), String> {
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args().collect();
-    let [_, port, program] = &args[..] else {
-        return Err("usage: rbel-http PORT PROGRAM".into());
+    let [_, port, documents @ ..] = &args[..] else {
+        return Err("usage: rbel-http ALLOWED_PORT DOCUMENT...".into());
     };
     tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?
-        .block_on(serve(port.parse()?, Path::new(program)))?;
+        .block_on(serve(port.parse()?, documents))?;
     Ok(())
 }
