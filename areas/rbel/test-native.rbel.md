@@ -65,6 +65,13 @@ Code output does not repeat a completed binding on reload.
 => t
 ```
 
+Component reader reports malformed tags.
+
+```rbel example=native-component-reader-reports-malformed-tags
+(rust/test "document_repl::tests::component_reader_reports_malformed_tags")
+=> t
+```
+
 Ctrl d exits in raw and extended terminal modes.
 
 ```rbel example=native-ctrl-d-exits-in-raw-and-extended-terminal-modes
