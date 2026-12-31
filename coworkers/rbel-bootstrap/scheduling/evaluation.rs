@@ -29,6 +29,8 @@ pub(super) struct Pending {
 pub(super) struct Call {
     request: (String, String),
     tagged: bool,
+    #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
+    operand: Value,
 }
 
 // The public Bel evaluator asks for a tagged primitive result so that its
@@ -54,9 +56,16 @@ pub(super) fn begin_request(e: &Evaluator, op: Primitive, args: &[Value]) -> Opt
     if !e.request_capabilities.contains(&name) || e.capabilities.contains_key(name.as_str()) {
         return None;
     }
+    #[cfg(not(all(target_os = "wasi", rbel_wasm_embed)))]
     let data = crate::document_repl::bel_text(input.clone()).ok()?;
+    // Preserve the existing typed Wasm wire format. Only encoded data
+    // crosses JSPI. The operand itself stays in this continuation.
+    #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
+    let data = String::new();
     Some(Step::Await(Box::new(Call {
         request: (name, data),
+        #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
+        operand: input.clone(),
         tagged,
     })))
 }
@@ -87,11 +96,15 @@ impl RbelHost {
     /// Bel entry. Use a dedicated host per outstanding evaluation.
     pub fn start_evaluation(mut self, expression: &str) -> Result<Evaluation> {
         let form = crate::document_repl::read_one(&mut self.evaluator, expression)?;
-        Ok(Evaluation {
+        Ok(self.start_form(form))
+    }
+
+    pub(crate) fn start_form(self, form: Value) -> Evaluation {
+        Evaluation {
             host: Box::new(self),
             execution: execution::Execution::Start(form),
             profile: Default::default(),
-        })
+        }
     }
 }
 
@@ -118,6 +131,22 @@ impl Evaluation {
     }
 
     pub(crate) fn reply(&mut self, result: Result<String>) -> Result<()> {
+        self.reply_value(result.map(|text| text_value(&text)))
+    }
+
+    #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
+    pub(crate) fn exchange(&mut self) -> Result<()> {
+        let execution::Execution::Resume(_, pending) = &self.execution else {
+            unreachable!()
+        };
+        let Step::Await(call) = &pending.step else {
+            unreachable!()
+        };
+        let result = crate::wasm_host::call(&call.request.0, call.operand.clone());
+        self.reply_value(result)
+    }
+
+    fn reply_value(&mut self, result: Result<Value>) -> Result<()> {
         let execution::Execution::Resume(_, pending) = &mut self.execution else {
             unreachable!("only waiting evaluations accept replies")
         };
@@ -125,8 +154,8 @@ impl Evaluation {
             unreachable!()
         };
         let value = match result {
-            Ok(text) if call.tagged => entry(symbol("t"), text_value(&text)),
-            Ok(text) => text_value(&text),
+            Ok(value) if call.tagged => entry(symbol("t"), value),
+            Ok(value) => value,
             Err(error) => {
                 let message = format!("host capability {}: {error}", call.request.0);
                 if !call.tagged {

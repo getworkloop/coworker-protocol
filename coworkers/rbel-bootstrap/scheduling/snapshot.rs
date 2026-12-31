@@ -1,6 +1,7 @@
 //! Native CLI snapshot reads. Only bytes and cancellation flags cross threads.
 //! A fresh process per job also releases cyclic evaluator graphs on every exit.
 use super::*;
+use crate::ReplyToken;
 mod shared;
 pub(crate) use shared::bind_writer;
 use std::io::{Read, Write};
@@ -43,12 +44,12 @@ struct Job {
     id: u64,
     index: usize,
     image: Arc<Vec<u8>>,
-    cancelled: Arc<AtomicBool>,
+    interest: ReplyToken,
 }
 
 impl Job {
     fn run(self) -> Option<Vec<u8>> {
-        let stop = || self.cancelled.load(Ordering::Relaxed);
+        let stop = || !self.interest.is_live();
         if stop() { return None }
         let mut child = Command::new(std::env::current_exe().ok()?)
             .args(["--snapshot-worker", &self.index.to_string()])
@@ -84,7 +85,8 @@ impl Job {
 }
 
 struct Pool {
-    jobs: mpsc::Sender<Job>,
+    jobs: Option<mpsc::Sender<Job>>,
+    threads: Vec<std::thread::JoinHandle<()>>,
     replies: mpsc::Receiver<(u64, Option<Vec<u8>>)>,
 }
 
@@ -93,17 +95,27 @@ impl Pool {
         let (jobs, rx) = mpsc::channel::<Job>();
         let rx = Arc::new(Mutex::new(rx));
         let (tx, replies) = mpsc::channel();
+        let mut threads = Vec::new();
         for _ in 0..n {
             let (rx, tx) = (rx.clone(), tx.clone());
-            std::thread::spawn(move || loop {
+            threads.push(std::thread::spawn(move || loop {
                 let job = rx.lock().unwrap().recv();
                 let Ok(job) = job else { break };
                 let id = job.id;
                 let result = std::panic::catch_unwind(|| job.run()).unwrap_or(None);
                 if tx.send((id, result)).is_err() { break }
-            });
+            }));
         }
-        Self { jobs, replies }
+        Self { jobs: Some(jobs), replies, threads }
+    }
+}
+
+impl Drop for Pool {
+    fn drop(&mut self) {
+        self.jobs.take();
+        for thread in self.threads.drain(..) {
+            let _ = thread.join();
+        }
     }
 }
 
@@ -114,13 +126,13 @@ pub(super) struct Scheduler {
     readers: Option<shared::Readers>,
     pub(super) deadline: Option<Instant>,
     pub(super) ticks: u16,
-    pending: HashMap<u64, (Value, Arc<AtomicBool>)>,
+    pending: HashMap<u64, (Value, ReplyToken)>,
     next: u64,
 }
 
 impl Drop for Scheduler {
     fn drop(&mut self) {
-        for (_, cancel) in self.pending.values() { cancel.store(true, Ordering::Relaxed); }
+        for (_, cancel) in self.pending.values() { cancel.retire(); }
     }
 }
 
@@ -140,6 +152,7 @@ pub(super) fn dispatch(e: &mut Evaluator, op: &Value, arg: &Value) -> Result<Val
             if tasks.is_empty() || tasks.len() + e.snapshots.pending.len() > LIMIT {
                 return Ok(Value::Nil)
             }
+            e.snapshots.next.checked_add(tasks.len() as u64).ok_or("snapshot IDs exhausted")?;
             let mut reads = Vec::new();
             let mut callbacks = Vec::new();
             for task in tasks {
@@ -160,17 +173,17 @@ pub(super) fn dispatch(e: &mut Evaluator, op: &Value, arg: &Value) -> Result<Val
             for (index, callback) in callbacks.into_iter().enumerate() {
                 scheduler.next += 1;
                 let id = scheduler.next;
-                let cancelled = Arc::new(AtomicBool::new(false));
-                pool.jobs.send(Job { id, index, image: image.clone(), cancelled: cancelled.clone() })
+                let interest = ReplyToken::new();
+                pool.jobs.as_ref().unwrap().send(Job { id, index, image: image.clone(), interest: interest.clone() })
                     .map_err(|_| "snapshot pool stopped")?;
-                scheduler.pending.insert(id, (callback, cancelled));
+                scheduler.pending.insert(id, (callback, interest));
             }
             Ok(symbol("t"))
         }
         "cancel" => {
             for (callback, flag) in e.snapshots.pending.values_mut() {
                 if identical(callback, arg) {
-                    flag.store(true, Ordering::Relaxed);
+                    flag.retire();
                     *callback = Value::Nil;
                 }
             }
@@ -183,8 +196,10 @@ pub(super) fn dispatch(e: &mut Evaluator, op: &Value, arg: &Value) -> Result<Val
             let (id, bytes) = if op.as_ref() == "wait" {
                 replies.recv().map_err(|_| "snapshot pool stopped")?
             } else if let Ok(reply) = replies.try_recv() { reply } else { return Ok(Value::Nil) };
-            let (callback, cancelled) = e.snapshots.pending.remove(&id).unwrap();
-            if !cancelled.load(Ordering::Relaxed) {
+            let Some((callback, interest)) = e.snapshots.pending.remove(&id) else {
+                return Ok(list([Value::Nil]));
+            };
+            if interest.retire() {
                 let result = bytes.and_then(|bytes| Evaluator::decode_data(&bytes).ok())
                     .map(|value| list([value])).unwrap_or(Value::Nil);
                 return Ok(list([callback, result]));

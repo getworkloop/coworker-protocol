@@ -17,6 +17,8 @@ export class StepLimitExceeded extends Error {
 export class MemoryLimitExceeded extends Error {}
 
 export interface HostOptions {
+  /** Run a disposable child list call or datum on the process scheduler. */
+  process?: { quantum: number; signal?: AbortSignal };
   /** Build a one-use datum evaluator in a disposable child worker. */
   prepareDatum?: boolean;
   /** Install the native read-datum and write-datum data codecs. */
@@ -48,6 +50,8 @@ type Operation =
 type Bridge =
   & {
     memory: WebAssembly.Memory;
+    rbel_process_grant?(ptr: number, size: number): number;
+    rbel_process_quantum?(quantum: number): void;
     rbel_prepare_datum?(): number;
     rbel_set_step_limit?(limit: bigint): void;
     rbel_step_limit_exceeded?(): number;
@@ -188,6 +192,7 @@ export class RBel {
       },
     }, { get: (target, key: string) => target[key] ?? (() => 8) });
 
+    const process = "capabilities" in options ? options.process : undefined;
     let retained: Uint8Array | undefined;
     function call(
       np: number,
@@ -197,6 +202,16 @@ export class RBel {
       out: number,
       cap: number,
     ) {
+      // A null name with no buffers yields a runnable continuation. A
+      // retained oversized reply always has a non-null output buffer.
+      if (
+        process && np === 0 && n === 0 && rp === 0 && len === 0 && out === 0 &&
+        cap === 0
+      ) {
+        return new Promise<number>((resume) => {
+          setTimeout(() => resume(process.signal?.aborted ? -1 : 0), 0);
+        });
+      }
       if (np === 0 && n === 0 && rp === 0 && len === 0) {
         const bytes = retained;
         retained = undefined;
@@ -269,6 +284,27 @@ export class RBel {
     const memory = bridge.memory;
     if (bounded && bounded !== memory) {
       throw Error("Expected the sandbox Wasm build");
+    }
+    if (process) {
+      if (
+        !bridge.rbel_process_quantum || !Number.isInteger(process.quantum) ||
+        process.quantum <= 0 || process.quantum > 0xffffffff
+      ) {
+        throw Error("Invalid RBel process configuration");
+      }
+      bridge.rbel_process_quantum(process.quantum);
+      for (const name of capabilities!.keys()) {
+        const bytes = encoder.encode(name);
+        const ptr = bridge.rbel_alloc(bytes.length);
+        try {
+          new Uint8Array(memory.buffer, ptr, bytes.length).set(bytes);
+          if (!bridge.rbel_process_grant?.(ptr, bytes.length)) {
+            throw Error("Invalid RBel process grant");
+          }
+        } finally {
+          bridge.rbel_free(ptr, bytes.length);
+        }
+      }
     }
     if (maxSteps !== undefined) {
       if (!bridge.rbel_set_step_limit || !bridge.rbel_step_limit_exceeded) {

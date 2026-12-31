@@ -1,6 +1,77 @@
 # A process model for RBEL
 
-## Decision to test
+See [verification commands and results](VERIFICATION.md) for the native,
+WASM, snapshot and Project/Task checks.
+
+## Runtime contract
+
+`Processes::tick()` advances one runnable continuation on HostScheduler.
+The owner decides where to run that turn. `submit` accepts a parsed
+evaluation with exactly its existing bindings. The project reader and the
+disposable WASM adapter use this path. `spawn` and `register` retain the
+original trusted host factory interface described below.
+
+Use `launch(source, policy, deadline)` for managed native roots. Register
+trusted child expressions with `program(name, source, policy)`. The owner
+selects names, grants and per-process fuel. A child must be named in the
+parent's child set. Both its grants and its own child set must be subsets
+of the parent's, and its fuel ceiling cannot exceed the parent's. No
+synchronous callbacks or parent globals are copied. Each child spends
+its own fuel. There is no aggregate family CPU budget. A managed parent
+returning or failing cancels its descendants. Explicit cancellation
+revokes the subtree immediately. Disposal retains each slot until the
+terminal event. A supervisor must continue pumping after the parent exits.
+
+A quantum limits outer evaluator dispatches per turn. Total fuel charges
+nested dispatches too. Parking, waking and returning a continuation at a
+quantum boundary spend no extra dispatch. Mailboxes enforce both message
+count and bytes. Managed native driver requests and replies also use the
+byte ceiling per message. Deadlines are cooperative. Parsing, primitives,
+native callbacks and destruction may outlast a turn.
+
+`ReplyToken::is_live()` lets a driver abandon unnecessary work. Only the
+owner can authorize a commit. Check `authorized(pid, &token)`, revalidate
+application authority and the pinned version, then publish without yielding
+on that owner. An external service still needs its own atomic check.
+Cancelling a wait cannot undo a published effect. Successful replies
+consume the token even when the continuation subsequently fails.
+
+### Worker placement
+
+One fresh WASM instance runs a single admitted child. Both registered
+receivers and dynamic forms enter the same queue. JSPI transports a
+typed capability exchange or a cooperative yield. Each worker has a
+private message port. The launch signal identifies the parent-owned
+lifetime outside the instance. Numeric process addresses have no meaning
+across instances. TypeScript limits launches and concurrent instances,
+owns timers and terminates workers. A deadline limits the parent's wait.
+A synchronous primitive or document load can continue until it returns.
+The existing instance counter includes loading. The dynamic form entry
+still requires a bounded worker, no application grants and explicit
+memory, time, input, output, step and launch ceilings.
+
+The [Project/Task policy](../../../areas/cwp/memos/task-sandbox-parent.rbel.md)
+keeps write authority in the graph owner. The child receives only copied
+query and proposal data. Automatic restart, durable receipts, cross-worker
+mailboxes, per-family heap accounting and OS-level containment remain open.
+Use trusted programs only.
+
+### Native snapshot lifetime
+
+The native snapshot transports use the same revocable one-shot tokens.
+Cancellation drops the pending callback immediately. Retired requests
+still occupy capacity until the completion is pumped. Image jobs stop
+their subprocess and join their I/O threads. Shutdown retires tokens
+before joining the pool. A shared lane skips queued cancelled jobs and
+can finish an in-flight immutable read under its existing deadline. Its
+late result cannot enter the writer. Releasing a callback or dropping
+a request's root handle does not compact the append-only block arena or
+clear a warm replica's cache. The project pool owns a separate read-only
+pipe from pin through result, checks the deadline before publication and
+reaps a cancelled foreground pipe before warming a replacement. A shared
+background read may finish for another subscriber at the same prefix.
+
+## Original decision to test
 
 Let an RBEL process issue an ordinary sequential call and give up its turn
 while the host waits for I/O. Its local variables and return point belong
@@ -15,7 +86,7 @@ project reader yields its OS thread, then resumes the same evaluation.
 TeamWorkloop's store exchange writes a request and synchronously reads
 the next reply on a shared pipe. These are separate bottlenecks.
 
-## First slice in this change
+## Original request and reply interface
 
 One process is one trusted expression on its own RbelHost. The embedding
 grants specific names with `bind_request` and submits expressions to one
@@ -80,7 +151,7 @@ test timeout accommodates CI. The timed variant holds the lock for at least
 This establishes isolation of a pending I/O wait. It does not predict graph
 latency when all readers are occupied or when a query itself consumes CPU.
 
-## Next increments
+## Original roadmap
 
 1. **Run an actual graph read.** Give a trusted graph driver a bounded set
    of independent readers. A single writer serializes graph mutations.
@@ -148,5 +219,5 @@ A cancelled or exited recipient rejects new messages.
 Children inherit the parent's absolute deadline. The embedding waits until
 the next event or the earliest `deadline()`, then calls `run_one` even on
 timeout. Expiration wins at the next turn, including over a queued reply.
-An embedding must reap driver operations on cancellation. Exiting a parent
-does not automatically terminate or restart its children.
+An embedding must reap driver operations on cancellation. The legacy factory interface leaves children running after normal parent
+exit. Managed roots use the stricter ownership rule above.

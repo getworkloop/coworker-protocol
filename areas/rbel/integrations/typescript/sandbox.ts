@@ -14,7 +14,9 @@ export interface SandboxProgram {
   inputs: ReadonlyMap<string, readonly [string, ...string[]]>;
   /** Allow one parent-supplied datum up to this many encoded bytes. */
   maxInputBytes?: number;
-  /** Loaded in order. Only these documents are visible to this child. */
+  /** Load only this root and let require resolve its dependencies. */
+  entry?: string;
+  /** Loaded in order when no entry is specified. Only these documents are visible to this child. */
   sources?: ReadonlyMap<string, string>;
   /** Host-owned callbacks. Their external state is shared across runs. */
   grants?: ReadonlyMap<string, SandboxGrant>;
@@ -32,15 +34,35 @@ export function sandboxRunner(
     launches: number;
     maxBytes: number;
     maxSteps?: number;
+    /** Dispatches per turn. Independent of the cumulative step ceiling. */
+    quantum?: number;
+    /** Busy refusals do not consume a launch. */
+    maxActive?: number;
     /** Total calls across all selected grants, per launch. */
     maxCalls?: number;
     maxMemoryPages?: number;
     timeoutMs?: number;
   },
-): Capability {
+): {
+  (request: unknown, signal?: AbortSignal): Promise<string[]>;
+  close(): Promise<void>;
+} {
   let remaining = limits.launches;
   const ceiling = limits.maxBytes;
-  const { maxSteps, maxMemoryPages, timeoutMs, maxCalls } = limits;
+  const { maxSteps, maxMemoryPages, timeoutMs, maxCalls, quantum, maxActive } =
+    limits;
+  if (
+    quantum !== undefined &&
+    (!validLimit(quantum) || !quantum || quantum > 0xffffffff)
+  ) {
+    throw Error("Invalid sandbox quantum");
+  }
+  if (maxActive !== undefined && (!validLimit(maxActive) || !maxActive)) {
+    throw Error("Invalid sandbox capacity");
+  }
+  if (quantum !== undefined && !supportsProcesses(module)) {
+    throw Error("Rebuild RBel Wasm for process scheduling");
+  }
   if (
     maxMemoryPages !== undefined &&
     (!validLimit(maxMemoryPages) || maxMemoryPages < 128 ||
@@ -64,7 +86,10 @@ export function sandboxRunner(
   ) {
     throw Error("Invalid sandbox limits");
   }
-  const registry = new Map<string, Required<SandboxProgram>>();
+  const registry = new Map<
+    string,
+    Required<Omit<SandboxProgram, "entry">> & Pick<SandboxProgram, "entry">
+  >();
   for (const [name, program] of programs) {
     const inputs = new Map<string, [string, ...string[]]>();
     for (const [key, args] of program.inputs) inputs.set(key, [...args]);
@@ -74,7 +99,11 @@ export function sandboxRunner(
     if (
       program.maxInputBytes !== undefined && !validLimit(program.maxInputBytes)
     ) throw Error("Invalid sandbox input limit");
+    if (program.entry !== undefined && !program.sources?.has(program.entry)) {
+      throw Error("Missing sandbox entry");
+    }
     registry.set(name, {
+      entry: program.entry,
       maxInputBytes: program.maxInputBytes ?? 0,
       receiver: program.receiver,
       sources: new Map(program.sources),
@@ -84,7 +113,7 @@ export function sandboxRunner(
   }
   const active = new Set<AbortController>();
   let closed = false;
-  const run: Capability = async (request) => {
+  const run = async (request: unknown, owner?: AbortSignal) => {
     if (closed) return ["failed", "closed"];
     if (
       !Array.isArray(request) || request.length < 3 ||
@@ -111,11 +140,17 @@ export function sandboxRunner(
     if (requested.some((name) => !program.grants.has(name))) {
       return ["denied", "grant"];
     }
+    if (owner?.aborted) return ["failed", "cancelled"];
+    if (maxActive !== undefined && active.size >= maxActive) {
+      return ["limit", "busy"];
+    }
     if (!remaining) return ["limit", "launches"];
     remaining--;
 
     const controller = new AbortController();
     const { signal } = controller;
+    const cancel = () => controller.abort();
+    owner?.addEventListener("abort", cancel, { once: true });
     let calls = 0;
     let exceeded = false;
     const capabilities: Record<string, Capability> = Object.create(null);
@@ -129,12 +164,25 @@ export function sandboxRunner(
           throw Error("Sandbox call limit exceeded");
         }
         calls++;
-        return handler(value, signal);
+        // Settle the JSPI stack even if the driver ignores cancellation.
+        // Each launch and wait has a distinct signal and promise.
+        return new Promise((resolve, reject) => {
+          const abort = () => reject(signal.reason);
+          signal.addEventListener("abort", abort, { once: true });
+          Promise.resolve().then(() => {
+            signal.throwIfAborted();
+            return handler(value, signal);
+          }).then(resolve, reject).finally(() =>
+            signal.removeEventListener("abort", abort)
+          );
+        });
       };
     }
     const job: SandboxJob = {
       module,
       sources: program.sources,
+      entry: program.entry,
+      quantum,
       receiver: program.receiver,
       args,
       direct,
@@ -146,11 +194,13 @@ export function sandboxRunner(
     active.add(controller);
     try {
       const reply = timeoutMs === undefined
-        ? await evaluateChild(job, capabilities)
+        ? await evaluateChild(job, capabilities, undefined, signal)
         : await runWorker(job, capabilities, timeoutMs, signal);
       if (exceeded) return ["limit", "calls"];
-      return closed ? ["failed", "closed"] : reply;
+      if (closed) return ["failed", "closed"];
+      return signal.aborted ? ["failed", "cancelled"] : reply;
     } finally {
+      owner?.removeEventListener("abort", cancel);
       active.delete(controller);
       controller.abort();
     }
@@ -162,6 +212,12 @@ export function sandboxRunner(
   return run;
 }
 
+function supportsProcesses(module: WebAssembly.Module) {
+  return WebAssembly.Module.exports(module).some((x) =>
+    x.kind === "function" && x.name === "rbel_process_quantum"
+  );
+}
+
 export interface EvaluationJob {
   module: WebAssembly.Module;
   form: string;
@@ -171,6 +227,8 @@ export interface EvaluationJob {
 }
 
 export interface SandboxJob {
+  entry?: string;
+  quantum?: number;
   module: WebAssembly.Module;
   sources: ReadonlyMap<string, string>;
   receiver: string;
@@ -186,12 +244,19 @@ export async function evaluateChild(
   job: SandboxJob | EvaluationJob,
   capabilities: Record<string, Capability>,
   waitForForm?: () => Promise<string>,
+  signal?: AbortSignal,
 ) {
   const { module, max, maxSteps, maxMemoryPages } = job;
   const dynamic = "form" in job;
   try {
     const child = await RBel.create(module, {
       datums: !dynamic,
+      process: supportsProcesses(module)
+        ? {
+          quantum: dynamic ? 65536 : job.quantum ?? 65536,
+          signal,
+        }
+        : undefined,
       prepareDatum: Boolean(waitForForm),
       maxSteps,
       sources: dynamic ? undefined : job.sources,
@@ -211,7 +276,13 @@ export async function evaluateChild(
         return ["datum", result];
       }
       const { sources, receiver, args } = job;
-      for (const path of sources.keys()) await child.load(path);
+      for (
+        const path of job.entry === undefined ? sources.keys() : [job.entry]
+      ) {
+        signal?.throwIfAborted();
+        await child.load(path);
+      }
+      signal?.throwIfAborted();
       // Only the registered receiver is code. Keep every argument in the
       // text channel and decode direct inputs as data inside the child.
       const call = job.direct
@@ -267,6 +338,7 @@ function runWorker(
       return resolve(["failed", "worker"]);
     }
     let done = false;
+    let sequence = 0;
     const cancel = () => finish(["failed", "closed"]);
     signal.addEventListener("abort", cancel, { once: true });
     const timer = setTimeout(
@@ -289,13 +361,17 @@ function runWorker(
       if (done) return;
       if (performance.now() >= end) return finish(timeout);
       if (data.result) return finish(data.result);
+      if (data.wait !== sequence + 1 || !Number.isSafeInteger(data.wait)) {
+        return;
+      }
+      sequence = data.wait;
       const handler = capabilities[data.name];
       if (!handler) return finish(["denied", "grant"]);
       try {
         const reply = await handler(data.value);
         if (done) return;
         if (performance.now() >= end) return finish(timeout);
-        worker.postMessage({ reply });
+        worker.postMessage({ wait: data.wait, reply });
       } catch {
         if (!done) finish(["failed", "evaluation"]);
       }

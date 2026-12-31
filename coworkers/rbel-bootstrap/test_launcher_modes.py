@@ -37,6 +37,7 @@ esac
 
             self.assertTrue(enabled("--crate-type", "lib"))
             self.assertTrue(enabled("--crate-type=rlib", "--crate-name=rbel_host"))
+            self.assertTrue(enabled("--target", "wasm32-wasip1", "--cfg", "rbel_wasm_embed"))
             self.assertFalse(enabled("--no-pgo"))
             self.assertFalse(enabled("--crate-type=rlib", "--target", "wasm32-wasip1"))
             self.assertFalse(enabled("--target=wasm32-unknown-unknown", "--crate-type", "lib"))

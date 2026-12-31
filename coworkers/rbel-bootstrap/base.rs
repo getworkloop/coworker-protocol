@@ -2120,6 +2120,8 @@ impl Evaluator {
             snapshots: Default::default(),
             trace: None, profile_control: Default::default(), streams: Default::default(), character_guard: None, compiled_character_check: false, character_stream_context: None, capabilities: Default::default(),
             #[cfg(feature = "scheduling")]
+            process_fuel: None,
+            #[cfg(feature = "scheduling")]
             request_capabilities: Default::default(),
             globals, reference_equality: None, reference_example_result: None, materialized_decimals: Default::default(), component_aliases: Default::default(), document, bel_source: false, origin: None, document_locals: None, document_namespace: Default::default(), exports: Default::default(), block_kind: None, loaded_output: Vec::new(), formatting: false, printer_seen: None, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, private_sources: Default::default(), trusted_printer_image: false,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
@@ -3107,8 +3109,6 @@ impl Evaluator {
                     return Err("snapshot reader deadline exceeded".into());
                 }
             }
-            #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
-            super::super::wasm_host::charge_step()?;
             #[cfg(feature = "scheduling")]
             if let Some(budget) = &mut turn {
                 if budget.remaining == 0 || matches!(step, Step::Await(_)) {
@@ -3124,6 +3124,14 @@ impl Evaluator {
                 }
                 budget.remaining -= 1;
             }
+            // A yield or a parked continuation consumes no dispatch. Charge
+            // nested machine calls too, even when they cannot be preempted.
+            #[cfg(feature = "scheduling")]
+            if let Some(left) = &mut self.process_fuel {
+                *left = left.checked_sub(1).ok_or("RBel step limit exceeded")?;
+            }
+            #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
+            super::super::wasm_host::charge_step()?;
             #[cfg(all(feature = "scheduling", rbel_startup_images))]
             // Finish the guard before re-entering the original application.
             // Its ordinary live checks still run. No callback has run yet.

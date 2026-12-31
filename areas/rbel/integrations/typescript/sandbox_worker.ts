@@ -14,13 +14,18 @@ port.onmessage = async (
   { data }: { data: { job: SandboxJob | EvaluationJob; prepare?: boolean } },
 ) => {
   const job = data.job;
+  // The private port identifies the launch. Correlate waits within it too.
+  let sequence = 0;
   const capabilities = Object.fromEntries(
     ("form" in job ? [] : job.grants).map((
       name,
     ) => [name, (value: unknown) =>
       new Promise((resolve) => {
-        port.onmessage = ({ data }) => resolve(data.reply);
-        port.postMessage({ name, value });
+        const wait = ++sequence;
+        port.onmessage = ({ data }) => {
+          if (data.wait === wait) resolve(data.reply);
+        };
+        port.postMessage({ wait, name, value });
       })]
     ),
   );

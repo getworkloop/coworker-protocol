@@ -66,6 +66,8 @@ fn stale_completion_cannot_wake_the_next_call_or_another_scheduler() {
     let expr = r#"(rbel/capability "store/read" (rbel/capability "store/read" "first"))"#;
     let id = q.submit(request(expr)).ok().unwrap();
     let second = other.submit(request(READ)).ok().unwrap();
+    assert_ne!(id, second);
+    assert!(!q.cancel(second));
     let foreign = waiting(&mut other, &mut reader, second, "first");
     let token = waiting(&mut q, &mut reader, id, "first");
     assert!(!q.reply(foreign.clone(), Ok("wrong".into())));

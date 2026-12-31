@@ -247,21 +247,21 @@ fn main() -> Result<()> {
 // Each turn enters a fixed project handler. Only the project decodes pipe
 // data. Suspensions keep the reader's graph private to this evaluation.
 fn read_turns(mut host: RbelHost) -> Result<()> {
-    use rbel_host::Turn;
-    let budget = std::num::NonZeroUsize::new(32_768).unwrap();
+    use rbel_host::{processes::Processes, Event};
+    use std::num::NonZeroUsize;
+    let mut runtime = Processes::new(NonZeroUsize::MIN, NonZeroUsize::new(32_768).unwrap(), 0, 0);
     loop {
-        let mut task = host.start_evaluation("(project/read-turn)")?;
+        runtime.submit(host.start_evaluation("(project/read-turn)")?, None)?;
         loop {
-            match task.resume(budget)? {
-                Turn::Suspended(next) => {
-                    task = next;
-                    thread::yield_now();
-                }
-                Turn::Complete(reader, result) => {
+            match runtime.tick().ok_or("reader stopped")?.1 {
+                Event::Suspended => thread::yield_now(),
+                Event::ExpressionComplete(reader, result) => {
                     if result.as_symbol() != Some("t") { return Ok(()); }
                     host = *reader;
                     break;
                 }
+                Event::Failed(error) => return Err(error.into()),
+                _ => return Err("unexpected reader event".into()),
             }
         }
     }

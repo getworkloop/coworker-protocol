@@ -35,7 +35,7 @@ struct Request {
     id: u64,
     slot: usize,
     args: [String; 3],
-    cancelled: Arc<AtomicBool>,
+    interest: ReplyToken,
 }
 
 pub(super) struct Readers {
@@ -104,7 +104,7 @@ impl Readers {
                     let mut poisoned = false;
                     for req in rx {
                         let mut result = None;
-                        if !poisoned && !req.cancelled.load(Ordering::Relaxed) {
+                        if !poisoned && req.interest.is_live() {
                             stats.reset();
                             let [root, version, key] = &req.args;
                             let slot = req.slot;
@@ -123,7 +123,7 @@ impl Readers {
                                 poisoned = true;
                             }
                             match read {
-                                Ok(Ok(bytes)) if !poisoned && bytes.len() <= MAX_BYTES => {
+                                Ok(Ok(bytes)) if !poisoned && req.interest.is_live() && bytes.len() <= MAX_BYTES => {
                                     result = Some(bytes)
                                 }
                                 Ok(Err(err)) => trace(format!("failure {lane} {err}")),
@@ -237,17 +237,17 @@ pub(super) fn submit(s: &mut Scheduler, reads: Vec<Value>, callbacks: Vec<Value>
     for ((slot, args), callback) in jobs.into_iter().zip(callbacks) {
         s.next += 1;
         let id = s.next;
-        let cancelled = Arc::new(AtomicBool::new(false));
+        let interest = ReplyToken::new();
         let lane = slot % pool.lanes.len();
         pool.lanes[lane]
             .send(Request {
                 id,
                 slot,
                 args,
-                cancelled: cancelled.clone(),
+                interest: interest.clone(),
             })
             .map_err(|_| "reader stopped")?;
-        s.pending.insert(id, (callback, cancelled));
+        s.pending.insert(id, (callback, interest));
     }
     Ok(symbol("t"))
 }

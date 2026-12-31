@@ -21,6 +21,7 @@ enum Operation {
     Proper,
     MapSymbol { last: Value },
     Take { items: Value, last: Value },
+    CompactTake { remaining: usize, last: Value },
     Snoc { item: Value, last: Value },
     FindPair { return_suffix: bool },
     AllPairs,
@@ -101,7 +102,16 @@ fn operation(
         }
         // take calls bel/first with the count first. Drive the walk with
         // its unary digits so a finite count can also bound a cyclic input.
-        let digits = signed_whole_digits(&count, "+")?;
+        let Some(digits) = signed_whole_digits(&count, "+") else {
+            // Decimal literals from 1000 onward can use a compact integer.
+            // Validate the entire descriptor before copying any cells. Use
+            // the same live definition guards and ceiling as unary counts.
+            let remaining = crate::eval::base::bounded_compact_integer_text(&count, 4)?
+                .parse::<usize>().ok()?;
+            if remaining > 4096 { return None; }
+            e.scheduled_first(target, stack, globe)?;
+            return Some((items, Operation::CompactTake { remaining, last: Value::Nil }));
+        };
         e.scheduled_first(target, stack, globe)?;
         return Some((
             digits,
@@ -345,6 +355,28 @@ impl Walk {
         if matches!(self.operation, Operation::ReleaseCount { .. } | Operation::BuildSum { .. }) {
             return self.release_count(e);
         }
+        if let Operation::CompactTake { remaining, last } = &mut self.operation {
+            // The finite count bounds even a cyclic input. Do not inspect
+            // an improper tail after consuming the requested prefix.
+            for _ in 0..CHUNK.min(*remaining) {
+                let Value::Pair(cell) = &self.cursor else {
+                    return if matches!(self.cursor, Value::Nil) {
+                        complete(e, self.call, self.output)
+                    } else {
+                        self.decline(e)
+                    };
+                };
+                let (head, next) = cell.borrow().clone();
+                push_copy(&mut self.output, last, &head);
+                self.cursor = next;
+                *remaining -= 1;
+            }
+            return if *remaining == 0 || matches!(self.cursor, Value::Nil) {
+                complete(e, self.call, self.output)
+            } else {
+                Step::ListWalk(self)
+            };
+        }
         // Checking a unary digit only reads its tag. Amortize suspension
         // across more cells than the walks that allocate list output.
         let batch = if matches!(self.operation,
@@ -369,7 +401,8 @@ impl Walk {
                 let fields = cell.borrow();
                 match &mut self.operation {
                     Operation::Proper => {}
-                    Operation::ReleaseCount { .. } | Operation::BuildSum { .. } => unreachable!(),
+                    Operation::ReleaseCount { .. } | Operation::BuildSum { .. }
+                    | Operation::CompactTake { .. } => unreachable!(),
                     Operation::CountText(_) | Operation::Compare { .. }
                     | Operation::FirstNumber { .. } | Operation::LastAddend { .. } => {
                         if !named(&fields.0, "t") {
@@ -478,7 +511,8 @@ impl Walk {
             | Operation::Keep { .. }
             | Operation::Take { .. }
             | Operation::MapSymbol { .. } => self.output,
-            Operation::ReleaseCount { .. } | Operation::BuildSum { .. } => unreachable!(),
+            Operation::ReleaseCount { .. } | Operation::BuildSum { .. }
+            | Operation::CompactTake { .. } => unreachable!(),
             Operation::FirstNumber { first, second, action } => {
                 // The next operand may alias any part of the first spine.
                 self.checkpoint = Default::default();

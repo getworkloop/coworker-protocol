@@ -5,7 +5,12 @@ pub mod processes;
 #[path = "scheduling/queue.rs"]
 mod queue;
 #[cfg(feature = "scheduling")]
-pub use queue::{Event, HostScheduler, ReplyToken, Request, RequestId};
+pub use queue::{Event, HostScheduler, Request, RequestId};
+#[cfg(any(feature = "scheduling", all(rbel_startup_images, unix)))]
+#[path = "scheduling/reply.rs"]
+mod reply;
+#[cfg(any(feature = "scheduling", all(rbel_startup_images, unix)))]
+pub use reply::ReplyToken;
 #[cfg(feature = "scheduling")]
 pub use eval::{Cleanup, Evaluation, SymbolRead, SymbolTurn, Turn};
 mod data_cache;

@@ -331,13 +331,28 @@ terminates its active workers and rejects further launches. In-process
 callbacks must cooperate with cancellation. Register a fresh runner per
 parent and avoid sharing callbacks with mutable state.
 
+Set `entry` on a registered program to load just that document and resolve
+its dependencies with `require`. Otherwise the host loads sources in order.
+Pass an optional owner signal as `run(request, signal)` to revoke one child.
+A revoked launch returns `["failed", "cancelled"]`. The host rejects
+late replies even if the callback ignores its signal. A callback that
+writes externally must independently recheck permission before commit.
+`maxActive` limits simultaneous launches. Busy refusals spend no launch.
+
+New builds run disposable receivers and forms on the
+[process scheduler](../../../../coworkers/rbel-bootstrap/scheduling/PROCESSES.md).
+The default quantum is 65,536 dispatches. Set `quantum` on a registered
+runner to require this ABI and choose a different turn length. Older
+modules work without this option and retain synchronous scheduling.
+Use a worker deadline and finite fuel for CPU-intensive jobs.
+
 After building both modules as described below, run the full set from
 the repository root.
 
 ```sh
 deno test --allow-env=RBEL_WASM,RBEL_SANDBOX_WASM \
   --allow-read=areas/cwr,areas/rbel/sandbox.rbel.md,areas/rbel/sandbox-preview.rbel.md,areas/rbel/integrations/typescript,"$RBEL_WASM","$RBEL_SANDBOX_WASM" \
-  areas/rbel/integrations/typescript/{sandbox_eval_test,sandbox_test,sandbox_memory_test,sandbox_preview_test,test}.ts
+  areas/rbel/integrations/typescript/{process_test,sandbox_eval_test,sandbox_test,sandbox_memory_test,sandbox_preview_test,test}.ts
 ```
 
 ### Evaluator step budgets
