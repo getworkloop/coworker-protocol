@@ -1,7 +1,7 @@
-// Loopback-only host adapter. Mount before static assets, outside the data directory.
+// Loopback host adapter with opt-in pinned lab HTTPS. Mount before static assets, outside the data directory.
 import { DatabaseSync } from "node:sqlite";
 import { Buffer } from "node:buffer";
-import { generateKeyPairSync, sign } from "node:crypto";
+import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import {
   generateAuthenticationOptions,
   generateRegistrationOptions,
@@ -21,6 +21,7 @@ type Session = {
 };
 type Ticket = {
   op: string;
+  enrollment?: string;
   challenge: string;
   handle: string;
   owner?: Session;
@@ -42,9 +43,10 @@ export function createIdentity(
   const url = new URL(origin);
   const rpID = url.hostname;
   if (
-    url.origin !== origin || url.protocol !== "http:" ||
-    !["localhost", "127.0.0.1"].includes(rpID)
-  ) throw Error("Expected local HTTP origin");
+    url.origin !== origin ||
+    !(url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(rpID) ||
+      url.protocol === "https:" && origin === Deno.env.get("GRAPH_LAB_ORIGIN"))
+  ) throw Error("Unexpected controller origin");
   Deno.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
   if ((Deno.statSync(dataDir).mode! & 0o077) !== 0) {
     throw Error("Use a private identity directory (0700)");
@@ -56,6 +58,7 @@ export function createIdentity(
   lock.lockSync(true);
   const db = new DatabaseSync(dataDir + "/personal-v2.sqlite");
   db.exec(`
+ CREATE TABLE IF NOT EXISTS enrollment(digest TEXT PRIMARY KEY, expires INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS roots(principal TEXT PRIMARY KEY,secret TEXT NOT NULL, handle TEXT UNIQUE NOT NULL);
  CREATE TABLE IF NOT EXISTS controllers(
  id TEXT PRIMARY KEY,device TEXT UNIQUE, principal TEXT REFERENCES roots(principal),
@@ -71,9 +74,12 @@ export function createIdentity(
   }
   const tickets = new Map<string, Ticket>(),
     sessions = new Map<string, Session>();
-  const name = "personal_" + url.port;
+  const lab = url.protocol === "https:";
+  const name = lab ? "__Host-personal" : "personal_" + url.port;
   const cookie = (id: string, seconds: number) =>
-    `${name}=${id}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${seconds}`;
+    `${name}=${id}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${seconds}${
+      lab ? "; Secure" : ""
+    }`;
   let closed = false;
   function drop(id: string) {
     const s = sessions.get(id);
@@ -175,6 +181,15 @@ export function createIdentity(
           if (t.until <= Date.now()) tickets.delete(k);
         }
         if (tickets.size >= 256) return denied();
+        let enrollment: string | undefined;
+        if (lab && op === "create") {
+          if (typeof body.code !== "string") return denied();
+          enrollment = createHash("sha256").update(body.code).digest("hex");
+          if (
+            !db.prepare("SELECT 1 FROM enrollment WHERE digest=? AND expires>?")
+              .get(enrollment, Date.now())
+          ) return denied();
+        }
         const handle = owner
           ? String(
             db.prepare("SELECT handle FROM roots WHERE principal=?").get(
@@ -206,6 +221,7 @@ export function createIdentity(
         const ticket = token();
         tickets.set(ticket, {
           op,
+          enrollment,
           challenge: options.challenge,
           handle,
           owner,
@@ -282,6 +298,12 @@ export function createIdentity(
       db.exec("BEGIN IMMEDIATE");
       try {
         if (!principal) {
+          if (
+            lab &&
+            (!t.enrollment ||
+              !db.prepare("DELETE FROM enrollment WHERE digest=? AND expires>?")
+                .run(t.enrollment, Date.now()).changes)
+          ) throw Error("Enrollment unavailable");
           const keys = generateKeyPairSync("ed25519");
           const raw = Buffer.from(
             keys.publicKey.export({ format: "jwk" }).x!,
