@@ -29,7 +29,10 @@ try {
       parent.messageRef[2],
     );
     room = branch.ref[2];
-    await (await branch.sendMessage("@assistant first question")).completion;
+    Deno.writeTextFileSync(root + "/disconnect-once", "");
+    const recovered =
+      await (await branch.sendMessage("@assistant first question")).completion;
+    assert.equal(recovered.text, "Reviewed the launch.");
     await (await older.sendMessage(
       "@assistant before Justin joined",
     )).completion;
@@ -71,6 +74,16 @@ try {
       const failed = await (await chat.sendMessage("@assistant " + request))
         .completion;
       assert.match(failed.text, /mention me again/);
+      if (request === "missing final") {
+        assert.match(failed.text, /without a final answer/);
+        assert.deepEqual(failed.work, [
+          "work-v1",
+          0,
+          "Progress only",
+          "Failure code: missing_final",
+        ]);
+      }
+      if (request === "failed turn") assert.match(failed.text, /turn failed/);
       assert.deepEqual(saved(room), previous);
       if (request === "reuse id") Deno.removeSync(root + "/reuse-id");
     }
@@ -92,6 +105,7 @@ try {
       prompt.seen,
       /text-only parent.*first question.*Reviewed the launch.*silent context/s,
     );
+    assert.match(prompt.seen, /without a final answer.*turn failed/s);
     assert.doesNotMatch(prompt.seen, /graph performance|find the decision/);
     const upgraded = saved(room);
     assert.equal(upgraded.id, prompt.threadId);

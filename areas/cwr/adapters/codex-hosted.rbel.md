@@ -481,17 +481,30 @@ while waiting for the answer. The host publishes the final message as
 the reply and shows commentary separately as progress.
 
 ```rbel code
+; Only a matching terminal event can supply a reason. Provider error
+; messages may contain private input. Never send them to the room.
+(define-function report--failure (turn)
+  (let info (record/get (record/get turn "error") "codexErrorInfo")
+    (emit "failure"
+      (if (not turn) "missing_final"
+          (= (record/get turn "status") "interrupted") "interrupted"
+          (= info "unauthorized") "authentication"
+          (= info "usageLimitExceeded") "usage_limit"
+          (= info "contextWindowExceeded") "context_limit"
+          (= info "serverOverloaded") "overloaded"
+          "turn_failed"))))
+
 (define-function respond (thread protocol current actions invocation uuid)
   (codex-app-server/operation-request "turn/start"
     (record/create "threadId" thread "input" (create--content current nil invocation)))
   (let watch (create--turn-observer thread)
-    (if (= protocol "text") (codex-app-server/await-text thread "turn/start" watch)
+    (if (= protocol "text") (codex-app-server/await-text thread "turn/start" watch nil report--failure)
         (codex-app-server/await-chat thread
           (function (call name args)
             (if (contains? '("cwr_list_actions" "cwr_invoke_action") name)
                 (perform--action call name actions)
                 (call--conversation-tool call name args uuid)))
-          watch))))
+          watch report--failure))))
 ```
 
 ## Resume from the last saved message
