@@ -5,6 +5,15 @@ two readers when the machine has room for two extra copies of the graph.
 The third and fourth readers together saved about one more second of
 store replay on this fixture and used about 12 GiB more memory.
 
+## Desktop opening reads
+
+Use [bench_open.py](bench_open.py) to time the catalog, history index,
+notifications and reactions on a synthetic graph. Run the seed command
+once, then use the same log in each checkout. Compare the reply digests
+and the per-operation medians separately from startup. See the
+[January 1 comparison](../../memos/posts/2027-01-01-desktop-opening-reads.md)
+for results with and without the two optimizations.
+
 ## Store protocol
 
 All runs used disposable copies of one SQLite backup on the same Linux
