@@ -30,6 +30,10 @@ Planner and VM changes follow the [ordinary PR process](../../coworkers/rbel-boo
 
 ### Schedule the machines
 
+For a separate Linux comparison, the [dev VM runbook](cloud/dev-vm.md)
+covers setup, verification and cleanup of a private four-hour worker.
+Keep those measurements separate from the reference machine results.
+
 1. The coordinator pins one clean merged revision. Give each agent an isolated checkout and branch, a distinct hypothesis, a checked primary workload and a place for raw results. Record the owner, machine and scope in the project workspace’s experiment log before editing. Agents return patches and evidence to the coordinator.
 2. Use the two M2 Max Studios for independent trials. The third agent can use the local M4 Max when the coordinator releases it. Reserve that machine for final acceptance. Keep SSH aliases and checkout paths in local operator notes. If a machine is unavailable, queue its measurements and continue independent analysis.
 3. Check the revision, pinned development environment, available tools and machine load before timing. Build both arms on the same host with identical flags. Allow one timing job per machine. Keep other builds, tests and profiling off that host while it measures. Never pool timings across machines or compare a Studio candidate with a laptop baseline.
