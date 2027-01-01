@@ -140,7 +140,7 @@ export const failureMessages = {
 export class DeliveryFailure extends Error {
   constructor(
     readonly code: keyof typeof failureMessages,
-    readonly beforeTurn = false,
+    readonly retryable = false,
   ) {
     super(code);
   }
@@ -296,7 +296,7 @@ export class WorkerTransport {
       upgrade,
     };
     this.input(printValue(delivery));
-    let started = false;
+    let setupOnly = true;
     let providerLine: string | undefined;
     let actionText: string | undefined;
     while (true) {
@@ -372,8 +372,15 @@ export class WorkerTransport {
               : "unknown",
           );
         case "write": {
-          if (!started && JSON.parse(value).method === "turn/start") {
-            started = true;
+          // Even an unacknowledged history injection can change a retained thread.
+          if (setupOnly) {
+            setupOnly = [
+              "initialize",
+              "initialized",
+              "thread/start",
+              "thread/resume",
+            ]
+              .includes(JSON.parse(value).method);
           }
           let outbound = turn ? refSchemas(value, intents) : value;
           if (actionText !== undefined) {
@@ -405,7 +412,7 @@ export class WorkerTransport {
         }
         case "read": {
           const response = await this.receive();
-          if (!response) throw new DeliveryFailure("disconnected", !started);
+          if (!response) throw new DeliveryFailure("disconnected", setupOnly);
           timing?.observe("read", response);
           providerLine = response;
           this.input(response);

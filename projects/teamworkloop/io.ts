@@ -1139,8 +1139,8 @@ async function respond(delivery: Delivery, retry = true): Promise<void> {
     if (server) await stop(server.id);
     servers.delete(thread);
     if (!server?.cancelled) {
-      // Once turn/start has been sent, actions may already have taken effect.
-      if (retry && failure.beforeTurn && source > 0) {
+      // Retry setup only. History or actions may otherwise be duplicated.
+      if (retry && failure.retryable && source > 0) {
         return respond(delivery, false);
       }
       if (timing) finishTiming(thread, source, "failed");

@@ -7,9 +7,10 @@ before reporting that it sent it.
 
 The [checkpoint example](../../areas/cwr/adapters/codex-hosted.rbel.md#retry-a-delivery)
 shows how to return an answer that was already saved. Without a saved
-answer, the host can still retry a provider disconnect once if it has
-yet to send `turn/start`. After sending that request, even a missing
-acknowledgement leaves the outcome uncertain.
+answer, the host can still retry a provider disconnect once during
+setup. The cutoff comes before `thread/inject_items` as well as
+`turn/start`. A lost acknowledgement can leave the same history in a
+retained thread twice if the host repeats the injection.
 
 The [worker test](../../projects/teamworkloop/test_delivery_failure.ts)
 exercises both sides of that boundary. The room gets a short explanation

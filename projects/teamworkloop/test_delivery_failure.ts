@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
 import { DeliveryFailure, WorkerTransport } from "./worker_transport.ts";
-import { checkpoint } from "./codex_checkpoint.ts";
+import { checkpoint, commit } from "./codex_checkpoint.ts";
 
 // Script the app server, keeping the real worker, transport and checkpoint.
 async function exercise(code: string, info?: unknown) {
@@ -52,14 +52,21 @@ async function exercise(code: string, info?: unknown) {
       },
     },
   ];
-  if (code === "disconnected") events.length = info ? 0 : 4;
+  const replay = code === "disconnected" && info === "history";
+  if (replay) {
+    commit(folder, 1, { id: "thread", through: 0, protocol: "cwr" });
+    events[1] = { id: "thread/resume", result: { thread: { id: "thread" } } };
+    events.length = 2;
+  } else if (code === "disconnected") events.length = info === "setup" ? 0 : 4;
   const progress: string[] = [];
-  let starts = 0;
+  let starts = 0, injections = 0;
   const client = new WorkerTransport(
     folder,
     false,
     (line) => {
-      if (JSON.parse(line).method === "turn/start") starts++;
+      const { method } = JSON.parse(line);
+      if (method === "turn/start") starts++;
+      if (method === "thread/inject_items") injections++;
     },
     () =>
       Promise.resolve(events.length ? JSON.stringify(events.shift()) : null),
@@ -71,22 +78,35 @@ async function exercise(code: string, info?: unknown) {
     async () => null,
   );
   try {
-    const before = code === "disconnected" && Boolean(info);
+    const before = code === "disconnected" && info === "setup";
     await assert.rejects(
-      client.deliver([folder, 1, 1, "", "", "", [], [
-        "alice",
-        "@assistant review",
+      client.deliver([
+        folder,
+        1,
+        2,
         "",
-        null,
-        null,
-        0,
-        [],
-      ]], (text) => progress.push(text)),
+        "",
+        "",
+        replay
+          ? [["bob", "prior post", "", ["room", "message", 1], null, 0, []]]
+          : [],
+        [
+          "alice",
+          "@assistant review",
+          "",
+          null,
+          null,
+          0,
+          [],
+        ],
+      ], (text) => progress.push(text)),
       (e: unknown) =>
         e instanceof DeliveryFailure && e.code === code &&
-        e.beforeTurn === before && !JSON.stringify(e).includes("private"),
+        e.retryable === before && !JSON.stringify(e).includes("private"),
     );
-    assert.equal(starts, before ? 0 : 1);
+    assert.equal(starts, before || replay ? 0 : 1);
+    assert.equal(injections, replay ? 1 : 0);
+    if (replay) assert.equal(checkpoint(folder, 1)?.through, 0);
     assert.deepEqual(progress, code === "disconnected" ? [] : ["Checking."]);
     assert.equal(checkpoint(folder, 1)?.reply, undefined);
   } finally {
@@ -100,8 +120,9 @@ await exercise("usage_limit", "usageLimitExceeded");
 await exercise("turn_failed", { unexpected: "private" });
 await exercise("interrupted");
 await exercise("missing_final");
-await exercise("disconnected", true);
-await exercise("disconnected", false);
+await exercise("disconnected", "setup");
+await exercise("disconnected", "turn");
+await exercise("disconnected", "history");
 console.log(
   "Passed failure classification, privacy and pre-turn retry boundary",
 );
