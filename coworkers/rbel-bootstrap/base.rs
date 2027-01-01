@@ -72,7 +72,7 @@ pub(super) struct ExpansionHistory(Vec<ExpansionChange>);
 
 #[cfg(rbel_startup_images)]
 enum ExpansionChange {
-    Site(Rc<Pair>, bool, Option<HostExpansion>),
+    Site(Rc<Pair>, bool, Option<Box<HostExpansion>>),
     Immediate(Rc<Pair>),
     Template(Rc<TemplateCall>, Option<(u64, Primitive)>),
 }
@@ -2983,9 +2983,9 @@ impl Evaluator {
                 self.note_private_control_fill(&syntax);
                 let _stable = syntax.stable_expansion_shape.replace(starting_revision == self.expansion_revision);
                 let immediate_call = syntax.stable_expansion_shape.get().then(|| ImmediateCall::from_form(&value)).flatten();
-                let _previous = syntax.host_expansion.replace(Some(HostExpansion {
+                let _previous = syntax.host_expansion.replace(Some(Box::new(HostExpansion {
                     revision: self.expansion_revision, callable, form: value.clone(), immediate_call,
-                }));
+                })));
                 #[cfg(rbel_startup_images)]
                 if let Some(history) = &mut self.library.expansion_history {
                     history.0.push(ExpansionChange::Site(syntax, _stable, _previous));

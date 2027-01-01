@@ -289,7 +289,7 @@ struct Pair {
     character_watch: Cell<u8>,
     character_revision: Cell<u64>,
     // Cached lowering of trusted bootstrap instructions.
-    host_expansion: RefCell<Option<HostExpansion>>,
+    host_expansion: RefCell<Option<Box<HostExpansion>>>,
     stable_expansion_shape: Cell<bool>,
     // A missing site distinguishes generated syntax from syntax read without a file.
     source: std::cell::OnceCell<Rc<source::SourceSite>>,
