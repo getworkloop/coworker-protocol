@@ -6,6 +6,7 @@ use crate::eval::Closure;
 
 const CHUNK: usize = 256;
 const DIGIT_BATCH: usize = 4 * CHUNK;
+const TAKE_LIMIT: usize = 4096;
 
 enum Filter {
     Pair,
@@ -21,6 +22,7 @@ enum Operation {
     Proper,
     MapSymbol { last: Value },
     Take { items: Value, last: Value },
+    TakeCompact { remaining: usize, last: Value },
     Snoc { item: Value, last: Value },
     FindPair { return_suffix: bool },
     AllPairs,
@@ -99,17 +101,23 @@ fn operation(
                 }
             });
         }
-        // take calls bel/first with the count first. Drive the walk with
-        // its unary digits so a finite count can also bound a cyclic input.
-        let digits = signed_whole_digits(&count, "+")?;
+        // take calls bel/first with the count first. A finite count can
+        // bound a cyclic input. Validate unary digits as we walk, or check
+        // the entire compact descriptor before copying any items.
+        let last = Value::Nil;
+        let walk = if let Some(digits) = signed_whole_digits(&count, "+") {
+            (digits, Operation::Take { items, last })
+        } else {
+            let max_digits = TAKE_LIMIT.ilog10() as usize + 1;
+            let text = crate::eval::base::bounded_compact_integer_text(&count, max_digits)?;
+            let remaining = text.parse::<usize>().ok()?;
+            if remaining > TAKE_LIMIT {
+                return None;
+            }
+            (items, Operation::TakeCompact { remaining, last })
+        };
         e.scheduled_first(target, stack, globe)?;
-        return Some((
-            digits,
-            Operation::Take {
-                items,
-                last: Value::Nil,
-            },
-        ));
+        return Some(walk);
     };
     let (items, operation) = if name.as_ref() == "snoc" {
         let [items @ Value::Pair(_), item] = fixed_fields(operands)? else {
@@ -345,6 +353,28 @@ impl Walk {
         if matches!(self.operation, Operation::ReleaseCount { .. } | Operation::BuildSum { .. }) {
             return self.release_count(e);
         }
+        if let Operation::TakeCompact { remaining, last } = &mut self.operation {
+            // The cursor follows the input, so stop at the count even if
+            // the next tail is improper. Keep the original call for Bel.
+            for _ in 0..(*remaining).min(CHUNK) {
+                let cell = match &self.cursor {
+                    Value::Nil => break,
+                    Value::Pair(cell) => cell,
+                    _ => return self.decline(e),
+                };
+                let next = {
+                    let input = cell.borrow();
+                    push_copy(&mut self.output, last, &input.0);
+                    input.1.clone()
+                };
+                self.cursor = next;
+                *remaining -= 1;
+            }
+            if *remaining == 0 || matches!(self.cursor, Value::Nil) {
+                return complete(e, self.call, self.output);
+            }
+            return Step::ListWalk(self);
+        }
         // Checking a unary digit only reads its tag. Amortize suspension
         // across more cells than the walks that allocate list output.
         let batch = if matches!(self.operation,
@@ -369,7 +399,9 @@ impl Walk {
                 let fields = cell.borrow();
                 match &mut self.operation {
                     Operation::Proper => {}
-                    Operation::ReleaseCount { .. } | Operation::BuildSum { .. } => unreachable!(),
+                    Operation::ReleaseCount { .. }
+                    | Operation::BuildSum { .. }
+                    | Operation::TakeCompact { .. } => unreachable!(),
                     Operation::CountText(_) | Operation::Compare { .. }
                     | Operation::FirstNumber { .. } | Operation::LastAddend { .. } => {
                         if !named(&fields.0, "t") {
@@ -384,7 +416,7 @@ impl Walk {
                     Operation::Take { items, last } => {
                         // Keep the typed traversal's 4096-digit admission limit.
                         // A short list still needs the complete whole check.
-                        if self.count > 4096 || !named(&fields.0, "t") {
+                        if self.count > TAKE_LIMIT || !named(&fields.0, "t") {
                             drop(fields);
                             return self.decline(e);
                         }
@@ -478,7 +510,9 @@ impl Walk {
             | Operation::Keep { .. }
             | Operation::Take { .. }
             | Operation::MapSymbol { .. } => self.output,
-            Operation::ReleaseCount { .. } | Operation::BuildSum { .. } => unreachable!(),
+            Operation::ReleaseCount { .. }
+            | Operation::BuildSum { .. }
+            | Operation::TakeCompact { .. } => unreachable!(),
             Operation::FirstNumber { first, second, action } => {
                 // The next operand may alias any part of the first spine.
                 self.checkpoint = Default::default();
@@ -903,6 +937,157 @@ mod tests {
         assert!(identical(&target, &e.globals["mev"]));
         assert!(middle.upgrade().is_none());
         assert_eq!(unary_length(shared, batch), Some(batch));
+    }
+
+    fn compact_count(text: &str) -> Value {
+        list([
+            symbol("lit"),
+            symbol("num"),
+            symbol("foreign"),
+            symbol("integer"),
+            list([symbol("foreign-integer"), crate::eval::text_value(text)]),
+        ])
+    }
+
+    fn take_call() -> (Evaluator, Value, [Value; 6]) {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let Value::Pair(cell) = e.public_cell(&symbol("bel/first"), &globe).unwrap() else {
+            unreachable!()
+        };
+        let mut call = std::array::from_fn(|_| Value::Nil);
+        call[0] = cell.borrow().1.clone();
+        (e, globe, call)
+    }
+
+    fn take_result(e: &Evaluator, step: Step) -> Value {
+        let Step::Call(target, args) = step else {
+            panic!("expected a completed prefix")
+        };
+        assert!(identical(&target, &e.globals["mev"]));
+        let Value::Pair(results) = &args[1] else {
+            panic!("missing result")
+        };
+        let result = results.borrow().0.clone();
+        result
+    }
+
+    #[test]
+    fn take_with_a_compact_count_copies_batches_and_shares_elements() {
+        let (mut e, globe, mut call) = take_call();
+        let tokens = [list([symbol("a")]), list([symbol("b")])];
+        for (len, n) in [
+            (0usize, 2048),
+            (3, 2048),
+            (1, 0),
+            (511, 256),
+            (511, 257),
+            (1001, 999),
+            (1001, 1000),
+            (8192, 2048),
+            (4096, 4096),
+        ] {
+            let input = Value::list((0..len).map(|i| tokens[i % 2].clone()), Value::Nil);
+            call[1] = list([compact_count(&n.to_string()), input.clone()]);
+            let mut step = start(&mut e, &call, &globe).expect("expected a compact count");
+            for _ in 1..len.min(n).div_ceil(CHUNK) {
+                let Step::ListWalk(next) = step else {
+                    panic!("missing batch")
+                };
+                step = next.advance(&e);
+            }
+            let result = take_result(&e, step);
+            if len.min(n) > 0 {
+                assert!(!identical(&result, &input));
+            }
+            let items = crate::eval::proper_list(result).unwrap();
+            assert_eq!(items.len(), len.min(n));
+            for (item, token) in items.iter().zip(tokens.iter().cycle()) {
+                assert!(identical(item, token));
+            }
+        }
+    }
+
+    #[test]
+    fn take_with_a_compact_count_only_checks_the_requested_prefix() {
+        let (mut e, globe, mut call) = take_call();
+        let input = Value::list(std::iter::repeat_n(symbol("x"), CHUNK), symbol("dot"));
+        call[1] = list([compact_count("2048"), input.clone()]);
+        let Some(Step::ListWalk(next)) = start(&mut e, &call, &globe) else {
+            panic!("missing batch")
+        };
+        let Step::Call(target, args) = next.advance(&e) else {
+            panic!("expected Bel fallback")
+        };
+        assert!(identical(&target, &e.globals["rbel/builtin-applylit"]));
+        assert_eq!(args.len(), call.len());
+        for (actual, original) in args.iter().zip(&call) {
+            assert!(identical(actual, original));
+        }
+
+        call[1] = list([compact_count("256"), input]);
+        let step = start(&mut e, &call, &globe).unwrap();
+        assert_eq!(
+            crate::eval::proper_list(take_result(&e, step))
+                .unwrap()
+                .len(),
+            CHUNK
+        );
+
+        let cycle = list([symbol("x")]);
+        let Value::Pair(cell) = &cycle else {
+            unreachable!()
+        };
+        cell.borrow_mut().1 = cycle.clone();
+        call[1] = list([compact_count("257"), cycle.clone()]);
+        let Some(Step::ListWalk(next)) = start(&mut e, &call, &globe) else {
+            panic!("missing batch")
+        };
+        let result = take_result(&e, next.advance(&e));
+        cell.borrow_mut().1 = Value::Nil;
+        assert_eq!(crate::eval::proper_list(result).unwrap().len(), CHUNK + 1);
+    }
+
+    #[test]
+    fn take_checks_compact_counts_and_live_integer_dependencies() {
+        let (mut e, globe, mut call) = take_call();
+        for text in ["-1", "4097", "0001", "20480", "204a", "-0", ""] {
+            call[1] = list([compact_count(text), Value::Nil]);
+            assert!(start(&mut e, &call, &globe).is_none(), "{text}");
+        }
+        let count = compact_count("2048");
+        call[1] = list([count.clone(), list([symbol("item")])]);
+        assert!(start(&mut e, &call, &globe).is_some());
+        let [_, _, _, _, descriptor] = fixed_fields(&count).unwrap();
+        let [_, text] = fixed_fields(&descriptor).unwrap();
+        e.runtime_call("xar", vec![text.clone(), Value::Character('0')])
+            .unwrap();
+        assert!(start(&mut e, &call, &globe).is_none());
+        e.runtime_call("xar", vec![text, Value::Character('2')])
+            .unwrap();
+        assert!(start(&mut e, &call, &globe).is_some());
+
+        for name in [
+            "=",
+            "-",
+            "bel/whole",
+            "bel/first",
+            "bel/int",
+            "rbel/integer/reference-whole",
+            "rbel/integer/reference-subtract",
+            "rbel/integer/public-int",
+        ] {
+            let cell = e.public_cell(&symbol(name), &globe).unwrap();
+            let Value::Pair(pair) = &cell else {
+                unreachable!()
+            };
+            let saved = pair.borrow().1.clone();
+            e.runtime_call("xdr", vec![cell.clone(), symbol("changed")])
+                .unwrap();
+            assert!(start(&mut e, &call, &globe).is_none(), "{name} rebound");
+            e.runtime_call("xdr", vec![cell, saved]).unwrap();
+            assert!(start(&mut e, &call, &globe).is_some(), "{name} restored");
+        }
     }
 
     #[test]
