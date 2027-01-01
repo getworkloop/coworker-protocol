@@ -1,5 +1,9 @@
 # Google Cloud graph measurement pilot
 
+For an interactive RBel lab worker, follow the [dev VM runbook](dev-vm.md).
+It sets up Rust and LLVM on a private Debian VM with a four-hour lifetime.
+The pilot below runs a graph comparison unattended and deletes its VM on exit.
+
 Compare two trusted public commits on one fresh VM. The [graph workload](../../../areas/rbel/benchmark-graph.rbel.md) checks the actor, graph identity, checkpoint, version and inbox data before reporting seconds per call for authorization and a resource read. These are prepared graph operations. Startup, graph construction and AI response time are outside the timer.
 
 ## First run
