@@ -49,3 +49,5 @@
 ## Appendix
 
 <!-- Link supporting material and related intents here. Keep this section last. -->
+<!-- If the direction changed, link the dated post explaining why.
+     See memos/policies/posts.md and resources/templates/POST.md at the repo root. -->

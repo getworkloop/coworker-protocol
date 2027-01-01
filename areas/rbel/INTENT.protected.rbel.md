@@ -73,6 +73,7 @@ This intent applies across evaluator versions until it is replaced or retired.
 
 ## Appendix
 
+- [Why RBel leaves interpreter step counts open](../../memos/posts/2027-01-01-strategic-precision-tactical-ambiguity.md)
 - [Parent coworkerprotocol.org intent](../../INTENT.protected.rbel.md)
 - [RBel language draft](./rbel.rbel.md)
 - [Bel guide and source](./bel.rbel.md)

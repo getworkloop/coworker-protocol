@@ -61,6 +61,9 @@ weren’t part of. Give them the context behind a decision where it matters.
 Knowing the reason for a choice lets them judge whether it fits their own
 circumstances.
 
+When a decision changes how others should work, [record the story](posts.md)
+and link to it from the current guidance.
+
 ### Focus on the work
 
 Once readers know what the document covers, get to the work. **Meta**
