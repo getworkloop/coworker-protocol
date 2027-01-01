@@ -7,6 +7,7 @@ from pathlib import Path
 import select
 import sqlite3
 import subprocess
+import time
 
 PROJECT = Path(__file__).resolve().parent
 STATE = "(let (checkpoint rows receipts . indexes) (cwr/get--graph-state runner/graph) (list checkpoint (length receipts)))"
@@ -63,12 +64,21 @@ def host(exe, out, phase):
                 proc.wait()
 
 
-def ask(proc, form, answer):
+def ask(proc, form, answer, *, timeout=120):
     # The project's stdin reader accepts one source form per line.
     proc.stdin.write((" ".join(line.strip() for line in form.splitlines()) + "\n").encode())
-    if not select.select([proc.stdout], [], [], 120)[0]:
-        raise TimeoutError(form)
-    equal(proc.stdout.readline().decode(), f"=> {answer}\n", form)
+    # A partial reply makes the pipe readable before a full line is available.
+    deadline = time.monotonic() + timeout
+    reply = bytearray()
+    while b"\n" not in reply:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0 or not select.select([proc.stdout], [], [], remaining)[0]:
+            raise TimeoutError(form)
+        chunk = proc.stdout.read(4096)  # host() opens an unbuffered pipe.
+        if not chunk:
+            raise EOFError(form)
+        reply.extend(chunk)
+    equal(reply.decode(), f"=> {answer}\n", form)
 
 
 def read_log(out):
