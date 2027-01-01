@@ -1069,6 +1069,20 @@ mod tests {
     #[test]
     fn wide_number_formatter_matches_public_printer_at_budget_boundaries() {
         let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
+        // This helper is private to the bootstrap. An ordinary direct call declines
+        // five-field numbers at every fuel boundary, even when their digits fit.
+        for digits in ["999", "1000", "-1000", "-0"] {
+            let compact = eval::list([
+                eval::symbol("lit"), eval::symbol("num"), eval::symbol("foreign"),
+                eval::symbol("integer"),
+                eval::list([eval::symbol("foreign-integer"), eval::text_value(digits)]),
+            ]);
+            for budget in [0, digits.len() - 1, digits.len(), digits.len() + 1, 128, 1024] {
+                let fuel = eval::list(std::iter::repeat_n(Value::Nil, budget));
+                let result = evaluator.runtime_call("rbel/real-number-text", vec![compact.clone(), fuel]).unwrap();
+                assert!(matches!(result, Value::Nil), "{digits} with {budget} fuel");
+            }
+        }
         for count in [0, 1, 127, 128, 129, 999, 1024, 1025] {
             let numerator = eval::list((0..count).map(|_| eval::symbol("t")));
             let one = eval::list([eval::symbol("t")]);
