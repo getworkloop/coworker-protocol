@@ -115,3 +115,6 @@ across releases until replaced or retired.
 The [execution planner project](projects/execution-planner/INTENT.md)
 explores how RBel can choose an efficient plan for a computation across
 function boundaries, even when programmers introduce their own abstractions.
+
+[Why a five-row answer took nearly six seconds](../../../memos/posts/2026-12-31-why-a-five-row-answer-took-nearly-six-seconds.md)
+shows how returning a fixed answer helped isolate the cost of printing it.

@@ -34,6 +34,9 @@ beyond the parent intent.”
 - **Appendix** comes last. Include supporting examples and links to related
   work. Keep the intent understandable on its own.
 
+For an example of how a coworker handles an uncertain booking, see
+[why intents separate Values, Risk Tolerance and Escalation Conditions](../posts/2027-01-01-why-intents-separate-values-risk-and-escalation.md).
+
 ## Recording a change in direction
 
 Keep the intent focused on what guides work today. When an outcome,

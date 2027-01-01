@@ -73,6 +73,9 @@ cannot undo effects. A caught handler error returns 500 and preserves
 in-memory state, including partial mutations. The connection deadline cannot preempt application
 code. Use short, terminating handlers.
 
+[What survives a failed request?](../../memos/posts/2026-12-31-what-survives-a-failed-request.md)
+follows two overlapping requests and shows what to check before retrying a write.
+
 Run `bash tests/http.sh` after building. The independent fixture exercises
 state across GET and HEAD, partial requests, disconnect, error recovery,
 middleware, response policy, dispatch and the listener grant. See the
