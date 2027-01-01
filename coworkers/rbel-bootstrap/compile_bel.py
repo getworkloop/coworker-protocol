@@ -971,6 +971,14 @@ class Lower:
                 "        return Ok(entry);",
                 "    }",
             ])
+        if self.name == "rbel/real-number-text":
+            assert list(self.params) == ["value", "fuel"]
+            out.extend([
+                "    #[cfg(rbel_startup_images)]",
+                "    if let Some(token) = compact_print_token(evaluator, &args[0], &args[1]) {",
+                "        return Ok(token);",
+                "    }",
+            ])
         if self.name == "public-plan-cell":
             assert list(self.params) == ["key", "entries", "fuel"]
             assert form == ["if", ["no", "entries"], "nil", ["no", "fuel"],
