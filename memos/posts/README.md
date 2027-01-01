@@ -5,9 +5,18 @@ way we work. Each points to the evidence and to the guidance in use today.
 
 ## 2027
 
+- January 1 · [Why intents separate Values, Risk Tolerance and Escalation Conditions](2027-01-01-why-intents-separate-values-risk-and-escalation.md)
+  follows a coworker deciding whether to offer a tentative meeting time.
 - January 1 · [Strategic precision, tactical ambiguity](2027-01-01-strategic-precision-tactical-ambiguity.md)
   explains why an RBel test counts interpreter steps and which parts
   of the result a program can rely on.
+
+## 2026
+
+- December 31 · [Why a five-row answer took nearly six seconds](2026-12-31-why-a-five-row-answer-took-nearly-six-seconds.md)
+  traces a ranking program’s delay to the cost of printing one number.
+- December 31 · [What survives a failed request?](2026-12-31-what-survives-a-failed-request.md)
+  shows why a caller can receive a `500` after a handler changes shared state.
 
 ## Write a post
 
