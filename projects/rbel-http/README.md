@@ -10,6 +10,46 @@ serves a local UTF-8 file at /page. The fixture declares
 `(bind-resources '((~page test-page)))` and calls
 `(http/server/html (std/io/read-text "~page"))` on each GET.
 
+## Optional profile-guided build
+
+Keep the ordinary release above for rollback. To build a second executable
+with profile-guided optimization (PGO), use a clean checkout on a native
+Unix host with Python 3.9+, a C compiler with pthreads and Rust's matching
+`llvm-profdata` in the active sysroot. With rustup, install it using
+`rustup component add llvm-tools-preview`. Use the same toolchain and
+unchanged sources throughout. From this directory, run
+
+```sh
+cargo build --release --locked
+bash tests/http.sh
+python3 -B -I -m unittest discover -s pgo
+python3 -I pgo/build.py && RBEL_HTTP_BIN=target/pgo/rbel-http bash tests/http.sh
+```
+
+Only use `target/pgo/rbel-http` after a successful build and tests. Run it
+with the same arguments and matching `http-server.rbel.md`. If training,
+the toolchain check or compilation fails, the command fails and leaves
+both the plain release and any previous guided executable untouched.
+Switch back to `target/release/rbel-http` at any time. A deployed
+executable needs no profile or training program.
+
+[The builder](pgo/build.py) uses a fresh temporary Cargo directory and
+locked release dependencies. Both passes explicitly target the Rust host
+triple. Omitting the target during profile use can change crate identities
+and prevent the compiler from matching counts. Only the instrumented
+server links [a shutdown helper](pgo/finish.c) to flush counters after
+two loopback clients verify 600 synthetic responses, including a POST
+echo and a 404. Each build merges just that run's counts and discards the
+training files. Scheduling can vary, so expect different profile and
+executable hashes across runs.
+
+Budget for two release compiles plus training in addition to the plain
+build. The guided binary can be larger. Measure full responses with
+representative traffic before choosing it. For comparisons, record the
+revision, `rustc -vV`, `cargo -V`, build time and binary sizes. Use a
+stock Cargo environment without custom compiler flags. With dependencies
+already cached, set `CARGO_NET_OFFLINE=true` for both builds.
+
 ## Example program
 
 Save this as example.rbel.md. The server library uses the http/server
