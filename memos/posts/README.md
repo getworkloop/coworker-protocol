@@ -5,6 +5,8 @@ way we work. Each points to the evidence and to the guidance in use today.
 
 ## 2027
 
+- January 1 · [When can a coworker retry a reply?](2027-01-01-recovering-a-reply.md)
+  explains why a missing answer can leave completed actions behind.
 - January 1 · [Why intents separate Values, Risk Tolerance and Escalation Conditions](2027-01-01-why-intents-separate-values-risk-and-escalation.md)
   follows a coworker deciding whether to offer a tentative meeting time.
 - January 1 · [Strategic precision, tactical ambiguity](2027-01-01-strategic-precision-tactical-ambiguity.md)

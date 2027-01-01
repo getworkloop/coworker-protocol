@@ -363,7 +363,7 @@ a way to retry. Commit the reply before asking the queue for more work.
 That order lets a restarted host skip requests that already have replies.
 
 ```rbel string bind=retry-message
-I couldn't finish this request. Please mention me again to retry.
+To resume, mention me again with “resume”. I’ll check what already happened before continuing.
 ```
 
 ```rbel code=finish
@@ -371,7 +371,13 @@ I couldn't finish this request. Please mention me again to retry.
   (with (job (get thread active) key (second job))
     (when key
       (with (valid (and (string? raw) (io "trim" raw) (identical? t (io "printable" raw)))
-             answer (if valid raw (io "trim" retry-message)))
+             reason (when (and (not (string? raw)) (pair? raw)) (second raw))
+             answer (if valid raw
+               (and reason (= (first raw) "context_limit")) reason
+               (append (or reason "I couldn't finish this request.") " " (io "trim" retry-message))))
+        (when reason
+          (remember job (append "Failure code: " (first raw)) nil)
+          (set job (get thread active)))
         (let work (when (drop job 4)
           (let (notes count) (drop job 4)
             (work-summary count (if (drop notes 32)

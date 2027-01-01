@@ -31,7 +31,9 @@ import {
   checkpointKey,
   coordinationPage,
   type Delivery,
+  DeliveryFailure,
   type DiscoveryPage,
+  failureMessages,
   printable,
   usableText,
   WorkerTransport,
@@ -675,7 +677,7 @@ async function read(id: number, ms = 300000) {
     return await Promise.race([
       readers.get(id)!.next().then((x) => x.done ? null : x.value),
       new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(Error("read timed out " + id)), ms);
+        timer = setTimeout(() => reject(new DeliveryFailure("timeout")), ms);
       }),
     ]);
   } finally {
@@ -1022,13 +1024,13 @@ function actionRequest(room: number, row: unknown[], call: unknown) {
     );
   });
 }
-async function respond(delivery: Delivery) {
+async function respond(delivery: Delivery, retry = true): Promise<void> {
   const source = delivery[2];
   const timing = timings?.get(delivery[1] + ":" + source);
   const thread = delivery[1];
   const actor = delivery[12] ?? "assistant";
   const filesURL = Deno.env.get("TEAMWORKLOOP_SHARED_FILES_URL");
-  if (filesURL) {
+  if (filesURL && retry) {
     delivery[5] +=
       "\nRead INTENT.md for your role. If brief.md exists, treat it as project data. Do not send anything outside this graph. Link work products using Markdown with absolute browser URLs rooted at " +
       filesURL +
@@ -1084,7 +1086,9 @@ async function respond(delivery: Delivery) {
         if (temps.delete(scratch)) {
           Deno.removeSync(scratch, { recursive: true });
         }
-        if (servers.get(thread)?.id === id) servers.delete(thread);
+        // Leave a busy slot reachable by Stop until deliver settles.
+        const current = servers.get(thread);
+        if (current?.id === id && !current.busy) servers.delete(thread);
         readers.delete(id);
         children.delete(id);
       });
@@ -1123,21 +1127,34 @@ async function respond(delivery: Delivery) {
       coordination && actor === "assistant",
     );
     server.busy = false;
+    if (!children.has(server.id)) servers.delete(thread);
     if (timing) {
       finishTiming(thread, source, usableText(answer) ? "reply" : "failed");
     }
     emit("result", thread, answer);
   } catch (error) {
-    if (timing) finishTiming(thread, source, "failed");
-    if (!server?.cancelled) {
-      console.error(
-        "Assistant unavailable",
-        error instanceof Error ? error.name : "error",
-      );
-    }
+    const failure = error instanceof DeliveryFailure
+      ? error
+      : new DeliveryFailure("unknown");
     if (server) await stop(server.id);
     servers.delete(thread);
-    emit("result", thread, null);
+    if (!server?.cancelled) {
+      // Once turn/start has been sent, actions may already have taken effect.
+      if (retry && failure.beforeTurn && source > 0) {
+        return respond(delivery, false);
+      }
+      if (timing) finishTiming(thread, source, "failed");
+      // First-commentary latency may already have been recorded.
+      console.error(
+        JSON.stringify({
+          event: "delivery-failed",
+          thread,
+          source,
+          reason: failure.code,
+        }),
+      );
+    }
+    emit("result", thread, [failure.code, failureMessages[failure.code]]);
   }
 }
 function projectRoom(ref: string, status: string) {

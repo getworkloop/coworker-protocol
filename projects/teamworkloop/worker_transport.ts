@@ -119,6 +119,33 @@ function actionArguments(
   ) return [address, input as Record<string, unknown>];
 }
 
+export const failureMessages = {
+  missing_final: "The turn ended without a final answer.",
+  interrupted: "The provider interrupted the turn.",
+  authentication:
+    "The provider rejected access. Ask the host operator to check sign-in.",
+  usage_limit:
+    "The provider reported a usage limit. Wait for capacity or ask the host operator for help.",
+  context_limit:
+    "This conversation exceeded the model’s context limit. Start a new conversation with a shorter summary.",
+  overloaded: "The provider is busy. Try again later.",
+  turn_failed: "The provider reported that the turn failed.",
+  disconnected: "I lost the provider connection.",
+  worker_stopped: "The reply worker stopped unexpectedly.",
+  invalid_reply: "I couldn’t publish the final answer in this chat.",
+  timeout: "I timed out waiting for a response.",
+  unknown: "I couldn’t determine why the request stopped.",
+};
+
+export class DeliveryFailure extends Error {
+  constructor(
+    readonly code: keyof typeof failureMessages,
+    readonly beforeTurn = false,
+  ) {
+    super(code);
+  }
+}
+
 export class WorkerTransport {
   private cancellation?: string;
   constructor(
@@ -269,11 +296,12 @@ export class WorkerTransport {
       upgrade,
     };
     this.input(printValue(delivery));
+    let started = false;
     let providerLine: string | undefined;
     let actionText: string | undefined;
     while (true) {
       const line = await this.output();
-      if (!line) throw Error("Worker stopped");
+      if (!line) throw new DeliveryFailure("worker_stopped");
       const [op, value, ...args] = readCall<[string, string, ...unknown[]]>(
         line,
       );
@@ -337,7 +365,16 @@ export class WorkerTransport {
           } else this.input(printValue(result));
           break;
         }
+        case "failure":
+          throw new DeliveryFailure(
+            Object.hasOwn(failureMessages, value)
+              ? value as keyof typeof failureMessages
+              : "unknown",
+          );
         case "write": {
+          if (!started && JSON.parse(value).method === "turn/start") {
+            started = true;
+          }
           let outbound = turn ? refSchemas(value, intents) : value;
           if (actionText !== undefined) {
             const reply = JSON.parse(outbound);
@@ -368,7 +405,7 @@ export class WorkerTransport {
         }
         case "read": {
           const response = await this.receive();
-          if (!response) throw Error("Provider disconnected");
+          if (!response) throw new DeliveryFailure("disconnected", !started);
           timing?.observe("read", response);
           providerLine = response;
           this.input(response);
@@ -376,7 +413,9 @@ export class WorkerTransport {
         }
         case "save": {
           const [through, protocol, reply] = args as [number, string, string?];
-          if (reply !== undefined && !reply.trim()) throw Error("Empty reply");
+          if (reply !== undefined && !usableText(reply)) {
+            throw new DeliveryFailure("invalid_reply");
+          }
           if (
             upgrade && (this.interrupted || !state || value === state.id ||
               through !== source || !usableText(reply) || protocol !== "cwr")

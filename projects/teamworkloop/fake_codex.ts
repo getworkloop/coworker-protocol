@@ -268,7 +268,16 @@ for await (
     ) throw Error("Missing action schema");
     Deno.writeTextFileSync(root + "/acks", id + "\n", { append: true });
   }
-  if (method === "initialize") send({ id, result: { ready: true } });
+  if (method === "initialize") {
+    const marker = root + "/disconnect-once";
+    try {
+      Deno.removeSync(marker);
+      Deno.exit(1);
+    } catch (e) {
+      if (!(e instanceof Deno.errors.NotFound)) throw e;
+    }
+    send({ id, result: { ready: true } });
+  }
   if (method === "thread/start" || method === "thread/resume") {
     const workspace = await Deno.readTextFile(root + "/expected-workspace")
       .catch((e) => {

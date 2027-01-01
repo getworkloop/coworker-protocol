@@ -1259,6 +1259,24 @@ result comes from the action itself, independently of the chat reply.
 
 [Coordinate across branches](coordination.rbel.md) by default in new Assistant rooms. Use `--no-coordination` to disable it.
 
+## Recover a failed reply
+
+If the provider disconnects before the host sends `turn/start`, the host
+tries the mention once more. Once the turn may have started, check for
+completed actions before repeating any work. For example, send
+`@assistant resume` after a disconnect and check the destination before
+sending a message again. Follow any sign-in or usage guidance first.
+
+The failure reply goes into conversation history. Expand its work updates
+to see the failure code alongside recent progress. Operators can match
+the code to a `delivery-failed` log entry by conversation and source number,
+even after a first-commentary timing entry. Raw provider errors stay out
+of both records.
+
+See [why retries stop at turn start](../../memos/posts/2027-01-01-recovering-a-reply.md).
+After building the host, run `deno run -A projects/teamworkloop/test_delivery_failure.ts`
+and `deno run -A projects/teamworkloop/test_tool_upgrade.ts`.
+
 ## Find branches and their origins
 
 Ask “@assistant which conversations did we branch from here?” Call
