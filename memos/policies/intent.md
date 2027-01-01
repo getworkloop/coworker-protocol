@@ -34,6 +34,13 @@ beyond the parent intent.”
 - **Appendix** comes last. Include supporting examples and links to related
   work. Keep the intent understandable on its own.
 
+## Recording a change in direction
+
+Keep the intent focused on what guides work today. When an outcome,
+important constraint or way of working changes, [write a dated post](posts.md)
+explaining what led to the decision. Link it from the Appendix and link
+the post back to the relevant section. Routine wording edits need no post.
+
 ## Working within a parent intent
 
 Link the parent when one exists. Explain how the local outcome advances it.

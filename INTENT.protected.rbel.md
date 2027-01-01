@@ -53,6 +53,7 @@ This intent applies until it is replaced or retired.
 
 ## Appendix
 
+- [Posts about decisions and discoveries](memos/posts/README.md)
 - [Coworker Protocol draft](areas/cwp/cwp.rbel.md)
 - [RBel language draft](areas/rbel/rbel.rbel.md)
 - [Bel guide and source](areas/rbel/bel.rbel.md)
