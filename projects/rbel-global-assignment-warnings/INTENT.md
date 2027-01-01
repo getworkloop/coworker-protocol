@@ -4,13 +4,17 @@
 
 Make accidental overwrites between loaded files visible while preserving Bel’s shared global environment and interactive redefinition. Give intentional overrides an explicit, searchable form through `set-unsafe`.
 
-## End State
+## Desired outcome
 
 The first assignment establishing a global binding records its source file as the owner. A later assignment from a different file emits a diagnostic and still assigns the value. The diagnostic names the full symbol and identifies the owner and writing source, with line locations when available. An overwrite does not transfer ownership.
 
 Writes originating in the owning file remain quiet, including when that file is reloaded. A library function that updates its own global is attributed to the source containing the assignment, even when another file calls it. Local, lexical, and dynamic-binding updates do not produce global-redefinition warnings.
 
 `set-unsafe` has the assignment behavior of `set` while suppressing the cross-file warning for its own writes. Evaluating its value expressions can still produce warnings from other assignments. Intentional overrides are visible in source without disabling diagnostics for the rest of the program.
+
+## Context
+
+Files loaded together share global bindings. Repeating an assignment from the same file can be a normal part of reloading a library.
 
 ## Constraints
 
@@ -22,23 +26,27 @@ Writes originating in the owning file remain quiet, including when that file is 
 - Define and document source-less REPL and generated-code behavior before relying on the warning. Display uncertainty honestly when no source location is available.
 - Keep ordinary startup quiet without exempting all standard-library bindings from later collision warnings. Account for bundled sources, bootstrap initialization, and restored images.
 
-## Tradeoffs
+## Values
 
 Prefer a warning and an explicit override to new module isolation or access controls. Source ownership explains a collision; it does not grant authority or prevent deliberate mutation. Direct pair mutation remains possible under Bel semantics.
 
 Use the smallest source metadata that produces useful diagnostics. Exact line numbers help when available, but file ownership and the full symbol are the essential information. Avoid duplicate warnings caused solely by internal lowering of one assignment.
 
-## Judgement Guidance
-
 Use two small loaded files to establish the ordinary collision behavior, then vary the writer, binding scope, and assignment form. Verify the resulting value as well as the diagnostic. Keep original ownership after an acknowledged override so a third file does not inherit permission to overwrite quietly.
 
 Choose implementation mechanics independently within these semantics. Resolve routine integration with the reader/printer work and [library naming](../rbel-library-naming/INTENT.md) without waiting for all unrelated Bel definitions to be activated.
+
+## Risk Tolerance
+
+Experiment with how warnings identify a collision. Preserve the assigned value and the ability to redefine it interactively.
 
 ## Escalation Conditions
 
 Raise concrete ambiguities in ownership or macro/REPL attribution, proposed changes to assignment semantics, and a proposed move of language policy into the host. Explain the affected program and the behavior a reader would observe. An ambiguity in one source-attribution case need not stop independent printing or ordinary file-assignment work.
 
-## Verification Steps
+## Measures
+
+<a id="verification-steps"></a>
 
 - Create a global in one file and overwrite it from another through `set`, `def`, and `mac`. Check one useful diagnostic per write, both sources, the full symbol, and successful assignment.
 - Check initial assignment, repeated same-file writes, same-file reloads, and alternate paths to the same file. Verify they remain quiet where ownership is unchanged.
@@ -50,9 +58,15 @@ Raise concrete ambiguities in ownership or macro/REPL attribution, proposed chan
 
 [The CLI check](check-warnings.py) accepts either a native RBel executable or a WASI command such as `wasmtime run --dir . /path/to/rbel.wasm`. It captures stdout and stderr separately.
 
-## Activation / Revalidation
+## Activation
 
-Use this intent for global assignment diagnostics, ownership metadata, explicit overrides, and `rbel/warn`. Revisit it when a real program shows that source attribution misidentifies an owner or makes ordinary library updates noisy.
+Use this intent for global assignment diagnostics, ownership metadata, explicit overrides, and `rbel/warn`.
+
+## Revalidation
+
+Revisit it when a real program shows that source attribution misidentifies an owner or makes ordinary library updates noisy.
+
+## Deactivation
 
 This project is complete when the agreed behavior is implemented and verified through supported entry points. Namespace isolation, static analysis, and restricting direct pair mutation remain separate work.
 

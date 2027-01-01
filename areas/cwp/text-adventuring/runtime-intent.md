@@ -4,9 +4,13 @@
 
 Provide the host behavior that makes a Text Adventuring pack executable, with trustworthy attribution, authority checks, and inspectable outcomes.
 
-## End State
+## Desired outcome
 
 The RBel REPL uses ordinary RBel function calls to create graphs, open participant-bound sessions, submit requests, and read outcomes. One runtime can host multiple isolated graphs.
+
+## Context
+
+The first walkthrough runs in memory. Stopping the runtime ends the session and discards its state.
 
 ## Constraints
 
@@ -24,19 +28,21 @@ The RBel REPL uses ordinary RBel function calls to create graphs, open participa
 - Plain send completes when the message is stored and returns its message ref, posting invocation ref, and committed checkpoint. It does not promise a response. Return invocation refs independently of completion; retain intermediate and final outcomes. Explicit retries after final failure create new linked invocations; revising a rejected proposal remains work within the pending invocation.
 - Apply visibility policies to reads, discovery, and notifications, including delivery activity and checkpoint metadata. Conversation membership alone does not expose another participant’s notification activity. Protocol requirements do not by themselves guarantee enforcement by every host or adapter.
 
-## Tradeoffs
+## Values
 
 Prefer simple local execution over persistence, dynamic adapter loading, or additional UI. Keep submission separate from completion while allowing host conveniences to wait or combine posting with requesting a response.
 
-## Judgement Guidance
-
 Choose internal storage, session handles, and execution mechanics freely within these guarantees. Use the proposed complete REPL interaction to judge the host interface before committing to function names.
+
+## Risk Tolerance
+
+Try different execution strategies in isolated sessions. A retry must preserve attribution and avoid repeating a completed action.
 
 ## Escalation Conditions
 
 Raise changes to attribution, authority, graph isolation, action contracts, or retry behavior. Revisit persistence and core runtime/graph definitions when their deferred work becomes necessary.
 
-## Verification Steps
+## Measures
 
 - Create two graphs using the same relative refs and adapter implementation; verify separate resources and integration working state.
 - Reject invalid packs, missing bindings, and invalid local configuration without leaving a partially ready graph or abandoned adapter sessions.
@@ -46,9 +52,17 @@ Raise changes to attribution, authority, graph isolation, action contracts, or r
 - Verify posting alone does not start a response invocation; inbox reads do not acknowledge items; starting a response can atomically acknowledge its matching item. Inspection must not replay work.
 - Verify required integration selection, preference-based routing, non-final proposal rejection, and explicit redirect-following. Verify that delivery records are visible only under applicable policies and that stopping discards graph state.
 
-## Activation / Revalidation
+## Activation
 
-Applies to the demo runtime and REPL interface. Revalidate when another host, persistence, authentication, or adapter requirements exceed the local demo’s scope.
+Applies to the demo runtime and REPL interface. Follow the [parent project’s activation and review conditions](./INTENT.md#revalidation).
+
+## Revalidation
+
+Revalidate when another host, persistence, authentication, or adapter requirements exceed the local demo’s scope.
+
+## Deactivation
+
+This intent is inactive while the parent project is paused or retired.
 
 ## Appendix
 

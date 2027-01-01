@@ -4,7 +4,31 @@
 
 Let a Codex coworker take part in a CWR conversation, keep its own working context, and continue its work as the shared conversation moves forward.
 
-## Adapter contract
+## Desired outcome
+
+CWR creates a graph containing the coworkers, conversation, integrations, and grants for the work. During one runtime session, both requests, the coworker's delegated actions, and the resulting replies and outcomes run through that same graph. On each request, the AI coworker receives the complete request and a limited selection of shared messages and updates, with their authors and links. Codex receives this information as a matched synthetic tool call and result. The coworker can browse earlier shared history when its permissions allow and continue its own working context across requests. Replies and published progress appear in the shared conversation without exposing private working history.
+
+On the second request, the adapter continues the same coworker's prior Codex working conversation. The coworker can use its earlier private work and tool results alongside the new shared context, so it can pick up where it left off.
+
+CWR records enough provenance to follow a shared reply to the request and coworker that produced it, and from there to a delegated action and its outcome. Authorized inspection of that trail does not require inserting the coworker's full working context into the shared conversation.
+
+The caller requests work through CWR without starting or managing Codex. CWR selects the configured integration and supplies the executing coworker with operations supported by that integration and permitted for the invocation. The coworker requests actions and publishes replies or progress through CWR; CWR checks authority and handles delivery.
+
+## Context
+
+A Codex turn and a CWR invocation have separate lifetimes. The adapter connects a coworker’s private work to the shared conversation.
+
+## Constraints
+
+- Use Codex for the coworker's execution.
+- Create one CWR graph and use it for the conversation, both requests, delegated actions, and their outcomes during the runtime session.
+- On each request, provide the complete current request and a limited selection of shared messages and updates. Preserve authorship and links, and check permissions when the coworker browses earlier history.
+- Continue the coworker's prior Codex working conversation across requests in the same runtime session. Keep it separate from other coworkers' histories, and do not replay completed work.
+- Keep the complete current request available through preparation and compaction. Do not silently truncate large requests; report capacity limits and retain the original.
+- Route coworker requests through CWR's existing grant checks.
+- CWR manages Codex startup, delivery, result decoding, and shutdown for callers and coworker task logic.
+
+### Adapter contract
 
 The coworker writes stable instructions, usually an RBel string block. Pass
 them unchanged as base instructions. Keep names, messages, resource contents
@@ -37,27 +61,7 @@ reply, duplicate delivery and disconnect after commit. Confirm one attributed
 reply with its source link, and zero CWR-authored user messages. Verify that
 a second request can use prior work without receiving the full transcript.
 
-## End State
-
-CWR creates a graph containing the coworkers, conversation, integrations, and grants for the work. During one runtime session, both requests, the coworker's delegated actions, and the resulting replies and outcomes run through that same graph. On each request, the AI coworker receives the complete request and a limited selection of shared messages and updates, with their authors and links. Codex receives this information as a matched synthetic tool call and result. The coworker can browse earlier shared history when its permissions allow and continue its own working context across requests. Replies and published progress appear in the shared conversation without exposing private working history.
-
-On the second request, the adapter continues the same coworker's prior Codex working conversation. The coworker can use its earlier private work and tool results alongside the new shared context, so it can pick up where it left off.
-
-CWR records enough provenance to follow a shared reply to the request and coworker that produced it, and from there to a delegated action and its outcome. Authorized inspection of that trail does not require inserting the coworker's full working context into the shared conversation.
-
-The caller requests work through CWR without starting or managing Codex. CWR selects the configured integration and supplies the executing coworker with operations supported by that integration and permitted for the invocation. The coworker requests actions and publishes replies or progress through CWR; CWR checks authority and handles delivery.
-
-## Constraints
-
-- Use Codex for the coworker's execution.
-- Create one CWR graph and use it for the conversation, both requests, delegated actions, and their outcomes during the runtime session.
-- On each request, provide the complete current request and a limited selection of shared messages and updates. Preserve authorship and links, and check permissions when the coworker browses earlier history.
-- Continue the coworker's prior Codex working conversation across requests in the same runtime session. Keep it separate from other coworkers' histories, and do not replay completed work.
-- Keep the complete current request available through preparation and compaction. Do not silently truncate large requests; report capacity limits and retain the original.
-- Route coworker requests through CWR's existing grant checks.
-- CWR manages Codex startup, delivery, result decoding, and shutdown for callers and coworker task logic.
-
-## Judgement Guidance
+## Values
 
 Build the smallest implementation that supports the complete experience. Reuse existing work where suitable; let CWR prepare the shared information and the adapter format it for Codex.
 
@@ -65,13 +69,15 @@ Preserve the distinction between synthetic incoming delivery and genuine outgoin
 
 Let Codex manage its working context and keep original shared records in CWR for authorized browsing. Measure how Codex accounts for synthetic exchanges rather than assuming a separate CWR budget matches its context use.
 
+## Risk Tolerance
+
 Use isolated fixtures for failure tests. Preserve live shared work and existing permissions.
 
 ## Escalation Conditions
 
 No additional escalation conditions.
 
-## Verification Steps
+## Measures
 
 ### Two wakes with browsing {#verification_two_wakes}
 
@@ -99,9 +105,17 @@ Run a longer real Codex conversation through compaction and observe how Codex ac
 
 Interrupt delivery before and after execution begins. Confirm the runtime does not repeat a completed delegated action, and report any unknown outcome rather than assuming it completed or retrying it.
 
-## Activation / Revalidation
+## Activation
+
+Use this intent for the Codex adapter’s delivery of CWR requests and context.
+
+## Revalidation
 
 Recheck when the adapter, provider protocol, working-history scope, or shared observation changes.
+
+## Deactivation
+
+This intent applies while the Codex adapter delivers working context for CWR.
 
 ## Appendix
 

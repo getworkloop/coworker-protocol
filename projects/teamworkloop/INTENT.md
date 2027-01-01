@@ -34,7 +34,7 @@ Mac desktop.
   delivery and catch-up. Asking an assistant for help gives the requester no
   additional access to its files, credentials or private working context.
 
-## Graph attachments
+### Graph attachments
 
 Desktop users can paste or drop an image into a conversation. The protocol
 should support arbitrary file types.
@@ -59,6 +59,21 @@ the graph on another host and verify that the same attachment opens from
 both places. Revoke source access and verify that neither path nor a saved
 direct link can retrieve the file.
 
+## Values
+
+When speed and continuity pull in different directions, favor a conversation
+that another coworker can pick up without losing context or repeating work.
+
+## Risk Tolerance
+
+Test disconnects and retries on disposable graphs. Protect shared history,
+authorship and attachment access when a participant reconnects.
+
+## Escalation Conditions
+
+Follow the [CWR escalation conditions](../../areas/cwr/INTENT.protected.rbel.md#escalation-conditions)
+for changes to membership, authority or the meaning of recorded history.
+
 ## Measures
 
 - **Live conversation.** Two people on separate machines see each other’s
@@ -76,3 +91,20 @@ direct link can retrieve the file.
 - **Recovery.** Reopening the graph preserves authors and reply links without
   calling the model or repeating completed work. Retrying a send after losing
   its receipt returns the original receipt and creates no second message.
+
+## Activation
+
+Use this intent for running a shared launch through TeamWorkloop.
+
+## Revalidation
+
+Recheck when membership, hosting or recovery changes how coworkers
+can continue a conversation.
+
+## Deactivation
+
+This intent applies while the team uses this launch workflow.
+
+## Appendix
+
+[TeamWorkloop](README.md) · [Conversation intent](conversation-intent.md)

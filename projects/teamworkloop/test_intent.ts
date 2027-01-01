@@ -1,8 +1,26 @@
 import assert from "node:assert/strict";
 import { startTestRoom } from "./test_room.ts";
-import { validBullets } from "./intent.ts";
+import { intentSection, sections, validBullets } from "./intent.ts";
 
-const root = Deno.makeTempDirSync();
+const template = Deno.readTextFileSync(
+  new URL("../../resources/templates/INTENT.md", import.meta.url),
+);
+assert.deepEqual(
+  sections,
+  [...template.matchAll(/^## (.+)$/gm)].map((m) => m[1]),
+);
+for (const old of ["Judgment", "Judgement"]) {
+  assert.equal(intentSection(old), "Values");
+  assert(validBullets([[1, old, "Prior decision"]], true));
+}
+const guidance = [
+  { section: "Values", text: "When in doubt, preserve focus time." },
+  { section: "Risk Tolerance", text: "Tentative slots may change." },
+  {
+    section: "Escalation Conditions",
+    text: "Ask before moving a focus block.",
+  },
+] as const;
 const outcome = {
   section: "Desired outcome",
   text: "Find the **source**.",
@@ -14,6 +32,7 @@ const constraint = {
 assert(!validBullets([[0, "Other", "x"]]));
 assert(!validBullets([[0, "Context", " "]]));
 assert(!validBullets([[0, "Purpose", "x".repeat(16385)]]));
+const root = Deno.makeTempDirSync();
 try {
   let pair = await startTestRoom(root);
   let citation, branchId;
@@ -75,7 +94,13 @@ try {
       parent.setIntent(first.bullets, cleared.revision),
       /unknown-bullet/,
     );
-    const replaced = await parent.setIntent([constraint], cleared.revision);
+    const replaced = await parent.setIntent(
+      [constraint, ...guidance, {
+        section: "Judgment",
+        text: "Prior decision",
+      }],
+      cleared.revision,
+    );
     const appended = await parent.setIntent(
       [...replaced.bullets, outcome],
       replaced.revision,
@@ -114,7 +139,16 @@ try {
     const newcomer = await pair.open("justin");
     try {
       const parent = newcomer.conversations[0];
-      assert.equal((await parent.readIntent()).bullets[0].id, 3);
+      const { bullets } = await parent.readIntent();
+      assert.equal(bullets[0].id, 3);
+      assert.deepEqual(
+        bullets.slice(1, 4),
+        guidance.map((row, i) => ({
+          id: i + 4,
+          ...row,
+        })),
+      );
+      assert.equal(bullets[4].section, "Judgment");
       await assert.rejects(parent.resolveIntent(citation), /unavailable/);
     } finally {
       await newcomer.close();

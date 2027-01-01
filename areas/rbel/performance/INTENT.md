@@ -49,27 +49,36 @@ are waiting or access changes.
 
 ## Constraints
 
-Follow the [RBel intent](../INTENT.protected.rbel.md). Preserve observable behavior across
-hosts, including identity, mutation, redefinition, errors and the order of
-effects. When an optimization relies on an assumption, establish that it
-holds or fall back to ordinary evaluation before behavior can diverge.
+Follow the [RBel intent](../INTENT.protected.rbel.md#values). Preserve the
+behavior programs can rely on across hosts, including identity, mutation,
+redefinition, errors and the required order of effects. When an optimization
+relies on an assumption, establish that it holds or fall back to ordinary
+evaluation before behavior can diverge.
 
 Keep application source, inputs, expected behavior and timing boundaries
 fixed for each comparison. A strategy must work from properties of the
 computation. Recognizing Echo by name or returning a known benchmark answer
 would defeat the purpose.
 
-## Judgment
+## Values
 
 Start with a delay someone experiences. Favor improvements that carry over
 to other programs. A faster scan matters. When the same work grows with
 every turn, investigate whether the next turn can skip it entirely.
+
+## Risk Tolerance
 
 Account for who pays for a faster answer. Building an index can delay the
 first request, slow every write, or retain an entire conversation in memory.
 Prefer the simplest strategy that pays for itself over the life of the
 workload. Keep rejected experiments available when they explain where a
 strategy stops helping.
+
+## Escalation Conditions
+
+Raise a proposed change to a language guarantee with Randall under the
+[RBel escalation conditions](../INTENT.protected.rbel.md#escalation-conditions).
+A different step count alone leaves the implementation choice open.
 
 ## Measures
 
@@ -89,8 +98,19 @@ strategy stops helping.
 
 This intent guides ongoing performance work under RBel. The
 [performance project](../../../projects/rbel-performance/INTENT.md) sets
-current targets and experiment rules. Revisit the measures when meeting
-those targets leaves real programs slow or makes regressions hard to see.
+current targets and experiment rules.
+
+## Revalidation
+
+Revisit the measures when meeting those targets leaves real programs slow
+or makes regressions hard to see.
+
+## Deactivation
+
+Meeting a benchmark ends that experiment. This standing intent applies
+across releases until replaced or retired.
+
+## Appendix
 
 The [execution planner project](projects/execution-planner/INTENT.md)
 explores how RBel can choose an efficient plan for a computation across

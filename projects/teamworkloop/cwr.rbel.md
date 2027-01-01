@@ -1407,7 +1407,7 @@ an empty summary that clears the previous text.
       (summary string) () (revision summary))
     (read--conversation_intent "Read revision and ordered [id, section, Markdown] bullets."
       (bullets array) () ())
-    (add--intent_bullet "Append one bullet and return its ID. Use an intent section such as Purpose or Constraints."
+    (add--intent_bullet "Append one bullet and return its ID. Sections include Purpose, Constraints, Values (what to favor when a choice is ambiguous), Risk Tolerance and Escalation Conditions."
       (bullet integer) (revision section text) ())
     (edit--intent_bullet "Change section, Markdown text or both. Omitted fields stay unchanged."
       () (revision bullet) (section text))

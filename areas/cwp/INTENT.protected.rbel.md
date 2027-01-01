@@ -22,11 +22,7 @@ The CWP draft defines the cooperation model and introduces resources and referen
 - Keep requests, actions, results, and their relationships identifiable so coworkers can verify completed work without repeating it.
 - Explain protocol rules alongside executable RBel definitions and examples. Use consistent names so readers can follow the same participant, request, grant, and result through each example.
 
-### Decisions to raise
-
-Raise proposed changes to coworker identity, the meaning of authority, or guarantees that other coworkers or hosts depend on with Randall. Identify the affected behavior and the decision needed. Seek authority from whoever can grant it when a requested action exceeds the current grant.
-
-## Judgment
+## Values
 
 Use the Motherboard workflow to judge a proposed rule. Ask whether the coworker can understand the request, determine its authority, call the tools, and return an inspectable answer. Define the rules needed for those interactions.
 
@@ -64,6 +60,14 @@ who acted and the grant used. For Scheduler’s booking, include the grant
 Chief issued and the authority to issue it. Respect each reader’s access
 to the underlying records. Reviewing the trace must never repeat the work.
 
+## Risk Tolerance
+
+Try alternative ways to carry out a request in a simulation. Once another coworker relies on the result, preserve the actor, authority and meaning of the recorded action across implementations.
+
+## Escalation Conditions
+
+Raise proposed changes to coworker identity, the meaning of authority, or guarantees that other coworkers or hosts depend on with Randall. Identify the affected behavior and the decision needed. Seek authority from whoever can grant it when a requested action exceeds the current grant.
+
 ## Measures
 
 - Complete the [Motherboard acceptance case](../../projects/motherboard/INTENT.md) through RBel CWR with a real AI coworker and saved Gmail results.
@@ -78,6 +82,10 @@ Use this intent when defining CWP resources, actions, authority, and the behavio
 ## Revalidation
 
 Revisit this intent when an example exposes an ambiguity or when coworkers cannot cooperate through the existing rules.
+
+## Deactivation
+
+This intent applies until it is replaced or retired.
 
 ## Appendix
 

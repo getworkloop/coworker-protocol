@@ -3,7 +3,9 @@ export const sections = [
   "Desired outcome",
   "Context",
   "Constraints",
-  "Judgment",
+  "Values",
+  "Risk Tolerance",
+  "Escalation Conditions",
   "Measures",
   "Activation",
   "Revalidation",
@@ -13,9 +15,19 @@ export const sections = [
 
 export type Bullet = {
   id: number;
-  section: typeof sections[number];
+  section: typeof sections[number] | "Judgment" | "Judgement";
   text: string;
 };
+
+// Keep earlier revisions and edits from older clients readable. Only the
+// current names appear in the picker. Stored rows retain their original IDs.
+export function intentSection(
+  name: unknown,
+): typeof sections[number] | undefined {
+  if (name === "Judgment" || name === "Judgement") return "Values";
+  return sections.find((section) => section === name);
+}
+
 export type Intent = {
   conversation: number;
   revision: number;
@@ -41,7 +53,7 @@ export function validBullets(
     const [id, section, text] = row;
     if (
       !Number.isSafeInteger(id) || id < 0 || (saved && !id) || ids.has(id) ||
-      !sections.includes(section) || typeof text !== "string" || !text.trim()
+      !intentSection(section) || typeof text !== "string" || !text.trim()
     ) return false;
     if (id) ids.add(id);
     size += Array.from(text).length;

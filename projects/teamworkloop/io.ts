@@ -1,5 +1,5 @@
 import { ConnectionMetrics } from "./connection_metrics.ts";
-import { sections, validBullets } from "./intent.ts";
+import { intentSection, validBullets } from "./intent.ts";
 import { managerRequest, setupOperator } from "./customer_setup.ts";
 import { existingGraph } from "./existing_graph.ts";
 import { bindPage, resolveFields } from "./hosted_refs.ts";
@@ -926,7 +926,7 @@ function validDetails(action: string, input: Record<string, unknown>) {
       (size === 3 && natural(revision) && validSummary(input.summary));
   }
   if (!natural(revision)) return false;
-  const validSection = sections.some((name) => name === section);
+  const validSection = intentSection(section) !== undefined;
   const validText = typeof text === "string" && text.trim().length > 0 &&
     Array.from(text).length <= 16384;
   if (action === "add--intent_bullet") {

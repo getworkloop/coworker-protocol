@@ -1,6 +1,6 @@
 # [Name] intent
 
-<!-- Keep all ten headings. If a section has nothing to add, say so briefly. -->
+<!-- Keep all twelve headings at this level. If a section has nothing to add, say so briefly. -->
 
 ## Purpose
 
@@ -16,11 +16,19 @@
 
 ## Constraints
 
-<!-- What limits apply? Which decisions require authorization? -->
+<!-- What boundaries must coworkers respect? -->
 
-## Judgment
+## Values
 
-<!-- How should coworkers weigh tradeoffs or decide when to seek advice? -->
+<!-- When the situation is ambiguous and several choices fit the constraints, what should coworkers favor and why? -->
+
+## Risk Tolerance
+
+<!-- Where can coworkers experiment? Which consequences call for extra care? -->
+
+## Escalation Conditions
+
+<!-- What triggers a decision, who decides, which action waits, and what can continue? -->
 
 ## Measures
 
