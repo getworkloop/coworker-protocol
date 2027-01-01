@@ -4,7 +4,7 @@
 
 Make the full checked-in Bel source executable in RBel. Preserve Paul Graham’s language definitions and examples while supplying the host primitives and bootstrap support needed to run them. Complete the reader and printer as the first milestone, providing ordinary printing, readable data, and the foundation for diagnostic output.
 
-## End State
+## Desired outcome
 
 Every reference definition in [bel.rbel.md](../../areas/rbel/bel.rbel.md) works in RBel, either through the Bel definition itself or an explicitly documented and behaviorally verified bootstrap equivalent. The source’s executable examples pass. Any reference ambiguity or incompatibility is resolved explicitly; marking unsupported behavior as pending does not establish completion.
 
@@ -15,6 +15,10 @@ Readable output can be read back with equivalent values and the represented shar
 Rust exposes stdin, stdout, stderr, and generic primitive stream I/O. Bel formats values for program output, CLI results, REPL display and saved transcripts, and diagnostics that contain Bel values. The bespoke Rust value printer and REPL `display-text` value-formatting operation have been removed. The host writes already-formatted text or bytes without interpreting Bel objects.
 
 Required host primitives work through the supported entry points. Existing evaluator, loading, document, REPL, and startup-image behavior continues to work. The implementation remains an execution of Graham’s Bel source rather than a redesign of the language.
+
+## Context
+
+[Global assignment warnings](../rbel-global-assignment-warnings/INTENT.md), including `set-unsafe` and `rbel/warn`, and [library naming](../rbel-library-naming/INTENT.md) have dedicated follow-up intents under the [RBel implementation plan](../../areas/rbel/implementation-plan.md). They are separate from Bel source completion and may build on the reader/printer milestone without waiting for unrelated library activation.
 
 ## Constraints
 
@@ -28,20 +32,11 @@ Required host primitives work through the supported entry points. Existing evalu
 - Preserve document-order evaluation, pending/example block behavior, source-relative loads, and interactive editing and transcript behavior. Check native and Wasm compatibility when shared runtime or stream representation changes.
 - Use captured output, character queues, and disposable files for checks. Standard output and diagnostics must be distinguishable.
 
-## Tradeoffs
+## Values
 
 Prefer enabling the existing Bel definitions over adding host shortcuts. A larger dependency set is acceptable when it makes those definitions executable and keeps language behavior available in the shared source.
 
 Use the reader and printer as the first concrete milestone while retaining completion of the whole source as the finish line. Keep dependency discovery tied to runnable examples rather than making completion depend on a perfect static dependency model.
-
-## Milestones
-
-1. **Establish coverage.** Identify reference definitions, their active or pending state, bootstrap equivalents, and missing primitives. Separate ordinary program bindings from evaluator-internal definitions. Account for each definition and applicable example without treating raw fence counts as proof of coverage.
-2. **Complete the reader and printer.** Enable their dependencies, verify exact queue output and read-back behavior, wire primitive streams, and exercise `read`, `print`, `pr`, and `prn` through the supported entry points. Keep shared and cyclic structure intact. Route CLI and REPL value output through Bel and remove the Rust formatter and its host formatting entry points.
-3. **Complete the remaining library.** Bring the definitions outside that dependency chain online, including the operations after the printer. Verify the applicable source examples and add focused checks where examples do not establish the behavior.
-4. **Verify full-source execution.** Confirm every definition has a working path, resolve outstanding differences, and run the source examples and existing RBel checks from fresh startup and restored images.
-
-## Judgement Guidance
 
 Start with exact output into Bel character queues, then exercise primitive stream output and the supported entry points. Use each failure to identify the next missing dependency or semantic mismatch. Check ordinary values first, then escaping, numbers, shared structure, and cycles.
 
@@ -49,13 +44,26 @@ Use existing Bel examples and the same values across reader and printer checks. 
 
 The existing Rust formatter may serve intermediate activation steps, but its removal is required for completion. Keep REPL layout and transcript assembly in Bel, using the Bel printer for object syntax. Identify bootstrap diagnostics and test assertions that currently format values in Rust and move their value formatting to Bel or use structural checks. Verify deliberate changes from the old host rendering to Bel’s defined syntax, including saved-session read-back. General performance optimization belongs to the [performance project](../rbel-performance/INTENT.md). Reconcile bootstrap replacements in supporting files while preserving or restoring Graham’s reference bodies.
 
+## Risk Tolerance
+
+Temporary bootstrap helpers can unblock a milestone. Preserve Bel’s defined syntax and the identity of shared values throughout the transition.
+
 ## Escalation Conditions
 
 Raise disagreements with Bel’s defined behavior, a proposed move of parsing or formatting into the host, or a change to existing document or REPL behavior with Randall. Explain the concrete value or workflow affected.
 
 Resolve character encoding and diagnostic-stream exposure consistently with Bel’s character table and bit I/O before treating stream behavior as settled. Surface unsupported host capabilities rather than silently substituting different output semantics.
 
-## Verification Steps
+## Measures
+
+### Milestones
+
+1. **Establish coverage.** Identify reference definitions, their active or pending state, bootstrap equivalents, and missing primitives. Separate ordinary program bindings from evaluator-internal definitions. Account for each definition and applicable example without treating raw fence counts as proof of coverage.
+2. **Complete the reader and printer.** Enable their dependencies, verify exact queue output and read-back behavior, wire primitive streams, and exercise `read`, `print`, `pr`, and `prn` through the supported entry points. Keep shared and cyclic structure intact. Route CLI and REPL value output through Bel and remove the Rust formatter and its host formatting entry points.
+3. **Complete the remaining library.** Bring the definitions outside that dependency chain online, including the operations after the printer. Verify the applicable source examples and add focused checks where examples do not establish the behavior.
+4. **Verify full-source execution.** Confirm every definition has a working path, resolve outstanding differences, and run the source examples and existing RBel checks from fresh startup and restored images.
+
+### Verification Steps
 
 - Compare `bel.rbel.md` against Graham’s published guide and source. Confirm his code and prose are preserved, accounting for RBel presentation and any sections reordered for execution.
 - Account for every reference definition and executable example. Run active definitions in their intended order and examples in the context they require. Record the evidence for retained bootstrap equivalents and resolve every remaining unsupported case before declaring the project complete.
@@ -68,11 +76,17 @@ Resolve character encoding and diagnostic-stream exposure consistently with Bel�
 - Enable and run applicable examples beside the activated Bel definitions. Keep an inspectable account of bootstrap replacements retained or superseded and any remaining unsupported dependencies.
 - Run the existing evaluator, document loading, CLI, REPL, and startup-image checks. Verify newly active definitions are available after both fresh initialization and startup-image restoration. Check native and Wasm behavior where the implementation affects both.
 
-## Activation / Revalidation
+## Activation
 
-Use this intent when bringing any remaining Bel reference definitions or supporting host primitives online. Revisit it if the coverage audit exposes a different host boundary, a reference ambiguity, or a concrete incompatibility with existing RBel behavior.
+Use this intent when bringing any remaining Bel reference definitions or supporting host primitives online.
 
-[Global assignment warnings](../rbel-global-assignment-warnings/INTENT.md), including `set-unsafe` and `rbel/warn`, and [library naming](../rbel-library-naming/INTENT.md) have dedicated follow-up intents under the [RBel implementation plan](../../areas/rbel/implementation-plan.md). They are separate from Bel source completion and may build on the reader/printer milestone without waiting for unrelated library activation.
+## Revalidation
+
+Revisit it if the coverage audit exposes a different host boundary, a reference ambiguity, or a concrete incompatibility with existing RBel behavior.
+
+## Deactivation
+
+The project ends when the full reference source and its applicable examples pass the checks above.
 
 ## Appendix
 

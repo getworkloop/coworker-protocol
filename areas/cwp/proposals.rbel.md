@@ -96,9 +96,13 @@ A role brings together multiple action definitions together into a set, which ca
 
 An [intent](cwp.rbel.md#why-are-we-working) identifies a desired outcome.
 This proposal gives coworkers a structured message to express or cite it.
-The message can describe purpose, desired and current states, constraints,
-guidance for judgment, escalation criteria, verification conditions,
-when to activate or revalidate the intent, and an appendix.
+The message can describe the purpose, outcome, context, constraints,
+measures and when the intent applies.
+The [intent template](../../resources/templates/INTENT.md) gives Values,
+Risk Tolerance and Escalation Conditions their own sections. Values guide
+ambiguous choices within the constraints. Risk Tolerance describes the
+consequences coworkers can accept. Escalation Conditions identify decisions
+that require someone else's authority.
 The message and the objective have separate refs.
 
 ## CWP Decision

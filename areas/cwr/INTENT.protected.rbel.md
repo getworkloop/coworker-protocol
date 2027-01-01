@@ -32,11 +32,7 @@ Graphs are in memory by default. The optional [graph log](adapters/graph-log.rbe
 - Keep requests, progress, replies, invocations, and outcomes identifiable and linked. Reading history or recovering a completed request must not rerun its effects.
 - Describe implemented enforcement and demonstrated behavior accurately. Keep planned protocol guarantees distinct from the fixture's current capabilities.
 
-### Decisions to raise
-
-Raise proposed changes to coworker identity, authority boundaries, action contracts, or the meaning of recorded history with Randall when they would change guarantees that other coworkers rely on. Explain the affected workflow and decision needed. Seek additional authority from whoever can grant it when work exceeds the current scope.
-
-## Judgment
+## Values
 
 Choose the smallest runtime and adapter changes that make each acceptance case work, starting with Hello Assistant. Keep shared conversation and execution behavior in RBel and host I/O in adapters. Use repeatable checks for routing and records, and a real AI coworker for acceptance. Choose the simplest storage implementation that preserves work across restarts when persistence is introduced.
 
@@ -62,6 +58,14 @@ particular, the in-memory Hello Assistant currently starts a fresh Codex thread
 for each response. The representation and recovery of tool activity and other
 context beyond conversation messages remain to be worked out.
 
+## Risk Tolerance
+
+Use disposable graphs to test interrupted work, retries and recovery. An experiment can discard its own state. Reopening a shared graph must preserve authorship and avoid repeating completed effects.
+
+## Escalation Conditions
+
+Raise proposed changes to coworker identity, authority boundaries, action contracts, or the meaning of recorded history with Randall when they would change guarantees that other coworkers rely on. Explain the affected workflow and decision needed. Seek additional authority from whoever can grant it when work exceeds the current scope.
+
 ## Measures
 
 - In Hello Assistant, define the person, assistant, Codex integration, and conversation; use inspectable defaults for routine setup. Exchange multiple messages with a real assistant and verify message authorship and the links from replies to their requests. This first case is in memory.
@@ -79,6 +83,10 @@ Use this intent when changing CWR's graph operations, pack assembly, sessions, e
 ## Revalidation
 
 Revisit this intent when a real workflow exposes missing behavior or a protocol change affects runtime guarantees.
+
+## Deactivation
+
+This intent applies until it is replaced or retired.
 
 ## Appendix
 

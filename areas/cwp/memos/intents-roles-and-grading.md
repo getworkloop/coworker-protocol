@@ -18,7 +18,7 @@ People, AI, and software use their judgment to apply it within the authority
 they hold. Assigning a role or stating a desired outcome grants no additional
 authority.
 
-Every intent includes all ten headings in the [template](../../../resources/templates/INTENT.md).
+Every intent includes all twelve headings in the [template](../../../resources/templates/INTENT.md).
 Keep the Appendix last. The rest of the intent should make sense on its own.
 
 | Required heading | Question it answers |
@@ -27,7 +27,9 @@ Keep the Appendix last. The rest of the intent should make sense on its own.
 | Desired outcome | What would success look like? |
 | Context | What circumstances matter here? |
 | Constraints | What boundaries must coworkers respect? |
-| Judgment | How should coworkers weigh competing priorities? |
+| Values | When the choice is ambiguous, what should coworkers favor and why? |
+| Risk Tolerance | Where can coworkers experiment and what could go wrong? |
+| Escalation Conditions | When must someone decide, who decides and what can continue? |
 | Measures | What observations would help us assess the outcome? |
 | Activation | When does this intent start to apply? |
 | Revalidation | What should prompt a fresh look at whether it still applies? |
@@ -54,12 +56,24 @@ Here is how a coworker could apply that strategy when scheduling calls.
 >
 > **Constraints**
 >
-> Get Randall’s approval before moving a protected block.
+> Keep Randall’s protected time intact unless he approves an exception.
 >
-> **Judgment**
+> **Values**
 >
-> Prefer an afternoon slot. If the only workable time conflicts with a protected
-> block, explain what the customer risks by waiting when asking for approval.
+> Favor afternoons to protect focused work. If waiting until the afternoon
+> would leave the customer too little time to act, prefer an earlier opening
+> outside the protected block.
+>
+> **Risk Tolerance**
+>
+> It’s fine to propose a tentative time while checking availability if there
+> is still time to find another slot before the customer’s deadline.
+>
+> **Escalation Conditions**
+>
+> If a booking would move or interrupt a protected block, ask Randall for
+> approval before booking. Explain what the customer risks by waiting.
+> Keep looking for alternatives while Randall decides.
 >
 > **Measures**
 >

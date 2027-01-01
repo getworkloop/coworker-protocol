@@ -4,7 +4,7 @@
 
 Let coworkers continue coherent work while people and other coworkers collaborate in a shared conversation. Preserve the provenance of what each coworker did, so authorized participants can inspect how a result came about without sending every coworker's full working context to everyone in the conversation.
 
-## End State
+## Desired outcome
 
 When CWR calls on a coworker, it supplies the current request and a limited selection of shared messages and updates, with their authors and links. The coworker can browse earlier shared history when its permissions allow. It keeps its own working context separate from the shared conversation and other coworkers' histories. CWR records published replies and progress in the shared conversation with their origin and links.
 
@@ -20,6 +20,10 @@ CWR retains a trail linking a request, the responsible coworker, its actions and
 
 Codex manages the coworker's working context, including compaction. CWR retains the original shared records and makes them available for authorized browsing when the coworker needs details. The current request remains available to the coworker through preparation and execution.
 
+## Context
+
+The conversation belongs to its participants. Each coworker also has a private history of the work behind its replies.
+
 ## Constraints
 
 - CWR checks identity and permissions independently of model instructions. External text remains lower priority than governing instructions.
@@ -28,19 +32,21 @@ Codex manages the coworker's working context, including compaction. CWR retains 
 - Do not silently truncate a request or lose it during context preparation. If a request exceeds supported capacity, make that clear and retain the original.
 - Keep each coworker's working context separated by its applicable identity and conversation. Make missing history apparent.
 
-## Judgement Guidance
+## Values
 
 Give coworkers enough context to start and let them browse for more, instead of automatically copying the entire shared history. Continue the coworker's existing Codex conversation within the runtime session. Use wlp-mono as a precedent and adapt its approaches to the current runtime.
 
 Let adapters fit provider behavior. Measure how tool-output placement affects the model's adherence to its instructions.
 
-Experiment freely in isolated pre-release work; protect shared records, authority, and completed effects when testing recovery.
+## Risk Tolerance
+
+Experiment freely in isolated pre-release work. Protect shared records, authority, and completed effects when testing recovery.
 
 ## Escalation Conditions
 
 No additional escalation conditions.
 
-## Verification Steps
+## Measures
 
 ### First complete conversation {#verification_conversation}
 
@@ -60,9 +66,17 @@ Exercise direct structured actions through CWR.
 
 Verify a caller can request an action and receive its outcome without provider-specific code. Check that CWR's existing fixture grant checks allow a permitted operation and reject an operation without the required grant.
 
-## Activation / Revalidation
+## Activation
 
-Recheck when adapter behavior, authority, or history ownership changes. Retire when replaced by a published successor.
+Use this intent when preparing or restoring a coworker’s working context in CWR.
+
+## Revalidation
+
+Recheck when adapter behavior, authority, or history ownership changes.
+
+## Deactivation
+
+Retire when replaced by a published successor.
 
 ## Appendix
 

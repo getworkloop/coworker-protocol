@@ -29,15 +29,25 @@ The [Motherboard milestone](../../projects/motherboard/INTENT.md) needs the eval
 - Follow the [RBel style guide](./style-guide.rbel.md): introduce ideas before their code, define dependencies before use, and place runnable examples beside the rules they illustrate.
 - Make host operations and the resources they can affect clear before asking someone to run a document. Use disposable resources in examples that exercise file effects.
 
-### Decisions to raise
+## Values
 
-Raise proposed changes to Bel compatibility, the separation of prose and execution, or behavior that existing programs depend on with Randall. Explain the program or example affected and the decision needed. Resolve disagreements between the language’s explanation and intended executable behavior before treating either as settled.
+**Strategic precision, tactical ambiguity.** Specify what a program can rely on. Leave implementations free to choose how to deliver it. When it’s unclear whether an observed behavior deserves a guarantee, name a program that needs it, explain what could go wrong if it varied, and choose the least restrictive rule that prevents that failure.
 
-## Judgment
+An execution trace shows what happened in one run. Use Bel’s definitions and RBel’s executable examples to identify what every run must preserve, including results, errors, object identity, mutation, redefinition and the required order of effects. Where the program, language and host allow several outcomes, any of them is valid.
 
-Prioritize execution and host operations needed for the Motherboard acceptance case. Use existing language behavior where it suffices. Keep language behavior in shared definitions where practical and host I/O in adapters.
+For example, a worker must receive a commit receipt before sending a reply that includes it. An independent request may finish before or after that reply. The number of interpreter steps an expression takes is an implementation detail. Evaluators may choose different yield points while respecting atomic sections and the [host’s guarantees](../../coworkers/rbel-bootstrap/scheduling/README.md#contract) for cancellation, progress and resource limits.
 
-Use the concrete workflow to judge a language change: it should help express the work, understand its execution, or verify the result. Preserve the behavior established by Bel and the RBel examples.
+**Clarity for the reader.** When several designs meet the same requirements, favor the one that makes it easiest to express the work, understand its execution and verify the result. Prioritize execution and host operations needed for the Motherboard acceptance case. Use existing language behavior where it suffices. Keep language behavior in shared definitions where practical and host I/O in adapters.
+
+## Risk Tolerance
+
+Experiment with representations, caches and scheduling on disposable workloads. If an optimization depends on an assumption that may no longer hold, fall back to ordinary evaluation before risking a stale result or a repeated effect.
+
+## Escalation Conditions
+
+Consult Randall before changing Bel compatibility, the separation of prose and execution, or a guarantee that existing programs depend on. Show the affected program or example and explain the decision needed.
+
+If the language’s explanation and intended executable behavior disagree, resolve the disagreement before relying on either interpretation. Work that is independent of that decision can continue.
 
 ## Measures
 
@@ -46,6 +56,7 @@ Use the concrete workflow to judge a language change: it should help express the
 - Check examples with matching results, mismatches, and expected errors; confirm the reported outcomes distinguish them.
 - Evaluate the same definitions through document loading, CLI expressions, and the REPL and confirm consistent language behavior.
 - Run the Bel language examples against the available evaluators and investigate differences before accepting an optimization.
+- Vary the turn budget for scheduled work. Check that resuming a wait never repeats a committed effect and that a late reply cannot restart cancelled work. The checks should pass across evaluators with different step counts.
 - Use RBel definitions in a complete CWP example so readers can follow its explanation, execution, and recorded result together.
 
 ## Activation
@@ -54,7 +65,11 @@ Use this intent when changing RBel’s language rules, document reader, CLI, REP
 
 ## Revalidation
 
-Revisit this intent when a real program cannot express its purpose clearly, an implementation changes observable language behavior, or examples no longer support the explanations beside them.
+Revisit this intent when a real program cannot express its purpose clearly, an implementation changes behavior a program relies on, or examples leave a guarantee unclear.
+
+## Deactivation
+
+This intent applies across evaluator versions until it is replaced or retired.
 
 ## Appendix
 

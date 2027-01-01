@@ -30,6 +30,14 @@ Use the [intent headings](../../resources/templates/INTENT.md) as sections
 and Markdown for bullet text. A stale save requires reloading.
 A missing or inaccessible revision never falls back to current text.
 
+Use **Values** when a choice is ambiguous. Say what should matter most and
+why. **Risk Tolerance** describes which risks are acceptable and what would
+make a mistake costly. **Escalation Conditions** names the trigger, the
+decision maker and the work that can continue while a decision is pending.
+All three are separate sections. Older bullets labeled `Judgment` or
+`Judgement` appear under Values in Desktop. Their saved revisions and
+citations keep their original IDs and text.
+
 ## Access and history
 
 Authenticated members can read and edit intent in conversations they can

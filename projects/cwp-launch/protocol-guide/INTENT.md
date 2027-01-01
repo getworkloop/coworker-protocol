@@ -38,6 +38,8 @@ by editing its intent without touching JavaScript.
 > ask who else lost access, including people who never filed a ticket.
 > [See the workshop example.](https://coworkerprotocol.org/framework)
 
+## Context
+
 This advances the [workspace intent](../../../INTENT.protected.rbel.md)
 by helping visitors see how people, AI, and software can coordinate in
 their own work and check the explanation for themselves.
@@ -66,7 +68,7 @@ their own work and check the explanation for themselves.
   quiet line beneath the chat box before the first message is sent.
   “Chats are stored for 30 days”
 
-## Judgment
+## Values
 
 Give visitors room for extended conversations. Guard against automated
 abuse and runaway spending while accommodating a surge of new visitors.
@@ -81,6 +83,16 @@ coworker for retrieval and delegation until after the first graders.
 
 Use the simplest storage the host offers. Reviewing saved conversations
 directly is enough for launch. Keep storage setup out of the local quickstart.
+
+## Risk Tolerance
+
+Try different explanations and follow-up questions using public examples.
+Keep private conversations separate and protect the promised retention period.
+
+## Escalation Conditions
+
+The [workspace escalation conditions](../../../INTENT.protected.rbel.md#escalation-conditions)
+apply to changes in access or shared guarantees.
 
 ## Measures
 
@@ -110,3 +122,19 @@ evaluate Guide’s answer against its intent, and see why it earned each
 grade. They can then edit Guide, run the same example again, and compare
 the results. Use public examples so anyone can follow along without
 access to private conversations.
+
+## Activation
+
+Use this intent for Guide’s launch and the first public grading examples.
+
+## Revalidation
+
+Recheck when a change to the public documents, host or model affects what Guide can answer or retain.
+
+## Deactivation
+
+This launch effort ends when visitors can run, inspect and grade the quickstart.
+
+## Appendix
+
+[Guide source](guide.rbel.md) · [Local setup](README.md)

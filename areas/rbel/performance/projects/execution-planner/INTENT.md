@@ -5,16 +5,28 @@ Part of [RBel performance](../../INTENT.md).
 ## Purpose
 
 Let programmers divide their work into functions that make the program
-easy to understand. RBel should plan the computation across those boundaries.
+easy to understand.
+
+## Desired outcome
+
+RBel should plan the computation across those boundaries.
 Extracting a helper or writing a new abstraction should leave the same
 efficient ways to run the program available.
+
+## Context
 
 See [Profile-guided execution in RBel](../../../../../memos/rbel-profile-guided-execution.md)
 for how to measure the native planner alongside LLVM PGO.
 
+## Constraints
+
+Preserve the [behavior programs can rely on](../../../INTENT.protected.rbel.md#values)
+when skipping or reordering work. Check [when a plan is valid](#when-a-plan-is-valid)
+before applying it.
+
 Planner and VM changes follow the [ordinary PR process](../../../../../coworkers/rbel-bootstrap/README.md#who-reviews-changes).
 
-## Graph workloads
+### Graph workloads
 
 For graph workloads, start with the [CWR data planner](../../../../cwr/memos/graph-query-architecture.md#data-planning-and-execution-planning).
 It can remove work using facts about graph relationships, reader access
@@ -24,7 +36,24 @@ For example, CWR decides which task changes invalidate a reader's count.
 RBel can fuse a filter and a count wherever evaluation order, effects
 and errors are preserved.
 
-## Moving planning decisions into RBel
+## Values
+
+When two plans preserve the same guarantees, favor the one that lets the
+programmer keep clear abstractions and costs less over the full workload.
+
+## Risk Tolerance
+
+Try speculative plans on fixed inputs. Decline the plan when a callback,
+mutation or redefinition could invalidate it before an effect.
+
+## Escalation Conditions
+
+Follow the [performance intent](../../INTENT.md#escalation-conditions) for
+decisions about changing a guarantee. Planner choices remain local.
+
+## Measures
+
+### Moving planning decisions into RBel
 
 The goal is to add useful optimizations by changing RBel alone. RBel
 chooses a strategy. Rust supplies reusable operations, checks that the
@@ -37,7 +66,7 @@ Count planning time in the result. Look for a gain that exceeds run-to-run
 variation across repeated comparisons. Include a case where the rule
 should decline and check what that decision costs.
 
-### 1. Discover what RBel needs
+#### 1. Discover what RBel needs
 
 Start here. In the [four-way benchmark](FOUR-WAY.md), only the synthetic
 control built an index. Count repeated scans in Echo record searches and
@@ -53,7 +82,7 @@ planning disabled, and a second, distinct opportunity can be expressed
 using the same native operations. Compare the Rust and RBel versions
 on the same inputs to show the cost of moving the decision.
 
-### 2. Write new rules in RBel first
+#### 2. Write new rules in RBel first
 
 Implement the next rule directly in RBel. Extend Rust only when a
 missing operation prevents the planner from using a useful strategy.
@@ -61,7 +90,7 @@ missing operation prevents the planner from using a useful strategy.
 **Exit when** a new rule improves an unchanged application with no Rust
 changes. Disable just that rule and verify that the gain disappears.
 
-### 3. Let the planner optimize itself
+#### 3. Let the planner optimize itself
 
 Profile the RBel planner as an ordinary program. Start it with planning
 disabled, then use an existing rule to reduce work in the planner itself.
@@ -72,7 +101,7 @@ decisions on the same inputs. Show lower planning time and a net
 application gain compared with running the same planner unoptimized,
 including startup.
 
-## Native comparison
+### Native comparison
 
 Run the [four-way benchmark](FOUR-WAY.md) to check activation and cost on unchanged programs.
 
@@ -85,14 +114,14 @@ number of remaining probes is unknown. The initial heuristic waits until
 scans have visited twice the 64-cell limit before building an index.
 The RBel examples below cover a wider range of computations.
 
-## Counting matching rows
+### Counting matching rows
 
 [Count open requests](conditional-count.rbel.md) compares two loops over the
 same rows. The first can keep the count in a machine integer until it returns.
 The second tests the current count on every row, so the rule must decline.
 Run both with planning enabled and disabled to check the difference.
 
-## First experiment
+### First experiment
 
 Find the first ten distinct email addresses of active employees who were
 invited and have not declined. Keep the order in which those addresses
@@ -118,17 +147,17 @@ a recursive search. Can RBel discover the same opportunities in both
 versions from how values are produced and used? Function names alone
 cannot establish what a computation does.
 
-## When a plan is valid
+### When a plan is valid
 
 A later call to `email` might raise an error that ordinary evaluation
 would report even after finding ten matches. A single pass might also
 interleave effects that the original program performs in separate stages.
 Only skip or reorder work when RBel can establish that the change
-preserves observable behavior, including equality, identity, order and
-termination. If mutation or redefinition breaks an assumption, fall back
+preserves equality, identity, required ordering, errors and termination.
+If mutation or redefinition breaks an assumption, fall back
 to ordinary evaluation before behavior can diverge.
 
-## Success
+### Success
 
 - Show both versions making the same work disappear across function
   boundaries. Compare each with its own ordinary evaluation, including
@@ -142,14 +171,31 @@ to ordinary evaluation before behavior can diverge.
   revisiting completed requests while still returning the oldest eligible
   request as completions and access change.
 
-## Address examples
+## Activation
+
+Use this intent when choosing or testing an execution plan across function
+boundaries.
+
+## Revalidation
+
+Recheck when a plan changes a required result or effect, or when the cost
+of planning outweighs the work it saves.
+
+## Deactivation
+
+This project ends when the planner meets the measures above or the
+performance area retires this approach.
+
+## Appendix
+
+### Address examples
 
 [Three RBel programs](addresses.rbel.md) isolate the first part of the
 problem. They read an ordered list of active flags and address symbols,
 keep active rows, and return up to ten addresses including repeats.
 This leaves membership and deduplication for a later experiment.
 
-## Broader corpus
+### Broader corpus
 
 The [programs](corpus.rbel.md) and [behavior examples](test-corpus.rbel.md)
 give the planner seven questions with three implementations apiece. Run
@@ -172,7 +218,7 @@ behavior. The examples check ordinary RBel results before any planner runs.
 | Reachable nodes | Successive frontiers, queue, handwritten queue and lookup | Visit each node once in breadth-first order through cycles and shared paths. |
 | Oldest open request | Find, filter then first, recursive search | The same list yields A, B, no result, then A as its rows change through aliases. |
 
-### Independent checks
+#### Independent checks
 
 Keep these existing RBel programs out of rule development. Run them as
 holdouts after choosing the representation. Check that a proposed plan

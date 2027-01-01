@@ -5,8 +5,9 @@ Use `INTENT.protected.rbel.md` instead when changing the intent should require
 [code owner review](../../config/ci.rbel.md#code-owner-review). Keep one
 intent at that location and update links when changing its name.
 
-Every intent must include all ten headings in the [template](../../resources/templates/INTENT.md),
-even for a short task. Keep each section as brief as the work allows.
+Every intent must include all twelve [template](../../resources/templates/INTENT.md)
+headings as top-level sections under the title, even for a short task.
+Keep each section as brief as the work allows.
 If a section has nothing to add, keep its heading and say so briefly.
 For example, under Constraints you might write “No additional constraints
 beyond the parent intent.”
@@ -17,8 +18,13 @@ beyond the parent intent.”
 - **Desired outcome** describes what a coworker could observe if the work
   succeeds. For ongoing work, describe the condition to maintain.
 - **Context** supplies relevant facts, current conditions, and gaps in knowledge.
-- **Constraints** sets boundaries, including decisions that require authorization.
-- **Judgment** helps coworkers weigh tradeoffs and decide when to seek advice.
+- **Constraints** sets the boundaries coworkers must respect.
+- **Values** guide decisions when the situation is ambiguous. When several
+  choices meet the constraints, explain what to favor and why.
+- **Risk Tolerance** explains where coworkers can experiment and which
+  consequences call for extra care.
+- **Escalation Conditions** identifies when a decision is required, who
+  makes it, which action waits and what work can continue.
 - **Measures** identifies evidence of progress or success. Name a particular
   check when the method affects what the evidence proves.
 - **Activation** says when the intent starts to apply.

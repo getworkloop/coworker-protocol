@@ -4,7 +4,7 @@
 
 Make the owner and purpose of a global binding apparent from its name. Reduce accidental collisions between libraries while keeping Bel’s shared global environment and ordinary symbol behavior.
 
-## End State
+## Desired outcome
 
 Library globals use `/` between the library and name, and kebab-case within each segment:
 
@@ -20,6 +20,10 @@ Library globals use `/` between the library and name, and kebab-case within each
 
 The prefix describes the operation’s purpose regardless of whether its implementation is Bel or host code. Definitions, callers, host registrations, bundled initialization, examples, and documentation agree on the final names. Local names can stay short. The reader and printer preserve slash-containing symbols as ordinary names.
 
+## Context
+
+Library names share one global environment. A reader needs to recognize which library owns a name at the point of use.
+
 ## Constraints
 
 - Follow the [RBel intent](../../areas/rbel/INTENT.protected.rbel.md). This is a naming convention, not a module system: do not introduce file-private scope, import/export rules, automatic qualification, or a different global lookup model.
@@ -30,23 +34,25 @@ The prefix describes the operation’s purpose regardless of whether its impleme
 - Preserve behavior other than the agreed binding names. Keep executable examples and pending design sketches consistent with the convention, without activating unfinished runtime behavior.
 - Avoid aliases for unpublished experimental names unless a concrete dependency needs compatibility. Preserve publicly shipped or shared dependent workflows, or arrange an explicit migration before removing names they rely on.
 
-## Tradeoffs
+## Values
 
 Prefer a consistent, inspectable naming convention over namespace machinery. Prefixes reduce likely collisions; the separate [global assignment warnings project](../rbel-global-assignment-warnings/INTENT.md) makes actual cross-file overwrites visible.
 
 Keep renames coherent enough that each published change remains runnable. Start with `field` and its callers, then follow the actual definitions and uses into each library rather than adding a generic namespace framework.
 
-## Judgement Guidance
-
 Use an inventory of actual bindings and call sites to choose names. Treat the examples in this intent as the convention and intended destinations, not evidence that those functions already exist. Rename pending CWP and adventure sketches as sketches; their implementation belongs to their own projects.
 
 Use round trips and complete document load chains to verify names, alongside targeted searches for old binding references. Distinguish stale references from deliberate mentions of historical names or unchanged protocol data. Coordinate with [Bel source completion](../bel-source-completion/INTENT.md) when new definitions become active; naming work does not require completion of unrelated library behavior.
+
+## Risk Tolerance
+
+Renaming an unpublished sketch is cheap. A shared name may have callers outside the file, so check who relies on it before removing it.
 
 ## Escalation Conditions
 
 Raise uncertain ownership of a public binding, a rename that would break a shipped or shared workflow, or a proposal to change protocol identifiers or symbol semantics. Explain the affected caller and the compatibility decision needed. Resolve ordinary naming choices and unpublished sketch updates independently within the convention.
 
-## Verification Steps
+## Measures
 
 - Rename `field` to `record/get` and update its definition, examples, and actual invocation callers. Verify absent keys, defaults, explicit `nil`, first-match behavior, and nested lookup remain correct.
 - Check each migrated library’s definitions, references, host registrations, generated forms, and bundled source setup. Confirm intentional old-name removals do not leave unresolved calls.
@@ -55,11 +61,17 @@ Raise uncertain ownership of a public binding, a rename that would break a shipp
 - Verify quoted protocol keys, action identifiers, resource references, and saved data contracts retain their intended values. Ensure pending sketches remain pending.
 - Run applicable Bel, loading, document, CLI, REPL, and startup-image checks; check native and Wasm behavior where shared bindings change. Verify diagnostics use the full new name when assignment warnings are available.
 
-## Activation / Revalidation
+## Activation
 
-Use this intent when introducing or migrating RBel library globals. The project is complete when the agreed library bindings and all relevant callers use the convention, verification passes, and any necessary compatibility paths are documented. Future definitions follow the same convention.
+Use this intent when introducing or migrating RBel library globals.
+
+## Revalidation
 
 Revisit it if real library use demonstrates that the prefix does not identify ownership clearly or that users need actual module isolation. Those findings do not silently add a module system to this project.
+
+## Deactivation
+
+The project is complete when the agreed library bindings and all relevant callers use the convention, verification passes, and any necessary compatibility paths are documented. Future definitions follow the same convention.
 
 ## Appendix
 

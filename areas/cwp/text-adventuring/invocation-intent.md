@@ -4,9 +4,13 @@
 
 Show complete adventure turns through the same @gm action contract, then leave readers able to continue playing. Make the requests, replies, and results easy to follow and verify.
 
-## End State
+## Desired outcome
 
 Readers can paste and run the transcript against the already-created runtime and scenario graph. They start with “Let’s play,” complete person, software, and AI @gm turns, and inspect the resulting messages and outcomes. The transcript ends with “Your turn” and expressions for sending their own next message and requesting an AI-backed response, with the scenario and preceding turns intact.
+
+## Context
+
+The walkthrough starts with a runtime and a scenario graph already in place. Readers need to see what each turn adds to that graph.
 
 ## Constraints
 
@@ -23,19 +27,21 @@ Readers can paste and run the transcript against the already-created runtime and
 - The AI @gm receives the scenario and conversation so far, then decides whether to use Roller within its authority.
 - Preserve authorship, addressing, conversation membership, reply links, invocation links, and outcomes. Inspection must not resend messages or rerun completed work.
 
-## Tradeoffs
+## Values
 
 Prefer a short, complete chain of observable actions over exhaustive API coverage. Show waiting only where it helps explain a delayed response.
 
-## Judgement Guidance
-
 Sketch the complete REPL interaction before implementing its functions. Use the runtime’s recorded results to explain behavior; keep execution mechanics in the runtime and reusable action definitions in the pack.
+
+## Risk Tolerance
+
+Rehearse the walkthrough on fresh state. Readers must be able to inspect a recorded turn without triggering it again.
 
 ## Escalation Conditions
 
 Raise gaps in the host interface, action contracts, or traceability that prevent a complete turn. Resolve walkthrough prose changes with Randall.
 
-## Verification Steps
+## Measures
 
 - Run the person, software, and AI turns in order using the same @gm action contract.
 - Start with an unaddressed “Let’s play,” inspect @gm’s inbox without consuming the item, start a voluntary response, read context, submit the reply, and inspect its final outcome. Verify the opening leaves game-state resources unchanged.
@@ -45,9 +51,17 @@ Raise gaps in the host interface, action contracts, or traceability that prevent
 - Inspect completed records repeatedly and verify no extra messages, invocations, or effects are created.
 - Follow the full transcript and then send a new player message using the “Your turn” expressions. Verify the AI @gm can continue from the established scenario and preceding turns.
 
-## Activation / Revalidation
+## Activation
 
-Applies to the end-to-end turn walkthrough. Revalidate when a worked turn reveals a missing runtime operation or protocol relationship.
+Applies to the end-to-end turn walkthrough. Follow the [parent project’s activation and review conditions](./INTENT.md#revalidation).
+
+## Revalidation
+
+Revalidate when a worked turn reveals a missing runtime operation or protocol relationship.
+
+## Deactivation
+
+This intent is inactive while the parent project is paused or retired.
 
 ## Appendix
 
