@@ -470,12 +470,12 @@ impl Evaluator {
                         None
                     };
                     pair.stable_expansion_shape.set(cache.stable_shape);
-                    pair.host_expansion.replace(Some(HostExpansion {
+                    pair.host_expansion.replace(Some(Box::new(HostExpansion {
                         revision: 0,
                         callable: decoder.value(cache.callable)?,
                         form,
                         immediate_call,
-                    }));
+                    })));
                 }
                 Node::Closure { compiled: true, .. } => {
                     let Value::Closure(closure) = decoder.value(index as u32)? else { unreachable!() };
