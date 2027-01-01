@@ -1345,6 +1345,26 @@ impl Evaluator {
         None
     }
 
+    // The public or expands through let and bel/fn. Resolve those implicit
+    // calls as well as the explicit operators before discarding either arm.
+    #[cfg(rbel_startup_images)]
+    fn inert_find_guard(&mut self, test: &Value, names: &[Value], captures: &Bindings, globe: &Value) -> Option<()> {
+        let (op, flag) = planner::bounded_find::negated_flag(test)?;
+        let bound = |key: &str| names.iter().any(|v| matches!(v, Value::Symbol(n) if n.as_ref() == key));
+        if !supplied::ordinary(&flag) || flag.as_ref() == "globe" || bound(&flag)
+            || !matches!(captures.get(&flag)?, Value::Nil)
+        { return None; }
+        let forms = self.library.all.expected.get("forms")?.clone();
+        for (name, canonical) in [("or", "or"), ("let", "let"), ("bel/fn", "fn"), (op.as_ref(), "no")] {
+            if bound(name) || captures.contains_key(name)
+                || !matches!(base::aot::live_association(&symbol(name), forms.clone())?, Value::Nil)
+            { return None; }
+            let Value::Pair(cell) = self.public_cell(&symbol(name), globe)? else { return None };
+            if !identical(&cell.borrow().1, self.library.all.expected.get(canonical)?) { return None; }
+        }
+        Some(())
+    }
+
     // Only skip rows whose leading tests are provably false. Resume public
     // some at the original tail for the first possible match, so the
     // remaining operands can run arbitrary code and change later comparisons.
@@ -1358,7 +1378,14 @@ impl Evaluator {
         let tests = closure_regions::bounded_list(body, 16)?;
         let [and, first, rest @ ..] = tests.as_slice() else { return None };
         if !identical(and, &symbol("and")) || rest.is_empty() { return None; }
-        let names = closure_regions::bounded_list(pattern, 16)?;
+        let find = identical(source, self.library.all.expected.get("bel/find")?);
+        let (names, width) = if find {
+            planner::bounded_find::pattern(pattern)?
+        } else {
+            let names = closure_regions::bounded_list(pattern, 16)?;
+            let width = names.len();
+            (names, width)
+        };
         let valid = |name: &str| !matches!(name, "t" | "nil" | "o" | "lit" | "apply" | "and" | "=")
             && closure_regions::dynamic_flag(name) == 0;
         for (i, arg) in names.iter().enumerate() {
@@ -1373,10 +1400,10 @@ impl Evaluator {
             || !matches!(base::aot::live_association(and, forms.clone())?, Value::Nil)
             || !matches!(base::aot::live_association(&symbol("="), forms.clone())?, Value::Nil)
         { return None; }
-        if identical(source, self.library.all.expected.get("bel/find")?) {
+        if find {
             // Only a complete, read-only predicate can answer find here.
             // Unlike some, find returns the first matching row, not its suffix.
-            let [bound] = rest else { return None };
+            let [bound, extra @ ..] = rest else { return None };
             let [eq, Value::Symbol(key), field] = fields(first)? else { return None };
             let [le, version, Value::Symbol(limit)] = fields(bound)? else { return None };
             if !identical(&eq, &symbol("=")) || !identical(&le, &symbol("<="))
@@ -1389,8 +1416,23 @@ impl Evaluator {
                 || !ordinary_stack(stack.clone(), &self.globals["smark"])
                 || !self.trusted_bundled_dependencies_current()
             { return None; }
-            return self.find_under_bound(items, names.len(), captures.get(&key)?, captures.get(&limit)?, stack, globe)
-                .map(|v| list([v]));
+            let extended = width != names.len() || !extra.is_empty();
+            if extended {
+                let ordinary = |name: &str| supplied::ordinary(name) && !matches!(name, "globe" | "bel/fn");
+                if !planner::bounded_find::enabled() || !ordinary(&key) || !ordinary(&limit)
+                    || names.iter().any(|v| !matches!(v, Value::Symbol(n) if ordinary(n)))
+                { return None; }
+                match extra {
+                    [] => (),
+                    [test] => self.inert_find_guard(test, &names, &captures, globe)?,
+                    _ => return None,
+                }
+            }
+            let hit = self.find_under_bound(items, width, captures.get(&key)?, captures.get(&limit)?, stack, globe)?;
+            if extended {
+                if let Some(mut stats) = planner_stats::collect() { stats.guarded_finds += 1; }
+            }
+            return Some(list([hit]));
         }
         if matches!(fields(first), Some([Value::Symbol(op), _, _]) if op.as_ref() == "bel/id") {
             let mut stats = planner_stats::collect();
@@ -2646,6 +2688,32 @@ mod tests {
         assert!(find(&mut e, &shadow, &rows).is_none());
         let bad = evaluate(&mut e, "'((b broken))");
         assert!(find(&mut e, &pred, &bad).is_none());
+
+        // The second or arm can change the next search. On the same closure,
+        // admit, decline before that effect, then admit again after Bel runs it.
+        let guarded = evaluate(&mut e, "(let key 'b (let flag nil
+            (let limit (bel/litnum (list '+ bel/i2 bel/i1) bel/srzero)
+              (fn ((k v . tail)) (and (= key k) (<= v limit)
+                (or (bel/no flag) (do (set flag nil) nil)))))))");
+        let [_, _, env, _, _] = base::fields(&guarded).unwrap();
+        let Value::Pair(flag) = base::aot::live_association(&symbol("flag"), env).unwrap() else { unreachable!() };
+        let one = list([hit.clone()]);
+        let check = |e: &mut Evaluator| {
+            let result = find(e, &guarded, &one);
+            if planner::bounded_find::enabled() {
+                let [answer] = base::fields(&result.unwrap()).unwrap();
+                assert!(identical(&answer, &hit));
+            } else { assert!(result.is_none()); }
+        };
+        check(&mut e);
+        flag.borrow_mut().1 = symbol("t");
+        assert!(find(&mut e, &guarded, &one).is_none());
+        assert!(identical(&flag.borrow().1, &symbol("t")));
+        let call = list([op.clone(), guarded.clone(), list([symbol("quote"), one.clone()])]);
+        assert!(matches!(e.evaluate_bel(call).unwrap(), Value::Nil));
+        assert!(matches!(flag.borrow().1, Value::Nil));
+        check(&mut e);
+
         let cycle = list([hit]);
         e.runtime_call("xdr", vec![cycle.clone(), cycle.clone()]).unwrap();
         assert!(find(&mut e, &miss, &cycle).is_none());

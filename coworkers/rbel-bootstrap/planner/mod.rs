@@ -173,6 +173,9 @@ pub(super) use repeated_search::RepeatedSearch;
 pub(super) use repeated_search::ScanBound;
 
 #[cfg(rbel_startup_images)]
+pub(super) mod bounded_find;
+
+#[cfg(rbel_startup_images)]
 mod pair;
 #[cfg(rbel_startup_images)]
 pub(super) use pair::{binary, unary_projection, Binary, PairOrder};
