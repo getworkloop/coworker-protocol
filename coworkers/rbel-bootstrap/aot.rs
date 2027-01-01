@@ -227,6 +227,44 @@ fn real_digits(value: &Value) -> Option<[Value; 3]> {
     fixed_fields(&real)
 }
 
+#[cfg(all(test, rbel_startup_images))]
+thread_local! {
+    static COMPACT_PRINT_TOKENS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+// Only the host's sealed printer may extend real-number-text. Direct calls
+// and the helper used by public prs keep their original behavior.
+#[cfg(rbel_startup_images)]
+fn compact_print_token(e: &Evaluator, value: &Value, fuel: &Value) -> Option<Value> {
+    // Embedded Wasm meters individual VM dispatches, even in error printing.
+    if cfg!(all(target_os = "wasi", rbel_wasm_embed)) { return None; }
+    if !e.formatting || e.printer_seen.is_none() || !e.stable_embedded_printer_spelling()
+        || !e.private_controls_current() || !e.library_definitions_current()
+        || e.trace.is_some() || super::function_observer::active()
+    {
+        return None;
+    }
+    let text = compact_token_text(value, fuel)?;
+    #[cfg(test)]
+    COMPACT_PRINT_TOKENS.set(COMPACT_PRINT_TOKENS.get() + 1);
+    Some(crate::eval::text_value(&text))
+}
+
+// Bel's cells function treats a number as a leaf. Copy its live spelling and leave
+// all graph traversal and label handling to the enclosing printer.
+#[cfg(rbel_startup_images)]
+fn compact_token_text(value: &Value, fuel: &Value) -> Option<String> {
+    let text = super::bounded_compact_integer_text(value, crate::READER_NESTING_LIMIT)?;
+    // As with printable-count, check the local budget without spending the
+    // enclosing tree's fuel. Include the sign and never return aliased digits.
+    let mut remaining = fuel.clone();
+    for _ in 0..text.len() {
+        let Value::Pair(cell) = remaining else { return None };
+        remaining = cell.borrow().1.clone();
+    }
+    Some(text)
+}
+
 // Match decimal-ratio-text for standalone values beyond the printer's
 // short scan. Preserve the supplied ratio, even when it could be reduced.
 #[cfg(rbel_startup_images)]
@@ -2846,7 +2884,31 @@ mod tests {
     #[cfg(rbel_startup_images)]
     fn compiled_printer_tree_observes_rebound_token_helper() {
         if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
-        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let mut host = crate::RbelHost::new().unwrap();
+        if !cfg!(all(target_os = "wasi", rbel_wasm_embed)) && host.evaluator.stable_embedded_printer_spelling() {
+            COMPACT_PRINT_TOKENS.set(0);
+            let rows = "((4 1000) (3 4) (2 5) (1 1) (0 0))";
+            assert_eq!(host.eval_printed(&format!("'{rows}")).unwrap(), rows);
+            let nested = COMPACT_PRINT_TOKENS.replace(0);
+
+            // The identical representation outside host formatting must decline.
+            let n = host.eval_value("1000").unwrap().0;
+            let args = vec![n, crate::document_repl::reader_budget()];
+            assert!(matches!(host.evaluator.runtime_call("rbel/real-number-text", args).unwrap(), Value::Nil));
+            assert_eq!(host.eval_printed("(bel/prs 1000)").unwrap(), r#""1000""#);
+            assert_eq!(host.eval_printed("(+ 999 1)").unwrap(), "1000");
+            let declined = COMPACT_PRINT_TOKENS.replace(0);
+            assert_eq!(host.eval_printed("-4321").unwrap(), "-4321");
+            let signed = COMPACT_PRINT_TOKENS.replace(0);
+            eprintln!("compact printer hits: nested={nested} direct/prs/unary={declined} signed={signed}");
+            assert_eq!((nested, declined, signed), (1, 0, 1));
+
+            let negative = host.eval_value("-4321").unwrap().0;
+            let fuel = list([Value::Nil, Value::Nil, Value::Nil, Value::Nil]);
+            assert!(compact_token_text(&negative, &fuel).is_none());
+            assert_eq!(compact_token_text(&negative, &Value::pair(Value::Nil, fuel)).as_deref(), Some("-4321"));
+        }
+        let mut evaluator = host.evaluator;
         let Value::Closure(traversal) = evaluator.globals["rbel/display-tree-item"].clone() else {
             panic!("display traversal must be a closure");
         };
