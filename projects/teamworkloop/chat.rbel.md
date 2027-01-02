@@ -20,7 +20,7 @@ asks the adapter to create the room directory.
 (require "~@/projects/teamworkloop/common.rbel.md")
 (require "~@/areas/cwr/adapters/graph-terminal.rbel.md")
 (require "~@/projects/teamworkloop/worker.rbel.md")
-(set nl (list \lf) clients nil observers nil observer-token nil
+(set nl (list \lf) clients nil move-previews nil observers nil observer-token nil
      observation-peers nil observation-watches nil page-watches nil page-pool nil page-jobs nil opening-jobs nil page-id 0
      yield-output nil next-turn nil
      opening-replies nil delivery-budget 8
@@ -579,7 +579,23 @@ the check together before routing member requests.
          op (record/get request 'operation)
          receipt (record/get request 'receipt)
          n (record/get request 'conversation))
-    (if (identical? op 'observations)
+    (if (identical? op 'govern)
+        (with (plan (record/get request 'plan)
+               (from to checkpoint reason) plan
+               rules (if (> to 0) (worker/current-rules) 'false)
+               prior (get peer move-previews)
+               result (when (and (= admission "running")
+                              (or (= checkpoint 0) (= prior (list peer n from to checkpoint rules))))
+                        (store/query store "govern" name receipt plan n rules (rbel/integer/to-text (io "now")))))
+          ; Bind confirmation to this connection and the exact policy reviewed.
+          (when (> to 0)
+            (set move-previews (filter move-previews (function (p) (not (= peer (first p))))))
+            (when (and result (= checkpoint 0))
+              (set move-previews (prepend move-previews (list peer n from to (first result) rules)))))
+          (if (not result) (send-event peer "govern-error" receipt "Unavailable or stale move")
+              (> checkpoint 0) (share-room peer receipt result)
+              (send-event peer "govern" receipt result)))
+        (identical? op 'observations)
         (if (= admission "running")
             (handle-observation peer name receipt (record/get request 'observation) n)
             (send-event peer "observation-error" receipt "maintenance"))
@@ -919,6 +935,7 @@ above.
            reaction-peers (filter reaction-peers (function (row) (not (= peer (first row)))))
            schedule-peers (filter schedule-peers (function (row) (not (= peer (first row)))))
            stop-peers (filter stop-peers (function (p) (not (= p peer))))
+           move-previews (filter move-previews (function (p) (not (= peer (first p)))))
            clients (filter clients (function (c) (not (= peer (first c))))))
       (= kind "pool-ready") (set page-pool peer)
       (= kind "pool-reply")

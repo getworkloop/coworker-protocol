@@ -116,6 +116,28 @@ export function readRequest(line: string): string | unknown[] | MessageRequest {
       const f = fields("parent", "title", "source");
       return [id, f.title, f.parent, "create", f.source ?? 0];
     }
+    case "read-intent-chain":
+      return [id, "govern", [fields("conversation").conversation, 0, 0, 0, ""]];
+    case "preview-move":
+    case "move-conversation": {
+      const commit = op === "move-conversation";
+      const f = fields(
+        "conversation",
+        "from",
+        "to",
+        ...(commit ? ["checkpoint", "reason"] : []),
+      );
+      if (commit && (!(Number(f.checkpoint) > 0) || !f.reason)) {
+        throw Error("Missing move confirmation");
+      }
+      return [id, "govern", [
+        f.conversation,
+        f.from,
+        f.to,
+        f.checkpoint ?? 0,
+        f.reason ?? "",
+      ]];
+    }
     case "read-conversation-intent":
     case "set-conversation-intent": {
       const edit = op === "set-conversation-intent";
@@ -242,6 +264,8 @@ const events: Record<string, string[]> = {
     "typing",
   ],
   "observations-v1": ["member"],
+  "govern": ["id", "plan"],
+  "govern-error": ["id", "reason"],
   "conversation-intent": [
     "id",
     "conversation",

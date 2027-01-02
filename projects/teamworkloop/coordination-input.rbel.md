@@ -29,7 +29,7 @@ field needs an escape sequence.
               (contains? letters (first actor))
               (all? actor (function (c) (contains? characters c)))
               (or (= scope "tree") (valid-id? scope))
-              (contains? '("send" "invoke" "branch" "include" "rename" "archive" "restore") operation)))))
+              (contains? '("send" "invoke" "branch" "include" "rename" "archive" "restore" "move") operation)))))
 
 (define-function policy (file)
   (safe

@@ -1532,6 +1532,25 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         };
       }
       if (b === "observer") return null;
+      if (r[1] === "govern" && Array.isArray(r[2])) {
+        const [conversation, from, to, checkpoint, reason] = r[2];
+        if (
+          r.length !== 3 || r[2].length !== 5 ||
+          ![conversation, from, to, checkpoint].every((v) =>
+            Number.isSafeInteger(v) && v >= 0
+          ) ||
+          !conversation || (!!from !== !!to) || typeof reason !== "string" ||
+          (checkpoint
+            ? (!to || !reason.trim() || reason.length > 500)
+            : reason !== "")
+        ) return null;
+        return {
+          operation: "govern",
+          receipt: r[0],
+          conversation,
+          plan: [from, to, checkpoint, reason],
+        };
+      }
       if (r[1] === "conversation-intent" && Array.isArray(r[2])) {
         const [conversation, revision, bullets] = r[2];
         const edit = r[2].length === 3;

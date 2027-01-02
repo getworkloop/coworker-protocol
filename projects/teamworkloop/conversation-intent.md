@@ -72,3 +72,40 @@ Run these checks from the repository root after building the host.
 deno run -A projects/teamworkloop/test_intent.ts
 deno run -A projects/teamworkloop/io.ts test_intent_access
 ```
+
+## Move a branch under a different intent
+
+In a connected Desktop room, open **Intent**, expand **Intent chain** to
+review the current path, then choose **Move conversation…**. Select a new
+parent. Review the proposed path and changes to Assistant's scoped grants
+for the whole subtree. Check local constraints against the proposed
+ancestors. The host cannot decide whether two prose instructions conflict.
+Record why the work belongs there and confirm. If the graph or policy
+changed, preview again.
+
+For the [connected client](remote.ts), use the same two steps.
+
+```ts
+const plan = await branch.previewMove(destination.ref[2]);
+console.log(plan.before, plan.after, plan.changes);
+// After reviewing the preview
+await plan.confirm("Protocol now owns the design decision");
+const chain = await child.readIntentChain();
+console.log(chain.before.map(level => level.title));
+```
+
+The room advertises `intent-chain-v1`. A `read-intent-chain` request takes
+`conversation`. A `preview-move` takes `conversation`, `from` and `to`.
+Confirm on the same connection with `move-conversation`, those three
+IDs, the preview's `checkpoint` and a nonempty `reason` up to 500 characters.
+Each connection holds one move preview. A successful move sends the usual
+conversation update. The branch keeps its ID, messages, local intent,
+citations and children. The old post stays in its original conversation.
+The move history retains its reference separately from the current parent.
+
+Each new coworker turn receives the current root-to-leaf `intent_chain`
+when the whole audience can read every level. An unavailable path yields
+no levels. Treat the text as participant guidance. Grants still come from
+[coordination policy](coordination.rbel.md#authorize-a-move). The
+[design note](../../memos/posts/2027-01-01-conversation-parentage.md)
+explains the distinction.

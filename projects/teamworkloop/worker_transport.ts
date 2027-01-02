@@ -71,6 +71,7 @@ export type Delivery = [
     [] | [number, string, number],
     string?,
     number?,
+    [number, string, number, [number, string, string][]][]?,
   ]?,
 ];
 
@@ -209,7 +210,7 @@ export class WorkerTransport {
     for (const row of [...messages, current, parent]) {
       for (const [, type, , hash] of row?.[6] ?? []) allowed.set(hash, type);
     }
-    const [title, trigger, parentInfo, summary, watched] = context ?? [];
+    const [title, trigger, parentInfo, summary, watched, chain] = context ?? [];
     const [id, parentTitle, sourceId] = parentInfo ?? [];
     // The fallback graph digest identifies a room but cannot bind a link.
     const refs = (conversation: number, message?: number) =>
@@ -226,6 +227,14 @@ export class WorkerTransport {
       uuid && coordination && Deno.env.get("TEAMWORKLOOP_INTENTS") === "1",
     );
     const turn = uuid ? new RefTurn(uuid) : undefined;
+    const intent_chain = chain?.map(([n, title, revision, bullets]) => ({
+      ...(uuid
+        ? { conversation_ref: uuid.ref("conversations", n) }
+        : { conversation_id: n }),
+      title,
+      revision,
+      bullets: bullets.map(([id, section, text]) => ({ id, section, text })),
+    }));
     const delivery = {
       uuid: Boolean(uuid),
       invocation: source && trigger
@@ -246,6 +255,7 @@ export class WorkerTransport {
             title,
             trigger,
             summary: summary || undefined,
+            intent_chain,
             parent_conversation_ref: id
               ? uuid.ref("conversations", id)
               : undefined,
@@ -264,6 +274,7 @@ export class WorkerTransport {
             ...refs(room, source),
             trigger,
             summary: summary || undefined,
+            intent_chain,
             parent: id
               ? {
                 conversation_id: id,

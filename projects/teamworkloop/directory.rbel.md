@@ -51,14 +51,14 @@ The new participant cannot read other channel names or creation receipts.
 Updating the shared directory keeps its existing readers.
 
 ```rbel code
-(define-function save--directory (instance ref directory (optional receipts))
+(define-function save--directory (instance ref directory (optional receipts) (optional moves))
   (with (state (cwr/get--graph-state instance)
           row (cwr/find--application instance ref (first state))
           next (+ 1 (first state)))
     (commit--checkpoint instance next
       (list (list ref next (third row)
         (let data (record/with (third (rest row)) 'directory directory)
-          (if receipts (record/with data 'branch_receipts receipts) data)))) (third state))))
+          (if moves (record/with data 'moves moves) receipts (record/with data 'branch_receipts receipts) data)))) (third state))))
 (export save--directory)
 
 ; Immutable objectives and assertions use the creation checkpoint as a local key.
