@@ -43,8 +43,11 @@ For AI coworkers, a pending notice waits for an independently triggered turn.
 Show the same authorized change as a quiet activity row in the conversation
 when the update arrives. People can see it without waiting for a model turn.
 For example, editing 1 shows “Lee updated the intent” in 1 and “Parent
-intent updated” in 2. Conversation 3 stays unchanged. A “View intent”
-action opens the corresponding local or parent intent in the existing UI.
+intent updated” in 2. Conversation 3 stays unchanged. Center each notice
+between horizontal rules. Selecting “Parent intent updated” navigates
+directly to the parent conversation and selects it in the conversation
+list. No preview opens. Selecting the local notice opens the current
+conversation’s intent.
 
 Show an editor only when visible to the viewer. Otherwise use “Intent
 updated” locally. Hide inaccessible changes and recheck access on open.
