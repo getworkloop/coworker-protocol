@@ -291,3 +291,82 @@ identify a stateful item.
                   ~disclosure project-options (function (row) (record/get row 'placement))))))
 => (t nil nil ambiguous-component-key missing-component-key 2)
 ```
+
+## Restore a visit
+
+```rbel code
+(set activate-projects task-components/activate-projects)
+(set projects-page task-components/projects-page)
+(set activate-detail task-components/activate-detail)
+(set detail-page task-components/detail-page)
+```
+
+Open Projects and expand Acme. Follow the task link, expand its
+detail and supply a revised project and backlog while Projects is
+inactive. The strings below come from newly supplied records. Only
+the open flags survive the trip. The same Back step with Acme removed
+must discard its state and display neither the label nor the backlog.
+
+```rbel code
+(define-function visit-projects ()
+  (let start (activate-projects (navigation/start 'projects 4) projects)
+    (let stacks (first (third (render/tree (projects-page start projects))))
+      (navigation/dispatch start (button-event (first stacks))))))
+
+(define-function visit-detail (history)
+  (let detail (activate-detail (navigation/push history 'detail))
+    (navigation/dispatch detail (button-event (render/tree (detail-page detail task))))))
+
+(define-function history-stacks (history items)
+  (first (third (render/tree (projects-page history items)))))
+```
+
+```rbel example=history-restoration
+(with (home (visit-projects)
+       detail (visit-detail home)
+       updated (record/with task 'summary "Ship today")
+       revised (record/with (second renamed) 'backlog (list updated))
+       current (list (first renamed) revised (third renamed))
+       back (activate-projects (navigation/back detail) current)
+       rows (history-stacks back current)
+       body (first (second (third (second rows))))
+       next (activate-detail (navigation/forward back))
+       allowed (rest projects)
+       restricted (activate-projects (navigation/back detail) allowed)
+       visible (history-stacks restricted allowed))
+  (list (project-labels rows) (visible-sections rows)
+        (= body (render/tree <~task-list `((tasks ,(list updated)) (row ,~task-row)) />))
+        (= (navigation/entry detail) (navigation/entry next))
+        (second (third (render/tree (detail-page next updated))))
+        (render/tree (detail-page next nil))
+        (project-labels visible) (visible-sections visible)
+        (length (navigation/instances restricted))))
+=> (("Initech" "Acme Labs" "Globex") (nil t nil) t t ("Ship today") nil
+    ("Globex" "Initech") (nil nil) 2)
+```
+
+## Discard a forward path
+
+Going Back and pushing Projects again replaces the forward path.
+The new visit cannot receive events from the original visit. Its
+disclosures start closed. The previous visit retains its own open disclosures.
+A two-entry limit evicts the oldest visit after the next two pushes.
+
+```rbel example=fresh-navigation
+(with (original (visit-projects)
+       detail (visit-detail original)
+       previous (navigation/back detail)
+       fresh (activate-projects (navigation/push previous 'projects) projects)
+       stale (button-event (first (history-stacks original projects)))
+       bounded (navigation/push (navigation/push (navigation/start 'projects 2) 'detail) 'projects))
+  (list (!= (navigation/entry fresh) (navigation/entry original))
+        (!= (navigation/entry fresh) (navigation/entry detail))
+        (visible-sections (history-stacks fresh projects))
+        (visible-sections (history-stacks (navigation/back fresh) projects))
+        (= fresh (navigation/forward fresh))
+        (record/get fresh 'future)
+        (safe (navigation/dispatch fresh stale))
+        (navigation/route (navigation/back (navigation/back bounded)))
+        (safe (activate-projects (navigation/start 'projects 2 1) projects))))
+=> (t t (nil nil nil) (t nil nil) t nil nil detail nil)
+```

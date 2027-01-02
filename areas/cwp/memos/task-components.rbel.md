@@ -349,3 +349,56 @@ the corresponding backlog.
 Moving rows preserves their dependencies. A new revision invalidates
 only the affected project. Changes to authorization or local inputs
 also invalidate that project. The host must reauthorize actual reads.
+
+## Navigate Back and Forward
+
+The [history](../navigation.rbel.md) keeps each visit’s local state
+separate. A fresh visit gets a fresh entry, even for the same route.
+The active entry scopes the parent of every disclosure. The host
+must release the departing entry’s subscriptions and supply current,
+authorized data before rendering the destination. This example
+simulates those inputs in RBel. It does not drive a browser.
+
+```rbel code
+(require "~@/areas/cwp/navigation.rbel.md")
+
+(define-function activate-projects (history items)
+  (navigation/save history
+    (reconcile-projects (navigation/instances history) items (navigation/entry history))))
+(export activate-projects)
+
+(define-function projects-page (history items)
+  (project-list (navigation/instances history) items (navigation/entry history)))
+(export projects-page)
+```
+
+The detail route in this example identifies a single task. Its local
+disclosure controls whether to show the current summary. Activation
+creates an instance only on the first visit. Missing authorization
+supplies no task and produces no detail view.
+
+```rbel code
+(define-function detail-key (history)
+  (list (list (navigation/entry history) 'detail) 'task-info (navigation/route history)))
+
+(define-function activate-detail (history)
+  (with (instances (navigation/instances history) key (detail-key history))
+    (if (get key instances) history
+        (navigation/save history (component/mount instances key ~disclosure nil)))))
+(export activate-detail)
+
+(define-function detail-page (history task)
+  (when task
+    (let disclosure (component/bind (navigation/instances history) (detail-key history) ~disclosure)
+      <disclosure '((title "Task"))>
+        (record/get task 'summary)
+      </disclosure>)))
+(export detail-page)
+```
+
+## Discard a forward path
+
+Going Back and pushing Projects again replaces the forward path.
+The new visit cannot receive events from the original visit. Its
+disclosures start closed. The previous visit retains its own open disclosures.
+A two-entry limit evicts the oldest visit after the next two pushes.
