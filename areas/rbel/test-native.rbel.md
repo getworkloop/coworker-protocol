@@ -3278,6 +3278,13 @@ Cold constructor fallback rechecks a displaced warm prefix.
 => t
 ```
 
+Compact walk counts deferred integers once at both limits.
+
+```rbel example=native-compact-walk-counts-deferred-integers-once-at-both-limits
+(rust/test "eval::base::tests::compact_walk_counts_deferred_integers_once_at_both_limits")
+=> t
+```
+
 Compact walk counts shared cells once at both limits.
 
 ```rbel example=native-compact-walk-counts-shared-cells-once-at-both-limits
@@ -3296,6 +3303,13 @@ Compact walk rechecks a nested cycle for live edits.
 
 ```rbel example=native-compact-walk-rechecks-a-nested-cycle-for-live-edits
 (rust/test "eval::base::tests::compact_walk_rechecks_a_nested_cycle_for_live_edits")
+=> t
+```
+
+Compact walk rechecks saved integers after alias edits.
+
+```rbel example=native-compact-walk-rechecks-saved-integers-after-alias-edits
+(rust/test "eval::base::tests::compact_walk_rechecks_saved_integers_after_alias_edits")
 => t
 ```
 

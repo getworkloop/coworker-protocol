@@ -979,17 +979,27 @@ pub(super) struct MapCompact {
 // These walks never call the evaluator or run user code. Share marks only
 // across the elements of one walk and clear them even on early returns.
 #[derive(Default)]
-pub(super) struct ScanMarks(Vec<Rc<Pair>>);
+pub(super) struct ScanMarks {
+    pairs: Vec<Rc<Pair>>,
+    count_small: bool,
+}
 impl ScanMarks {
+    // Counting skips marks on the private denominator. Limit that shortcut
+    // to one bounded walk or the unbounded walks of a single map. With
+    // reusable marks a later bounded walk can see the exposed denominator.
+    fn for_one_walk() -> Self {
+        Self { pairs: Vec::new(), count_small: true }
+    }
+
     pub(super) fn visit(&mut self, pair: &Rc<Pair>) -> bool {
         if pair.compact_seen.replace(true) { return false; }
-        self.0.push(pair.clone());
+        self.pairs.push(pair.clone());
         true
     }
 }
 impl Drop for ScanMarks {
     fn drop(&mut self) {
-        for pair in &self.0 { pair.compact_seen.set(false); }
+        for pair in &self.pairs { pair.compact_seen.set(false); }
     }
 }
 
@@ -1006,7 +1016,7 @@ impl MapCompact {
                 && *writes != u64::MAX && *writes == crate::SYNTAX_WRITES.get()
             { return true; }
         }
-        let mut values = ScanMarks::default();
+        let mut values = ScanMarks::for_one_walk();
         #[cfg(all(feature = "scheduling", rbel_startup_images))]
         let checked = self.scheduled_check(arguments, &callback);
         #[cfg(not(all(feature = "scheduling", rbel_startup_images)))]
@@ -1071,7 +1081,7 @@ pub(super) fn map_inputs_may_contain_compact(arguments: &Value) -> bool {
     if !matches!(rest, Value::Nil) { return true; }
     if lists.is_empty() { return false; }
     let mut seen = std::collections::HashSet::new();
-    let mut value_seen = ScanMarks::default();
+    let mut value_seen = ScanMarks::for_one_walk();
     let mut checked_callback = false;
     loop {
         if lists.iter().any(|value| matches!(value, Value::Nil)) { return false; }
@@ -1096,7 +1106,7 @@ pub(super) fn map_inputs_may_contain_compact(arguments: &Value) -> bool {
 }
 
 fn scan_compact_candidate(value: &Value, scan_limit: Option<usize>) -> bool {
-    scan_compact_candidate_with_seen(value, scan_limit, &mut ScanMarks::default())
+    scan_compact_candidate_with_seen(value, scan_limit, &mut ScanMarks::for_one_walk())
 }
 
 fn scan_compact_candidate_with_seen(value: &Value, scan_limit: Option<usize>, seen: &mut ScanMarks) -> bool {
@@ -1157,6 +1167,22 @@ fn compact_scan<const TEXT: bool>(
                 ordinary_pairs += cells;
             }
             continue;
+        }
+        // Before either field is read, a saved integer has no interior
+        // aliases. integer_value builds four outer cells, two three-cell
+        // components and one unary denominator shared by both components.
+        // The text walk must still inspect the head of a non-character cell.
+        if !TEXT && seen.count_small {
+            if let crate::PairParts::Small(n) = &*pair.parts.borrow() {
+                if let Some(limit) = scan_limit {
+                    ordinary_pairs += 10;
+                    unary_pairs += usize::from(n.unsigned_abs()) + 1;
+                    if ordinary_pairs > limit || unary_pairs > UNARY_LIMIT {
+                        return true;
+                    }
+                }
+                continue;
+            }
         }
         let (head, tail) = &*pair.borrow();
         if TEXT && ordinary_pairs != 0 && !matches!(head, Value::Character(_)) {
@@ -3659,6 +3685,72 @@ mod tests {
         let Value::Closure(g) = third.runtime_form(read("(rbel-closure nil (rbel-branch t t nil))")).unwrap() else { unreachable!() };
         third.runtime_call("xar", vec![g.body.clone(), symbol("rbel-branch")]).unwrap();
         crate::assert_value(&run(&mut peer), "(t)");
+    }
+
+    #[test]
+    fn compact_walk_counts_deferred_integers_once_at_both_limits() {
+        use crate::{eval::integer_value, log_entry, PairParts};
+
+        for n in [-999_i16, -1, 0, 1, 999] {
+            let raw = text_value(&format!(r#"["integer","{n}"]"#));
+            let saved = log_entry::decode(&raw).unwrap();
+            let eager = integer_value(i64::from(n));
+            let shared = |v: &Value| Value::pair(v.clone(), v.clone());
+            let left = shared(&saved);
+            let right = shared(&eager);
+            for limit in [Some(10), Some(11), Some(12), None] {
+                let got = scan_compact_candidate(&left, limit);
+                assert_eq!(got, scan_compact_candidate(&right, limit));
+                assert_eq!(got, limit == Some(10));
+            }
+
+            // The numerator and the shared denominator must fit exactly.
+            let room = UNARY_LIMIT - usize::from(n.unsigned_abs()) - 1;
+            for count in [room - 1, room, room + 1] {
+                let pad = |v: &Value| Value::list(std::iter::repeat_n(symbol("t"), count), v.clone());
+                let got = contains_compact_candidate(&pad(&left));
+                assert_eq!(got, contains_compact_candidate(&pad(&right)));
+                assert_eq!(got, count > room);
+                assert!(!contains_compact_candidate_for_full_traversal(&pad(&left)));
+            }
+            let Value::Pair(cell) = &saved else { unreachable!() };
+            assert!(matches!(*cell.parts.borrow(), PairParts::Small(m) if m == n));
+            assert!(!cell.compact_seen.get());
+        }
+    }
+
+    #[test]
+    fn compact_walk_rechecks_saved_integers_after_alias_edits() {
+        let decode = |n| {
+            crate::log_entry::decode(&text_value(&format!(r#"["integer","{n}"]"#))).unwrap()
+        };
+        for n in [-1000, 1000] {
+            assert!(contains_compact_candidate_for_full_traversal(&decode(n)));
+        }
+        // If a caller keeps marks across bounded walks, a denominator
+        // exposed between them must be recognized as already visited.
+        let zero = decode(0);
+        let mut seen = ScanMarks::default();
+        assert!(!scan_compact_candidate_with_seen(&zero, None, &mut seen));
+        let [_, _, real, _] = fields(&zero).unwrap();
+        let [_, _, unit] = fields(&real).unwrap();
+        let digits = Value::list(std::iter::repeat_n(symbol("t"), UNARY_LIMIT), unit);
+        assert!(!scan_compact_candidate_with_seen(&digits, Some(0), &mut seen));
+        drop(seen);
+        assert!(contains_compact_candidate(&digits));
+
+        let saved = decode(-7);
+        let graph = list([saved.clone(), saved.clone()]);
+        assert!(!contains_compact_candidate(&graph));
+        let Value::Pair(alias) = &saved else { unreachable!() };
+        let tail = alias.borrow().1.clone();
+        alias.borrow_mut().1 = saved.clone();
+        assert!(!scan_compact_candidate(&graph, Some(3)));
+        alias.borrow_mut().1 = list([symbol("num"), symbol("foreign")]);
+        assert!(contains_compact_candidate_for_full_traversal(&graph));
+        alias.borrow_mut().1 = tail;
+        assert!(!contains_compact_candidate(&graph));
+        assert_eq!(crate::eval::integer(&saved), Some(-7));
     }
 
     #[test]
