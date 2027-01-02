@@ -54,7 +54,7 @@ schema to a different publication still requires an explicit conversion.
   (with ((actor graph) (cwr/authorize--operation session 'read-resource grants)
          state (cwr/get--graph-state graph)
          checkpoint (if (identical? at 'latest) (first state) at))
-    (if (cwr/shared-slot? (cwr/entity-plan state) ref)
+    (if (or (not (cwr/entity-plan state)) (cwr/shared-slot? (cwr/entity-plan state) ref))
         (do (unless (<= 0 checkpoint (first state)) (error 'unknown-checkpoint))
             (let (key version readers data) (read--application graph actor ref checkpoint)
               (record/create 'checkpoint_ref checkpoint 'version_ref version 'data data)))
