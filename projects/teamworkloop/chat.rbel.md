@@ -983,14 +983,15 @@ can slip between them.
            people (if (pair? personal) (map personal second) (fourth room))
            members (if (pair? personal) personal (map people (function (name)
              (list (record/get (read-invitation (invite name)) "token") name))))
-           store (store/open (path (third room)) (when enabled
-             (if profile (append "coordinate-" (first room)) (first room)))))))
+           store (store/open (path (third room))
+                   (when enabled (if profile (append "coordinate-" (first room)) (first room)))
+                   (and resumable (not (pair? personal)))))))
   ; This optional invitation authorizes observations only. Never join the
   ; broadcast roster or accept chat commands on this connection.
   (when (and enabled (contains? arguments "--assistant-observer"))
     (unless (path/exists? (invite "assistant-observer")) (issue--invitation "assistant-observer"))
     (set observer-token (record/get (read-invitation (invite "assistant-observer")) "token")))
-  (io "watch" store (if (and resumable (not (pair? personal))) t 'false))
+  (io "watch" store)
   (when (= admission "restarting")
     (unless (and (= frozen (first (store/query store "log-position")))
                  (= 0 (first (worker/counts))))

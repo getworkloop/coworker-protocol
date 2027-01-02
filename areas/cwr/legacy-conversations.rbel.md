@@ -232,7 +232,7 @@ text raises a conflict.
            sends (cwr/request-tree (cwr/get--graph-state instance)))
       (if (and (pair? conversation) (identical? (second conversation) 'conversation)
                (string? send-id) send-id (string? text) text)
-          (let previous (cwr/find--entry sends (prepend send-id actor))
+          (let previous (cwr/find--entry sends (cwr/request-path actor send-id))
             (if previous
                 (let (key previous-conversation previous-text receipt) previous
                   (if (and (= conversation previous-conversation) (= text previous-text))

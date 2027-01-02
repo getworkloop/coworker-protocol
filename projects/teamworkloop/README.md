@@ -1396,8 +1396,14 @@ debug store built. The tests use temporary graphs and a loopback TLS host.
 
 ## Scheduled Desktop reads
 
-Resumable shared hosts start `rbel-log --project-pool` by default. Budget
-for three extra read-only copies of the graph, independent of any replay
+Resumable shared hosts start `rbel-log --project-pool` by default. On
+restart, the host checks for a committed log header under the room lock.
+When present, the pool replays alongside the writer. If the header is
+missing or the check fails, the pool starts after writer readiness.
+Only the writer can authorize opening the room. Reader events wait for
+the host event loop, and each read still checks the writer position.
+
+Budget for three extra read-only copies of the graph, independent of any replay
 readers. Two serve interactive history pages and optional watch refreshes.
 One handles catalog and history index for fresh `resume-v1` resets with
 cursor `-`. The host uses serial reads while the pool warms or if startup
@@ -1425,7 +1431,8 @@ an optimized rbel-log at the usual test path. The fixture starts a disposable
 TLS room, stops its first reader for 30 seconds and requires a second
 connection to reach a matching page in under one second. It also checks
 that a third request succeeds under saturation and a delayed pin retries
-after an intervening write.
+after an intervening write. It reopens the same room to verify the pool
+starts once, before waiting for the writer, and sees a post-restart send.
 
 Run `deno run -A projects/teamworkloop/test_sidebar.ts` with the same
 binary to exercise a fresh 34-room reset. RBEL sends up to 32 frames per

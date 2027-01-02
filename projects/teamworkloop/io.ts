@@ -721,6 +721,35 @@ function start(
   );
   return id;
 }
+// Probe before spawning the writer. A fresh database needs its first
+// committed header before a read-only process can attach.
+function hasLogHeader(path: string) {
+  try {
+    const db = new DatabaseSync(path, { readOnly: true });
+    try {
+      return !!db.prepare("SELECT 1 FROM log WHERE position = 1").get();
+    } finally {
+      db.close();
+    }
+  } catch {
+    return false;
+  }
+}
+
+let deferredPool: number | undefined;
+function warmPool(store: number) {
+  if (Deno.env.get("TEAMWORKLOOP_READER_TRACE") === "1") {
+    console.error(
+      "Starting read pool " + (store === watched ? "after" : "before") +
+        " writer ready",
+    );
+  }
+  // Events queue until chat has accepted the writer and starts its turn loop.
+  void openPool(store).catch(() => {
+    console.error("Could not start read pool, using serial history");
+  });
+}
+
 // Transport only. The runtime owns admission, pinning and all reader pipes.
 async function openPool(store: number) {
   const args = children.get(store)!.spawnargs;
@@ -2027,13 +2056,21 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       return row;
     }
     case "start":
+    case "start-shared": {
       if (
         hosting &&
         (!checkedStore || a[1] !== "--project" || a[3] !== checkedStore)
       ) {
         throw Error("Missing recovery handshake before store startup");
       }
-      return start(a, b || Deno.cwd(), Object.fromEntries(c || []));
+      const pool = hosting && op === "start-shared" &&
+        Deno.env.get("TEAMWORKLOOP_PROCESS_READS") !== "0";
+      const overlap = pool && hasLogHeader(a[3]);
+      const store = start(a, b || Deno.cwd(), Object.fromEntries(c || []));
+      if (overlap) warmPool(store);
+      else if (pool) deferredPool = store;
+      return store;
+    }
     case "wait": {
       const p = children.get(a)!;
       if (p.exitCode !== null) return p.exitCode;
@@ -2125,13 +2162,9 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         }
         for (let i = 0; i < Number(readerCount); ++i) void warmReader(a);
       }
-      if (
-        hosting && b === true &&
-        Deno.env.get("TEAMWORKLOOP_PROCESS_READS") !== "0"
-      ) {
-        void openPool(a).catch(() => {
-          console.error("Could not start read pool, using serial history");
-        });
+      if (deferredPool === a) {
+        deferredPool = undefined;
+        warmPool(a);
       }
       return;
     case "hold-input": {
