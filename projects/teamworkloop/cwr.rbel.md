@@ -654,6 +654,14 @@ because they arrive without the directory check.
                       (if (and message (= origin (record/get message 'conversation_ref))) source 0)
                       state (if posted announcement 0)) actions)))))
 
+(define-function visible-intent-position (id data)
+  (with (intent (record/get data 'intent)
+         editor (record/get intent 'editor))
+    (when data
+      (list id (record/get intent 'revision 0)
+            (if (and editor (contains? (record/get data 'participants) (text-to-symbol editor)))
+                editor "")))))
+
 (define-function directory-catalog (name render rows)
   (if (not name) (replay-rows rows render)
     (with (session (member-session name member-sessions)
@@ -1194,14 +1202,9 @@ still has a position in the chain.
 ; without writing posts, creating jobs or touching watches. Check each level
 ; separately so a private grandparent cannot suppress a valid parent notice.
 (define-function intent-position (actor audience id)
-  (with (ref (cwr/create--ref instance 'conversation id)
-         data (and (responder? ref actor) (shared-data actor ref audience))
-         intent (record/get data 'intent)
-         editor (record/get intent 'editor))
-    (when data
-      (list id (record/get intent 'revision 0)
-            (if (and editor (contains? (record/get data 'participants) (text-to-symbol editor)))
-                editor "")))))
+  (let ref (cwr/create--ref instance 'conversation id)
+    (when (responder? ref actor)
+      (visible-intent-position id (shared-data actor ref audience)))))
 
 (define-function undelivered (target through source mode coworker)
   (with (actor (text-to-symbol (or coworker "assistant"))
@@ -2415,7 +2418,7 @@ an assistant can invite another coworker or run scheduled work.
   (directory-index name attention (member-directory name)))
 
 (define-function desktop-capabilities (enabled)
-  (let capabilities '("capabilities-v1" "thread-source-v1" "conversation-metadata-v1" "conversation-intent-v1" "intent-chain-v1"
+  (let capabilities '("capabilities-v1" "thread-source-v1" "conversation-metadata-v1" "conversation-intent-v1" "intent-chain-v1" "intent-stream-v1"
                       "observations-v1" "observation-stream-v1" "reactions-v1" "reaction-stream-v1"
                       "attach" "create-channel" "create" "rename" "archive"
                       "list-coworkers" "duplicate-coworker" "edit-coworker"
@@ -2562,6 +2565,14 @@ value selects the conversation and defaults to room 1.
         (contains? '("duplicate-coworker" "edit-coworker") op)
         (change--coworker op name key text (first extra))
         (= op "directory") (map (room-directory) desktop-row)
+        (= op "desktop-intent-positions")
+        (with ((session actor graph checkpoint) (desktop-reader name)
+               rows (if key (list (list key)) (room-directory)))
+          (filter (replay-rows rows (function ((id . metadata))
+            (visible-intent-position id
+              (safe (third (rest (cwr/read--application graph actor
+                (cwr/create--ref graph 'conversation id) checkpoint)))))))
+            (function (position) (and position (> (second position) 0)))))
         (= op "member-row") (member-row name key)
         (= op "catalog-read")
         (catalog-rows name history-row)
