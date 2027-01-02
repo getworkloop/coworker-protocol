@@ -114,6 +114,17 @@ with tempfile.TemporaryDirectory() as root:
     branch, = run(["create", "randall", "branch", "Restricted", 1, 0])
     run(["ask", "randall", "request", "@assistant check", branch[0], 1])
     revise("conversation", lambda row: row[3].remove(symbol("jose")))
+    # Alternate members on a single writer, then change the directory.
+    # A cached catalog must neither cross audiences nor outlive the edit.
+    visible = ["desktop-catalog", "randall"]
+    restricted = ["desktop-catalog", "jose"]
+    before, hidden, repeat, _, after, hidden_after = run(
+        visible, restricted, visible, ["rename", "randall", "edit", "Updated", branch[0]],
+        visible, restricted)
+    assert before == repeat and hidden == hidden_after
+    assert not any(row[0] == branch[0] for row in hidden[1])
+    assert next(row[1] for row in before[1] if row[0] == branch[0]) == "Restricted"
+    assert next(row[1] for row in after[1] if row[0] == branch[0]) == "Updated"
     for member in ("jose", "randall"):
         history, live, positions, reactions, pending = run(
             ["catalog-read", member], ["desktop-catalog", member],

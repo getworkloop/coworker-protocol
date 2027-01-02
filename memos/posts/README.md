@@ -5,6 +5,9 @@ way we work. Each points to the evidence and to the guidance in use today.
 
 ## 2027
 
+- January 2 · [Why an empty delta still walks every room](2027-01-02-empty-delta.md)
+  separates catalog construction, replay and background subscription reads.
+
 - January 1 · [Why an empty reaction list took work](2027-01-01-desktop-opening-reads.md)
   measures how schema checks and reaction replay affected Desktop opening reads.
 - January 1 · [Why train the HTTP release?](2027-01-01-building-rbel-http.md)

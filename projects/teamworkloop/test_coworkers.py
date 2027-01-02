@@ -55,13 +55,14 @@ def running(folder, *options):
 
 
 @contextmanager
-def client(folder, port, name):
+def client(folder, port, name, *, resume=False):
     invite = json.loads((folder / f"{name}.invite").read_text())
     tls = ssl.create_default_context(cadata=invite["cert"])
     with socket.create_connection(("127.0.0.1", port), timeout=120) as conn, \
             tls.wrap_socket(conn, server_hostname="launch.local") as peer, \
             peer.makefile("rb") as lines:
-        peer.sendall(f"desktop-v2 {invite['token']}\n".encode())
+        login = f"resume-v1 {invite['token']} -" if resume else f"desktop-v2 {invite['token']}"
+        peer.sendall((login + "\n").encode())
         welcome = json.loads(lines.readline())
         history = []
         while (frame := json.loads(lines.readline()))[0] != "ready":

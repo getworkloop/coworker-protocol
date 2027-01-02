@@ -172,6 +172,11 @@ try {
     assert.equal(retry.stats.messages, 2);
     assert.equal(retry.state.messages.size, 102);
     saved = retry.state.cursor;
+    const unchanged = await join(port, saved, retry.state);
+    assert.equal(unchanged.mode, "delta");
+    assert.equal(unchanged.stats.messages, 0);
+    assert.deepEqual([...unchanged.state.catalog], [...retry.state.catalog]);
+    unchanged.client.close();
     const reference = await join(port);
     compare(retry.state, reference.state);
     const lazy = await join(port, "-");
