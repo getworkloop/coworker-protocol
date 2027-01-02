@@ -1,3 +1,4 @@
+import { ContextMetrics } from "./context_metrics.ts";
 import { actionInput, actionOutput } from "./action_refs.ts";
 import { intentTools, refSchemas, RefTurn } from "./hosted_refs.ts";
 import type { UuidRefs } from "./uuid_refs.ts";
@@ -146,6 +147,12 @@ export class DeliveryFailure extends Error {
   }
 }
 
+type ActionHandler = (
+  room: number,
+  row: unknown[],
+  call: unknown,
+) => Promise<unknown[]>;
+
 export class WorkerTransport {
   private cancellation?: string;
   constructor(
@@ -175,6 +182,29 @@ export class WorkerTransport {
     return true;
   }
   async deliver(
+    delivery: Delivery,
+    progress: (text: string, activity?: unknown[]) => void,
+    timing?: import("./latency.ts").MentionTiming,
+    actions?: ActionHandler,
+    coordination = false,
+  ) {
+    const metrics = new ContextMetrics(delivery[11] === "upgrade");
+    try {
+      return await this.runDelivery(
+        metrics,
+        delivery,
+        progress,
+        timing,
+        actions,
+        coordination,
+      );
+    } finally {
+      metrics.finish();
+    }
+  }
+
+  private async runDelivery(
+    metrics: ContextMetrics,
     [
       folder,
       room,
@@ -193,11 +223,7 @@ export class WorkerTransport {
     ]: Delivery,
     progress: (text: string, activity?: unknown[]) => void,
     timing?: import("./latency.ts").MentionTiming,
-    actions?: (
-      room: number,
-      row: unknown[],
-      call: unknown,
-    ) => Promise<unknown[]>,
+    actions?: ActionHandler,
     coordination = false,
   ) {
     this.cancellation = undefined;
@@ -405,6 +431,7 @@ export class WorkerTransport {
           }
           if (!allowed.size) {
             this.send(outbound);
+            metrics.write(outbound);
             timing?.observe("write", outbound);
             break;
           }
@@ -416,13 +443,16 @@ export class WorkerTransport {
             if (!type) throw Error("Unauthorized attachment");
             return "data:" + type + ";base64," + this.content(item.attachment);
           });
-          this.send(JSON.stringify(payload));
+          const expanded = JSON.stringify(payload);
+          this.send(expanded);
+          metrics.write(expanded);
           timing?.observe("write", value);
           break;
         }
         case "read": {
           const response = await this.receive();
           if (!response) throw new DeliveryFailure("disconnected", setupOnly);
+          metrics.read(response);
           timing?.observe("read", response);
           providerLine = response;
           this.input(response);
