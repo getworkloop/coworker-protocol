@@ -3,7 +3,12 @@ import { actionInput, actionOutput } from "./action_refs.ts";
 import { intentTools, refSchemas, RefTurn } from "./hosted_refs.ts";
 import type { UuidRefs } from "./uuid_refs.ts";
 import { printValue, readCall } from "./wire.ts";
-import { checkpoint, commit, toolVersion } from "./codex_checkpoint.ts";
+import {
+  checkpoint,
+  commit,
+  type IntentPositions,
+  toolVersion,
+} from "./codex_checkpoint.ts";
 import type { Manifest } from "./attachments.ts";
 
 type Fields = [string, string | number][];
@@ -73,6 +78,7 @@ export type Delivery = [
     string?,
     number?,
     [number, string, number, [number, string, string][]][]?,
+    IntentPositions?,
   ]?,
 ];
 
@@ -235,7 +241,8 @@ export class WorkerTransport {
     for (const row of [...messages, current, parent]) {
       for (const [, type, , hash] of row?.[6] ?? []) allowed.set(hash, type);
     }
-    const [title, trigger, parentInfo, summary, watched, chain] = context ?? [];
+    const [title, trigger, parentInfo, summary, watched, chain, positions] =
+      context ?? [];
     const [id, parentTitle, sourceId] = parentInfo ?? [];
     // The fallback graph digest identifies a room but cannot bind a link.
     const refs = (conversation: number, message?: number) =>
@@ -260,11 +267,41 @@ export class WorkerTransport {
       revision,
       bullets: bullets.map(([id, section, text]) => ({ id, section, text })),
     }));
+    const graph = uuid?.graphRef ?? this.graph;
+    const prior = !upgrade && state?.intent?.graph === graph
+      ? state?.intent
+      : undefined;
+    const intent = source && trigger && positions && graph
+      ? {
+        graph,
+        positions: positions.map((row): [] | [number, number] =>
+          row.length ? [row[0], row[1]] : []
+        ),
+      }
+      : undefined;
+    const events = [];
+    if (intent && prior && positions) {
+      for (const [index, [n, revision, editor]] of positions.entries()) {
+        const [previous, acknowledged] = prior.positions[index] ?? [];
+        // A different parent establishes a baseline, never an edit by the old parent.
+        if (!n || n !== previous || revision === acknowledged) continue;
+        events.push({
+          type: "intent_changed",
+          scope: index === 0 ? "local" : "parent",
+          ...(uuid
+            ? { conversation_ref: uuid.ref("conversations", n) }
+            : { conversation_id: n, ...refs(n) }),
+          revision,
+          editor: editor || undefined,
+        });
+      }
+    }
     const delivery = {
       uuid: Boolean(uuid),
       invocation: source && trigger
         ? uuid
           ? {
+            events: events.length ? events : undefined,
             graph_ref: uuid.graphRef,
             actor_ref: current?.[0]
               ? uuid.ref("actors", current[0])
@@ -290,6 +327,7 @@ export class WorkerTransport {
               : undefined,
           }
           : {
+            events: events.length ? events : undefined,
             graph: this.graph,
             coworker: actor,
             conversation_id: room,
@@ -470,6 +508,13 @@ export class WorkerTransport {
             throw Error("Incomplete thread upgrade");
           }
           commit(folder, cursor, {
+            // Setup and silent history saves cannot acknowledge a request.
+            intent:
+              reply !== undefined && through === source && !this.interrupted
+                ? intent
+                : value === state?.id
+                ? prior
+                : undefined,
             id: value,
             through,
             protocol: protocol === "cwr" ? "cwr" : undefined,

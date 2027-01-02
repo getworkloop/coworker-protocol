@@ -1190,6 +1190,19 @@ still has a position in the chain.
 ```
 
 ```rbel code=deliver-turn
+; Sample only on an independent request. The latest revision coalesces edits
+; without writing posts, creating jobs or touching watches. Check each level
+; separately so a private grandparent cannot suppress a valid parent notice.
+(define-function intent-position (actor audience id)
+  (with (ref (cwr/create--ref instance 'conversation id)
+         data (and (responder? ref actor) (shared-data actor ref audience))
+         intent (record/get data 'intent)
+         editor (record/get intent 'editor))
+    (when data
+      (list id (record/get intent 'revision 0)
+            (if (and editor (contains? (record/get data 'participants) (text-to-symbol editor)))
+                editor "")))))
+
 (define-function undelivered (target through source mode coworker)
   (with (actor (text-to-symbol (or coworker "assistant"))
          reader (responder-reader actor)
@@ -1222,6 +1235,9 @@ still has a position in the chain.
         'question question
         'origin (when (and (= through 0) readable) (safe (read-message readable)))
         'model (record/get (record/get settings 'preferences) 'model)
+        'positions (when question
+                     (list (or (intent-position actor participants (third target)) 'empty-list)
+                           (or (and parent (intent-position actor participants parent-id)) 'empty-list)))
         'chain (when question (intent-chain directory (third target) actor participants))
         'title (when question (second row))
         'parent (when (and question parent)
@@ -2642,7 +2658,8 @@ Work updates and Desktop replay versions stay out of the model's history.
                     (record/get turn 'summary)
                     (if (and schedule (identical? (second schedule) 'watch))
                         (third (record/get (saved-data instance schedule) 'branch)) 0)
-                    (or (record/get turn 'chain) 'empty-list))
+                    (or (record/get turn 'chain) 'empty-list)
+                    (record/get turn 'positions))
               'empty-list))))
 ```
 
