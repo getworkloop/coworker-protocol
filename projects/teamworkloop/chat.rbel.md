@@ -861,13 +861,35 @@ the worker before sharing a successful reaction with subscribers.
          reply (when (and actor (= admission "running"))
                  (store/frame store "worker-action" actor (first line) line peer
                    (if personal? t 'false) (io "now") (worker/current-rules))))
-    (io "action-result" peer (or reply 'null))
+    (if (and (pair? reply) (= "launch-title" (first reply)))
+        (io "launch-title" peer line reply)
+        (io "action-result" peer (or reply 'null)))
     (when (and (pair? reply) (= 200 (first reply)))
       (if (= "@notifications--register--watch" (third line)) (worker/registered)
           (contains? '("@scheduler--create--schedule" "@scheduler--cancel--schedule") (third line))
           (schedules-changed)
           (= "@assistant--react--message" (third line)) (share-reactions peer (first line))
           (= "@assistant--observe--resource" (third line)) (share-observations peer (first line))))))
+```
+
+## Record a title reading before returning the receipt
+
+A completed child may still owe a charge after its turn was stopped.
+Settle it first. Only the same active turn may read its stored receipt.
+Without a reading, the claim stays open.
+
+```rbel code
+(define-function finish--title (peer (request claim reading))
+  (let source (first request)
+    (when (pair? reading)
+      (store/query store "title-reading" claim source reading)
+      (store/query store "title-settle" claim))
+    (let actor (worker/active-responder peer source)
+      (io "title-deliver" peer claim
+          (if (and actor (= admission "running"))
+              (store/frame store "worker-action" actor source request peer 'false
+                           (io "now") (worker/current-rules))
+              'null)))))
 ```
 
 ## Dispatch one host event
@@ -938,6 +960,7 @@ above.
             (send-event peer "conflict" receipt "maintenance")))
       (= kind "action")
       (handle--worker-action peer line)
+      (= kind "title-result") (finish--title peer line)
       (= kind "history-ready") (finish--desktop peer line (identical? (first extra) t))
       (= kind "ignored") nil
       (= kind "scheduled") (wake)
@@ -979,12 +1002,17 @@ can slip between them.
     (let profile (and enabled (or (contains? arguments "--coordination")
                                   (path/exists? (path "coordination.rbel.md"))))
       (io "coordination" (if profile 1 0))
-      (set personal (io "account-members")
-           people (if (pair? personal) (map personal second) (fourth room))
-           members (if (pair? personal) personal (map people (function (name)
-             (list (record/get (read-invitation (invite name)) "token") name))))
-           store (store/open (path (third room)) (when enabled
-             (if profile (append "coordinate-" (first room)) (first room)))))))
+      (with (policy (when (and enabled (path/exists? (path "title-budget.json")))
+                      (io "title-policy" folder))
+             role (when enabled (if profile (append "coordinate-" (first room)) (first room))))
+        (set personal (io "account-members")
+             people (if (pair? personal) (map personal second) (fourth room))
+             members (if (pair? personal) personal (map people (function (name)
+               (list (record/get (read-invitation (invite name)) "token") name))))
+             store (store/open (path (third room)) (if (pair? policy) (append "title-" role) role)))
+        (when (pair? policy)
+          (unless (= '("ready") (store/query store "title-configure" policy))
+            (error 'title-budget-unavailable))))))
   ; This optional invitation authorizes observations only. Never join the
   ; broadcast roster or accept chat commands on this connection.
   (when (and enabled (contains? arguments "--assistant-observer"))

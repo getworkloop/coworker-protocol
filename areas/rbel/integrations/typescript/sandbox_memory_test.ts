@@ -21,6 +21,43 @@ test("a bounded build requires an explicit memory limit", () => {
   }
 });
 
+test("only a launched child with a step limit can report usage", async () => {
+  const program = {
+    receiver: "(fn (x) x)",
+    inputs: new Map<string, [string]>([["title", ["Design review"]]]),
+  };
+  for (const timeoutMs of [undefined, 30000]) {
+    for (const maxSteps of [undefined, 10000, 1]) {
+      const readings: number[] = [];
+      const run = sandboxRunner(child, new Map([["title", program]]), {
+        launches: 1,
+        maxSteps,
+        maxBytes: 128,
+        maxMemoryPages: 1024,
+        timeoutMs,
+        onRemaining: (n) => readings.push(n),
+      });
+      try {
+        const request = ["title", "title", "128"];
+        const reply = await run(request);
+        if (maxSteps === 1) {
+          assert.deepEqual(reply, ["limit", "steps"]);
+          assert.deepEqual(readings, [0]);
+        } else {
+          assert.deepEqual(reply, ["ok", "Design review"]);
+          if (maxSteps !== undefined) {
+            assert(readings[0] > 0 && readings[0] < maxSteps);
+          }
+        }
+        assert.deepEqual(await run(request), ["limit", "launches"]);
+        assert.equal(readings.length, maxSteps === undefined ? 0 : 1);
+      } finally {
+        await run.close?.();
+      }
+    }
+  }
+});
+
 for (const timeoutMs of [undefined, 3000]) {
   test(
     "memory exhaustion leaves the next child usable, timeout " + timeoutMs,

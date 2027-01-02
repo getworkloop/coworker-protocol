@@ -24,6 +24,7 @@ port.onmessage = async (
       })]
     ),
   );
+  let remaining: number | undefined;
   const result = await evaluateChild(
     job,
     capabilities,
@@ -34,6 +35,9 @@ port.onmessage = async (
           port.postMessage({ ready: true });
         })
       : undefined,
+    (value) => {
+      remaining = value;
+    },
   );
-  port.postMessage({ result });
+  port.postMessage({ result, remaining });
 };

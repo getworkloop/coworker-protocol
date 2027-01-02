@@ -13,6 +13,7 @@ drive the assistant session. The worker may restart between turns.
 (require "~@/pack.rbel.md")
 (require "~@/directory.rbel.md")
 (require "~@/intent.rbel.md")
+(require "~@/title-budget.rbel.md")
 ```
 
 The log host calls [`project/open`](test_project.rbel.md). The room state
@@ -20,7 +21,7 @@ stays private to this document. Define it first so the handlers share
 the same bindings when the host opens the graph.
 
 ```rbel code=room-state
-(set coordination-enabled nil room-members nil instance nil draft-graph nil sync nil edit nil first-conversation nil
+(set title-profile nil title-ready nil coordination-enabled nil room-members nil instance nil draft-graph nil sync nil edit nil first-conversation nil
      member-sessions nil member-writers nil executors nil scheduler-session nil
      assistant-reader nil assistant-writer nil responder-sessions nil
      pending-work nil stopped-work nil timers nil watches nil)
@@ -191,6 +192,7 @@ creation, sending and invocation, gated by the scope checks below.
           pack (record/with base 'coworkers (append (map (record/get base 'coworkers) install--personal-actions)
                                (when enabled (list teamworkloop/scheduler)))
                  'capabilities (append (record/get base 'capabilities) '(observe--resource react--message add-reaction remove-reaction)
+                     (when title-profile '(define-entities))
                      (unless enabled '(execute--invocation complete--invocation))))
           access (append '(send-message read-resource) (when enabled '(respond_to--message)))
           setup (record/create 'ref 'launch 'runtime_ref 'local 'parameters nil
@@ -203,6 +205,7 @@ creation, sending and invocation, gated by the scope checks below.
                     (if (= room-members '(randall dan)) '(justin jose)
                         (= room-members '(randall dan justin)) '(jose)))
                   'grants (append
+                            (when title-profile (list (list 'title-setup (first room-members) '(define-entities))))
                             (map members (function (a) (list (personal-route a) a
                               '(observe--resource react--message add-reaction remove-reaction execute--invocation complete--invocation))))
                             (list (list 'host (first room-members) (prepend access 'create--conversation))
@@ -1635,8 +1638,9 @@ branch was already idle. Commit the receipt, post and invocation together.
 Only Assistant has the optional observation and reaction routes. Every
 responder can discover its own conversation actions.
 
-Only reactions and observations need a retry key. Preserve the decimal
-IDs used by existing receipts and skip formatting when listing actions.
+Title reads use an explicit request ID. Reactions and observations also
+need a retry key. Preserve the decimal IDs used by existing receipts and
+skip formatting when listing actions.
 
 ```rbel code=worker-key
 (define-function worker-key (room source)
@@ -1674,11 +1678,20 @@ IDs used by existing receipts and skip formatting when listing actions.
            delivery? (and (identical? actor 'assistant) (contains? room-members caller)
                           (or (identical? address 'offers) schedule notification)
                           (can-schedule? (symbol-to-text caller) target))
-           notifications? (and delivery? coordination-enabled (pair? rules)))
+           notifications? (and delivery? coordination-enabled (pair? rules))
+           title? (and title-ready (or (identical? address 'offers) (= address title/address))
+                       (title/authorized? draft-graph (room-directory) actor room now)))
       (if (identical? address 'offers)
           (list 'offers prefix source version
                 (when observation (list offered observation))
-                (when reaction (list reaction-address reaction)) delivery? notifications?)
+                (when reaction (list reaction-address reaction)) delivery? notifications? title?)
+          (and title? (= address title/address))
+          (if (= version (second (cwr/read--application instance actor
+                           (cwr/create--ref instance 'message source)
+                           (first (cwr/get--graph-state instance)))))
+              (title/request draft-graph (room-directory) parent source version room
+                             (call-fields '(request_id max_steps) input))
+              '(409 "stale"))
           (and notification notifications?)
           (notification-action caller target source notification input rules)
           (and delivery? schedule)
@@ -2379,7 +2392,18 @@ value selects the conversation and defaults to room 1.
   (let (op name key text . extra) (append args '(nil nil nil nil))
     (with (n (or (first extra) 1)
            target (cwr/create--ref instance 'conversation n))
-    (if (and enabled coordination-enabled (= op "coordinate"))
+    (if (and enabled title-profile (= op "title-configure"))
+        (do
+          (edit (function ()
+            (title/configure draft-graph (first member-writers) (room-directory) name)))
+          (edit (function () (title/recover draft-graph (room-directory))))
+          (set title-ready t)
+          (list "ready"))
+        (and title-ready (= op "title-reading"))
+        (edit (function () (title/measure draft-graph name key text)))
+        (and title-ready (= op "title-settle"))
+        (edit (function () (title/settle draft-graph (room-directory) name)))
+        (and enabled coordination-enabled (= op "coordinate"))
         (safe (coordinate name n key text (second extra) (= (third extra) 1)))
         (= op "conversation-metadata")
         (edit (function () (metadata-reply name key target text (second extra))))
@@ -2586,13 +2610,14 @@ in the store.
 (define-function worker-action-reply (result)
   (let (kind data . extra) result
     (if (identical? kind 'offers)
-        (let (source version observation reaction scheduler? notifications?) extra
+        (let (source version observation reaction scheduler? notifications? title?) extra
           (list 200 (append
             (when observation (list (offer-observation observation source version)))
             (when reaction (list (offer-reaction reaction source version)))
             (map participant-actions (function (item) (offer-details data item)))
             (when scheduler? (map schedule-actions delivery-offer))
-            (when notifications? (map notification-actions delivery-offer)))))
+            (when notifications? (map notification-actions delivery-offer))
+            (when title? (list (title/offer))))))
         (identical? kind 'watches)
         (list 200 (record/create "watches" (or data 'empty-list)))
         (identical? kind 'schedules)
@@ -2732,6 +2757,8 @@ before it announces that the graph is ready.
 
 ```rbel code=startup
 (define-function configure-room (role)
+  (set title-ready nil title-profile (and role (starts-with? (symbol-to-text role) "title-")))
+  (when title-profile (set role (text-to-symbol (drop (symbol-to-text role) 6))))
   (set coordination-enabled (and role (starts-with? (symbol-to-text role) "coordinate-")))
   (when coordination-enabled (set role (text-to-symbol (drop (symbol-to-text role) 11))))
   (set room-members (if (identical? role 'protocol-prod) '(dan jose)

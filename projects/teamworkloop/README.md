@@ -1488,6 +1488,9 @@ before this update. Message IDs still determine ordering.
 Run `deno run -A projects/teamworkloop/test_threads.ts` from the repository
 root to check simultaneous connections, invalid reads, isolation and restart.
 
+See [Read a title with a graph budget](title-budget.md) for the optional
+worker action, its two permissions and the restart test.
+
 ## What the coworker receives
 
 Each hosted Codex turn includes the current message and an `invocation`

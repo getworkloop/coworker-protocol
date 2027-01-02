@@ -32,6 +32,8 @@ export function sandboxRunner(
     launches: number;
     maxBytes: number;
     maxSteps?: number;
+    /** Host-only measurement. Use one runner per operation when attaching a receipt. */
+    onRemaining?: (n: number) => void;
     /** Total calls across all selected grants, per launch. */
     maxCalls?: number;
     maxMemoryPages?: number;
@@ -146,8 +148,15 @@ export function sandboxRunner(
     active.add(controller);
     try {
       const reply = timeoutMs === undefined
-        ? await evaluateChild(job, capabilities)
-        : await runWorker(job, capabilities, timeoutMs, signal);
+        ? await evaluateChild(job, capabilities, undefined, limits.onRemaining)
+        : await runWorker(
+          job,
+          capabilities,
+          timeoutMs,
+          signal,
+          undefined,
+          limits.onRemaining,
+        );
       if (exceeded) return ["limit", "calls"];
       return closed ? ["failed", "closed"] : reply;
     } finally {
@@ -186,6 +195,7 @@ export async function evaluateChild(
   job: SandboxJob | EvaluationJob,
   capabilities: Record<string, Capability>,
   waitForForm?: () => Promise<string>,
+  onRemaining?: (n: number) => void,
 ) {
   const { module, max, maxSteps, maxMemoryPages } = job;
   const dynamic = "form" in job;
@@ -232,7 +242,9 @@ export async function evaluateChild(
       }
       return [kind, value];
     } finally {
+      const remaining = onRemaining ? child.stepsRemaining?.() : undefined;
       await child.close();
+      if (remaining !== undefined) onRemaining?.(remaining);
     }
   } catch (error) {
     if (error instanceof MemoryLimitExceeded) return ["limit", "memory"];
@@ -249,6 +261,7 @@ function runWorker(
   ms: number,
   signal: AbortSignal,
   prepared?: Worker,
+  onRemaining?: (n: number) => void,
 ): Promise<string[]> {
   return new Promise((resolve) => {
     const end = performance.now() + ms;
@@ -288,7 +301,17 @@ function runWorker(
     worker.onmessage = async ({ data }) => {
       if (done) return;
       if (performance.now() >= end) return finish(timeout);
-      if (data.result) return finish(data.result);
+      if (data.result) {
+        const n = data.remaining;
+        if (validLimit(n) && job.maxSteps !== undefined && n <= job.maxSteps) {
+          try {
+            onRemaining?.(n);
+          } catch {
+            return finish(["failed", "receipt"]);
+          }
+        }
+        return finish(data.result);
+      }
       const handler = capabilities[data.name];
       if (!handler) return finish(["denied", "grant"]);
       try {

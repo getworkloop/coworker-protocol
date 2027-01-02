@@ -899,6 +899,8 @@ function discover(
 
 // Worker events go through the same serialized host loop as Desktop.
 const pendingActions = new Map<number, (result: unknown[]) => void>();
+const titleWaiters = new Map<number, (result: unknown[]) => void>();
+let titles: Awaited<ReturnType<typeof import("./title_budget.ts").titleReader>>;
 function validReaction(operation: unknown, emoji: unknown) {
   return (operation === "add" || operation === "remove") &&
     typeof emoji === "string" && emoji.length <= 64 &&
@@ -982,6 +984,16 @@ function validSchedule(address: string, input: Record<string, unknown>) {
 
 function actionRequest(room: number, row: unknown[], call: unknown) {
   const [, , address, input] = row;
+  if (address === "@assistant--read--budgeted_title") {
+    const { request_id, max_steps } = input as Record<string, unknown>;
+    if (
+      Object.keys(input as object).length !== 2 ||
+      typeof request_id !== "string" ||
+      !/^[A-Za-z0-9_-]{1,64}$/.test(request_id) ||
+      typeof max_steps !== "number" || !Number.isSafeInteger(max_steps) ||
+      max_steps < 1 || max_steps > 1_000_000_000
+    ) return Promise.resolve([400, "invalid-input"]);
+  }
   if (
     typeof address === "string" && address.startsWith("@scheduler--") &&
     !validSchedule(address, input as Record<string, unknown>)
@@ -1244,6 +1256,33 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
           ? b
           : bindPage(publicBase, b),
       );
+      return;
+    }
+    case "title-policy": {
+      const file = Deno.env.get("TEAMWORKLOOP_TITLE_WASM");
+      if (!file) return null;
+      const { titleReader } = await import("./title_budget.ts");
+      titles = await titleReader(a, file);
+      return titles.config;
+    }
+    case "launch-title": {
+      // Only the successful graph append returns this instruction. Keep the
+      // event loop available for other rooms and never resolve a newer turn.
+      const [, claim, maximum, title, build] = c;
+      const waiting = pendingActions.get(a);
+      if (waiting) titleWaiters.set(claim, waiting);
+      const finish = (reading: unknown) =>
+        emit("title-result", a, [b, claim, reading]);
+      void titles.run(maximum, title, build).then(finish, () => finish(null));
+      return;
+    }
+    case "title-deliver": {
+      const waiting = titleWaiters.get(b);
+      titleWaiters.delete(b);
+      if (waiting && waiting === pendingActions.get(a)) {
+        pendingActions.delete(a);
+        waiting(c ?? [403, "denied"]);
+      }
       return;
     }
     case "action-result":

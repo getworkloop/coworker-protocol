@@ -27,6 +27,12 @@ pub extern "C" fn rbel_step_limit_exceeded() -> bool {
     EXHAUSTED.get()
 }
 
+/// Read the current instance's budget without running another evaluator dispatch.
+#[no_mangle]
+pub extern "C" fn rbel_steps_remaining() -> u64 {
+    STEPS.get().unwrap_or(u64::MAX)
+}
+
 // Charge one evaluator dispatch, matching the scheduler's unit. Keep
 // exhaustion sticky even if an enclosing evaluation handles the error.
 #[inline]

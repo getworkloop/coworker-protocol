@@ -36,6 +36,7 @@ export interface HostOptions extends ResourceBindings {
   capabilities: Readonly<Record<string, Capability>>;
 }
 export interface AsyncRBel {
+  stepsRemaining?(): number | undefined;
   load(path: string): Promise<void>;
   eval(source: string): Promise<unknown>;
   /** Evaluate a single encoded datum in a new evaluator on the child build. */
@@ -58,6 +59,7 @@ type Bridge =
     rbel_prepare_datum?(): number;
     rbel_set_step_limit?(limit: bigint): void;
     rbel_step_limit_exceeded?(): number;
+    rbel_steps_remaining?(): bigint;
     rbel_enable_datums?(): void;
     rbel_enable_reuse(): void;
     rbel_enable_text_sources?(): void;
@@ -348,6 +350,11 @@ export class RBel {
       }
     }
     return {
+      stepsRemaining() {
+        if (active || closing) return undefined;
+        const n = vm.#bridge?.rbel_steps_remaining?.();
+        return n === undefined || n < 0n ? undefined : Number(n);
+      },
       async load(path) {
         await invoke("rbel_load", path);
       },
