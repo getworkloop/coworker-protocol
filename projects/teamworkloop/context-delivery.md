@@ -36,7 +36,20 @@ For 1 → 2 → 3, each conversation is the parent of the next.
 Only a change to a conversation’s own intent can notify its direct
 children. Receiving a notice never changes local intent or forwards the
 event. Neither event wakes a coworker, schedules work or triggers a watch.
-A pending notice waits for an independently triggered turn.
+For AI coworkers, a pending notice waits for an independently triggered turn.
+
+## What people see in Workloop
+
+Show the same authorized change as a quiet activity row in the conversation
+when the update arrives. People can see it without waiting for a model turn.
+For example, editing 1 shows “Lee updated the intent” in 1 and “Parent
+intent updated” in 2. Conversation 3 stays unchanged. A “View intent”
+action opens the corresponding local or parent intent in the existing UI.
+
+Show an editor only when visible to the viewer. Otherwise use “Intent
+updated” locally. Hide inaccessible changes and recheck access on open.
+Keep these rows separate from chat posts and attention alerts. Verify that
+reconnecting shows each change once and opening a row never wakes a coworker.
 
 ## Make intent visible in the tool list
 
