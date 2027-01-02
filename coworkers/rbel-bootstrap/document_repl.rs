@@ -175,6 +175,10 @@ pub(super) fn read_one(evaluator: &mut Evaluator, source: &str) -> Result<Value,
     if source.len() <= 16_384 && evaluator.canonical_plain_reader() {
         let mut reader = super::Reader::new(source);
         if let Ok(form) = reader.read_plain(|word| {
+            // Component boundaries depend on the enclosing reader frame.
+            if word.starts_with('<') && word.len() > 1 {
+                return Err("possible component needs the Bel reader");
+            }
             let text = text_value(word);
             let digits = word.strip_prefix(['+', '-']).unwrap_or(word);
             if !digits.is_empty() && digits.len() <= 4 && digits.bytes().all(|byte| byte.is_ascii_digit()) {
@@ -648,6 +652,25 @@ mod tests {
     }
 
     #[test]
+    fn component_reader_reports_malformed_tags() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        for (source, status, message) in [
+            ("<A><B/></C>", "invalid", "expected </A>, got </C>"),
+            ("</A>", "invalid", "unexpected closing tag"),
+            ("<A>", "incomplete", "unterminated component A"),
+            ("<A></A", "incomplete", "unterminated closing tag"),
+            ("<A one two />", "invalid", "expected > or /> after component configuration"),
+            (r#"<A size="small"/>"#, "invalid", "component attributes are not supported"),
+            ("<a//b />", "invalid", "invalid component name"),
+        ] {
+            let (actual, detail, _) = reader_result(&mut evaluator, text_value(source), &reader_budget()).unwrap();
+            assert_eq!(actual, status, "{source}");
+            assert_eq!(bel_text(detail).unwrap(), message, "{source}");
+            assert_eq!(read_one(&mut evaluator, source).err().unwrap(), message, "{source}");
+        }
+    }
+
+    #[test]
     fn plain_reader_accepts_quote_but_defers_other_prefixes() {
         let read = |source: &str| crate::Reader::new(source).read_plain(|_| Err("complex word"));
         crate::assert_value(&read("'(one 'two)").unwrap(), "(quote (one (quote two)))");
@@ -675,6 +698,8 @@ mod tests {
         for source in [
             r#"(fn (source) (voice/find-clause "target" source 0))"#,
             r#"(a (nil 17 -2 3/4) "café \"quoted\"")"#,
+            "<~task-row/>",
+            "'<~ui/Inline><B/>status</~ui/Inline>",
             "(cwp://demo.local/document ~/some/path foo:bar foo!bar)",
             " (one ; discarded\n (two)) ; end",
             "'x",

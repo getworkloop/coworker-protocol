@@ -354,7 +354,7 @@ global environment. This file uses it for the [default vocabulary](#default-voca
 Libraries use a named namespace and export the names they share. The REPL starts in global scope
 so definitions remain available across submissions.
 
-The local rule applies to direct top-level `set`, `rbel/set-unsafe`, `define-function`,
+The local rule applies to direct top-level `set`, `rbel/set-unsafe`, `define-component`, `define-function`,
 `define-macro`, `def`, `mac` and named block bindings. Functions capture earlier locals and can
 refer to themselves recursively. Nested assignments use Bel's usual
 lookup rules. Use `let` for a binding within one expression.
@@ -998,6 +998,45 @@ keys. The [record library](stdlib/record.rbel.md) creates and updates records.
 => nil
 ```
 
+### Render a component
+
+The [reader](repl-reader.rbel.md#read-a-component) expands tags into
+ordinary `render` forms. The macro captures a zero-argument function in
+a tagged pair. Calling `render/tree` on that value evaluates the component
+and configuration in the author's lexical scope. A missing configuration
+supplies the empty record. Each positional child has its own delayed
+expression. A mapped list remains a list and a string remains text.
+
+A function component receives the record and, when present, an ordered
+list of delayed children. Treat the list as immutable. Return the children
+you want to display, in any order, directly or inside another component.
+A symbol produces a data tree with its configuration and realized children.
+A conditional returning `nil` keeps its position. Reusing a delayed value
+runs its expression on each visit, so keep rendering free of writes.
+
+```rbel code
+(define-function render/tree (value)
+  (if (or (not (list? value)) (string? value)) value
+      (or (number? value) (function? value)) value
+      (and (identical? (first value) 'renderable)
+           (= (length value) 2) (function? (second value))) ((second value))
+      (map value render/tree)))
+
+(define-function render/build (component config children)
+  (if (not (record? config)) (error 'invalid-component-configuration)
+      (function? component)
+      (render/tree (if children (component config children) (component config)))
+      (symbol? component) (list component config (map children render/tree))
+      (error 'invalid-component)))
+
+(define-macro render (component config . children)
+  (let delayed (map children
+                 (function (child)
+                   `(list 'renderable (function () (render/tree ,child)))))
+    `(list 'renderable
+           (function () (render/build ,component ,config (list ,@delayed))))))
+```
+
 ### Load the standard library
 
 The [standard library](stdlib.rbel.md) supplies `record/get` and the other
@@ -1005,6 +1044,17 @@ qualified operations used below.
 
 ```rbel code
 (require "stdlib.rbel.md")
+```
+
+### Declare a mounted component
+
+[Component declarations](component.rbel.md) bind inputs from a record
+and separate local state initialization from rendering. A declaration
+has the same document scope as a function.
+
+```rbel code
+(require "component.rbel.md")
+(set define-component component/define-component)
 ```
 
 ### Pass a result to the next call

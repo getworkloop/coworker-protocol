@@ -41,7 +41,7 @@ rbel/repl-reverse-onto repl-reverse rbel/repl-skip-space rbel/repl-space
 rbel/repl-break-character rbel/repl-break rbel/repl-word-span rbel/repl-consumed-text
 rbel/reader-ok rbel/reader-error rbel/reader-skip-comment rbel/reader-skip rbel/reader-word
 rbel/reader-more rbel/reader-done rbel/reader-accept rbel/reader-open rbel/reader-in-list rbel/reader-dispatch
-rbel/reader-step rbel/reader-iterate rbel/reader-form
+rbel/reader-expression-word rbel/reader-step rbel/reader-iterate rbel/reader-form
 rbel/sort-length-count rbel/sort-key rbel/sort-insert-key rbel/sort-values rbel/sort-keyed rbel/sort-known-keys
 rbel/countdown-start rbel/countdown-step rbel/countdown-equal
 rbel/unary-cut rbel/unary-product rbel/unary-divmod rbel/unary-gcd rbel/canonical-count rbel/normalized-real
@@ -62,7 +62,7 @@ rbel/repl-break-character rbel/repl-break rbel/repl-word-span rbel/repl-consumed
 rbel/repl-expectation-marker rbel/repl-read-example rbel/repl-read-forms rbel/repl-read
 rbel/reader-ok rbel/reader-error rbel/reader-skip-comment rbel/reader-skip rbel/reader-word
 rbel/reader-more rbel/reader-done rbel/reader-accept rbel/reader-open rbel/reader-in-list rbel/reader-dispatch
-rbel/reader-step rbel/reader-iterate rbel/reader-form
+rbel/reader-expression-word rbel/reader-step rbel/reader-iterate rbel/reader-form
 """.split())
 # Bound recursive expansion so the generated plan stays within the VM depth margin.
 bounded_rest = {"bootstrap-expand-if": 12, "bootstrap-expand-and": 12, "bootstrap-expand-or": 12}
@@ -124,7 +124,8 @@ public-plan-exit-value public-plan-continuation-exit
 public-plan-immediate-catch public-plan-ccc-body public-plan-immediate-ccc
 public-plan-real-value public-plan-real-operand public-plan-real-arithmetic
 """.split())
-fallback = frozenset("""rbel/integer/contains-candidate rbel/tree-token rbel/plain-symbol-name sym nom host-pattern-bind coin rbel/reader-escaped-symbol rbel/reader-target rbel/reader-shared rbel/reader-word-value rbel/reader-close rbel/reader-deliver rbel/reader-character rbel/reader-string
+fallback = frozenset("""rbel/tag-attribute rbel/tag-accept rbel/tag-step rbel/tag-open rbel/tag-start rbel/tag-span
+rbel/integer/contains-candidate rbel/tree-token rbel/plain-symbol-name sym nom host-pattern-bind coin rbel/reader-escaped-symbol rbel/reader-target rbel/reader-shared rbel/reader-word-value rbel/reader-close rbel/reader-deliver rbel/reader-character rbel/reader-string
 rbel/repl-rejoin-output rbel/repl-output-begin rbel/repl-output-end rbel/repl-output-lines rbel/repl-example-result-with-output
 rbel/repl-render rbel/evaluate-form repl-fold rbel/repl-finish-example rbel/repl-saved-result""".split())
 fallback = fallback | frozenset("""rbel/repl-run-example-with-output
@@ -1499,13 +1500,14 @@ def canonical_simple_fn_source():
 # Fail closed if any source used to construct an embedded printer image changes.
 # Update these reviewed digests only after validating printer semantics on the new sources.
 PRS_IMAGE_SOURCES = {
+    'areas/rbel/component.rbel.md': '8a6e2d5095d19fe228c5289060ea4e01847922c079a4ba6c2cd8305f0ada2bc8',
     'areas/cwp/entities/grant.rbel.md': '778e0cda217613db86dd447f9038e1967ae0e536f07bcacdf36374efb285b1e5',
-    'areas/rbel/default-names.txt': '2c91fe28be3e7daa3629ed536484e822e98b5022145e82f65982190a33f03be5',
+    'areas/rbel/default-names.txt': 'fb584e7129f87ef0495d68af762946c340af2a82719240b5dacb06827e57dbd8',
     'areas/rbel/base.bel': '46e502413784f525056710991672da2b056e11fca3fcdf5d129caf522d7ccaa6',
     'areas/rbel/bel.rbel.md': '29582267f238f0b0996e85673e6b84dfad28653033580acc684beca545235218',
     'areas/rbel/bootstrap-reference-overrides.bel': '70a30677fcd58307ad5ef2c3680884c77f573f75234c9e1cd1cd2b709b22862e',
     'areas/rbel/bootstrap-arithmetic.bel': '7fd90d4a04514b823de454e87b0b102a71972255737cbf8f43ef8904b4bd775c',
-    'areas/rbel/bootstrap-assignment.bel': 'd4982647f4fb1c68662131dda3bc88781cfc7f565961161f3e4a325ad28d5cce',
+    'areas/rbel/bootstrap-assignment.bel': 'ded26d00d7fc6f5af3bf7e321bed8e200d14d92cb27229d3f4c8e4b620736c15',
     'areas/rbel/bootstrap-control.bel': '013a49115152896307a42759a84ef0d6655cb42f1029e24880d211ee676ca691',
     'areas/rbel/bootstrap-core.bel': '952ff1683f85051bf0d95f95826c3d1fd59b8b8deffadeb28922f2affb129e41',
     'areas/rbel/bootstrap-dispatch.bel': '7f82087401ca3f7fe81ef8b19bf3608b54de901910d8c7f472d197805a5a4a38',
@@ -1522,8 +1524,8 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/cli.rbel.md': 'd8ccd7d1af0938dce447fa41924ca4245e04958a74d7fbb54e08164e9f8f4500',
     'areas/rbel/public-optimizer.bel': '1fbb828e6e9eeddd211e8988445c86a980eacc89669a16058613653db36e88ea',
     'areas/rbel/public-regions.bel': 'a8088d8c0ed296b1698509c2e02b8e295bb37c086d8893f1ed7facc877965a80',
-    'areas/rbel/rbel.rbel.md': 'ae48205df7dede43634f708b37fee314b627299f08eca2ec94a989fa063b1e14',
-    'areas/rbel/repl-reader.rbel.md': 'e0d9c3055a828b41a9c5b4dc297ed484281adfc45739dfd79f84e6aa41fb13d0',
+    'areas/rbel/rbel.rbel.md': '608f82160fc10dab17c3ddfd15d40e11f7d3f14a32d0e9f022e72193fa4f11e0',
+    'areas/rbel/repl-reader.rbel.md': '10dc379d87f5a3b773e87191ed86185ca53d19d81f7e4d74bb4454605f168bf6',
     'areas/rbel/repl-start.rbel.md': '59d02dd514832ac5bfe97d651cc5acf1a011bd3396475b0bab80ca8488e1e8f0',
     'areas/rbel/repl.rbel.md': '9c7b8569675922fc0b65ab1ba120d43c6e6c5b8505b86457b6a1992ef7df3f38',
     'areas/rbel/scratch.rbel.md': '32756bf65e4c8b64c5323d21701a202e78e9a02156c2a34c7f0f92950c9cb052',
