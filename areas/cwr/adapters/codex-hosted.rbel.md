@@ -478,7 +478,9 @@ also keeps empty objects, empty lists, false and null distinct.
 
 The worker sends the current post to Codex and routes each tool call
 while waiting for the answer. The host publishes the final message as
-the reply and shows commentary separately as progress.
+the reply and shows commentary separately as progress. If the turn succeeds
+without a final message, save a short notice as the reply so redelivery
+does not repeat the work.
 
 ```rbel code
 ; Only a matching terminal event can supply a reason. Provider error
@@ -486,8 +488,7 @@ the reply and shows commentary separately as progress.
 (define-function report--failure (turn)
   (let info (record/get (record/get turn "error") "codexErrorInfo")
     (emit "failure"
-      (if (not turn) "missing_final"
-          (= (record/get turn "status") "interrupted") "interrupted"
+      (if (= (record/get turn "status") "interrupted") "interrupted"
           (= info "unauthorized") "authentication"
           (= info "usageLimitExceeded") "usage_limit"
           (= info "contextWindowExceeded") "context_limit"
@@ -497,14 +498,14 @@ the reply and shows commentary separately as progress.
 (define-function respond (thread protocol current actions invocation uuid)
   (codex-app-server/operation-request "turn/start"
     (record/create "threadId" thread "input" (create--content current nil invocation)))
-  (let watch (create--turn-observer thread)
-    (if (= protocol "text") (codex-app-server/await-text thread "turn/start" watch nil report--failure)
+  (with (watch (create--turn-observer thread) notice "Completed without a text reply.")
+    (if (= protocol "text") (codex-app-server/await-text thread "turn/start" watch nil report--failure notice)
         (codex-app-server/await-chat thread
           (function (call name args)
             (if (contains? '("cwr_list_actions" "cwr_invoke_action") name)
                 (perform--action call name actions)
                 (call--conversation-tool call name args uuid)))
-          watch report--failure))))
+          watch report--failure notice))))
 ```
 
 ## Resume from the last saved message

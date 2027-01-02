@@ -358,7 +358,7 @@ details. Stopping a job discards its notes. Only the reply closes the request.
 
 ## Commit the reply
 
-If Codex returns no usable text, give the sender
+If a delivery fails, give the sender
 a way to retry. Commit the reply before asking the queue for more work.
 That order lets a restarted host skip requests that already have replies.
 

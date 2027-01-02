@@ -35,7 +35,7 @@ From then on, only a matching event can change the answer or finish the turn.
 The [event checks](codex-manual-events-check.rbel.md) exercise both arrival orders.
 
 ```rbel code=await-text
-(define-function await-text (thread-id request-id (optional observe) (optional handle-tool) (optional failure))
+(define-function await-text (thread-id request-id (optional observe) (optional handle-tool) (optional failure) (optional no-answer))
   (bel/with (turn-id nil text nil completed nil
              early-answers nil early-completions nil deadline (rbel/deadline 300))
     (while (not completed)
@@ -69,10 +69,9 @@ The [event checks](codex-manual-events-check.rbel.md) exercise both arrival orde
     (unless (= (record/get completed "status") "completed")
       (when failure (failure completed))
       (error 'codex-turn-failed))
-    (unless (and text (string? text))
-      (when failure (failure nil))
-      (error 'codex-missing-assistant-message))
-    text))
+    (if (and text (string? text)) text
+        (and (not text) no-answer) no-answer
+        (error 'codex-missing-assistant-message))))
 ```
 
 ## Start a fresh text thread
@@ -310,12 +309,12 @@ show the full CWR outcome.
           (list "contentItems" (wire-array
             (wire-object (list "type" wire-text) (list "text" wire-text))))))))))
 
-(define-function await-chat (thread perform observe (optional failure))
+(define-function await-chat (thread perform observe (optional failure) (optional no-answer))
   (await-text thread "turn/start" observe
     (function (rpc params)
       (acknowledge rpc (safe (perform (record/get params "callId")
         (record/get params "tool") (record/get params "arguments")))))
-    failure))
+    failure no-answer))
 (export await-chat)
 
 (define-function await-operation (thread perform (optional observe))

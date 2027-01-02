@@ -79,27 +79,38 @@ async function exercise(code: string, info?: unknown) {
   );
   try {
     const before = code === "disconnected" && info === "setup";
+    const delivery = client.deliver([
+      folder,
+      1,
+      2,
+      "",
+      "",
+      "",
+      replay
+        ? [["bob", "prior post", "", ["room", "message", 1], null, 0, []]]
+        : [],
+      [
+        "alice",
+        "@assistant review",
+        "",
+        null,
+        null,
+        0,
+        [],
+      ],
+    ], (text) => progress.push(text));
+    if (code === "missing_final") {
+      assert.equal(await delivery, "Completed without a text reply.");
+      assert.deepEqual(progress, ["Checking."]);
+      assert.equal(
+        checkpoint(folder, 1)?.reply,
+        "Completed without a text reply.",
+      );
+      assert.equal(checkpoint(folder, 1)?.through, 2);
+      return;
+    }
     await assert.rejects(
-      client.deliver([
-        folder,
-        1,
-        2,
-        "",
-        "",
-        "",
-        replay
-          ? [["bob", "prior post", "", ["room", "message", 1], null, 0, []]]
-          : [],
-        [
-          "alice",
-          "@assistant review",
-          "",
-          null,
-          null,
-          0,
-          [],
-        ],
-      ], (text) => progress.push(text)),
+      delivery,
       (e: unknown) =>
         e instanceof DeliveryFailure && e.code === code &&
         e.retryable === before && !JSON.stringify(e).includes("private"),
