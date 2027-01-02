@@ -41,6 +41,23 @@ class Move(unittest.TestCase):
                 self.assertEqual(before[-2][0], old)
                 self.assertEqual(after[-2][3][0][2], "Check first")
                 self.assertEqual(govern(branch, [old, new, checkpoint, "New owner"])[2:4], [new, 0])
+                call("ask", "dan", "parent", "@assistant branch", old, 5)
+                parent = call("jobs", "worker")[1]
+                def create_again():
+                    fields = ["branch", old, "retry", "Review", parent[4], "-"]
+                    return call("coordinate", parent[0], fields,
+                                [["allow", "assistant", old, "branch"]], old, 6, 1)[1:]
+                created = create_again()
+                self.assertEqual(created[0], "branch")
+                topic = created[1]
+                token = govern(topic, [old, new, 0, ""])[0]
+                self.assertEqual(govern(topic, [old, new, token, "Review"])[2], new)
+                self.assertEqual(create_again(), ["branch", topic])
+                call("reply", parent[0], "Done", 7)
+                self.assertEqual(call("duplicate-coworker", "dan", "copy", "reviewer",
+                                      "assistant")[1], "coworker-created")
+                self.assertEqual(call("invite-coworker", "dan", "invite", "reviewer",
+                                      1)[1], "coworker-invited")
                 self.assertEqual(call("create", "dan", "branch", "Topic", old, -1)[1], branch)
             with store_session(db, "coordinate-assistant") as call:
                 self.assertEqual([x[1] for x in govern(child, read)[1]][-3:], ["New", "Topic", "Work"])

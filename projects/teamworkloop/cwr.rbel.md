@@ -525,6 +525,13 @@ a branch created by someone else.
 (define-function original-title (row)
   (or (first (drop row 7)) (second row)))
 
+(define-function same-creation? (prior title parent source)
+  (let birth (find (reverse (record/get (saved-data instance (directory-ref instance)) 'moves))
+               (function (event) (= (first prior) (first event))))
+    (and (= title (original-title prior))
+         (= parent (if birth (second birth) (third prior)))
+         (or (= source -1) (= source (third (rest (or birth prior))))))))
+
 (define-function insert--conversation (rows name key title parent source)
   (with (ref (cwr/create--conversation (first member-writers)
                 (cwr/get--graph-resource-ref draft-graph 'threads))
@@ -538,11 +545,7 @@ a branch created by someone else.
             prior (find rows (function (r) (= (take (drop r 5) 2) (list name key))))
             root (get parent rows))
       (if prior
-          (let birth (find (reverse (record/get (saved-data draft-graph (directory-ref draft-graph)) 'moves))
-                       (function (event) (= (first prior) (first event))))
-            (when (and (= title (original-title prior))
-                       (= parent (if birth (second birth) (third prior)))
-                       (or (= source -1) (= source (third (rest (or birth prior)))))) prior))
+          (when (same-creation? prior title parent source) prior)
           ; Channel creation is serialized with branch creation and replay.
           (= parent 0)
           (unless (find rows (function (row) (and (= (third row) 0) (= (second row) title))))
@@ -1171,7 +1174,8 @@ still has a position in the chain.
               (let (updated branch before after) plan
                 (if (= expected 0) (list checkpoint before after 'empty-list)
                     (let event (list id from to (third (rest (get id rows))) name now reason)
-                      (room-store/save--directory draft-graph ref updated nil (prepend moves event))
+                      (room-store/separate--directory draft-graph first-conversation)
+                      (room-store/save--directory draft-graph (directory-ref draft-graph) updated nil (prepend moves event))
                       (desktop-row branch)))))))))))
 ```
 
@@ -2030,8 +2034,7 @@ additional responders the caller has permission to include.
                  (provider-history? 'assistant ref participants))
       (error 'unavailable))
     (if prior
-        (when (and (= text (original-title prior)) (= (third parent) (third prior))
-                   (= source (third (rest prior))))
+        (when (same-creation? prior text (third parent) source)
           (list 'branch (first prior)))
         (let row (coordinate-edit (function ()
           (with (child (cwr/create--conversation assistant-writer
