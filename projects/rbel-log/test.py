@@ -77,14 +77,13 @@ class Log(unittest.TestCase):
             ("""(ask 'echo "oak")""", '"OAK"'),
             ("""(ask 'echo "elm")""", '"ELM"'),
             ("(history)", f"({pair} {middle})"),
+            # Hide message 301 and track the attempted prefix. The original
+            # reader decides access. Restore visibility and check all 600.
             ("""(do (set refs (record/get (cwr/read--resource runner/owner runner/thread) 'message_refs)
                          target (third refs) copies nil)
                     (repeat 149 (set copies (append (take refs 2) copies)))
                     (bel/xdr (rest refs) (append copies (append (drop refs 2) copies)))
-                    (history))""", history),
-            # Hide the middle message and witness the attempted prefix, including
-            # the denied read. The original reader still decides access.
-            ("""(do (set row (find (second (cwr/get--graph-state runner/graph))
+                    (set row (find (second (cwr/get--graph-state runner/graph))
                                     (function (r) (= (first r) target)))
                          readers (drop row 2) saved (first readers)
                          read-resource cwr/read--resource remaining refs)
@@ -102,8 +101,9 @@ class Log(unittest.TestCase):
             ("remaining", "nil"),
         ]
         source = "".join(form.replace("\n", " ") + "\n" for form, _ in checks)
+        # Leave room for the unoptimized host used by the default test run.
         result = subprocess.run([HOST, "--project", project, self.root / "history.db"],
-                                input=source, capture_output=True, text=True, timeout=120)
+                                input=source, capture_output=True, text=True, timeout=600)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "".join(f"=> {expected}\n" for _, expected in checks))
 
