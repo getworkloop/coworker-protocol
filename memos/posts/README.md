@@ -5,6 +5,8 @@ way we work. Each points to the evidence and to the guidance in use today.
 
 ## 2027
 
+- January 2 · [Measure the wait after ready](2027-01-02-read-position-subscriptions.md)
+  compares initial and repeated read-position subscriptions.
 - January 2 · [Why an empty delta still walks every room](2027-01-02-empty-delta.md)
   separates catalog construction, replay and background subscription reads.
 

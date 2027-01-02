@@ -45,6 +45,15 @@ try {
         ["message"],
       ]);
 
+      // Cross the frame batch boundary. Every position precedes the
+      // subscription barrier, including zero positions for empty rooms.
+      await peer.send("subscribe-reads");
+      await peer.send("subscribe-stop");
+      for (const id of rooms) {
+        assert.deepEqual(await peer.next(), ["read-position", id, 0]);
+      }
+      assert.deepEqual(await peer.next(), ["stops-ready"]);
+
       // A zero room number is rejected synchronously. This observes the
       // dispatch point independently of the page reader or writer speed.
       const joining = await dialDesktop(root, host.port, "dan");

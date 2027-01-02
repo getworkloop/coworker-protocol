@@ -21,7 +21,7 @@ the same bindings when the host opens the graph.
 
 ```rbel code=room-state
 (set coordination-enabled nil room-members nil instance nil draft-graph nil sync nil edit nil first-conversation nil
-     catalog-checkpoint nil desktop-catalogs nil
+     desktop-checkpoint nil desktop-catalogs nil desktop-positions nil
      member-sessions nil member-writers nil executors nil scheduler-session nil
      assistant-reader nil assistant-writer nil responder-sessions nil
      pending-work nil stopped-work nil timers nil watches nil)
@@ -240,7 +240,7 @@ when the log is empty.
   (with (graph (create--graph enabled)
           draft (list (first graph) (list (cwr/get--graph-state graph)))
           shared (graph-log/shared graph draft "log" (log-revision enabled) cache))
-    (set draft-graph draft instance graph catalog-checkpoint nil desktop-catalogs nil
+    (set draft-graph draft instance graph desktop-checkpoint nil desktop-catalogs nil desktop-positions nil
          sync (first shared) edit (third shared)
          first-conversation (cwr/create--ref graph 'conversation 1)
          member-sessions (map room-members (function (name) (cwr/open--session graph name)))
@@ -312,10 +312,14 @@ in an observation can omit the version because the enclosing reply has it.
 
 ; The map optimizer scans the callback's captured values for compact
 ; integers. During replay those values can include the entire graph.
-(define-function replay-rows (items render)
+; Some protocols keep one slot per room, even for an empty result.
+; Only omit missing rows for a filtered projection.
+(define-function replay-rows (items render (optional omit-missing nil))
   (let rows nil
     (while items
-      (set rows (prepend rows (render (first items))))
+      (let row (render (first items))
+        (when (or row (not omit-missing))
+          (set rows (prepend rows row))))
       (set items (rest items)))
     (reverse rows)))
 
@@ -494,13 +498,16 @@ Each authenticated member advances only through messages visible to them.
 Replayed and out-of-order reads never move their position backwards.
 
 ```rbel code=positions
+(define-function position-through (session graph cursor checkpoint)
+  (if (cwr/find--application graph cursor checkpoint)
+      (record/get (cwr/read--adapter-resource session cursor) 'through) 0))
+
 (define-function read-position (name n id)
   (with (session (member-session name member-sessions)
           actor (first (cwr/resolve--session session))
           cursor (cwr/create--ref instance 'read-position (list actor n))
           graph instance
-          through (if (cwr/find--application graph cursor (first (cwr/get--graph-state graph)))
-                      (record/get (cwr/read--adapter-resource session cursor) 'through) 0))
+          through (position-through session graph cursor (first (cwr/get--graph-state graph))))
     (if (and id (> id through) (get n (room-directory))
              (contains? (visible-messages name (cwr/create--ref graph 'conversation n))
                         (cwr/create--ref graph 'message id)))
@@ -893,17 +900,19 @@ member’s own cancellable schedules in rooms they can still read.
 
 (define-function schedules (name)
   (with (member (member-session name member-sessions)
-         refs (append (map timers first)
-                (map pending-work (function (work) (safe (schedule-origin work)))))
+         refs (append (replay-rows timers first)
+                (replay-rows pending-work (function (work) (safe (schedule-origin work))) t))
          rows nil)
-    (map refs (function (ref)
-      (when (and ref (= name (symbol-to-text (first (third ref)))))
-        (with (data (saved-data instance ref) target (record/get data 'target))
-          (when (and (cancellable? data) (safe (cwr/read--adapter-resource member target)))
-            (let row (list (third target) (second (third ref)) (record/get data 'instruction)
-                           (record/get data 'due) (or (record/get data 'interval) 0)
-                           (record/get data 'status))
-              (set rows (prepend rows row))))))))
+    (while refs
+      (let ref (first refs)
+        (when (and ref (= name (symbol-to-text (first (third ref)))))
+          (with (data (saved-data instance ref) target (record/get data 'target))
+            (when (and (cancellable? data) (safe (cwr/read--adapter-resource member target)))
+              (let row (list (third target) (second (third ref)) (record/get data 'instruction)
+                             (record/get data 'due) (or (record/get data 'interval) 0)
+                             (record/get data 'status))
+                (set rows (prepend rows row)))))))
+      (set refs (rest refs)))
     rows))
 ```
 
@@ -2326,18 +2335,18 @@ source message. Check each source against its own conversation.
 
 ```rbel code=visible-work
 (define-function visible-pending (name)
-  (filter (map pending-work (function (ref)
+  (replay-rows pending-work (function (ref)
     (with (data (saved-data instance ref)
            room (record/get data 'conversation_ref)
            source (record/get data 'source_message_ref))
       (when (visible-work-source? name room source)
-        (list (third room) (third source))))))
-    (function (row) row)))
+        (list (third room) (third source))))) t))
 
 (define-function visible-stops (name)
-  (filter stopped-work (function ((thread source who receipt))
-    (visible-work-source? name (cwr/create--ref instance 'conversation thread)
-                               (cwr/create--ref instance 'message source)))))
+  (replay-rows stopped-work (function (row)
+    (when (visible-work-source? name (cwr/create--ref instance 'conversation (first row))
+                                    (cwr/create--ref instance 'message (second row)))
+      row)) t))
 ```
 
 ### Describe the Desktop session
@@ -2400,18 +2409,36 @@ an assistant can invite another coworker or run scheduled work.
 ; The serialized writer owns one graph. Keep at most one projection per
 ; authorized actor at the current checkpoint. Even a post can change
 ; announcement visibility, so invalidate on every committed change.
-(define-function desktop-catalog (name enabled)
+(define-function desktop-reader (name)
   (with (session (member-session name member-sessions)
          (actor graph) (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
          checkpoint (first (cwr/get--graph-state graph)))
-    (unless (= checkpoint catalog-checkpoint)
-      (set desktop-catalogs nil catalog-checkpoint checkpoint))
-    (let hit (get actor desktop-catalogs)
-      (list (desktop-capabilities enabled)
-        (if hit (second hit)
-          (let rows (catalog name)
-            (set desktop-catalogs (prepend desktop-catalogs (list actor rows)))
-            rows))))))
+    (unless (= checkpoint desktop-checkpoint)
+      (set desktop-catalogs nil desktop-positions nil desktop-checkpoint checkpoint))
+    (list session actor graph checkpoint)))
+
+(define-function desktop-catalog (name enabled)
+  (with (actor (second (desktop-reader name))
+         hit (get actor desktop-catalogs))
+    (list (desktop-capabilities enabled)
+      (if hit (second hit)
+        (let rows (catalog name)
+          (set desktop-catalogs (prepend desktop-catalogs (list actor rows)))
+          rows)))))
+
+; A subscription may follow a pinned sidebar or an intervening write.
+; Only reuse a directory checked for this actor at this writer checkpoint.
+(define-function desktop-read-positions (name)
+  (with ((session actor graph checkpoint) (desktop-reader name)
+         hit (get actor desktop-positions))
+    (if hit (second hit)
+      (with (entry (get actor desktop-catalogs)
+             rooms (if entry (second entry) (member-directory name))
+             rows (replay-rows rooms (function ((room . metadata))
+               (let ref (cwr/create--ref graph 'read-position (list actor room))
+                 (list room (position-through session graph ref checkpoint))))))
+        (set desktop-positions (prepend desktop-positions (list actor rows)))
+        rows))))
 
 ; Begin generated sidebar
 (define-function i2-sidebar (member enabled)
@@ -2548,9 +2575,7 @@ value selects the conversation and defaults to room 1.
         (undelivered target name key text (second extra))
         (= op "history-index") (history-index name nil)
         (= op "history-attention") (history-index name t)
-        (= op "positions")
-        (replay-rows (member-directory name) (function ((room . metadata))
-          (list room (read-position name room nil))))
+        (= op "positions") (desktop-read-positions name)
         (= op "lookup-send")
         (or (send-receipt name key text target (when (pair? (third extra)) (third extra)))
             '("maintenance"))

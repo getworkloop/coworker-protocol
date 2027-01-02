@@ -168,7 +168,21 @@ disable resume because their membership or history can change.
     (reverse tasks)))
 
 (define-function send-batches (peer batches)
-  (map (list-values batches) (function (frames) (io "frames" peer frames) (yield-output))))
+  (let pending (list-values batches)
+    (while pending
+      (io "frames" peer (first pending))
+      (yield-output)
+      (set pending (rest pending)))))
+
+; Send at most 32 ordered frames per adapter call. Finish the snapshot
+; in this turn so a live update or stops-ready cannot overtake it.
+(define-function send-rows (peer rows render)
+  (while rows
+    (with (batch nil left 32)
+      (while (and rows (> left 0))
+        (set batch (prepend batch (render (first rows)))
+             rows (rest rows) left (- left 1)))
+      (io "frames" peer (reverse batch)))))
 
 ; Keep both catalog walks iterative. On large directories, map and
 ; filter spend most of an empty delta inspecting callback inputs.
@@ -213,8 +227,8 @@ disable resume because their membership or history can change.
             (when lazy
               (if snapshot
                   (send-batches peer (first (drop snapshot 4)))
-                  (map (store/query store "history-index" name)
-                       (function (row) (send-event peer "history-index" row)))))
+                  (send-rows peer (store/query store "history-index" name)
+                    (function (row) (list "history-index" row)))))
             (io "queue-history" store peer name (history-plan (if lazy (take rooms 1) rooms))
                 (if resume t 'false)))
           (finish--desktop peer name resume)))))
@@ -336,10 +350,10 @@ without interrupting the worker again.
 ```rbel code
 (define-function subscribe-stop (peer name)
   (set stop-peers (prepend stop-peers peer))
-  (map (store/query store "stops" name) (function ((n source who receipt))
-    (send-event peer "stopped" n source)))
-  (map (store/query store "pending" name) (function ((n source))
-    (send-event peer "pending" n source)))
+  (send-rows peer (store/query store "stops" name)
+    (function ((n source who receipt)) (list "stopped" n source)))
+  (send-rows peer (store/query store "pending" name)
+    (function ((n source)) (list "pending" n source)))
   (send-event peer "stops-ready"))
 
 (define-function stop-response (peer name receipt n source)
@@ -363,8 +377,12 @@ goes back to the device that advanced the position.
 ```rbel code
 (define-function subscribe-reads (peer name)
   (set read-peers (prepend read-peers peer))
-  (map (store/query store "positions" name) (function ((n through))
-    (send-event peer "read-position" n through))))
+  ; The store already returns the exact positional fields for each
+  ; read-position frame. Share the event name across the batch.
+  (let rows (store/query store "positions" name)
+    (while rows
+      (io "frames" peer (take rows 32) "read-position")
+      (set rows (drop rows 32)))))
 
 (define-function advance-read (peer name n id receipt)
   (let through (first (if (not (= id 0))
@@ -832,8 +850,8 @@ the usual request checks.
         (io "write" peer (to-text (reply--duplicate line name)))
         (and resumable (= line "subscribe-attention"))
         (when (identical? t (io "serial-attention" peer name))
-          (map (store/query store "history-attention" name)
-            (function (row) (send-event peer "history-attention" row))))
+          (send-rows peer (store/query store "history-attention" name)
+            (function (row) (list "history-attention" row))))
         (= line "subscribe-progress") (io "subscribe" peer)
         (= line "subscribe-observations")
         (unless (contains? observation-peers peer)
@@ -842,8 +860,10 @@ the usual request checks.
              (not (get peer reaction-peers)))
         (do (set reaction-peers (prepend reaction-peers (list peer name)))
             (when (identical? t (io "serial-reactions" peer name))
-              (map (store/query store "reaction-history" name)
-                (function (room) (map (list-values room) (function (frame) (send-line peer frame)))))))
+              (let rooms (store/query store "reaction-history" name)
+                (while rooms
+                  (send-rows peer (list-values (first rooms)) (function (frame) frame))
+                  (set rooms (rest rooms))))))
         (= line "subscribe-typing")
         (unless (contains? typing-peers peer) (set typing-peers (prepend typing-peers peer)))
         (and (= line "subscribe-reads")

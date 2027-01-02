@@ -8,9 +8,13 @@ store replay on this fixture and used about 12 GiB more memory.
 ## Desktop opening reads
 
 Use [bench_open.py](bench_open.py) to time the catalog, history index,
-notifications and reactions on a synthetic graph. Run the seed command
+read positions, schedules, stops, pending work, notifications and reactions
+on a synthetic graph. Run the seed command
 once, then use the same log in each checkout. Compare the reply digests
-and the per-operation medians separately from startup. See the
+and the first read and median for each operation separately from startup.
+A repeated catalog or positions read can reuse the same checkpoint.
+Also measure [subscription delivery](../../memos/posts/2027-01-02-read-position-subscriptions.md)
+through `stops-ready`. See the
 [January 1 comparison](../../memos/posts/2027-01-01-desktop-opening-reads.md)
 for results with and without the two optimizations.
 

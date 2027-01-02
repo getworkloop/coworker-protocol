@@ -2,6 +2,8 @@
 
 The fake provider answers an ordinary question and explicitly invokes
 the Scheduler for the next turn. Restart at the deadline with no clients.
+This fixture checks legacy numeric chat receipts. The
+[UUID action test](test_uuid_actions.ts) covers current schedule references.
 
 ```rbel string bind=once
 ("@scheduler--create--schedule" (("due_ms" 1797883200000) ("instruction" "check the build and report here.")))
@@ -20,7 +22,8 @@ the Scheduler for the next turn. Restart at the deadline with no clients.
   (text/join "Date.now = () => Number(Deno.env.get('TEST_MS'));" nl "await import('" fixture/driver "');" nl))
 (define-function host-at (instant)
   (let host (start-process (list "deno" "run" "-A" clock "chat" "host" fixture/folder "--port" "0"
-                             "--assistant") project (append fixture/env (list (list "TEST_MS" instant))))
+                             "--assistant") project (append fixture/env (list (list "TEST_MS" instant)
+                               (list "TEAMWORKLOOP_UUID_REFS" "0"))))
     (list host (io "replace" (io "read" host) "Listening on 127.0.0.1 " ""))))
 (set first-host (host-at "1797879600000"))
 (let (peer token) (dial "127.0.0.1" (second first-host) (fixture/ticket "dan") 'false)
