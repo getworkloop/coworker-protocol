@@ -90,7 +90,7 @@ def train(binary, work):
 def build():
     tools = toolchain()
     host, profdata, _, _ = tools
-    destination = PROJECT / "target/pgo"
+    destination = PROJECT / "target/bin"
     destination.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=destination) as directory:
         work = Path(directory)

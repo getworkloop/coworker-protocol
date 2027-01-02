@@ -16,13 +16,17 @@ which sits inside dispatch. See [measurement boundaries](../rbel-http/README.md#
 Use IAP in project workloop-graph-lab-v2, zone us-central1-a. From a clean
 checkout or git archive on the VM, start in projects/rbel-http. Keep
 cwr-proto running on 18764 and confirm 18765 is available.
+Check the [HTTP build prerequisites](../rbel-http/README.md#release-builds).
+For a release without profile-guided optimization, use
+`./build.sh --no-pgo` in place of `./build.sh` below. Both builds
+put the executable in the same place.
 
 ```sh
 set -e
 root=/opt/cwr-client
 asset="$root/server-proto/Metal-CEO.html"
 echo "07657dc6974028a817875625b6296eb90211d0bf52007c1b3b27fcd21a1d32fc  $asset" | sha256sum -c -
-cargo build --locked --release
+./build.sh
 bash tests/http.sh
 bash tests/compare.sh "$asset"
 cd ../cwr-client
@@ -33,7 +37,7 @@ Install the staged service and check the loopback routes before switching.
 ```sh
 dest="$root/server-middleware"
 sudo install -d "$dest/hello" "$dest/prototype"
-sudo install ../rbel-http/target/release/rbel-http "$dest/"
+sudo install ../rbel-http/target/bin/rbel-http "$dest/"
 sudo install -m644 ../rbel-http/http-server.rbel.md server.rbel.md "$asset" "$dest/"
 sudo install -m644 hello/pack.rbel.md "$dest/hello/"
 sudo install -m644 prototype/pack.rbel.md "$dest/prototype/"

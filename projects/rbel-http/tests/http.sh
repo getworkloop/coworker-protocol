@@ -7,7 +7,7 @@ if [[ $# == 0 ]]; then
   exit
 fi
 tmp=$(mktemp -d)
-binary=${RBEL_HTTP_BIN:-target/release/rbel-http}
+binary=${RBEL_HTTP_BIN:-target/bin/rbel-http}
 program=tests/count.rbel.md
 if [[ $1 == off ]]; then
   sed '/^(http\/server\/use http\/server\/timing)$/d' "$program" >"$tmp/off.rbel.md"

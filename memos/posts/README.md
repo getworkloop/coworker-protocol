@@ -5,6 +5,8 @@ way we work. Each points to the evidence and to the guidance in use today.
 
 ## 2027
 
+- January 1 · [Why train the HTTP release?](2027-01-01-building-rbel-http.md)
+  explains the latency gain, the extra build time and how to skip training.
 - January 1 · [When can a coworker retry a reply?](2027-01-01-recovering-a-reply.md)
   explains why a missing answer can leave completed actions behind.
 - January 1 · [Why intents separate Values, Risk Tolerance and Escalation Conditions](2027-01-01-why-intents-separate-values-risk-and-escalation.md)

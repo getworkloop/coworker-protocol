@@ -16,7 +16,7 @@ class BuildTest(unittest.TestCase):
         self.plain = self.project / "target/release/rbel-http"
         self.plain.parent.mkdir(parents=True)
         self.plain.write_bytes(b"plain")
-        self.guided = self.project / "target/pgo/rbel-http"
+        self.guided = self.project / "target/bin/rbel-http"
         self.tools = ("native", "profdata", "rustc", "cargo")
         self.calls = []
         self.raw = b"fresh"
