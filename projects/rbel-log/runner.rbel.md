@@ -151,10 +151,21 @@ workers locally, including outstanding requests from an earlier session.
 
 (define-function history ()
   (runner/sync)
-  (map (record/get (cwr/read--resource runner/owner runner/thread) 'message_refs)
-    (function (ref)
-      (let msg (cwr/read--resource runner/owner ref)
-        (list (record/get msg 'author_ref) (record/get msg 'text))))))
+  (with (refs (record/get (cwr/read--resource runner/owner runner/thread) 'message_refs)
+         read-message (function (ref)
+                        (let msg (cwr/read--resource runner/owner ref)
+                          (list (record/get msg 'author_ref) (record/get msg 'text)))))
+    ; Keep map through 256 refs. Beyond that, a pending cons per message
+    ; makes later reads expensive. Probe in stages since drop counts past nil.
+    ; Only the probe can fail back to map. Read errors must propagate.
+    (if (and refs (safe (let tail (drop refs 16) (and tail (drop tail 240)))))
+        (let rows nil
+          (while refs
+            (set rows (prepend rows (read-message (first refs)))
+                 refs (rest refs)))
+          (reverse rows))
+        (map refs read-message))))
+
 (define-function ask (name text)
   (let work (submit name text)
     (unless runner/role (resume-work))

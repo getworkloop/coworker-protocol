@@ -62,6 +62,51 @@ class Log(unittest.TestCase):
         self.assertEqual(self.line(p, timeout), expected)
         self.finish(p)
 
+    def test_project_history(self):
+        # Reuse real messages to exercise 600 reads without persisting a large log.
+        # The second exchange occurs only in the middle, starting at message 301.
+        project = Path(__file__).resolve().parents[1] / "echo"
+        pair = '(console "oak") (echo "OAK")'
+        middle = '(console "elm") (echo "ELM")'
+        # The printer labels shared text on first use.
+        first = '(console #1="oak") (echo #2="OAK")'
+        repeated = '(console #1) (echo #2)'
+        history = "(" + " ".join([first] + [repeated] * 149 + [middle] + [repeated] * 149) + ")"
+        checks = [
+            ("(history)", "nil"),
+            ("""(ask 'echo "oak")""", '"OAK"'),
+            ("""(ask 'echo "elm")""", '"ELM"'),
+            ("(history)", f"({pair} {middle})"),
+            ("""(do (set refs (record/get (cwr/read--resource runner/owner runner/thread) 'message_refs)
+                         target (third refs) copies nil)
+                    (repeat 149 (set copies (append (take refs 2) copies)))
+                    (bel/xdr (rest refs) (append copies (append (drop refs 2) copies)))
+                    (history))""", history),
+            # Hide the middle message and witness the attempted prefix, including
+            # the denied read. The original reader still decides access.
+            ("""(do (set row (find (second (cwr/get--graph-state runner/graph))
+                                    (function (r) (= (first r) target)))
+                         readers (drop row 2) saved (first readers)
+                         read-resource cwr/read--resource remaining refs)
+                    (bel/xar readers '(mirror))
+                    (rbel/set-unsafe cwr/read--resource
+                      (function (owner ref)
+                        (unless (identical? owner runner/owner) (error 'wrong-owner))
+                        (unless (identical? ref runner/thread)
+                          (unless (identical? ref (first remaining)) (error 'wrong-order))
+                          (set remaining (rest remaining)))
+                        (read-resource owner ref)))
+                    (try msg (history) msg 'unexpected))""", "resource-unavailable"),
+            ("(identical? remaining (drop refs 301))", "t"),
+            ("(do (bel/xar readers saved) (set remaining refs) (history))", history),
+            ("remaining", "nil"),
+        ]
+        source = "".join(form.replace("\n", " ") + "\n" for form, _ in checks)
+        result = subprocess.run([HOST, "--project", project, self.root / "history.db"],
+                                input=source, capture_output=True, text=True, timeout=120)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "".join(f"=> {expected}\n" for _, expected in checks))
+
     def test_project_prints_stored_roster(self):
         (self.root / "cwr.rbel.md").write_text(
             "```rbel code\n(namespace nil)\n(define-function project/open () nil)\n```\n")
