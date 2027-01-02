@@ -35,12 +35,22 @@ class Move(unittest.TestCase):
                 self.assertEqual(govern(branch, [old, new, stale, "stale"]), [])
                 call("ask", "dan", "pending", "@assistant wait", child, 3)
                 job = call("jobs", "worker")[1][0]
+                def read_all(job):
+                    page = call("discover", job, "cwr_read_intent", [["ancestors", "all"]], child)[1]
+                    return [dict(row)["conversation_id"] for row in dict(page)["results"]]
+
+                self.assertEqual(read_all(job), [1, old, branch, child])
                 self.assertEqual(preview(), [])
                 call("reply", job, "Done", 4)
                 checkpoint, before, after, _ = preview()
                 self.assertEqual(before[-2][0], old)
                 self.assertEqual(after[-2][3][0][2], "Check first")
                 self.assertEqual(govern(branch, [old, new, checkpoint, "New owner"])[2:4], [new, 0])
+                call("ask", "dan", "after", "@assistant check", child, 5)
+                job = call("jobs", "worker")[1][0]
+                self.assertEqual(read_all(job), [1, new, branch, child])
+                self.assertEqual(read_all(job), [1, new, branch, child])
+                call("reply", job, "Done", 5)
                 call("ask", "dan", "parent", "@assistant branch", old, 5)
                 parent = call("jobs", "worker")[1]
                 def create_again():

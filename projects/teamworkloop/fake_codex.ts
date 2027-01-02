@@ -25,6 +25,7 @@ function expectedTools(coordinator: boolean) {
       ]
       : []),
     "cwr_list_conversations",
+    "cwr_read_intent",
     "cwr_navigate_conversation",
     "cwr_search_conversations",
     "cwr_browse_conversation",
@@ -327,6 +328,18 @@ for await (
         assert.equal(schema.type, "object");
         assert.equal(schema.additionalProperties, false);
       }
+      assert.deepEqual(schemas.get("cwr_read_intent")?.required, []);
+      assert.deepEqual(
+        (schemas.get("cwr_read_intent")?.properties as Record<string, unknown>)
+          .ancestors,
+        {
+          anyOf: [{ type: "integer", minimum: 0 }, {
+            type: "string",
+            enum: ["all"],
+          }],
+          default: 0,
+        },
+      );
       assert.deepEqual(schemas.get("cwr_list_conversations")?.required, []);
       assert.deepEqual(schemas.get("cwr_search_conversations")?.required, [
         "query",

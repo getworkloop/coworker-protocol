@@ -55,7 +55,7 @@ records when the worker starts a thread.
 
 ### Find a conversation or message
 
-Every new thread gets five read tools. Navigation follows a branch to
+Every new thread gets six read tools. Navigation follows a branch to
 its origin, even if someone renamed the branch. Search and browse can
 resume partway through a message.
 
@@ -72,6 +72,12 @@ resume partway through a message.
       (create--conversation-tool "cwr_list_conversations"
         "List readable conversations. Pass next fields to continue."
         (list room) nil)
+      (create--conversation-tool "cwr_read_intent"
+        (append "Discover what this conversation is trying to achieve, who benefits, and which constraints "
+                "and tradeoffs matter. Start at the active conversation or conversation_id. Set ancestors to "
+                "a count (default 0) or all for the full chain. Results include the starting conversation, rootmost first.")
+        (list room '("ancestors" (("anyOf" ((("type" "integer") ("minimum" 0))
+                                            (("type" "string") ("enum" ("all"))))) ("default" 0)))) nil)
       (create--conversation-tool "cwr_navigate_conversation"
         (append "Inspect the current conversation or supply conversation_id. "
                 "Results are direct branches, including empty ones. Pass next "
@@ -162,10 +168,10 @@ Resuming a thread restores the tools it received at creation.
 
 ```rbel example=hosted-tools
 (length (create--hosted-tools nil nil))
-=> 5
+=> 6
 
 (length (create--hosted-tools nil t))
-=> 12
+=> 13
 ```
 
 ## Route a tool call
@@ -182,7 +188,9 @@ checks those grants before acting.
 ```rbel code
 (define-function valid-read-field? (field name)
   (let (key value) field
-    (if (= key "query")
+    (if (and (= name "cwr_read_intent") (= key "ancestors"))
+        (or (= value "all") (and (integer? value) (>= value 0)))
+        (= key "query")
         (and (= name "cwr_search_conversations") (string? value) value (<= (length value) 128))
         (and (or (= key "conversation_id")
                  (and (= name "cwr_navigate_conversation") (= key "branch_id"))
@@ -220,7 +228,7 @@ a failed tool call to Codex.
       (emit "discover" name call)
       (if (= name "cwr_resolve_ref")
           (and (= (length args) 1) (string? (record/get args "ref")) (record/get args "ref"))
-          (and (contains? '("cwr_list_conversations" "cwr_search_conversations"
+          (and (contains? '("cwr_list_conversations" "cwr_read_intent" "cwr_search_conversations"
                             "cwr_browse_conversation" "cwr_navigate_conversation") name)
                (or uuid (all? args (function (field) (valid-read-field? field name))))))
       (emit "discover" name call)

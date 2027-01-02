@@ -6,11 +6,14 @@ import { printValue, readCall } from "./wire.ts";
 import { checkpoint, commit, toolVersion } from "./codex_checkpoint.ts";
 import type { Manifest } from "./attachments.ts";
 
-type Fields = [string, string | number][];
+export type DiscoveryRow = [
+  string,
+  string | number | [number, string, string][],
+][];
 export type DiscoveryPage = (
-  | ["results", Fields[]]
-  | ["conversation", Fields]
-  | ["next", Fields | null]
+  | ["results", DiscoveryRow[]]
+  | ["conversation", DiscoveryRow]
+  | ["next", DiscoveryRow | null]
 )[];
 
 type CoordinationReply =
@@ -21,16 +24,16 @@ type CoordinationReply =
 
 // Codex reads coordination results in the same page format as discovery.
 export function coordinationPage(reply: CoordinationReply): DiscoveryPage {
-  const rows: Fields[] = [];
+  const rows: DiscoveryRow[] = [];
   if (reply[0] === "permissions") {
     for (const operation of reply[1]) rows.push([["operation", operation]]);
   } else if (reply.length === 2) {
-    const row: Fields = [["conversation_id", reply[1]]];
+    const row: DiscoveryRow = [["conversation_id", reply[1]]];
     if (reply[0] !== "branch") row.push(["status", reply[0]]);
     rows.push(row);
   } else {
     const [status, conversation, message, linked, author, text] = reply;
-    const row: Fields = [
+    const row: DiscoveryRow = [
       ["conversation_id", conversation],
       ["message_id", message],
     ];

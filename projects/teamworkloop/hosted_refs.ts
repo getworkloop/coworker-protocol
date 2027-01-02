@@ -1,5 +1,5 @@
 import type { UuidRefs } from "./uuid_refs.ts";
-import type { DiscoveryPage } from "./worker_transport.ts";
+import type { DiscoveryPage, DiscoveryRow as Row } from "./worker_transport.ts";
 
 // Only the room's validated publicBase can supply this binding. The fallback
 // invocation ID (certificate digest) is never a shareable name.
@@ -53,7 +53,6 @@ export function bindPage(base: string | undefined, page: DiscoveryPage | null) {
 }
 
 type Args = Record<string, unknown>;
-type Row = [string, string | number][];
 const collections = new Map([
   ["intent_ref", "intents"],
   ["parent_ref", "intents"],
@@ -95,6 +94,11 @@ const tools = new Map<string, [string[], string[], string]>([
     ["conversation_ref"],
     ["message_ref", "offset", "cursor"],
     "Read excerpts starting at the optional message_ref. Cite message_ref. Pass next fields to continue.",
+  ]],
+  ["cwr_read_intent", [
+    [],
+    ["conversation_ref", "ancestors"],
+    'Discover what this conversation is trying to achieve, who benefits, and which constraints and tradeoffs matter. Read current intent from the active conversation or conversation_ref. Set ancestors to a count (default 0) or "all" for the full chain. Results include the starting conversation and run root to leaf.',
   ]],
   ["cwr_navigate_conversation", [
     [],
@@ -232,6 +236,15 @@ export class RefTurn {
     const fields: Args = {};
     for (const [key, value] of Object.entries(args)) {
       if (!required.includes(key) && !optional.includes(key)) return;
+      if (key === "ancestors") {
+        if (
+          value !== "all" &&
+          (typeof value !== "number" || !Number.isSafeInteger(value) ||
+            value < 0)
+        ) return;
+        fields[key] = value;
+        continue;
+      }
       if (key === "offset" || key === "revision") {
         if (
           typeof value !== "number" || !Number.isSafeInteger(value) || value < 1
@@ -319,6 +332,7 @@ export class RefTurn {
       }
       if (
         (name === "cwr_send_message" || name === "cwr_stop_invocation") &&
+        typeof data.message_id === "number" &&
         (data.status === "pending" || data.status === "stopped" ||
           data.reply_message_id)
       ) {
