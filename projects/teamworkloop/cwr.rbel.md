@@ -1299,25 +1299,31 @@ each visible post in the room.
       (list (symbol-to-text (record/get data 'author_ref))
             (record/get (record/get data 'reaction) 'emoji)))))
 
-(define-function room-reactions (reader n)
-  (with (target (cwr/create--ref instance 'conversation n)
-         thread (cwr/read--adapter-resource reader target)
-         index (get 'reactions_by_message thread)
-         visible (when (record/get thread 'reaction_refs)
-                   (session-messages reader target)))
-    (filter (map visible (function (source)
-      (when (or (not index) (get source (second index)))
-        (try entries (reaction-entries reader source)
-          (unless (contains? '(resource-unavailable unknown-resource permission-denied inaccessible-resource) entries)
-            (error entries))
-          (when entries
-            (list "reaction-state" n (third source) entries))))))
-      (function (item) item))))
+(define-function room-reactions (reader name n thread)
+  (when (record/get thread 'reaction_refs)
+    (with (index (get 'reactions_by_message thread)
+           visible (thread-messages name thread))
+      (filter (map visible (function (source)
+        (when (or (not index) (get source (second index)))
+          (try entries (reaction-entries reader source)
+            (unless (contains? '(resource-unavailable unknown-resource permission-denied inaccessible-resource) entries)
+              (error entries))
+            (when entries
+              (list "reaction-state" n (third source) entries))))))
+        (function (item) item)))))
 
 (define-function reaction-history (name)
-  (let reader (member-session name member-sessions)
+  ; Authorize the replay once, as for directory-index. Keep the full
+  ; adapter projection when a schema can restrict individual fields.
+  (with (reader (member-session name member-sessions)
+         (actor graph) (cwr/authorize--operation reader 'read-resource (cwr/get--session-grants reader))
+         state (cwr/get--graph-state graph))
     (replay-rows (member-directory name)
-      (function (row) (room-reactions reader (first row))))))
+      (function ((n . metadata))
+        (with (target (cwr/create--ref graph 'conversation n)
+               thread (if (cwr/entity-plan state) (cwr/read--adapter-resource reader target)
+                          (third (rest (cwr/read--application graph actor target (first state))))))
+          (room-reactions reader name n thread))))))
 ```
 
 Check that the message is visible in the requested room even on a retry.
