@@ -492,6 +492,36 @@ After building the host, run `deno run -A projects/teamworkloop/test_slow_store.
 from the repository root. It pauses a disposable store, verifies the warning
 and, on macOS, the sample, then checks that messages still arrive.
 
+## Measure context delivery
+
+The [transport observer](context_metrics.ts) writes one content-free
+`cwr_context` diagnostic per acknowledged Codex turn to stderr. It recognizes
+the hosted text input and the paired `cwr_deliver` injection followed by
+empty input in the TypeScript Hello Assistant checks. History-only work
+carries acknowledged replay bytes forward. A cached answer emits nothing.
+
+Request and replay sizes use UTF-8 bytes of compact JSON items. For
+`cwr_deliver`, measure the RBel output and its earlier message entries.
+Metadata sums the serialized invocation fields excluding the intent field.
+Intent includes the full serialized `intent_chain` field. These measurements
+overlap. They cannot establish token savings. Only matching provider notices
+supply the last model call's input, cached input, cache write, output,
+reasoning and total tokens, the model context window or evidence of
+compaction. Omitted counters remain unknown. Never sum the cumulative
+thread totals across notifications.
+
+A process-local cache holds at most 4,096 thread positions and intent digests.
+A new or replacement thread starts at depth one. After a restart or eviction
+absolute depth and the first comparison on a resumed thread are unknown.
+A matching entire intent field counts as repeated on the next accepted turn,
+even when the previous turn failed. No digest or thread key is logged.
+These diagnostics are separate from the mention timings below.
+
+Run `deno test -A projects/teamworkloop/context_metrics_test.ts` and, with
+the host built, `deno run -A projects/teamworkloop/test_hosted_input.ts`.
+The latter sends an initial mention, retries it, repeats the intent and
+revises it. Expect three events with repeated byte counts of 0, 147 and 0.
+
 ## Diagnose a slow assistant mention
 
 The host logs mention timing by default. Set `TEAMWORKLOOP_MENTION_TIMING=0`

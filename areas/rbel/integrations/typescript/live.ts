@@ -1,11 +1,17 @@
+import { observeCodex } from "../../../cwr/integrations/typescript/context_metrics.ts";
 import assert from "node:assert/strict";
 import { RBel } from "./mod.ts";
 import { entry, files, wasm } from "./fixture.ts";
 import { denoSubprocessHost } from "./deno_subprocess.ts";
 
-const host = denoSubprocessHost((program, args) =>
-  ["codex", "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"]
-    .includes(program) && args.length === 1 && args[0] === "app-server"
+const host = observeCodex(
+  denoSubprocessHost((program, args) =>
+    [
+      "codex",
+      "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex",
+    ]
+      .includes(program) && args.length === 1 && args[0] === "app-server"
+  ),
 );
 const methods: string[] = [];
 const threads = new Set<string>();

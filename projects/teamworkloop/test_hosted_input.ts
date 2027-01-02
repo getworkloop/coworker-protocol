@@ -59,7 +59,7 @@ function spawn(receiverThreadIds: unknown) {
     receiverThreadIds,
   });
 }
-const events = [
+const events: unknown[] = [
   { id: "initialize", result: { ready: true } },
   { id: "thread/start", result: { thread: { id: "thread" } } },
   { id: "thread/inject_items", result: {} },
@@ -110,6 +110,18 @@ const updates: unknown[] = [];
 const results: boolean[] = [];
 const graph = "cwp://com.example/graphs/test";
 const lookups: unknown[] = [];
+const metrics: string[] = [];
+const log = console.error;
+console.error = (line) => {
+  metrics.push(line);
+  log(line);
+};
+const chain: [number, string, number, [number, string, string][]][] = [[
+  1,
+  "Parent",
+  4,
+  [[2, "Purpose", "private 🚀"]],
+]];
 const client = new WorkerTransport(
   folder,
   false,
@@ -121,7 +133,7 @@ const client = new WorkerTransport(
     if (reply.method === "turn/start") {
       assert.equal(
         checkpoint(folder, checkpointKey(1, "reviewer"))?.through,
-        1001,
+        1001 + metrics.length,
       );
       posts.push(...reply.params.input);
     }
@@ -177,7 +189,7 @@ try {
       3,
       "resume",
       "reviewer",
-      ['Review "A"', "mention", []],
+      ['Review "A"', "mention", [], undefined, undefined, chain],
     ],
     (text, detail) => updates.push([text, detail]),
     undefined,
@@ -226,10 +238,30 @@ try {
           title: 'Review "A"',
           message_id: 1002,
           trigger: "mention",
+          intent_chain: [{
+            conversation_id: 1,
+            title: "Parent",
+            revision: 4,
+            bullets: [{ id: 2, section: "Purpose", text: "private 🚀" }],
+          }],
         }),
       ]]),
     },
   ]);
+  assert.equal(metrics.length, 1);
+  assert.doesNotMatch(metrics[0], /private|alice|reviewer|earlier|cwp:|aGk=/);
+  const metric = JSON.parse(metrics[0]);
+  const serialized = (item: unknown) =>
+    new TextEncoder().encode(JSON.stringify(item)).length;
+  assert.equal(metric.request_bytes, serialized(posts[2]));
+  assert.equal(
+    metric.replay_bytes,
+    serialized(posts[0]) + serialized(posts[1]),
+  );
+  assert.equal(metric.turn_depth, 1);
+  assert.equal(metric.delivery_mode, "turn_start_text");
+  assert(metric.metadata_bytes > 0 && metric.intent_bytes > 0);
+  assert.equal(metric.repeated_intent_bytes, 0);
   assert.deepEqual(actions, [
     [1, 1002, 3, address, input],
     [1, 1002, 3, address, {}],
@@ -262,7 +294,55 @@ try {
     [label, [2, "coworker", label, "completed", null]],
     [label, [3, "coworker", label, "completed", null]],
   ]);
+  // Use the saved answer on a retry. Only new turns receive provider events.
+  for (const source of [1002, 1003, 1004]) {
+    if (source === 1004) chain[0][2]++;
+    if (source !== 1002) {
+      const id = String(source);
+      events.push({ id: "turn/start", result: { turn: { id } } }, {
+        method: "item/completed",
+        params: {
+          threadId: "thread",
+          turnId: id,
+          item: { type: "agentMessage", phase: "final_answer", text: "done" },
+        },
+      }, {
+        method: "turn/completed",
+        params: { threadId: "thread", turn: { id, status: "completed" } },
+      });
+    }
+    assert.equal(
+      await client.deliver([
+        folder,
+        1,
+        source,
+        "",
+        "",
+        "",
+        [],
+        ["alice", mention, "", null, null, 0, []],
+        undefined,
+        null,
+        3,
+        "resume",
+        "reviewer",
+        ['Review "A"', "mention", [], undefined, undefined, chain],
+      ], () => {}),
+      "done",
+    );
+    assert.equal(metrics.length, source - 1001);
+  }
+  assert.deepEqual(metrics.map((line) => JSON.parse(line).turn_depth), [
+    1,
+    2,
+    3,
+  ]);
+  assert.deepEqual(
+    metrics.map((line) => JSON.parse(line).repeated_intent_bytes),
+    [0, metric.intent_bytes, 0],
+  );
 } finally {
+  console.error = log;
   await writer.close();
   await worker.status;
   Deno.removeSync(folder, { recursive: true });

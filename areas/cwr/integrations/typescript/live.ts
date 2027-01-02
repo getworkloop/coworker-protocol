@@ -1,3 +1,4 @@
+import { observeCodex } from "./context_metrics.ts";
 import { now } from "../../../rbel/integrations/typescript/mod.ts";
 import { formatTime } from "./clock.ts";
 import assert from "node:assert/strict";
@@ -9,10 +10,15 @@ import {
 import { denoSubprocessHost } from "../../../rbel/integrations/typescript/deno_subprocess.ts";
 import { CWR, type Message } from "./mod.ts";
 
-const subprocess = denoSubprocessHost((program, args) =>
-  ["codex", "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"]
-    .includes(program) &&
-  args.length === 1 && args[0] === "app-server"
+const subprocess = observeCodex(
+  denoSubprocessHost((program, args) =>
+    [
+      "codex",
+      "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex",
+    ]
+      .includes(program) &&
+    args.length === 1 && args[0] === "app-server"
+  ),
 );
 const runtime = await CWR.create(wasm, {
   sources: files,
