@@ -101,4 +101,30 @@ same CWP grant entity and index independently of the conversation read rule.
   (cwr/mutate--entity lee '(demo grant 2) 'revoke nil '(~lee))
   (list allowed (archive?)))
 => (t nil)
+
+(do
+  (set admin (record/get people '~lee)
+       send-id (workloop/capability-id '~workloop/send-message)
+       send (workloop/capability '~workloop/send-message))
+  (workloop/issue lee org '(demo grant 3) conversation admin read-id)
+  (workloop/issue lee org '(demo grant 4) conversation admin send-id)
+  (workloop/issue lee org '(demo grant 5) conversation recipient read-id)
+  (workloop/issue lee org '(demo grant 6) conversation recipient send-id)
+  (define-function post (session id text)
+    (cwr/invoke--capability session send id (record/create 'conversation conversation 'text text)))
+  (define-function history (session)
+    (record/get (cwr/read--view session (workloop/view 'compact) conversation) 'messages))
+  (post lee "01940000-0000-7000-8000-000000000101" "First")
+  (post lee "01940000-0000-7000-8000-000000000102" "Private")
+  (post lee "01940000-0000-7000-8000-000000000103" "Third")
+  ; Model a saved message whose audience is narrower than the conversation.
+  (set hidden '(demo message "01940000-0000-7000-8000-000000000102"))
+  (cwr/commit--entities graph
+    (list (list hidden (third (rest (first (cwr/latest-entry graph hidden)))) (list admin))))
+  (set prior (history sam))
+  (post sam "01940000-0000-7000-8000-000000000104" "Fourth")
+  (list prior (history sam) (history lee)))
+=> ((((text "First")) ((text "Third")))
+    (((text "First")) ((text "Third")) ((text "Fourth")))
+    (((text "First")) ((text "Private")) ((text "Third")) ((text "Fourth"))))
 ```

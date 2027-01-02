@@ -295,4 +295,27 @@ relationship after a new ticket definition replaces it.
         (get 'remaining-count (cwr/read--resource lee queue))
         (cwr/execute--entity-query sam '(work) count-query '((id 1)))))
 => (((help ticket 3)) nil (remaining-count 1) nil)
+
+; Sam can only see ticket 3. Sam routes the new ticket to Lee, who checks
+; the complete order both before and after rebuilding the indexes.
+(do
+  (set filing-config (record/with config 'grants
+                       (prepend (record/get config 'grants) '(submit sam (file append-tickets route)))))
+  (bel/xar graph filing-config)
+  (define-function orders (instance)
+    (map '(sam lee)
+      (function (actor)
+        (record/get (cwr/read--resource (cwr/open--session instance actor) queue) 'tickets))))
+  (set before-append (orders graph))
+  (cwr/mutate--entity sam '(help ticket 4) 'file
+    (record/create 'queue queue) '(work submit))
+  (cwr/mutate--entity sam '(help ticket 4) 'route '((to lee)) '(work submit))
+  (set replay (cwr/initialize--graph filing-config schema))
+  (bel/xar (second replay)
+    (cwr/index--changes 'help (cwr/get--graph-state replay)
+      (take (cwr/get--graph-state graph) 3) (record/get filing-config 'bindings)))
+  (list before-append (orders graph) (= (orders graph) (orders replay))))
+=> ((((help ticket 3)) ((help ticket 2) (help ticket 3)))
+    (((help ticket 3) (help ticket 4)) ((help ticket 2) (help ticket 3) (help ticket 4)))
+    t)
 ```
