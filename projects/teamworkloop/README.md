@@ -1261,6 +1261,9 @@ result comes from the action itself, independently of the chat reply.
 
 ## Recover a failed reply
 
+A completed turn with no final message shows “Completed without a text reply.”
+Its work updates remain available and the host saves the notice like any reply.
+
 If the provider disconnects during setup, the host tries the mention once
 more. Retries stop before history injection or turn start. Check for
 completed actions before repeating any work. For example, send

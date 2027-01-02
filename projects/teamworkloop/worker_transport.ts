@@ -120,7 +120,6 @@ function actionArguments(
 }
 
 export const failureMessages = {
-  missing_final: "The turn ended without a final answer.",
   interrupted: "The provider interrupted the turn.",
   authentication:
     "The provider rejected access. Ask the host operator to check sign-in.",

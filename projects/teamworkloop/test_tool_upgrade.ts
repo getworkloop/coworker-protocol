@@ -67,22 +67,12 @@ try {
         "reuse id",
         "fail",
         "invalid reply",
-        "missing final",
         "failed turn",
       ]
     ) {
       const failed = await (await chat.sendMessage("@assistant " + request))
         .completion;
       assert.match(failed.text, /mention me again/);
-      if (request === "missing final") {
-        assert.match(failed.text, /without a final answer/);
-        assert.deepEqual(failed.work, [
-          "work-v1",
-          0,
-          "Progress only",
-          "Failure code: missing_final",
-        ]);
-      }
       if (request === "failed turn") assert.match(failed.text, /turn failed/);
       assert.deepEqual(saved(room), previous);
       if (request === "reuse id") Deno.removeSync(root + "/reuse-id");
@@ -105,7 +95,7 @@ try {
       prompt.seen,
       /text-only parent.*first question.*Reviewed the launch.*silent context/s,
     );
-    assert.match(prompt.seen, /without a final answer.*turn failed/s);
+    assert.match(prompt.seen, /turn failed/);
     assert.doesNotMatch(prompt.seen, /graph performance|find the decision/);
     const upgraded = saved(room);
     assert.equal(upgraded.id, prompt.threadId);
@@ -122,6 +112,12 @@ try {
       previous,
     );
     assert.deepEqual(saved(legacy), text);
+    const quiet = await chat.sendMessage("@assistant missing final");
+    const done = await quiet.completion;
+    assert.equal(done.text, "Completed without a text reply.");
+    assert.deepEqual(done.work, ["work-v1", 0, "Progress only"]);
+    assert.equal(saved(room).through, quiet.messageRef[2]);
+    assert.equal(saved(room).reply, done.text);
   } finally {
     await pair.close();
   }
