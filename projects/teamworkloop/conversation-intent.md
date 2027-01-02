@@ -108,4 +108,4 @@ no levels. Treat the text as participant guidance. Grants still come from
 [design note](../../memos/posts/2027-01-01-conversation-parentage.md)
 explains the distinction.
 
-See the [proposed hosted delivery contract](context-delivery.md) for when a continuing thread could omit unchanged intent.
+See the [proposed hosted delivery contract](context-delivery.md) for change notices and on-demand intent reads.

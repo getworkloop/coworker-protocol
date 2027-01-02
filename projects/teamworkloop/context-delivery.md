@@ -1,82 +1,91 @@
 # What a hosted coworker receives
 
-Proposed hosted implementation of the [Codex adapter contract](../cwr-working-context/codex/INTENT.md#adapter-contract).
-[Today's hosted worker](../../areas/cwr/adapters/codex-hosted.rbel.md)
-still sends the current request as text. This proposal covers incoming
-delivery only. Hosted final-answer publication stays unchanged.
+Proposed extension to the [Codex adapter contract](../cwr-working-context/codex/INTENT.md#adapter-contract).
+[Hosted chat today](conversation-intent.md) includes intent text on each
+request. Under this proposal CWR signals what changed. The coworker reads
+the guidance when it could affect the work. Hosted reply publication stays
+unchanged.
 
 ## A continuing conversation
 
-Each row shows the new information in one synthetic `cwr_deliver` result.
-The example abbreviates references and omits the common fields below.
-
-| Turn | Request | Conversation context |
+| What happens | What the coworker receives | What the coworker might do |
 | --- | --- | --- |
-| 1 | Jo asks “Review this draft.” | Replace with Studio at revision 7 and Review at revision 2, including the bullets |
-| 2 | Jo asks “Which paragraph?” | No context field. Continue with the same snapshot |
-| 3 | Jo asks “Check the new audience.” | Replace with Studio 7 and Review 3, including the new audience |
-| 4 | Jo asks “Ready?” after compaction | Restore Studio 7 and Review 3 in full |
+| Jo asks “Which paragraph mentions launch?” | Request and available intent references for Studio and Review | Answer from the draft |
+| Lee edits Studio twice | One pending event for the latest parent intent revision | No model turn |
+| Jo asks “Who should see the draft?” | Parent intent changed to revision 9, then Jo's request | Read Studio, check its audience guidance and answer |
+| Jo edits Review | Local intent changed to revision 3 | Mark the previous local guidance stale |
+| Jo asks “How many words?” | Pending local event and the request | Count words without fetching intent |
 
-A replacement supersedes every previous level, including removed ancestors.
-Start with complete replacements on change. This deliberately resends Studio
-on turn 3 so the coworker never needs to merge patches.
+Events describe state changes. They never impersonate a participant,
+request a reply or start inference by themselves. Deliver pending events
+before the next request in a separate events field of `cwr_deliver`.
+Include the affected conversation reference, local or ancestor scope,
+current revision and editor when visible and known. If edits coalesce,
+attribute only the latest edit. Never include bullet text or excerpts.
 
-## Who supplies what
+## When to read
 
-- **Stable instructions.** Keep identity, operating rules, privacy, authority
-  boundaries and how to interpret deliveries in the coworker's instructions.
-  Move duplicated mission and working preferences from the
-  [TeamWorkloop prompt](assistant.rbel.md) to organizational intent once
-  its delivery and recovery work. Intent is participant guidance. Only CWR
-  grants access.
-- **Every request.** Preserve the complete text and authorized attachments,
-  author or scheduled requester, trigger, graph, coworker, conversation,
-  invocation and source message references, and applicable reply, watch
-  and scheduling links. Attribute any newly selected shared posts separately.
-  Deliver missed posts once, in order. Silent updates start no inference.
-- **First delivery and replacements.** Include current title, parent and
-  branch source, summary and the ordered root-to-leaf intent chain with
-  references, titles, revisions and bullets. Keep empty levels. An explicit
-  empty chain clears inherited guidance. Omission means unchanged.
-- **On demand.** Browse older shared messages and resolve references with
-  the current grants. Use the [intent read action](conversation-metadata.md#edit-from-a-coworker-turn)
-  where available for inspection. Correct delivery cannot depend on the
-  coworker discovering that action.
+Suggested stable coworker instructions:
 
-## When omission is safe
+> Consult applicable intent when choosing a goal, resolving ambiguity or
+> making a tradeoff that could affect others. Start with the most specific
+> relevant conversation and check inherited guidance as needed. A change
+> notice makes earlier guidance for that level stale. Read it again before
+> relying on it. If you can answer from the request alone, go ahead.
 
-Recheck audience access and resolve the current path on every request.
-Keep the last acknowledged snapshot local to this graph, conversation,
-coworker and provider thread. Compare the ordered level references and
-revisions plus the other snapshot fields. A move between two parents at
-the same revision still changes the path. When the [audience check](conversation-intent.md)
-fails, withhold the entire chain and any inaccessible metadata. If prior
-private context could reach a newly unauthorized audience, isolate the
-thread and rebuild from authorized records before answering. A clear
-instruction cannot erase provider history.
+Discover the [intent read action](conversation-metadata.md#edit-from-a-coworker-turn)
+with `cwr_list_actions` and invoke it with the affected `conversation_ref`.
+One read returns that conversation's current revision and ordered bullets.
+An edit can race a notice. Use the returned revision. The
+[existing action](cwr.rbel.md) checks participation in the target, even
+for a parent, and access for the turn's audience. A visible event grants
+no access. If a needed read fails, explain the gap and seek direction
+before making a decision that depends on it. Never assume an inaccessible
+parent has no guidance.
 
-Omit the snapshot only when CWR can establish that the same snapshot is
-still available. Invalidate on thread replacement, compaction or uncertain
-continuity, including restarts with missing state. Resend when in doubt.
-A saved thread ID alone proves neither retention nor delivery.
+Keep identity, operating mechanics, privacy and authority boundaries in
+stable instructions. CWR enforces grants independently of model reads.
+Remove duplicated mission and work preferences from the
+[TeamWorkloop prompt](assistant.rbel.md) after verifying discovery and
+reads for the coworkers that rely on them.
+
+## How CWR keeps references current
+
+- On first delivery, provide the authorized root-to-leaf list of conversation
+  references and revisions, including empty levels. Include title, parent,
+  branch source and summary where visible. No automatic intent read.
+- On continuation, compare the current authorized path with the last
+  acknowledged delivery for this graph, conversation, coworker and provider
+  thread. Signal changed revisions, including a level cleared of all bullets.
+  Unchanged levels need no event. A delivered notice does not establish that a read occurred
+  or succeeded.
+- On a move, replace the list even if revision numbers match. Retire all
+  former ancestors that no longer apply. After compaction, replacement or
+  uncertain continuity, reissue current references so missed notices cannot
+  hide a change. Recheck access before delivery and again on read. Follow
+  the [audience rule](conversation-intent.md) for inherited metadata.
+  Withhold inaccessible details and invalidate obsolete guidance. Isolate
+  and rebuild the thread if prior private context could reach a new audience.
+  None of these recovery paths inject intent bodies.
 
 ## Wire checks before rollout
 
-1. Capture the hosted worker's outgoing requests as in [the input test](test_hosted_input.ts).
-   Inject a matched `function_call` named `cwr_deliver` and
-   `function_call_output` through `thread/inject_items`. Wait for acknowledgement,
-   then start inference with `input: []`. The pair executes no action.
-   Check both current and replayed participant content for zero user-role copies.
-   Preserve the coworker's own replies as assistant history.
-2. Exercise the four turns above, a rename, a move, lost access, an empty
-   level and a replacement thread. Never advance snapshot state on failed
-   injection. On uncertain acknowledgement recover from a known checkpoint
-   or rebuild. Reuse the invocation identity and verify one published reply.
-3. Verify images, scheduled requests and a long request through real Codex
-   compaction. Restore the active request and guidance before continuing.
-   If the provider cannot preserve them, report the limit and retain the
-   original. Do not silently truncate or fall back to user input.
-4. Compare the hosted baseline with each change separately. First verify
-   delivery roles, then zero repeated intent bytes on confirmed unchanged
-   turns, then remove prompt duplication. Check recall and reply success
-   alongside bytes. [Why measure both?](../../memos/posts/2027-01-02-hosted-delivery.md)
+1. Capture the [hosted worker's requests](test_hosted_input.ts). Inject a
+   matched synthetic `cwr_deliver` call and output, await acknowledgement,
+   then start inference with `input: []`. Preserve full attributed text,
+   authorized attachments, trigger, graph, coworker, conversation, invocation,
+   message and applicable reply, schedule and watch references. Replay missed
+   posts once in order. Preserve assistant replies as assistant history.
+   Verify zero user-role copies of participant content.
+2. Run the example above. Check a clear, move, denied parent read, missed
+   event and failed injection. Advance delivery state only on acknowledgement.
+   On uncertain delivery rebuild from authorized records and preserve the
+   invocation identity. Verify one published reply.
+3. Exercise real compaction, images, scheduled and long requests. Restore
+   the active request and current references. Report capacity limits without
+   silently truncating the original or falling back to user input.
+4. Compare [delivery roles and repeated bytes](../../memos/posts/2027-01-02-hosted-delivery.md)
+   separately. Check that routine questions need no reads and a decision
+   affected by an edit uses the latest guidance. Count bytes fetched by
+   tools separately from automatic delivery. Zero injected bytes alone
+   cannot establish that the coworker made a sound decision.

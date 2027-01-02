@@ -19,3 +19,9 @@ The [hosted proposal](../../projects/teamworkloop/context-delivery.md)
 therefore tests the provider role and the bytes resent independently.
 It also asks whether the coworker can still apply the current guidance
 after losing context. A smaller delivery alone cannot answer that question.
+
+The first draft restored full intent whenever a revision changed. That
+would still send a long parent document for a simple word count. The
+revised proposal sends a notice and leaves the read to the coworker.
+The tradeoff is a possible missed read. Test decisions that depend on
+updated guidance alongside routine requests that need no lookup.
