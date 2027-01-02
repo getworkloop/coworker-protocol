@@ -30,10 +30,12 @@ function shape(text: string, synthetic: boolean) {
   const fields = children(text);
   const messages = fields.find((f) => f.startsWith("(messages "));
   const invocation = fields.find((f) => f.startsWith('("invocation" '));
-  const metadata = synthetic
-    ? fields.filter((f) => f !== messages)
-    : invocation
+  // Hosted requests keep metadata inside invocation across delivery modes.
+  // Hello Assistant places it beside the top-level messages list.
+  const metadata = invocation
     ? children(children(invocation)[1])
+    : synthetic
+    ? fields.filter((f) => f !== messages)
     : [];
   const intent = metadata.find((f) =>
     f.startsWith('("intent_chain" ') || f.startsWith("(intent_chain ")

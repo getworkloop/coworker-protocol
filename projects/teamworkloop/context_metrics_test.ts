@@ -162,3 +162,43 @@ Deno.test("observer and logging errors stay isolated", async () => {
   metrics.finish();
   await Promise.resolve();
 });
+
+Deno.test("hosted intent accounting survives a switch to cwr_deliver", async () => {
+  const lines: string[] = [];
+  const threadId = "private-switch";
+  const metadata = ["title", "private-title"];
+  const intent = ["intent_chain", [{ revision: 1, text: "private-🚀" }]];
+  for (const mode of ["text", "pair", "removed"]) {
+    const client = observer(lines);
+    const output = printValue([
+      ["author", "private-user"],
+      ["text", 'private ("intent_chain" fake)'],
+      ["invocation", mode === "removed" ? [metadata] : [metadata, intent]],
+    ]);
+    if (mode !== "text") {
+      client.write("thread/inject_items", {
+        threadId,
+        items: [
+          { type: "function_call", name: "cwr_deliver", call_id: mode },
+          { type: "function_call_output", call_id: mode, output },
+        ],
+      });
+      client.ack("thread/inject_items", {});
+    }
+    client.write("turn/start", {
+      threadId,
+      input: mode === "text" ? [{ type: "text", text: output }] : [],
+    });
+    client.ack("turn/start", { turn: { id: mode } });
+    client.finish();
+  }
+  await Promise.resolve();
+  const rows = lines.map((line) => JSON.parse(line));
+  const size = bytes(printValue(intent));
+  assert.deepEqual(rows.map((r) => r.intent_bytes), [size, size, 0]);
+  assert.equal(rows[1].repeated_intent_bytes, size);
+  for (const row of rows) {
+    assert.equal(row.metadata_bytes, bytes(printValue(metadata)));
+  }
+  assert.doesNotMatch(lines.join(""), /private|fake|digest/);
+});
