@@ -221,3 +221,78 @@ requires separate i2 and CWR planning and execution tests.
     (let label "Inner" (render/tree preview))))
 => (bfds/Stack nil ("Outer" (bfds/Text nil ("Outer")) "First"))
 ```
+
+## Mount two disclosures
+
+A disclosure owns one local boolean. Its button describes a toggle
+event addressed to that instance. Rendering never dispatches the event.
+The [component library](../../rbel/component.rbel.md) binds inputs by
+name. The boolean state is checked at mount.
+
+```rbel code
+(define-component ~disclosure
+  ((title text) (initially-open (optional boolean)) (children (many renderable)))
+  (state expanded (or initially-open nil))
+  <~bfds/Stack '((gap sm))>
+    <~bfds/Button `((variant ghost) (onClick ,(toggle 'expanded)))>
+      title
+    </~bfds/Button>
+    (when expanded children)
+  </~bfds/Stack>)
+(export ~disclosure)
+```
+
+Mount once for each section. Keep the resulting record in the host
+and pass it back on each render. Both sections share the declaration.
+The backlog starts open and completed work starts closed. Each task
+collection is read inside its delayed child, so a closed disclosure
+can skip the lookup.
+
+```rbel code
+(set backlog-options '((title "Backlog") (initially-open t)))
+(set completed-options '((title "Completed")))
+
+(define-function mount-page ()
+  (component/mount
+    (component/mount nil 'backlog ~disclosure backlog-options)
+    'completed ~disclosure completed-options))
+(export backlog-options)
+(export completed-options)
+(export mount-page)
+
+(define-function update-page (instances event)
+  (component/dispatch instances event))
+(export update-page)
+
+(define-function disclosure-page (instances project)
+  (with (open-work (component/bind instances 'backlog ~disclosure)
+         finished-work (component/bind instances 'completed ~disclosure))
+    <~bfds/Stack>
+      <open-work backlog-options>
+        <~task-list `((tasks ,(record/get project 'backlog)) (row ,~task-row)) />
+      </open-work>
+      <finished-work completed-options>
+        <~task-list `((tasks ,(record/get project 'completed)) (row ,~compact-task-row)) />
+      </finished-work>
+    </~bfds/Stack>))
+(export disclosure-page)
+```
+
+Read the event from the actual button.
+
+```rbel code
+(define-function button-event (stack)
+  (record/get (second (first (third stack))) 'onClick))
+(export button-event)
+```
+
+## Release a mounted instance
+
+Changing the initial input on rerender cannot reinitialize a mounted
+instance. A closed disclosure must ignore even a failing child.
+Unmount removes the entry. An event for the absent entry is rejected.
+Remounting starts from the new initial input.
+
+The local checks concern state and evaluation. Releasing an actual
+query also requires the host to reconcile demand after dispatch and
+unmount. A closed disclosure alone cannot prove a subscription ended.

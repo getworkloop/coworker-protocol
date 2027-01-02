@@ -82,6 +82,19 @@ Unquote the tag to construct its delayed value. Keep expensive inputs
 inside the tag. Ordinary unquoted calls in the record run when the
 record is built. Use `render/tree` at the boundary where you need data.
 
+## Keep local state with the mounted instance
+
+After the inputs, declare each local boolean once with `(state expanded (or initially-open nil))`
+at the top of a component, before any render expression. Inside a
+button configuration, write `(onClick ,(toggle 'expanded))` in a
+quasiquoted record. The event describes a change. The host dispatches
+it after the click and passes the updated instance to the next render.
+
+Use [mount, bind, dispatch and unmount](component.rbel.md) to manage
+the lifetime of each instance. Keep graph data in inputs and put
+conditional reads inside delayed children. The [two disclosures](../cwp/memos/task-components.rbel.md#mount-two-disclosures)
+show independent state for two uses of the same declaration.
+
 ## Give the work a name
 
 Choose a short title that names the subject. Imagine a coworker scanning
