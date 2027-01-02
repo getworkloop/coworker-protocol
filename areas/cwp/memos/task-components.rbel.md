@@ -114,3 +114,110 @@ lets i2 follow the selected body at each call site. The comma in
   </~bfds/List>)
 (export ~task-list)
 ```
+
+## Forward and wrap children
+
+A section forwards its body after the heading. A card list wraps each
+child separately, preserving order. The optional description defaults
+to `nil`. Returning children in a list preserves their grouping.
+
+```rbel code
+(define-component ~section
+  ((title text) (description (optional text)) (children (many renderable)))
+  <~bfds/Stack>
+    <~bfds/TextStack `((title ,title)
+                      (subtitle ,description)) />
+    children
+  </~bfds/Stack>)
+(export ~section)
+
+(define-component ~card-list ((children (many renderable)))
+  <~bfds/Stack>
+    (map children (function (child) <~bfds/Card>child</~bfds/Card>))
+  </~bfds/Stack>)
+(export ~card-list)
+```
+
+The two cards retain text and a nested component respectively.
+
+```rbel example=wrapped-children
+(render/tree <~card-list>"First" <~bfds/Badge>"Second"</~bfds/Badge></~card-list>)
+=> (bfds/Stack nil (((bfds/Card nil ("First"))
+                     (bfds/Card nil ((bfds/Badge nil ("Second")))))))
+```
+
+## Compose a page
+
+The overview uses standard rows for open work and compact rows for
+completed work. The page receives named renderables in a normal record
+and its body as positional children. Each unquoted tag builds a delayed
+value. An ordinary unquoted function call still runs when the record
+is built.
+
+```rbel code
+(define-component ~project-overview ((project ~project))
+  <~bfds/Stack>
+    <~section '((title "Backlog") (description "Open work"))>
+      <~task-list `((tasks ,(record/get project 'backlog)) (row ,~task-row)) />
+    </~section>
+    <~section '((title "Completed"))>
+      <~task-list `((tasks ,(record/get project 'completed)) (row ,~compact-task-row)) />
+    </~section>
+  </~bfds/Stack>)
+(export ~project-overview)
+
+(define-component ~project-header ((project ~project)) (record/get project 'name))
+(define-component ~project-navigation () "Tasks")
+(define-component ~project-footer () "End")
+
+(define-component ~page
+  ((header renderable) (sidebar (optional renderable))
+   (footer renderable) (children (many renderable)))
+  <~bfds/Page>
+    header
+    sidebar
+    children
+    footer
+  </~bfds/Page>)
+(export ~page)
+
+(define-function page (project)
+  <~page `((header ,<~project-header `((project ,project)) />)
+           (sidebar ,<~project-navigation />)
+           (footer ,<~project-footer />))>
+    <~project-overview `((project ,project)) />
+  </~page>)
+(export page)
+```
+
+## Ignore and reorder children
+
+This layout chooses the second child before the first and ignores the
+third and the sidebar. Even the sidebar's input would fail if evaluated.
+The selected expressions retain the author’s binding across shadowing.
+These checks establish local evaluation behavior. Avoiding data fetches
+requires separate i2 and CWR planning and execution tests.
+
+```rbel code
+(define-component ~preview
+  ((header renderable) (sidebar (optional renderable)) (children (many renderable)))
+  <~bfds/Stack>
+    (second children)
+    header
+    (first children)
+  </~bfds/Stack>)
+(export ~preview)
+```
+
+```rbel example=select-children
+(let label "Outer"
+  (let preview
+       <~preview `((header ,<~bfds/Text>label</~bfds/Text>)
+                   (sidebar ,<~project-navigation (error 'unused-input) />))>
+         "First"
+         label
+         (error 'unused-child)
+       </~preview>
+    (let label "Inner" (render/tree preview))))
+=> (bfds/Stack nil ("Outer" (bfds/Text nil ("Outer")) "First"))
+```
