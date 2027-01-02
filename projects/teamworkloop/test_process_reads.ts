@@ -14,12 +14,14 @@ const timer = setTimeout(() => {
   throw Error("process test timeout");
 }, 90000);
 let pid = 0, second = 0, background = 0;
+const starts: string[] = [];
 const pool = Promise.withResolvers<void>();
 try {
   const host = await startTestRoom(
     root,
     false,
     (line) => {
+      if (line.startsWith("Starting read pool ")) starts.push(line);
       const ready = /^Read pool ready (\d+) (\d+) (\d+)$/.exec(line);
       if (ready) {
         pid = Number(ready[1]);
@@ -187,6 +189,40 @@ try {
     }
   } finally {
     await host.close();
+  }
+  assert.deepEqual(starts, ["Starting read pool after writer ready"]);
+  const reopened = Promise.withResolvers<void>();
+  const restart = await startTestRoom(
+    root,
+    false,
+    (line) => {
+      if (line.startsWith("Starting read pool ")) starts.push(line);
+      if (line.startsWith("Read pool ready ")) reopened.resolve();
+    },
+    true,
+    true,
+    true,
+  );
+  try {
+    await reopened.promise;
+    assert.deepEqual(starts.slice(1), [
+      "Starting read pool before writer ready",
+    ]);
+    await restart.a.conversations[0].sendMessage("after restart");
+    const peer = await dialDesktop(root, restart.port, "dan");
+    try {
+      while ((await peer.next())[0] !== "ready") { /* drain */ }
+      await peer.send(
+        "history-page-v1 " + crypto.randomUUID() + " 000000001000000000",
+      );
+      const page = await peer.next();
+      assert.equal(page[2], "ok");
+      assert.equal(page[6].at(-1)[3], "after restart");
+    } finally {
+      peer.close();
+    }
+  } finally {
+    await restart.close();
   }
 } finally {
   clearTimeout(timer);
