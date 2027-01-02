@@ -1817,17 +1817,42 @@ be pending in the conversation where the question arrived.
         (when entry (set args (prepend args (list key (second entry)))))))
     args))
 
+; Select the path before reading. Never return a partial chain on denial.
+(define-function read--worker-intent (actor target source fields)
+  (with (reader (responder-reader actor)
+         audience (turn-audience (cwr/read--adapter-resource reader target))
+         count (record/get fields "ancestors" 0)
+         id (record/get fields "conversation_id" (third target)))
+    (unless (and (responder? target actor) (contains? (session-messages reader target) source)
+                 (integer? id) (> id 0)
+                 (or (= count "all") (and (integer? count) (>= count 0)))
+                 (all? fields (function (field) (contains? '("conversation_id" "ancestors") (first field)))))
+      (error 'permission-denied))
+    (with (path (room-store/ancestry (room-directory) id)
+           levels (if (or (= count "all") (>= count (length path))) path
+                      (drop path (- (- (length path) count) 1))))
+      (record/create 'results (map levels (function (n)
+        (let ref (cwr/create--ref instance 'conversation n)
+          (unless (and (responder? ref actor) (shared-data actor ref audience))
+            (error 'permission-denied))
+          (let intent (record/get (cwr/read--adapter-resource reader ref) 'intent)
+            (record/create 'conversation_id n 'revision (record/get intent 'revision 0)
+                           'bullets (or (record/get intent 'bullets) 'empty-list))))))))))
+
 (define-function discover (key name fields target)
   (let work (find pending-work (function (ref) (= key (to-text ref))))
     (when (and work (record? fields))
       (let data (saved-data instance work)
         (when (and (identical? 'pending (record/get data 'state))
                    (= target (record/get data 'conversation_ref)))
-          (cwr/discover--teamworkloop-conversations
-            (responder-reader (record/get data 'executor_ref))
-            target (record/get data 'source_message_ref)
-            (map (room-directory) (function (row) (take row 5)))
-            (discovery-mode name) (discovery-fields fields)))))))
+          (if (= name "cwr_read_intent")
+              (read--worker-intent (record/get data 'executor_ref) target
+                                   (record/get data 'source_message_ref) fields)
+              (cwr/discover--teamworkloop-conversations
+                (responder-reader (record/get data 'executor_ref))
+                target (record/get data 'source_message_ref)
+                (map (room-directory) (function (row) (take row 5)))
+                (discovery-mode name) (discovery-fields fields))))))))
 
 ```
 

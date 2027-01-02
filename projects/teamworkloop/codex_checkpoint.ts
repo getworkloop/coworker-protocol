@@ -12,7 +12,7 @@ export function toolVersion(
   coordination = false,
   uuid = Deno.env.get("TEAMWORKLOOP_UUID_REFS") !== "0",
 ) {
-  const version = (uuid ? "uuid-refs-2" : "discovery-2026-12-27") +
+  const version = (uuid ? "uuid-refs-3" : "discovery-2027-01-02") +
     (coordination ? "+coordination-2026-12-30" : "") +
     (uuid && coordination && Deno.env.get("TEAMWORKLOOP_INTENTS") === "1"
       ? "+intents-1"
