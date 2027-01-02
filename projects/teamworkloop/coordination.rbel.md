@@ -264,5 +264,5 @@ Use a numeric scope for this human operation. The special Assistant
 and moved subtree must have matching participants. The branch and both
 parents must be open, the subtree idle and the destination outside it.
 The [preview](conversation-intent.md#move-a-branch-under-a-different-intent)
-compares Assistant's scoped grants. Actual actions still check both
+shows the current and proposed intent chains. Actions still check both
 endpoints, descendant relationships, participation and session grants.

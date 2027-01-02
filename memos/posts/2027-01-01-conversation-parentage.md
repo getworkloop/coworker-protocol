@@ -15,4 +15,4 @@ to the new parent would point into the wrong conversation.
 
 [Move a branch](../../projects/teamworkloop/conversation-intent.md#move-a-branch-under-a-different-intent)
 describes the review step. The [store test](../../projects/teamworkloop/test_move.py)
-covers a scoped grant that disappears when the work changes parents.
+checks move authority on both sides and verifies the original source survives.

@@ -27,10 +27,9 @@ type Plan = [
   number,
   Level[],
   Level[],
-  [number, string[], string[]][],
   [number, number, number, number, string, string, string][],
 ];
-function describePlan([checkpoint, before, after, changes, history]: Plan) {
+function describePlan([checkpoint, before, after, history]: Plan) {
   const levels = (rows: Level[]) =>
     rows.map(([conversation, title, revision, bullets]) => ({
       conversation,
@@ -42,11 +41,6 @@ function describePlan([checkpoint, before, after, changes, history]: Plan) {
     checkpoint,
     before: levels(before),
     after: levels(after),
-    changes: changes.map(([conversation, old, next]) => ({
-      conversation,
-      gained: next.filter((x) => !old.includes(x)),
-      lost: old.filter((x) => !next.includes(x)),
-    })),
     history: history.map((
       [conversation, from, to, source, actor, time, reason],
     ) => ({ conversation, from, to, source, actor, time, reason })),

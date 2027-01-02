@@ -22,9 +22,7 @@ try {
       policy,
       Deno.readTextFileSync(policy).replace(
         "'((",
-        `'(("allow" "randall" 1 "move") ("deny" "assistant" ${
-          dest.ref[2]
-        } "send") (`,
+        `'(("allow" "randall" 1 "move") (`,
       ),
     );
     await assert.rejects(branch.previewMove(child.ref[2]));
@@ -37,7 +35,7 @@ try {
     await assert.rejects(revoked.confirm("Permission was revoked"));
     Deno.writeTextFileSync(policy, approved);
     const preview = await branch.previewMove(dest.ref[2]);
-    assert.deepEqual(preview.changes.map((x) => x.lost), [["send"], ["send"]]);
+    assert.equal("changes" in preview, false);
     assert.equal(preview.after[1].bullets[0].text, "Check the destination.");
     await preview.confirm("Protocol owns this work");
     assert.deepEqual(await names(), [root.title, "New", "Topic", "Work"]);

@@ -76,8 +76,8 @@ deno run -A projects/teamworkloop/io.ts test_intent_access
 ## Move a branch under a different intent
 
 In a connected Desktop room, open the dropdown beside the conversation
-title and choose **Move conversation…**. Select a new parent. Review any
-changes to Assistant permissions and expand **Compare inherited intent**
+title and choose **Move conversation…**. Select a new parent.
+Expand **Compare inherited intent**
 to check the new constraints. Enter a reason and choose **Move**.
 If the graph or policy changed, preview again.
 
@@ -85,7 +85,7 @@ For the [connected client](remote.ts), use the same two steps.
 
 ```ts
 const plan = await branch.previewMove(destination.ref[2]);
-console.log(plan.before, plan.after, plan.changes);
+console.log(plan.before, plan.after);
 // After reviewing the preview
 await plan.confirm("Protocol now owns the design decision");
 const chain = await child.readIntentChain();

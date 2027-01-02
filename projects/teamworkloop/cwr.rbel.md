@@ -1116,12 +1116,6 @@ still has a position in the chain.
                        (or (record/get intent 'bullets) 'empty-list))))))
     (when (all? chain (function (level) level)) chain)))
 
-(define-function scope-actions (rules path)
-  (let scoped (map rules (function ((effect actor scope action))
-                (list effect actor (if (= scope "tree") (first path) scope) action)))
-    (or (filter '("send" "invoke" "branch" "include" "rename" "archive" "restore")
-          (function (op) (cwp/grants/permits? scoped "assistant" path op))) 'empty-list)))
-
 (define-function move-plan (rows name id from to rules)
   (with (old (get id rows) dest (get to rows)
          path (room-store/ancestry rows id)
@@ -1150,10 +1144,7 @@ still has a position in the chain.
                             (all? people (function (person) (contains? audience person)))))))
                    (not (any? pending-work (function (work)
                      (contains? ids (third (record/get (saved-data instance work) 'conversation_ref)))))))
-          (list updated branch before after
-            (map ids (function (n)
-              (list n (scope-actions rules (room-store/ancestry rows n))
-                      (scope-actions rules (room-store/ancestry updated n)))))))))))
+          (list updated branch before after))))))
 
 (define-function govern (name id request rules now)
   (edit (function ()
@@ -1165,7 +1156,7 @@ still has a position in the chain.
       (if (= to 0)
           (let chain (intent-chain rows id actor nil)
             (when chain
-              (list checkpoint chain 'empty-list 'empty-list
+              (list checkpoint chain 'empty-list
                 (or (filter moves (function (event)
                       (and (= id (first event))
                            (or (= 0 (third (rest event)))
@@ -1177,8 +1168,8 @@ still has a position in the chain.
           (and (pair? rules) (or (= expected 0) (= expected checkpoint)))
           (let plan (move-plan rows name id from to rules)
             (when plan
-              (let (updated branch before after changes) plan
-                (if (= expected 0) (list checkpoint before after changes 'empty-list)
+              (let (updated branch before after) plan
+                (if (= expected 0) (list checkpoint before after 'empty-list)
                     (let event (list id from to (third (rest (get id rows))) name now reason)
                       (room-store/save--directory draft-graph ref updated nil (prepend moves event))
                       (desktop-row branch)))))))))))
