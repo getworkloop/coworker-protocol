@@ -101,7 +101,7 @@ def ci_checks(candidate, out):
         require(result and int(result[1]) >= minimum, f"Missing unit tests in {log}")
     for name, evidence in [
         ("source", "matches its recorded digest"),
-        ("public-bindings", "295 public definition and assignment names are bound"),
+        ("public-bindings", "Checked 94 defaults, 295 Bel names and 249 retired spellings."),
         ("library", "queue-complex"),
         ("streams", "Passed bit and stream lifecycle checks"),
     ]:

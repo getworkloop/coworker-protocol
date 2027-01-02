@@ -6,7 +6,7 @@ first example the reader returns `hello` and leaves the comma for
 its caller.
 
 ```rbel code
-(load "../../../../areas/rbel/stdlib/json/json.rbel.md")
+(bel/load "~@/areas/rbel/stdlib/json/json.rbel.md")
 ```
 
 ```rbel code
@@ -28,7 +28,7 @@ its caller.
 ```
 
 ```rbel code
-(def json-probe-11 () (= (car (std/json/reader/string "\"a\\nb\"")) (list \a \lf \b)))
+(def json-probe-11 () (= (bel/car (std/json/reader/string "\"a\\nb\"")) (list \a \lf \b)))
 ```
 
 ```rbel id=json-string-reader-3 example
@@ -37,7 +37,7 @@ its caller.
 ```
 
 ```rbel code
-(def json-probe-12 () (std/json/reader/control-character? (car (nth 1 chars))))
+(def json-probe-12 () (std/json/reader/control-character? (bel/car (bel/nth 1 bel/chars))))
 ```
 
 ```rbel id=json-string-reader-4 example
@@ -55,8 +55,8 @@ its caller.
 ```
 
 ```rbel code
-(def json-probe-14 () (list (all std/json/reader/control-character? (map car (first 32 chars)))
-      (std/json/reader/control-character? (car (nth 33 chars)))
+(def json-probe-14 () (list (bel/all std/json/reader/control-character? (bel/map bel/car (bel/first 32 bel/chars)))
+      (std/json/reader/control-character? (bel/car (bel/nth 33 bel/chars)))
       (std/json/reader/control-character? \😀)))
 ```
 
@@ -66,8 +66,8 @@ its caller.
 ```
 
 ```rbel code
-(def json-probe-15 () (onerr 'invalid
-  (std/json/reader/string (list (car "\"") (car (nth 1 chars)) (car "\"")))))
+(def json-probe-15 () (bel/onerr 'invalid
+  (std/json/reader/string (list (bel/car "\"") (bel/car (bel/nth 1 bel/chars)) (bel/car "\"")))))
 ```
 
 ```rbel id=json-string-reject-raw-control example
@@ -76,7 +76,7 @@ its caller.
 ```
 
 ```rbel code
-(def json-probe-16 () (dyn std/json/reader/string-character (fn (text) (list \x (cdr text)))
+(def json-probe-16 () (dyn std/json/reader/string-character (fn (text) (list \x (bel/cdr text)))
   (std/json/reader/string "\"a\"")))
 ```
 
@@ -87,9 +87,9 @@ its caller.
 
 ```rbel code
 (def json-probe-17 () (dyn std/json/reader/control-character? (fn (character) nil)
-  (id (car (car (std/json/reader/string
-                  (list (car "\"") (car (car chars)) (car "\"")))))
-      (car (car chars)))))
+  (bel/id (bel/car (bel/car (std/json/reader/string
+                  (list (bel/car "\"") (bel/car (bel/car bel/chars)) (bel/car "\"")))))
+      (bel/car (bel/car bel/chars)))))
 ```
 
 ```rbel id=json-string-rebound-control-reader example
@@ -134,11 +134,11 @@ its caller.
 ```
 
 ```rbel code
-(def json-probe-62 () (withs (calls nil
+(def json-probe-62 () (bel/withs (calls nil
         conversion (std/json/conversion/properties
                      (std/json/conversion/property "a"
                        (std/json/conversion/on-read
-                         (fn (value) (set calls (cons value calls)) value)))))
+                         (fn (value) (set calls (bel/cons value calls)) value)))))
   (list (std/json/decode "{\"a\":true,\"a\":false}" nil conversion) calls)))
 ```
 
@@ -148,7 +148,7 @@ its caller.
 ```
 
 ```rbel code
-(def json-probe-63 () (withs (schema (std/json/schema/decode
+(def json-probe-63 () (bel/withs (schema (std/json/schema/decode
                 "{\"properties\":{\"outer\":{\"properties\":{\"inner\":{\"type\":\"boolean\"}}}}}")
         conversion (std/json/conversion/properties
                      (std/json/conversion/property "outer"
@@ -165,7 +165,7 @@ its caller.
 ```
 
 ```rbel code
-(def json-probe-66 () (withs (schema (list
+(def json-probe-66 () (bel/withs (schema (list
                 (std/json/schema/types/object)
                 (std/json/schema/properties
                   (std/json/schema/property "active"

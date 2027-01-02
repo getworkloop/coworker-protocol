@@ -4,17 +4,17 @@ Use the same 32 live rows as the JSON reader. All probes look up an absent
 character. The public decoder and its original inputs are measured separately.
 
 ```rbel code
-(set probe/rows (first 32 chars)
+(set probe/rows (bel/first 32 bel/chars)
      probe/absent \x)
 
 (def probe/through-capture (x rows f)
-  (some (fn (row) (f row x)) rows))
+  (bel/some (fn (row) (f row x)) rows))
 
 (def probe/named (x rows)
-  (some (fn (row) (caris row x)) rows))
+  (bel/some (fn (row) (bel/caris row x)) rows))
 
 (def probe/membership (x rows)
-  (mem x rows caris))
+  (bel/mem x rows bel/caris))
 ```
 
 ```rbel example id=control-checked calls=100
@@ -28,7 +28,7 @@ character. The public decoder and its original inputs are measured separately.
 ```
 
 ```rbel example id=control-captured calls=100
-(probe/through-capture probe/absent probe/rows caris)
+(probe/through-capture probe/absent probe/rows bel/caris)
 => nil
 ```
 
@@ -38,6 +38,6 @@ character. The public decoder and its original inputs are measured separately.
 ```
 
 ```rbel example id=control-identity calls=100
-(probe/through-capture probe/absent probe/rows id)
+(probe/through-capture probe/absent probe/rows bel/id)
 => nil
 ```
