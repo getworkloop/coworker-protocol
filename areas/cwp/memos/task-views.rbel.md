@@ -15,6 +15,9 @@ Run the examples from the repository root.
 coworkers/bin/rbel test --dir areas/cwp/memos task-views
 ```
 
+See the [component kitchen sink](task-components.rbel.md) for a runnable
+RBel rendering of the row and two ways to display the same backlog.
+
 ## Task row
 
 The row names the task properties it displays. A coworker with access
