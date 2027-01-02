@@ -7,6 +7,7 @@ if [[ $# == 0 ]]; then
   exit
 fi
 tmp=$(mktemp -d)
+binary=${RBEL_HTTP_BIN:-target/bin/rbel-http}
 program=tests/count.rbel.md
 if [[ $1 == off ]]; then
   sed '/^(http\/server\/use http\/server\/timing)$/d' "$program" >"$tmp/off.rbel.md"
@@ -14,7 +15,7 @@ if [[ $1 == off ]]; then
 fi
 trap 'kill "$pid" 2>/dev/null || true; rm -rf "$tmp"' EXIT
 printf '<p>café</p>\n' >"$tmp/page.html"
-target/release/rbel-http 0 --resource test-page "$tmp/page.html" \
+"$binary" 0 --resource test-page "$tmp/page.html" \
   http-server.rbel.md "$program" >"$tmp/address" &
 pid=$!
 for i in {1..100}; do
@@ -98,7 +99,7 @@ check_timing off 0
 [[ $(request "$base/recovered") == 'café GET /recovered!!!!!!!!' ]]
 kill -0 "$pid"
 echo "Passed with PID $pid"
-if timeout 3 target/release/rbel-http 1 http-server.rbel.md tests/count.rbel.md 2>"$tmp/error"; then
+if timeout 3 "$binary" 1 http-server.rbel.md tests/count.rbel.md 2>"$tmp/error"; then
   exit 1
 fi
 grep -F 'denied operation: http/listen' "$tmp/error"

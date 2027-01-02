@@ -1,14 +1,63 @@
 # Native RBel HTTP
 
-Build with `cargo build --release --locked` here. Run a trusted program with
-`target/release/rbel-http 8080 http-server.rbel.md example.rbel.md`.
+Build the native release with `./build.sh` in this directory. It uses
+[profile-guided optimization](#release-builds) by default. To skip training,
+run `./build.sh --no-pgo`. Both commands publish `target/bin/rbel-http`.
+
+Run a trusted program with
+`target/bin/rbel-http 8080 http-server.rbel.md example.rbel.md`.
 The first argument grants a loopback port. The remaining arguments load
 RBel documents in order. Port zero grants an ephemeral port for tests.
 Supply native resource flags after the port and before the documents.
-For example, `target/release/rbel-http 0 --resource test-page page.html http-server.rbel.md tests/count.rbel.md`
+For example, `target/bin/rbel-http 0 --resource test-page page.html http-server.rbel.md tests/count.rbel.md`
 serves a local UTF-8 file at /page. The fixture declares
 `(bind-resources '((~page test-page)))` and calls
 `(http/server/html (std/io/read-text "~page"))` on each GET.
+
+## Release builds
+
+On a native Unix host, use a clean checkout and a stock Cargo environment.
+The default build needs Python 3.9+, a C compiler with pthreads and the
+active Rust toolchain's matching `llvm-profdata`. With rustup, install it
+using `rustup component add llvm-tools-preview`. Keep the toolchain and
+sources unchanged during the build. With dependencies already cached,
+you can set `CARGO_NET_OFFLINE=true`.
+
+```sh
+./build.sh && bash tests/http.sh
+```
+
+Use `./build.sh --no-pgo && bash tests/http.sh` for a single release compile
+without the Python trainer or LLVM tools. To switch back, rerun the default
+command. `--pgo` explicitly selects the default. Both modes replace the
+same executable only after a successful build. A failed build leaves any
+previous release in place. Stop on failure to avoid staging a stale binary.
+Deploy the tested executable with its matching `http-server.rbel.md`.
+The running server needs no profile or training program.
+
+For development, `cargo build --release --locked` still writes an ordinary
+binary to `target/release/rbel-http`. To test that binary directly, use
+`RBEL_HTTP_BIN=target/release/rbel-http bash tests/http.sh`. Run
+`python3 -B -I -m unittest discover -s pgo` to check the build scripts
+without compiling the server.
+
+### How training works
+
+[The builder](pgo/build.py) uses a fresh temporary Cargo directory and
+locked release dependencies. Both passes explicitly target the Rust host
+triple. Omitting the target during profile use can change crate identities
+and prevent the compiler from matching counts. Only the instrumented
+server links [a shutdown helper](pgo/finish.c) to flush counters after
+two loopback clients verify 600 synthetic responses, including a POST
+echo and a 404. Each build merges just that run's counts and discards the
+training files. Scheduling can vary, so expect different profile and
+executable hashes across runs.
+
+Budget for two release compiles plus training. The guided binary can be
+larger. [Why train the HTTP release?](../../memos/posts/2027-01-01-building-rbel-http.md)
+explains the measured tradeoff. For comparisons, record the revision,
+`rustc -vV`, `cargo -V`, build time and binary sizes. Measure complete
+responses on traffic representative of your deployment.
 
 ## Example program
 

@@ -11,7 +11,7 @@ sed '/^(http\/server\/use http\/server\/timing)$/d' server.rbel.md >"$tmp/off.rb
 host="$(cd ../rbel-http && pwd)"
 cd "$tmp"
 for mode in off on on off; do
-  "$host"/target/release/rbel-http 18765 --resource prototype-html "$asset" \
+  "$host"/target/bin/rbel-http 18765 --resource prototype-html "$asset" \
     "$host"/http-server.rbel.md "$tmp/$mode.rbel.md" >"$tmp/log" 2>&1 &
   pid=$!
   sleep 1
