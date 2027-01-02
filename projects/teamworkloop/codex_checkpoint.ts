@@ -1,4 +1,15 @@
+type IntentPosition = [
+  conversation: number,
+  revision: number,
+  editor: string,
+] | [];
+export type IntentPositions = [local: IntentPosition, parent: IntentPosition];
 type Thread = {
+  // Stored with the provider thread, scoped by the graph folder and coworker/room key.
+  intent?: {
+    graph: string;
+    positions: ([] | [conversation: number, revision: number])[];
+  };
   id: string;
   through: number;
   reply?: string;
