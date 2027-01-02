@@ -14,6 +14,15 @@ and the per-operation medians separately from startup. See the
 [January 1 comparison](../../memos/posts/2027-01-01-desktop-opening-reads.md)
 for results with and without the two optimizations.
 
+## Startup replay
+
+Seed once with `python3 bench_open.py --seed --uuid-ids /tmp/uuid.sqlite`
+from this directory. Run `python3 bench_open.py /tmp/uuid.sqlite` with
+each build. Compare time to ready on fresh copies of that log. Repeat
+with the default short IDs as a control. The length of a send ID can
+change the cost of rebuilding the retry index, even with the same
+message count. See the [startup measurements](../../memos/posts/2027-01-01-desktop-opening-reads.md#january-1-follow-up-on-startup-replay).
+
 ## Store protocol
 
 All runs used disposable copies of one SQLite backup on the same Linux

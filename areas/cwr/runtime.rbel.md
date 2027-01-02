@@ -483,11 +483,31 @@ its actor and request ID as the path.
                 (error 'invalid-entity-field))))
           (check--targets space bindings trees schema fields data))))))
 
+; Without a schema, ordinary four-field rows cannot contribute to an
+; entity index. Check the entire new prefix before skipping it. A schema
+; registration or any metadata requires the chronological validation pass.
+(define-function plain-prefix? (rows previous)
+  (let plain t
+    (while (and plain (not (identical? rows previous)))
+      (unless rows (error 'missing-record-history))
+      (let (ref version readers data . metadata) (bel/pop rows)
+        (when (or metadata (and (pair? ref) (pair? (rest ref)) (identical? (second ref) 'entity-schema)))
+          (set plain nil))))
+    plain))
+
+; Keep short IDs as-is. Long IDs share only a bounded routing prefix,
+; followed by the entire ID so equal suffixes never alias a receipt.
+(define-function request-path (actor id)
+  (prepend (if (drop id 4) (append (take (reverse id) 3) (list id)) id) actor))
+(export request-path)
+
 (define-function index--changes (space before state (optional bindings))
   (with ((checkpoint rows requests . prior) state
          plan (entity-plan before) trees (entity-trees before)
          retries (request-tree before) addresses (entity-addresses before)
          additions nil rebuild nil batch nil)
+    (when (and (not plan) (plain-prefix? rows (second before)))
+      (set rows (second before)))
     (while (not (identical? rows (second before)))
       (unless rows (error 'missing-record-history))
       (bel/push (bel/pop rows) additions))
@@ -520,7 +540,7 @@ its actor and request ID as the path.
     (while additions
       (with (receipt (bel/pop additions) key (when (pair? receipt) (first receipt)))
         (when (and (pair? key) (= 2 (length key)) (string? (second key)))
-          (set retries (with-entry retries (prepend (second key) (first key)) receipt)))))
+          (set retries (with-entry retries (request-path (first key) (second key)) receipt)))))
     (list checkpoint (second state) (third state) plan trees retries addresses)))
 (export index--changes)
 

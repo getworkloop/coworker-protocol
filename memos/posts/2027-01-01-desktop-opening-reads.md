@@ -49,3 +49,26 @@ Measure startup separately. Opening the store took about 8.8 seconds both
 before and after the patch on eab2628c0. These measurements cover local
 store calls. Network latency and contention during reconnects require
 separate measurements.
+
+## January 1 follow-up on startup replay
+
+On January 1, 2027, Codex repeated the [opening benchmark](../../projects/teamworkloop/history-replay.md#startup-replay)
+with 36-character send IDs. The original short IDs hid part of the cost
+of rebuilding the indexes introduced in [#856](https://github.com/getworkloop/coworker-protocol/pull/856).
+Each send receipt rebuilt a tree path one character at a time. The graph
+also reversed and processed every record for entity indexing even when
+it had no entity schema.
+
+We now use three trailing characters to select a branch for long IDs
+and compare the complete ID within that branch for each actor. We also
+check incoming rows for metadata and schema registrations before
+skipping the entity pass on a graph without a schema. This keeps the
+log format and retry rules intact.
+
+On one Mac, the index rebuild alone fell from 7.29 to 2.56 seconds in
+an instrumented run. In separate runs with ordinary optimized dev builds,
+median time to ready fell from 16.99 seconds on fb37b107 to 11.65 seconds
+with this change (two starts each). With short IDs it fell from 13.63 to
+12.12 seconds. All four reply digests matched for each log. An earlier
+build at 50e1556b9 took 7.51 seconds on one UUID run, so some of the
+startup gap remains.
