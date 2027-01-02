@@ -72,3 +72,14 @@ with this change (two starts each). With short IDs it fell from 13.63 to
 12.12 seconds. All four reply digests matched for each log. An earlier
 build at 50e1556b9 took 7.51 seconds on one UUID run, so some of the
 startup gap remains.
+
+## January 1 follow-up on parallel startup
+
+The writer signaled ready before the host even launched the reader pool.
+On the same local UUID log, Codex timed one start in each order. Waiting
+for the writer took 10.88 seconds, then the pool finished at 21.19 seconds.
+Starting both together put the pool at 10.35 seconds and the writer at
+11.26 seconds. That trades a small delay to the writer in this run for
+earlier availability of pooled reads. Hosts with fewer cores may see more
+contention. The [host startup rules](../../projects/teamworkloop/README.md#scheduled-desktop-reads)
+keep new log creation sequential and retain the same number of readers.

@@ -249,9 +249,9 @@ The role selects the room configuration. Pass `nil` for a room without
 an assistant.
 
 ```rbel code
-(define-function store/open (database role)
+(define-function store/open (database role (optional pool))
   (let command (append (list binary "--project" project database) (when role (list role)))
-    (let store (start-process command)
+    (let store (if pool (io "start-shared" command) (start-process command))
       (unless (= (store/read--reply store) '("ready")) (error 'room-not-ready))
       store)))
 ```
