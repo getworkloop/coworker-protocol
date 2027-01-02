@@ -1,6 +1,7 @@
 """Run on synthetic graphs only. See test_coworkers for the Desktop protocol."""
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+import json
 import os
 from pathlib import Path
 import select
@@ -9,6 +10,7 @@ import subprocess
 import tempfile
 import time
 import unittest
+import uuid
 from unittest.mock import patch
 
 from store_wire import command, read_call
@@ -159,9 +161,33 @@ class SnapshotReads(unittest.TestCase):
                 }
               }
             """ + hook)
-            source = source.replace("availableReaders.push(id);",
-                                    'availableReaders.push(id); if (availableReaders.length === 2) '
-                                    'Deno.writeTextFileSync("warm", "");', 1)
+            # Fail the first startup, then kill one idle reader. Both slots
+            # must recover before the pinned replay can make progress.
+            source = source.replace("const readerRetryMs = 30_000;",
+                                    "const readerRetryMs = 50; let attempts = 0;")
+            hook = 'if (await read(id, readerStartupMs) !== "(ready)")'
+            self.assertIn(hook, source)
+            source = source.replace(hook, """
+              if (readerStartupMs !== 1_200_000) throw Error("short reader deadline");
+              if (++attempts === 1) throw Error("synthetic startup failure");
+            """ + hook)
+            source = source.replace("availableReaders.push(id);", """
+              {
+                availableReaders.push(id);
+                if (availableReaders.length === 2) {
+                  if (attempts === 3) child.kill();
+                  else if (attempts === 4) Deno.writeTextFileSync("warm", "");
+                }
+              }
+            """, 1)
+            hook = 'if (kind !== operation) throw Error("Invalid subscription snapshot");'
+            self.assertIn(hook, source)
+            source = source.replace(hook, hook + """
+              Deno.writeTextFileSync(operation, "");
+              while (!(await Deno.stat("publish-" + operation).catch(() => null))) {
+                await new Promise(resolve => setTimeout(resolve, 10));
+              }
+            """)
             script.write(source)
             script.flush()
 
@@ -186,15 +212,40 @@ class SnapshotReads(unittest.TestCase):
                     port = int(host.stdout.readline().split()[-1])
                     wait_for("warm")
                     with client(folder, port, "dan") as (_, send, _, _), ThreadPoolExecutor(1) as pool:
-                        self.assertEqual(send(["one", "before", 1])[0], "message")
+                        first = send(["one", "before", 1])[1][2]
                         result = pool.submit(replay)
                         try:
                             wait_for("held")
                             wait_for("ahead")
-                            self.assertEqual(send(["two", "during", 1])[0], "message")
+                            second = send(["two", "during", 1])[1][2]
                         finally:
                             (root / "release").touch()
                         self.assertEqual(result.result(timeout=30), ["before", *tail, "during"])
+                        for message in (first, second):
+                            self.assertEqual(send([str(message), "reactions", [1, message, "add", "👍"]])[0],
+                                             "reacted")
+                        # Hold the pinned reaction result. A live removal must
+                        # reach the subscriber first and suppress the old row.
+                        with client(folder, port, "randall", resume=True) as (_, request, _, lines):
+                            receipt = str(uuid.uuid4())
+                            pending = pool.submit(request, "subscribe-reactions\nsubscribe-attention\n"
+                                                  f"history-page-v1 {receipt} 000000001000000000")
+                            try:
+                                wait_for("reaction-history")
+                                wait_for("history-attention")
+                                self.assertEqual(json.loads(pending.result(timeout=10))[:3],
+                                                 ["history-page-v1", receipt, "ok"])
+                                self.assertEqual(send(["remove", "reactions", [1, first, "remove", "👍"]])[0],
+                                                 "reacted")
+                                self.assertEqual(json.loads(lines.readline()),
+                                                 ["reaction-state", 1, first, []])
+                                (root / "publish-reaction-history").touch()
+                                self.assertEqual(json.loads(lines.readline()),
+                                                 ["reaction-state", 1, second, [["dan", "👍"]]])
+                            finally:
+                                for op in ("reaction-history", "history-attention"):
+                                    (root / ("publish-" + op)).touch()
+                            self.assertEqual(json.loads(lines.readline())[0], "history-attention")
                 finally:
                     host.terminate()
 

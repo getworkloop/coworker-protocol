@@ -21,6 +21,7 @@ the same bindings when the host opens the graph.
 
 ```rbel code=room-state
 (set coordination-enabled nil room-members nil instance nil draft-graph nil sync nil edit nil first-conversation nil
+     catalog-checkpoint nil desktop-catalogs nil
      member-sessions nil member-writers nil executors nil scheduler-session nil
      assistant-reader nil assistant-writer nil responder-sessions nil
      pending-work nil stopped-work nil timers nil watches nil)
@@ -239,7 +240,7 @@ when the log is empty.
   (with (graph (create--graph enabled)
           draft (list (first graph) (list (cwr/get--graph-state graph)))
           shared (graph-log/shared graph draft "log" (log-revision enabled) cache))
-    (set draft-graph draft instance graph
+    (set draft-graph draft instance graph catalog-checkpoint nil desktop-catalogs nil
          sync (first shared) edit (third shared)
          first-conversation (cwr/create--ref graph 'conversation 1)
          member-sessions (map room-members (function (name) (cwr/open--session graph name)))
@@ -2396,8 +2397,21 @@ an assistant can invite another coworker or run scheduled work.
                       "rbel-list-coworkers" "rbel-duplicate-coworker")
     (append capabilities (when enabled '("invite-coworker" "schedule-clock-v1")))))
 
+; The serialized writer owns one graph. Keep at most one projection per
+; authorized actor at the current checkpoint. Even a post can change
+; announcement visibility, so invalidate on every committed change.
 (define-function desktop-catalog (name enabled)
-  (list (desktop-capabilities enabled) (catalog name)))
+  (with (session (member-session name member-sessions)
+         (actor graph) (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
+         checkpoint (first (cwr/get--graph-state graph)))
+    (unless (= checkpoint catalog-checkpoint)
+      (set desktop-catalogs nil catalog-checkpoint checkpoint))
+    (let hit (get actor desktop-catalogs)
+      (list (desktop-capabilities enabled)
+        (if hit (second hit)
+          (let rows (catalog name)
+            (set desktop-catalogs (prepend desktop-catalogs (list actor rows)))
+            rows))))))
 
 ; Begin generated sidebar
 (define-function i2-sidebar (member enabled)
@@ -2895,7 +2909,7 @@ before it announces that the graph is ready.
         (if (= command '("pin")) (write--reply "pin" (list (pin-reader)))
             (= (first command) "i2-sidebar")
             (write--reply "i2-sidebar" (pinned-sidebar (second command)))
-            (contains? '("history-page" "history-pages" "history-turn" "history-attention" "i2-historyPage") (first command))
+            (contains? '("history-page" "history-pages" "history-turn" "history-attention" "reaction-history" "i2-historyPage") (first command))
             (write--reply (first command) (handle--request command nil))
             (error 'invalid-reader-command)))
       t)))

@@ -170,6 +170,8 @@ disable resume because their membership or history can change.
 (define-function send-batches (peer batches)
   (map (list-values batches) (function (frames) (io "frames" peer frames) (yield-output))))
 
+; Keep both catalog walks iterative. On large directories, map and
+; filter spend most of an empty delta inspecting callback inputs.
 (define-function replay--desktop (peer name resume (optional snapshot nil))
   (with (live (= admission "running")
          catalog (or snapshot (store/query store (if live "desktop-catalog" "catalog-read") name))
@@ -189,14 +191,21 @@ disable resume because their membership or history can change.
                           capabilities) "typing-v1"))))
     (when live
       (set typing-rooms (if snapshot (list-values (third snapshot))
-        (map (filter conversations (function (row) (= "open" (first (drop row 4))))) first))))
+        (with (pending conversations ids nil)
+          (while pending
+            (when (= "open" (first (drop (first pending) 4)))
+              (set ids (prepend ids (first (first pending)))))
+            (set pending (rest pending)))
+          (reverse ids)))))
     (with (paged (and live resumable)
            delta (and resume (identical? t (io "resume-plan" peer name (second resume)))))
       (if snapshot
           (send-batches peer (fourth snapshot))
-          (map conversations (function (row)
-            (send-event peer "conversation" row 'null)
-            (unless paged (io "desktop-history" store peer name (first row))))))
+          (let pending conversations
+            (while pending
+              (send-event peer "conversation" (first pending) 'null)
+              (unless paged (io "desktop-history" store peer name (first (first pending))))
+              (set pending (rest pending)))))
       (if (and paged (or rooms conversations) (not delta))
           (with (rooms (or rooms (map conversations first))
                  lazy (and resume (rest rooms) (not (= (second resume) "full-v1"))
@@ -832,8 +841,9 @@ the usual request checks.
         (and (= line "subscribe-reactions")
              (not (get peer reaction-peers)))
         (do (set reaction-peers (prepend reaction-peers (list peer name)))
-            (map (store/query store "reaction-history" name)
-              (function (room) (map (list-values room) (function (frame) (send-line peer frame))))))
+            (when (identical? t (io "serial-reactions" peer name))
+              (map (store/query store "reaction-history" name)
+                (function (room) (map (list-values room) (function (frame) (send-line peer frame)))))))
         (= line "subscribe-typing")
         (unless (contains? typing-peers peer) (set typing-peers (prepend typing-peers peer)))
         (and (= line "subscribe-reads")

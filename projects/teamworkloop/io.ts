@@ -152,6 +152,7 @@ function closeGraphs() {
   return closing ??= graphChat?.close();
 }
 function cleanup() {
+  watched = -1;
   projects?.close();
   uuidRefs?.close();
   uuidRefs = undefined;
@@ -213,6 +214,7 @@ const connections = new Map<
     opening?: unknown[][];
     following?: string;
     attention?: boolean;
+    liveReactions?: Set<string>;
   }
 >();
 function diagnostic(
@@ -462,20 +464,51 @@ async function readHistoryPage(
 const availableReaders: number[] = [];
 const readerCount = Deno.env.get("TEAMWORKLOOP_SNAPSHOT_READERS") ?? "1";
 
+// A large log can take longer than a normal query just to open. Match
+// the process pool's replay budget, leaving page and pin deadlines alone.
+const readerStartupMs = 1_200_000;
+const readerRetryMs = 30_000;
+
 async function warmReader(store: number) {
-  const args = children.get(store)!.spawnargs;
-  const id = start(
-    [bin, "--project-reader", ...args.slice(2)],
-    here,
-    {},
-    false,
-  );
+  const writer = children.get(store);
+  if (
+    watched !== store || !writer || writer.exitCode !== null ||
+    writer.signalCode !== null || writer.killed
+  ) return;
+  const retry = () => {
+    if (watched !== store) return;
+    console.error("Snapshot reader unavailable; retrying in 30 seconds");
+    setTimeout(() => void warmReader(store), readerRetryMs);
+  };
+  let id: number;
   try {
-    if (await read(id) !== "(ready)") throw Error("Reader unavailable");
-    availableReaders.push(id);
+    id = start(
+      [bin, "--project-reader", ...writer.spawnargs.slice(2)],
+      here,
+      {},
+      false,
+    );
+  } catch {
+    retry();
+    return;
+  }
+  const child = children.get(id)!;
+  // Only close schedules replacement, whether startup, pin, an active
+  // query or an idle reader failed. Never overlap two copies in one slot.
+  child.once("close", () => {
+    const index = availableReaders.indexOf(id);
+    if (index >= 0) availableReaders.splice(index, 1);
+    children.delete(id);
+    readers.delete(id);
+    retry();
+  });
+  try {
+    if (await read(id, readerStartupMs) !== "(ready)") {
+      throw Error("Reader unavailable");
+    }
+    if (children.has(id)) availableReaders.push(id);
   } catch {
     await stop(id);
-    console.error("Snapshot reader unavailable; using serial history");
   }
 }
 
@@ -2269,33 +2302,51 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       if (socket) await desktopHistory(socket, d, rows);
       return;
     }
+    case "serial-reactions":
     case "serial-attention": {
       const connection = connections.get(a);
       const socket = sockets.get(a);
-      if (
-        !connection || !socket || connection.following !== b ||
-        connection.attention
-      ) return false;
-      connection.attention = true;
-      // A dedicated reader keeps notification scans off the writer. The
-      // normal RBEL store path is the fallback for hosts without readers.
+      const reactions = op === "serial-reactions";
+      if (!connection || !socket) return false;
+      if (reactions) {
+        // Reserve the last reader for the more expensive attention scan.
+        if (
+          connection.following !== b || connection.rbel ||
+          availableReaders.length < 2
+        ) return true;
+      } else {
+        if (connection.following !== b || connection.attention) return false;
+        connection.attention = true;
+      }
       const [id] = await pinReaders(1);
       if (id === undefined) return true;
+      const operation = reactions ? "reaction-history" : "history-attention";
+      const live = reactions ? new Set<string>() : undefined;
+      if (live) connection.liveReactions = live;
       void (async () => {
         try {
-          await call("write", id, storeCommand(["history-attention", b]));
+          await call("write", id, storeCommand([operation, b]));
           const [kind, ...rows] = readCall(await read(id) ?? "");
-          if (kind !== "history-attention") {
-            throw Error("Invalid attention snapshot");
-          }
+          if (kind !== operation) throw Error("Invalid subscription snapshot");
           for (const row of rows) {
             if (socket.destroyed) break;
-            writeSocket(socket, JSON.stringify([kind, row]) + "\n");
+            if (live) {
+              // A newer full state (including a removal) always wins.
+              for (const frame of row as unknown[][]) {
+                if (!live.has(JSON.stringify([frame[1], frame[2]]))) {
+                  writeSocket(socket, JSON.stringify(frame) + "\n");
+                }
+              }
+            } else {
+              writeSocket(socket, JSON.stringify([kind, row]) + "\n");
+            }
           }
           if (children.get(id)?.exitCode === null) availableReaders.push(id);
         } catch {
           await stop(id);
           socket.destroy();
+        } finally {
+          if (live) delete connection.liveReactions;
         }
       })();
       return false;
@@ -2395,6 +2446,9 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       }
       // Terminal messages can start with an author named like an event.
       if (connection?.desktop) {
+        if (b[0] === "reaction-state" && connection.liveReactions) {
+          connection.liveReactions.add(JSON.stringify([b[1], b[2]]));
+        }
         // Pending conversations still include new posts in their next
         // store reads. Completed and newly created rooms use live delivery.
         if (b[0] === "message" && connection.history?.rooms.has(b[6])) {

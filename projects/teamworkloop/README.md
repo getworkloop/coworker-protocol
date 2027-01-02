@@ -1371,15 +1371,25 @@ graph before enabling it on a shared host.
 
 Set `TEAMWORKLOOP_SNAPSHOT_READERS` to 1 (default) through 4 to bound
 the number of warm evaluators. **Each holds a separate in-memory graph.**
+Each reader gets 20 minutes to open its log. If a reader exits, the
+host waits 30 seconds before replacing it while its writer is running.
 One replay can lease multiple evaluators. Each must confirm the same
 writer log position before the first page. A busy or unavailable pool
 falls back to the usual queue. A waiting evaluator can prepare its first
 page and one continuation, up to 64 messages total. It reads each reply
 before requesting the next page on that pipe.
 The host emits pages in catalog order and drains outstanding reads before
-reusing a pipe on disconnect. The catalog, writes, reactions and positions
-still use the main store. A
-snapshot turn can read up to eight rooms and 32 messages. It has a
+reusing a pipe on disconnect. Resumable JSON clients can load reactions
+on a spare reader, leaving the last reader available for attention.
+A live reaction update supersedes the pinned result for that message.
+When readers are busy, these scans can still block the writer.
+
+The writer caches each member's authorized Desktop catalog only at the
+current graph checkpoint. Any commit forces a rebuild on the next read.
+Even a delta with no new posts sends all visible conversations. See
+[why the catalog walks matter](../../memos/posts/2027-01-02-empty-delta.md).
+
+A snapshot turn can read up to eight rooms and 32 messages. It has a
 dedicated process, so only the serial fallback shortens its turns to
 two rooms and eight messages when competing for the writer. Between
 host events, the reader catches up and must confirm the writer's log
