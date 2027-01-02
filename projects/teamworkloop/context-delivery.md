@@ -38,27 +38,40 @@ children. Receiving a notice never changes local intent or forwards the
 event. Neither event wakes a coworker, schedules work or triggers a watch.
 A pending notice waits for an independently triggered turn.
 
-## When to read
+## Make intent visible in the tool list
 
-Suggested stable coworker instructions:
+Expose one read tool alongside conversation browsing. Its name, description
+and arguments explain the value of intent without adding instructions to
+the coworker prompt or reminders to deliveries. The coworker chooses
+whether to read and how far to look.
 
-> Consult applicable intent when choosing a goal, resolving ambiguity or
-> making a tradeoff that could affect others. Start with the most specific
-> relevant conversation and check inherited guidance as needed. A change
-> notice makes earlier guidance for that level stale. Read it again before
-> relying on it. More distant ancestors can change silently. Check their
-> current intent if a decision depends on it. If you can answer from the
-> request alone, go ahead.
+Proposed tool description for `cwr_read_intent`:
 
-Discover the [intent read action](conversation-metadata.md#edit-from-a-coworker-turn)
-with `cwr_list_actions` and invoke it with the affected `conversation_ref`.
-One read returns that conversation's current revision and ordered bullets.
-An edit can race a notice. Use the returned revision. The
-[existing action](cwr.rbel.md) checks participation in the target, even
-for a parent, and access for the turn's audience. A visible event grants
-no access. If a needed read fails, explain the gap and seek direction
-before making a decision that depends on it. Never assume an inaccessible
-parent has no guidance.
+> Discover what this conversation is trying to achieve, who benefits,
+> and which constraints and tradeoffs matter. Read current local intent
+> or include inherited guidance from parent conversations. Distant
+> ancestors can change without a local notice.
+
+Both arguments are optional. `conversation_ref` defaults to the active
+conversation. `max_depth` counts parent links from that starting point.
+It defaults to zero and accepts only nonnegative integers.
+
+| Call from conversation 3 | Levels returned, rootmost first |
+| --- | --- |
+| `cwr_read_intent({})` | 3 |
+| `cwr_read_intent({"max_depth": 1})` | 2 → 3 |
+| `cwr_read_intent({"max_depth": 2})` | 1 → 2 → 3 |
+
+Stop at the root. Empty levels still count. Each level includes its
+reference, revision and ordered bullets. Resolve the path at read time.
+Read depth is independent of the one-level limit on notices.
+
+The [existing read action](conversation-metadata.md#edit-from-a-coworker-turn)
+reads one conversation. Preserve its interface. Apply its
+[participation and audience checks](cwr.rbel.md) at every requested level.
+If a level is inaccessible, return a denial without exposing hidden
+metadata or silently presenting an incomplete chain as complete.
+A visible event grants no access.
 
 Keep identity, operating mechanics, privacy and authority boundaries in
 stable instructions. CWR enforces grants independently of model reads.
@@ -104,7 +117,11 @@ reads for the coworkers that rely on them.
 3. Exercise real compaction, images, scheduled and long requests. Restore
    the active request and current references. Report capacity limits without
    silently truncating the original or falling back to user input.
-4. Compare [delivery roles and repeated bytes](../../memos/posts/2027-01-02-hosted-delivery.md)
+4. Inspect the advertised tool schema with no intent-specific prompt.
+   Exercise all three calls above, an empty parent, a depth beyond the root,
+   an invalid depth and a denied ancestor. Check that a change in 1 is
+   readable from 3 at depth 2 even though 3 received no notice.
+5. Compare [delivery roles and repeated bytes](../../memos/posts/2027-01-02-hosted-delivery.md)
    separately. Check that routine questions need no reads and a decision
    affected by an edit uses the latest guidance. Count bytes fetched by
    tools separately from automatic delivery. Zero injected bytes alone
