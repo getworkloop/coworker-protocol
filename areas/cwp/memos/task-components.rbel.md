@@ -296,3 +296,56 @@ Remounting starts from the new initial input.
 The local checks concern state and evaluation. Releasing an actual
 query also requires the host to reconcile demand after dispatch and
 unmount. A closed disclosure alone cannot prove a subscription ended.
+
+## Follow a project through reordering
+
+Three project records carry CWP revision addresses. The host supplies
+a parent and a stable declaration site, `project-row`. The
+[instance mapper](../component-instances.rbel.md) derives identity from
+the source entity before projecting its title and children. Changing
+the name, revision or position does not change the instance key.
+
+```rbel code
+(require "~@/areas/cwp/component-instances.rbel.md")
+```
+
+An optional navigation entry scopes the parent. Reconciliation happens
+before rendering and drops departed keys. The map carries the binding
+for each instance into its closure. Only an expanded child asks for
+the corresponding backlog.
+
+```rbel code
+(define-function project-parent (entry)
+  (if entry (list entry 'projects) 'projects))
+
+(define-function project-key (item (optional entry))
+  (component/instance-key (project-parent entry) 'project-row item))
+(export project-key)
+
+(define-function project-options (item)
+  `((title ,(record/get item 'name))))
+
+(define-function reconcile-projects (instances items (optional entry))
+  (component/reconcile instances (project-parent entry) 'project-row
+                       items ~disclosure project-options))
+(export project-options)
+(export reconcile-projects)
+
+(define-function project-list (instances items (optional entry))
+  <~bfds/Stack>
+    (component/map-instances instances (project-parent entry) 'project-row
+      items ~disclosure
+      (function (disclosure item)
+        <disclosure (project-options item)>
+          <~task-list `((tasks ,(record/get item 'backlog)) (row ,~task-row)) />
+        </disclosure>))
+  </~bfds/Stack>)
+(export project-list)
+
+```
+
+## Separate identity from invalidation
+
+Moving rows preserves their dependencies. A new revision invalidates
+only the affected project. Changes to authorization or local inputs
+also invalidate that project. The host must reauthorize actual reads.

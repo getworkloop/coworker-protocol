@@ -175,3 +175,119 @@ Remounting starts from the new initial input.
       ((bfds/Button ((variant ghost) (onClick (toggle one expanded))) ("Completed"))
        ("Visible"))))
 ```
+
+## Reordering and replacement
+
+```rbel code
+(set reconcile-projects task-components/reconcile-projects)
+(set project-list task-components/project-list)
+(set project-key task-components/project-key)
+(set project-options task-components/project-options)
+```
+
+```rbel code
+(set projects
+  '(((revision_ref cwp://01940000-0000-7000-8000-000000000032@01940000-0000-7000-8000-000000000132)
+     (name "Acme") (backlog (((summary "Ship") (status assigned)))))
+    ((revision_ref cwp://01940000-0000-7000-8000-000000000033@01940000-0000-7000-8000-000000000133)
+     (name "Globex") (backlog (((summary "Review") (status draft)))))
+    ((revision_ref cwp://01940000-0000-7000-8000-000000000034@01940000-0000-7000-8000-000000000134)
+     (name "Initech") (backlog nil))))
+(export projects)
+
+(set reordered (list (third projects) (first projects) (second projects)))
+(set renamed
+  (list (first reordered)
+        (record/with (second reordered) 'name "Acme Labs"
+          'revision_ref 'cwp://01940000-0000-7000-8000-000000000032@01940000-0000-7000-8000-000000000232)
+        (third reordered)))
+(set replaced
+  (list (first reordered)
+        '((revision_ref cwp://01940000-0000-7000-8000-000000000035@01940000-0000-7000-8000-000000000135)
+          (name "Umbrella") (backlog nil))
+        (third reordered)))
+(export reordered)
+(export renamed)
+(export replaced)
+
+(define-function project-stacks (instances items)
+  (first (third (render/tree (project-list instances items)))))
+
+(define-function project-labels (stacks)
+  (map stacks (function (stack) (first (third (first (third stack)))))))
+```
+
+Click the first disclosure. Acme alone stays open through a move and
+a rename. Its button still targets the original entity. The replacement
+starts closed and cannot receive the departed instance’s event.
+
+```rbel example=stable-project-disclosure
+(with (initial (reconcile-projects nil projects)
+       event (button-event (first (project-stacks initial projects)))
+       expanded (update-page initial event)
+       moved (reconcile-projects expanded reordered)
+       revised (reconcile-projects moved renamed)
+       fresh (reconcile-projects revised replaced)
+       moved-rows (project-stacks moved reordered)
+       revised-rows (project-stacks revised renamed))
+  (list (visible-sections (project-stacks expanded projects))
+        (project-labels moved-rows) (visible-sections moved-rows)
+        (project-labels revised-rows) (visible-sections revised-rows)
+        (= event (button-event (second revised-rows)))
+        (visible-sections (project-stacks fresh replaced))
+        (safe (update-page fresh event))))
+=> ((t nil nil) ("Initech" "Acme" "Globex") (nil t nil)
+    ("Initech" "Acme Labs" "Globex") (nil t nil) t (nil nil nil) nil)
+```
+
+## Separate identity from invalidation
+
+Moving rows preserves their dependencies. A new revision invalidates
+only the affected project. Changes to authorization or local inputs
+also invalidate that project. The host must reauthorize actual reads.
+
+```rbel example=project-dependencies
+(with (acme (project-key (first projects))
+       auth (function (item) 'allowed)
+       local (function (key item) 'small)
+       tokens (function (items grant size)
+                (component/dependencies 'projects 'project-row items grant size))
+       original (tokens projects auth local)
+       changed (function (next) (component/invalidated original next)))
+  (list (changed (tokens reordered auth local))
+        (= (list acme) (changed (tokens renamed auth local)))
+        (= (list acme)
+           (changed (tokens projects
+                      (function (item) (if (= acme (project-key item)) 'denied 'allowed))
+                      local)))
+        (= (list acme)
+           (changed (tokens projects auth
+                      (function (key item) (if (= acme key) 'large 'small)))))))
+=> (nil t t t)
+```
+
+The same project can appear in another declaration or parent with
+independent state. Within one site, reject duplicate identities unless
+the caller supplies stable distinguishing keys. A title alone cannot
+identify a stateful item.
+
+```rbel example=project-key-boundaries
+(with (item (first projects)
+       one (list item)
+       at (function (instances parent site)
+            (component/reconcile instances parent site one ~disclosure project-options))
+       start (at (at (at nil 'projects 'project-row) 'projects 'aside) 'other 'project-row)
+       opened (update-page start (list 'toggle (project-key item) 'expanded))
+       state-of (function (parent site)
+                   (record/get (record/get opened (component/instance-key parent site item))
+                               'expanded)))
+  (list (state-of 'projects 'project-row) (state-of 'projects 'aside)
+        (state-of 'other 'project-row)
+        (try reason (reconcile-projects nil (list item item)) reason 'accepted)
+        (try reason (reconcile-projects nil '(((name "Acme")))) reason 'accepted)
+        (length (component/reconcile nil 'projects 'project-row
+                  (list (record/with item 'placement 'pinned)
+                        (record/with item 'placement 'regular))
+                  ~disclosure project-options (function (row) (record/get row 'placement))))))
+=> (t nil nil ambiguous-component-key missing-component-key 2)
+```
