@@ -49,22 +49,25 @@ Proposed tool description for `cwr_read_intent`:
 
 > Discover what this conversation is trying to achieve, who benefits,
 > and which constraints and tradeoffs matter. Read current local intent
-> or include inherited guidance from parent conversations. Distant
-> ancestors can change without a local notice.
+> or include inherited guidance. Set `ancestors` to a count for nearby
+> guidance or `"all"` for the full intent chain through the root.
 
 Both arguments are optional. `conversation_ref` defaults to the active
-conversation. `max_depth` counts parent links from that starting point.
-It defaults to zero and accepts only nonnegative integers.
+conversation. The starting conversation is always included. `ancestors`
+defaults to 0 and accepts a nonnegative integer or `"all"`. Only the
+selected conversation's direct line of ancestry is in scope.
 
 | Call from conversation 3 | Levels returned, rootmost first |
 | --- | --- |
 | `cwr_read_intent({})` | 3 |
-| `cwr_read_intent({"max_depth": 1})` | 2 → 3 |
-| `cwr_read_intent({"max_depth": 2})` | 1 → 2 → 3 |
+| `cwr_read_intent({"ancestors": 1})` | 2 → 3 |
+| `cwr_read_intent({"ancestors": 2})` | 1 → 2 → 3 |
+| `cwr_read_intent({"ancestors": "all"})` | 1 → 2 → 3, regardless of how many ancestors the caller knew about |
 
 Stop at the root. Empty levels still count. Each level includes its
 reference, revision and ordered bullets. Resolve the path at read time.
-Read depth is independent of the one-level limit on notices.
+The one-level limit on notices does not limit reads. More distant
+ancestors can change silently.
 
 The [existing read action](conversation-metadata.md#edit-from-a-coworker-turn)
 reads one conversation. Preserve its interface. Apply its
@@ -118,9 +121,10 @@ reads for the coworkers that rely on them.
    the active request and current references. Report capacity limits without
    silently truncating the original or falling back to user input.
 4. Inspect the advertised tool schema with no intent-specific prompt.
-   Exercise all three calls above, an empty parent, a depth beyond the root,
-   an invalid depth and a denied ancestor. Check that a change in 1 is
-   readable from 3 at depth 2 even though 3 received no notice.
+   Exercise all four calls above, an empty parent, a count beyond the root,
+   an invalid count and a denied ancestor. From 4 in a longer chain,
+   verify that 2 ancestors returns 2 → 3 → 4 and `"all"` returns 1 → 2 → 3 → 4.
+   A change in 1 remains readable from 3 even though 3 received no notice.
 5. Compare [delivery roles and repeated bytes](../../memos/posts/2027-01-02-hosted-delivery.md)
    separately. Check that routine questions need no reads and a decision
    affected by an edit uses the latest guidance. Count bytes fetched by
