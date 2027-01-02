@@ -66,7 +66,7 @@ if __name__ == "__main__":
         assert run(root, "(coworkers)\n", timeout=600) == "=> (echo mirror)\n"
         interactive(root)
         print("Interactive ask and redefinition passed", flush=True)
-        error = run(root, """(do (def echo-transform (text) (err 'interrupted)) (ask 'echo "retry"))
+        error = run(root, """(do (def echo-transform (text) (error 'interrupted)) (ask 'echo "retry"))
 """, ok=False)
         assert "interrupted" in error, error
         expected = '=> ((console "hello") (echo "HELLO") (console "hello") (echo "olleh") (console "retry") (echo "RETRY"))\n'
@@ -77,15 +77,15 @@ if __name__ == "__main__":
         os.environ["RBEL_LOG"] = str(root / "new.sqlite")
         (root / "third.rbel.md").write_text("""```rbel code=worker
 (namespace nil)
-(def greet (text) (append "Hi " text))
+(define-function greet (text) (append "Hi " text))
 ```
 """)
         pack = root / "cwp.rbel.md"
         pack.write_text(pack.read_text().replace("(echo mirror)", "(echo mirror greeter)"))
         setup = root / "cwr.rbel.md"
-        setup.write_text(setup.read_text().replace("(def project/open", '(require "third.rbel.md")\n(def project/open')
-                         .replace("'mirror (fn (text) (mirror-transform text))",
-                                  "'mirror (fn (text) (mirror-transform text)) 'greeter greet"))
+        setup.write_text(setup.read_text().replace("(define-function project/open", '(require "third.rbel.md")\n(define-function project/open')
+                         .replace("'mirror (function (text) (mirror-transform text))",
+                                  "'mirror (function (text) (mirror-transform text)) 'greeter greet"))
         assert run(root, """(ask 'mirror "abc")
 (ask 'greeter "Sam")
 """) == '=> "cba"\n=> "Hi Sam"\n'
