@@ -19,9 +19,24 @@ unchanged.
 Events describe state changes. They never impersonate a participant,
 request a reply or start inference by themselves. Deliver pending events
 before the next request in a separate events field of `cwr_deliver`.
-Include the affected conversation reference, local or ancestor scope,
+Include the affected conversation reference, local or direct-parent scope,
 current revision and editor when visible and known. If edits coalesce,
 attribute only the latest edit. Never include bullet text or excerpts.
+
+## Notices travel one level
+
+For 1 → 2 → 3, each conversation is the parent of the next.
+
+| Change | Conversation 1 | Conversation 2 | Conversation 3 |
+| --- | --- | --- | --- |
+| Someone edits 1 | Intent updated | Parent intent updated | No event |
+| 2 receives or reads the notice | No event | No new revision | No event |
+| Someone edits 2 | No event | Intent updated | Parent intent updated |
+
+Only a change to a conversation’s own intent can notify its direct
+children. Receiving a notice never changes local intent or forwards the
+event. Neither event wakes a coworker, schedules work or triggers a watch.
+A pending notice waits for an independently triggered turn.
 
 ## When to read
 
@@ -31,7 +46,9 @@ Suggested stable coworker instructions:
 > making a tradeoff that could affect others. Start with the most specific
 > relevant conversation and check inherited guidance as needed. A change
 > notice makes earlier guidance for that level stale. Read it again before
-> relying on it. If you can answer from the request alone, go ahead.
+> relying on it. More distant ancestors can change silently. Check their
+> current intent if a decision depends on it. If you can answer from the
+> request alone, go ahead.
 
 Discover the [intent read action](conversation-metadata.md#edit-from-a-coworker-turn)
 with `cwr_list_actions` and invoke it with the affected `conversation_ref`.
@@ -52,13 +69,13 @@ reads for the coworkers that rely on them.
 ## How CWR keeps references current
 
 - On first delivery, provide the authorized root-to-leaf list of conversation
-  references and revisions, including empty levels. Include title, parent,
+  references. Include revisions only for the current conversation and its
+  direct parent, even when empty. Include title, parent,
   branch source and summary where visible. No automatic intent read.
-- On continuation, compare the current authorized path with the last
+- On continuation, compare only local and direct-parent revisions with the last
   acknowledged delivery for this graph, conversation, coworker and provider
-  thread. Signal changed revisions, including a level cleared of all bullets.
-  Unchanged levels need no event. A delivered notice does not establish that a read occurred
-  or succeeded.
+  thread. Include clears. Never synthesize a notice from a distant
+  ancestor’s revision, even after recovery. A notice does not confirm a read.
 - On a move, replace the list even if revision numbers match. Retire all
   former ancestors that no longer apply. After compaction, replacement or
   uncertain continuity, reissue current references so missed notices cannot
@@ -77,7 +94,10 @@ reads for the coworkers that rely on them.
    message and applicable reply, schedule and watch references. Replay missed
    posts once in order. Preserve assistant replies as assistant history.
    Verify zero user-role copies of participant content.
-2. Run the example above. Check a clear, move, denied parent read, missed
+2. Run the three-level example. Assert zero wakes and zero watch triggers.
+   After editing 1, invoke 3 independently and check for no notice, even
+   after 2 reads the update. Edit 2 and verify one parent notice on 3’s
+   next independent turn. Check a clear, move, denied parent read, missed
    event and failed injection. Advance delivery state only on acknowledgement.
    On uncertain delivery rebuild from authorized records and preserve the
    invocation identity. Verify one published reply.
