@@ -247,3 +247,22 @@ Build, docs, design and launch each posted an extra note repeating their
 answer. The parent requested a second review in conversation 54 (71 → 74).
 Both reviews agreed. These were separate posts and requests, so retry
 protection did not combine them.
+
+## Authorize a move
+
+Moves are off by default. In a coordination-enabled room, the operator
+can grant a member authority over both sides using numeric scopes.
+For example, add these rows inside the existing grants list to let Dan
+move work between the subtrees rooted at 7 and 12.
+
+    ("allow" "dan" 7 "move")
+    ("allow" "dan" 12 "move")
+
+A denial anywhere on either parent path or on any affected branch wins.
+Use a numeric scope for this human operation. The special Assistant
+`"tree"` scope does not authorize moves. The old parent, destination
+and moved subtree must have matching participants. The branch and both
+parents must be open, the subtree idle and the destination outside it.
+The [preview](conversation-intent.md#move-a-branch-under-a-different-intent)
+shows the current and proposed intent chains. Actions still check both
+endpoints, descendant relationships, participation and session grants.

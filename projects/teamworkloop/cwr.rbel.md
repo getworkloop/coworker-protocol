@@ -525,6 +525,13 @@ a branch created by someone else.
 (define-function original-title (row)
   (or (first (drop row 7)) (second row)))
 
+(define-function same-creation? (prior title parent source)
+  (let birth (find (reverse (record/get (saved-data instance (directory-ref instance)) 'moves))
+               (function (event) (= (first prior) (first event))))
+    (and (= title (original-title prior))
+         (= parent (if birth (second birth) (third prior)))
+         (or (= source -1) (= source (third (rest (or birth prior))))))))
+
 (define-function insert--conversation (rows name key title parent source)
   (with (ref (cwr/create--conversation (first member-writers)
                 (cwr/get--graph-resource-ref draft-graph 'threads))
@@ -537,8 +544,8 @@ a branch created by someone else.
     (with (rows (room-directory)
             prior (find rows (function (r) (= (take (drop r 5) 2) (list name key))))
             root (get parent rows))
-      (if prior (when (and (= title (original-title prior)) (= parent (third prior))
-                          (or (= source -1) (= source (third (rest prior))))) prior)
+      (if prior
+          (when (same-creation? prior title parent source) prior)
           ; Channel creation is serialized with branch creation and replay.
           (= parent 0)
           (unless (find rows (function (row) (and (= (third row) 0) (= (second row) title))))
@@ -1094,6 +1101,85 @@ on every turn, even when the session has already replayed its history.
   (filter (record/get thread 'participants)
     (function (member) (not (identical? member 'scheduler)))))
 
+```
+
+## Resolve governing intent and move an idle branch
+
+Read every level at the current checkpoint. Never skip a hidden ancestor
+and present the remaining levels as a complete chain. An empty intent
+still has a position in the chain.
+
+```rbel code=governance
+(define-function intent-chain (rows id actor audience)
+  (let chain (map (room-store/ancestry rows id) (function (n)
+    (with (ref (cwr/create--ref instance 'conversation n)
+           data (shared-data actor ref audience)
+           intent (record/get data 'intent))
+      (when data (list n (second (get n rows)) (record/get intent 'revision 0)
+                       (or (record/get intent 'bullets) 'empty-list))))))
+    (when (all? chain (function (level) level)) chain)))
+
+(define-function move-plan (rows name id from to rules)
+  (with (old (get id rows) dest (get to rows)
+         path (room-store/ancestry rows id)
+         next-path (room-store/ancestry rows to)
+         actor (text-to-symbol name)
+         read (function (n) (shared-data actor (cwr/create--ref instance 'conversation n) nil))
+         audience (turn-audience (read id))
+         allow (function (p) (cwp/grants/permits? rules name p "move"))
+         open (function (row) (= (first (drop row 4)) "open")))
+    (when (and coordination-enabled old dest (> from 0) (= from (third old))
+               (not (= from to)) (not (contains? next-path id))
+               (open old) (open dest) (open (get from rows))
+               (allow (room-store/ancestry rows from)) (allow path) (allow next-path))
+      (with (branch (append (list id (second old) to 0) (drop old 4))
+             updated (map rows (function (r) (if (= id (first r)) branch r)))
+             subtree (filter rows (function (r) (contains? (room-store/ancestry rows (first r)) id)))
+             ids (map subtree first)
+             before (intent-chain rows id actor audience)
+             after (intent-chain updated id actor audience))
+        (when (and before after audience
+                   (all? ids (function (n) (and (allow (room-store/ancestry rows n))
+                                                 (allow (room-store/ancestry updated n)))))
+                   (all? (append (list from to) ids) (function (n)
+                     (let people (turn-audience (read n))
+                       (and (= (length audience) (length people))
+                            (all? people (function (person) (contains? audience person)))))))
+                   (not (any? pending-work (function (work)
+                     (contains? ids (third (record/get (saved-data instance work) 'conversation_ref)))))))
+          (list updated branch before after))))))
+
+(define-function govern (name id request rules now)
+  (edit (function ()
+    (with (rows (room-directory) (from to expected reason) request
+           checkpoint (first (cwr/get--graph-state instance))
+           actor (first (cwr/resolve--session (member-session name member-sessions)))
+           ref (directory-ref draft-graph)
+           moves (record/get (saved-data draft-graph ref) 'moves))
+      (if (= to 0)
+          (let chain (intent-chain rows id actor nil)
+            (when chain
+              (list checkpoint chain 'empty-list
+                (or (filter moves (function (event)
+                      (and (= id (first event))
+                           (or (= 0 (third (rest event)))
+                               (contains? (visible-messages name (cwr/create--ref instance 'conversation (second event)))
+                                 (cwr/create--ref instance 'message (third (rest event)))))
+                           (all? (take (rest event) 2) (function (n)
+                             (shared-data actor (cwr/create--ref instance 'conversation n) nil))))))
+                    'empty-list))))
+          (and (pair? rules) (or (= expected 0) (= expected checkpoint)))
+          (let plan (move-plan rows name id from to rules)
+            (when plan
+              (let (updated branch before after) plan
+                (if (= expected 0) (list checkpoint before after 'empty-list)
+                    (let event (list id from to (third (rest (get id rows))) name now reason)
+                      (room-store/separate--directory draft-graph first-conversation)
+                      (room-store/save--directory draft-graph (directory-ref draft-graph) updated nil (prepend moves event))
+                      (desktop-row branch)))))))))))
+```
+
+```rbel code=deliver-turn
 (define-function undelivered (target through source mode coworker)
   (with (actor (text-to-symbol (or coworker "assistant"))
          reader (responder-reader actor)
@@ -1126,6 +1212,7 @@ on every turn, even when the session has already replayed its history.
         'question question
         'origin (when (and (= through 0) readable) (safe (read-message readable)))
         'model (record/get (record/get settings 'preferences) 'model)
+        'chain (when question (intent-chain directory (third target) actor participants))
         'title (when question (second row))
         'parent (when (and question parent)
                   (record/create 'id parent-id 'title (second parent)
@@ -1947,8 +2034,7 @@ additional responders the caller has permission to include.
                  (provider-history? 'assistant ref participants))
       (error 'unavailable))
     (if prior
-        (when (and (= text (original-title prior)) (= (third parent) (third prior))
-                   (= source (third (rest prior))))
+        (when (same-creation? prior text (third parent) source)
           (list 'branch (first prior)))
         (let row (coordinate-edit (function ()
           (with (child (cwr/create--conversation assistant-writer
@@ -2303,7 +2389,7 @@ an assistant can invite another coworker or run scheduled work.
   (directory-index name attention (member-directory name)))
 
 (define-function desktop-capabilities (enabled)
-  (let capabilities '("capabilities-v1" "thread-source-v1" "conversation-metadata-v1" "conversation-intent-v1"
+  (let capabilities '("capabilities-v1" "thread-source-v1" "conversation-metadata-v1" "conversation-intent-v1" "intent-chain-v1"
                       "observations-v1" "observation-stream-v1" "reactions-v1" "reaction-stream-v1"
                       "attach" "create-channel" "create" "rename" "archive"
                       "list-coworkers" "duplicate-coworker" "edit-coworker"
@@ -2387,6 +2473,8 @@ value selects the conversation and defaults to room 1.
            target (cwr/create--ref instance 'conversation n))
     (if (and enabled coordination-enabled (= op "coordinate"))
         (safe (coordinate name n key text (second extra) (= (third extra) 1)))
+        (= op "govern")
+        (safe (govern name n text (second extra) (third extra)))
         (= op "conversation-metadata")
         (edit (function () (metadata-reply name key target text (second extra))))
         (= op "conversation-intent")
@@ -2514,7 +2602,8 @@ Work updates and Desktop replay versions stay out of the model's history.
                                      (or (record/get parent 'source) 0)) 'empty-list)
                     (record/get turn 'summary)
                     (if (and schedule (identical? (second schedule) 'watch))
-                        (third (record/get (saved-data instance schedule) 'branch)) 0))
+                        (third (record/get (saved-data instance schedule) 'branch)) 0)
+                    (or (record/get turn 'chain) 'empty-list))
               'empty-list))))
 ```
 

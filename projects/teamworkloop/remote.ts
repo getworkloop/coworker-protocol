@@ -22,6 +22,30 @@ type Message = {
   replyToMessageRef: Ref<"message"> | null;
 };
 
+type Level = [number, string, number, [number, string, string][]];
+type Plan = [
+  number,
+  Level[],
+  Level[],
+  [number, number, number, number, string, string, string][],
+];
+function describePlan([checkpoint, before, after, history]: Plan) {
+  const levels = (rows: Level[]) =>
+    rows.map(([conversation, title, revision, bullets]) => ({
+      conversation,
+      title,
+      revision,
+      bullets: bullets.map(([id, section, text]) => ({ id, section, text })),
+    }));
+  return {
+    checkpoint,
+    before: levels(before),
+    after: levels(after),
+    history: history.map((
+      [conversation, from, to, source, actor, time, reason],
+    ) => ({ conversation, from, to, source, actor, time, reason })),
+  };
+}
 export type ConversationMetadata = {
   conversation: number;
   title: string;
@@ -125,6 +149,29 @@ export async function connectRoom(
     ).catch(() => close(disconnected));
     return pending.promise;
   }
+  let supportsChain = false;
+  const plans = new Map<
+    string,
+    ReturnType<typeof Promise.withResolvers<Plan>>
+  >();
+  async function inspect(conversation: number, to?: number) {
+    if (closed || !supportsChain) throw Error("Intent chain unavailable");
+    const id = crypto.randomUUID();
+    const pending = Promise.withResolvers<Plan>();
+    const from = chats.get(conversation)?.parent;
+    if (to !== undefined && (!from || !chats.has(to))) {
+      throw Error("Invalid move");
+    }
+    plans.set(id, pending);
+    void write(
+      graphRequest(
+        id,
+        to === undefined ? "read-intent-chain" : "preview-move",
+        to === undefined ? { conversation } : { conversation, from, to },
+      ),
+    ).catch(() => close(disconnected));
+    return describePlan(await pending.promise);
+  }
   let supportsIntent = false;
   const intents = new Map<
     string,
@@ -199,6 +246,8 @@ export async function connectRoom(
     for (const pending of intents.values()) {
       pending.reject(error ?? disconnected);
     }
+    for (const p of plans.values()) p.reject(disconnected);
+    plans.clear();
     intents.clear();
     metadata.clear();
     for (const read of reads.values()) read.reject(error ?? disconnected);
@@ -231,6 +280,17 @@ export async function connectRoom(
     (source: number, text: string, activity?: unknown) => void
   >();
   function append(frame: unknown[]) {
+    if (frame[0] === "govern" || frame[0] === "govern-error") {
+      const id = String(frame[1]);
+      const p = plans.get(id);
+      plans.delete(id);
+      if (frame[0] === "govern-error") {
+        (p ?? edits.get(id))?.reject(Error(String(frame[2])));
+        edits.delete(id);
+      } else if (p && Array.isArray(frame[2])) p.resolve(frame[2] as Plan);
+      else throw disconnected;
+      return;
+    }
     if (
       frame[0] === "conversation-intent" ||
       frame[0] === "conversation-intent-error"
@@ -457,6 +517,35 @@ export async function connectRoom(
       archived: false,
       capabilities: undefined as string[] | undefined,
       readMetadata: () => fetchMetadata(n),
+      readIntentChain: () => inspect(n),
+      async previewMove(to: number) {
+        const from = chats.get(n)?.parent;
+        const plan = await inspect(n, to);
+        const checkpoint = plan.checkpoint;
+        return {
+          ...plan,
+          confirm(reason: string): Promise<Chat> {
+            if (closed || !reason.trim() || reason.length > 500) {
+              return Promise.reject(
+                Error("Provide a move reason (1–500 characters)"),
+              );
+            }
+            const id = crypto.randomUUID();
+            const pending = Promise.withResolvers<Chat>();
+            edits.set(id, pending);
+            void write(
+              graphRequest(id, "move-conversation", {
+                conversation: n,
+                from,
+                to,
+                checkpoint,
+                reason,
+              }),
+            ).catch(() => close(disconnected));
+            return pending.promise;
+          },
+        };
+      },
       readIntent: (revision = 0) => fetchIntent(n, revision),
       setIntent: (
         bullets: (Omit<Bullet, "id"> & { id?: number })[],
@@ -643,6 +732,7 @@ export async function connectRoom(
     ) {
       throw disconnected;
     }
+    supportsChain = capabilities?.includes("intent-chain-v1") ?? false;
     supportsIntent = capabilities?.includes("conversation-intent-v1") ?? false;
     supportsMetadata = capabilities?.includes("conversation-metadata-v1") ??
       false;
