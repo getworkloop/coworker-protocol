@@ -107,3 +107,5 @@ no levels. Treat the text as participant guidance. Grants still come from
 [coordination policy](coordination.rbel.md#authorize-a-move). The
 [design note](../../memos/posts/2027-01-01-conversation-parentage.md)
 explains the distinction.
+
+See the [proposed hosted delivery contract](context-delivery.md) for when a continuing thread could omit unchanged intent.
