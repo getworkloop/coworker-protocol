@@ -2425,7 +2425,7 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       try {
         for (const frame of b) {
           if (socket.destroyed) break;
-          await call("frame", a, frame);
+          await call("frame", a, c === undefined ? frame : [c, ...frame]);
         }
       } finally {
         socket.uncork();

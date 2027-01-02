@@ -1384,8 +1384,10 @@ on a spare reader, leaving the last reader available for attention.
 A live reaction update supersedes the pinned result for that message.
 When readers are busy, these scans can still block the writer.
 
-The writer caches each member's authorized Desktop catalog only at the
-current graph checkpoint. Any commit forces a rebuild on the next read.
+The writer caches each member's authorized Desktop catalog and read
+positions at the current graph checkpoint. Any commit forces a rebuild
+on the next read. The host sends up to 32 subscription frames per
+adapter call and preserves their order before sending `stops-ready`.
 Even a delta with no new posts sends all visible conversations. See
 [why the catalog walks matter](../../memos/posts/2027-01-02-empty-delta.md).
 

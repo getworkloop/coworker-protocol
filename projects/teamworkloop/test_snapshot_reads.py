@@ -37,6 +37,21 @@ def reader(db):
 
 
 class SnapshotReads(unittest.TestCase):
+    def test_position_snapshots_follow_actor_and_checkpoint(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with store_session(Path(tmp) / "room.sqlite", "launch") as writer:
+                message = writer("send", "dan", "one", "first", 1, 1)[1][1][3][2]
+                writer("desktop-catalog", "dan")
+                self.assertEqual(writer("positions", "dan"), ["positions", [1, 0]])
+                writer("read-through", dict(member="dan", conversation=1, message=message))
+                position = writer("log-position")
+                for member in ("dan", "randall", "dan"):
+                    self.assertEqual(writer("positions", member),
+                                     ["positions", [1, message if member == "dan" else 0]])
+                self.assertEqual(writer("log-position"), position)
+                room = writer("create-channel", "dan", "empty", "#empty", 0, 0)[1]
+                self.assertEqual(writer("positions", "dan"), ["positions", [1, message], [room, 0]])
+
     def test_sidebar_matches_member_reads_at_pin(self):
         with tempfile.TemporaryDirectory() as tmp:
             db = Path(tmp) / "room.sqlite"

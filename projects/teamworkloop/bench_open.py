@@ -36,7 +36,8 @@ def seed(path, uuid_ids=False):
 
 
 def measure(path):
-    operations = ("desktop-catalog", "history-index", "history-attention", "reaction-history")
+    operations = ("desktop-catalog", "history-index", "positions", "schedules", "stops",
+                  "pending", "history-attention", "reaction-history")
     samples = {op: [] for op in operations}
     digests = {}
     start = monotonic()
@@ -54,6 +55,7 @@ def measure(path):
         if position != call("log-position"):
             raise RuntimeError("Opening reads advanced the graph")
     print(json.dumps(dict(startup=round(startup, 4), digests=digests,
+                          first_seconds={k: round(v[0], 4) for k, v in samples.items()},
                           median_seconds={k: round(statistics.median(v), 4)
                                           for k, v in samples.items()})))
 
