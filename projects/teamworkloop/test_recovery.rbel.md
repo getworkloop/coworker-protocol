@@ -30,6 +30,20 @@ actual stored entries around replay and the rejected revision.
 (say "Passed recovery, retries, stale writes, revision and incremental reader checks")
 ```
 
+## Keep a private entity through a room checkpoint
+
+Run the [mixed room](entity-room.rbel.md) twice. Reading the budget and
+retrying the post in a fresh process must leave the entire log unchanged.
+
+```rbel code
+(set database (append fixture/root "/entity-room.sqlite")
+     mixed (append project "/entity-room.rbel.md"))
+(verify-run mixed "preserved")
+(let saved (entries)
+  (verify-run mixed "preserved")
+  (fixture/assert-equal (entries) saved))
+```
+
 ## Recover a room with unfinished work
 
 Use the project protocol directly with no worker. Seed one message before

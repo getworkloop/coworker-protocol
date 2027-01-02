@@ -51,10 +51,12 @@ is performed.
 
 Legacy session calls, Desktop wire references and provider modes remain
 available. The adapter still loads with the runtime. The Desktop host
-continues to operate its original application graph. It does not select
-a Workloop pack or expose a new mixed-graph wire protocol. Its directory
-writer rejects indexed graphs because it only persists the three-field
-Desktop state. Mixed-graph support applies to CWR adapter operations.
+continues to operate its original application graph. Its directory
+writer now uses CWR checkpoints to preserve published entity indexes
+when the graph has them. The [room checkpoint test](../../../projects/teamworkloop/entity-room.rbel.md)
+checks a private entity alongside a message and a read position.
+Installing a pack, changing an existing schema and exposing new Desktop
+operations remain separate choices. See [why the first post failed](../../../memos/posts/2027-01-01-a-room-checkpoint-with-an-entity.md).
 
 ## Reproduce the checks
 

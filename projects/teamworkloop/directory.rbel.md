@@ -8,13 +8,8 @@ If the write fails, readers still see the previous checkpoint.
 ```rbel code
 (namespace room-store)
 (define-function commit--checkpoint (instance checkpoint records sends)
-  ; This host writes a three-field state and cannot preserve a publication index.
-  (when (cwr/entity-plan (cwr/get--graph-state instance)) (error 'expected-desktop-graph))
-  (with (cell (second instance)
-          before (bel/car cell)
-          after (list checkpoint (append records (second before)) sends))
-    (when (bel/cdr cell) ((second cell) checkpoint records sends (third before)))
-    (bel/xar cell after)))
+  ; Preserve the graph's entity and request indexes when the room writes.
+  (cwr/commit--checkpoint instance checkpoint records sends))
 ```
 
 Older rooms store the channel directory on the first conversation.
