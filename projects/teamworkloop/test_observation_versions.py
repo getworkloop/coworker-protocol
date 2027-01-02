@@ -269,7 +269,8 @@ def check_upgrade(root, has_observations):
         "@assistant--edit--intent_bullet", "@assistant--remove--intent_bullet",
         "@assistant--move--intent_bullet",
         "@scheduler--create--schedule", "@scheduler--list--schedules",
-        "@scheduler--get--schedule", "@scheduler--cancel--schedule"]
+        "@scheduler--get--schedule", "@scheduler--cancel--schedule",
+        "@assistant--create--budget", "@assistant--read--budget"]
     assert observation["address"] == observe and reaction["address"] == react
     for offer in (observation, reaction, summary, *intent):
         assert offer["progress"] is None

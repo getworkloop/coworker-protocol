@@ -5,7 +5,11 @@ import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
 import { readValue } from "./wire.ts";
 
 type Pairs = [string, unknown][];
-const target = "@assistant--read--budgeted_title";
+const actions = {
+  read: "@assistant--read--budget",
+  create: "@assistant--create--budget",
+  title: "@assistant--read--budgeted_title",
+};
 const records = Deno.env.get("CODEX_HOME") + "/budget-actions.jsonl";
 const stream = Deno.stdin.readable.pipeThrough(new TextDecoderStream())
   .pipeThrough(new TextLineStream()).getReader();
@@ -56,16 +60,26 @@ while (true) {
     const prefix = "@assistant budget ";
     const message = String(post.text);
     assert(message.startsWith(prefix));
-    const requests: unknown[] = JSON.parse(message.slice(prefix.length));
+    const requests: [keyof typeof actions, object][] = JSON.parse(
+      message.slice(prefix.length),
+    );
     const list = await call("cwr_list_actions", {});
     assert.equal(list.status_code, 200);
-    const offer = (list.result as Pairs[]).map((row) => Object.fromEntries(row))
-      .find((item) => item.address === target);
-    const listed = offer !== undefined;
+    const refs = new Map<string, string>();
+    for (const row of list.result as Pairs[]) {
+      const { address, action_ref } = Object.fromEntries(row);
+      if (!Object.values(actions).includes(String(address))) continue;
+      assert.match(String(action_ref), /^cwp:\/\//);
+      refs.set(String(address), String(action_ref));
+    }
+    assert(refs.has(actions.read) && refs.has(actions.create));
+    const listed = refs.has(actions.title);
     const results = [];
-    for (const input of requests) {
-      // Exercise the advertised UUID and replay via its canonical address.
-      const address = results.length ? target : offer?.action_ref ?? target;
+    for (const [operation, input] of requests) {
+      // The first call uses discovery. Replays use the canonical address.
+      const target = actions[operation];
+      const address = refs.get(target) ?? target;
+      refs.delete(target);
       const { status_code, result } = await call("cwr_invoke_action", {
         address,
         input,
@@ -77,15 +91,11 @@ while (true) {
     }
 
     // The test reads receipts privately. The room sees the first outcome only.
-    const receipt = JSON.stringify({
-      listed,
-      advertisedRef: String(offer?.action_ref).startsWith("cwp://"),
-      results,
-    });
+    const receipt = JSON.stringify({ titleListed: listed, results });
     Deno.writeTextFileSync(records, receipt + "\n", { append: true });
     const { status_code, body } = results[0];
     const text = status_code === 200
-      ? body.title ?? body.state
+      ? body.title ?? body.state ?? JSON.stringify(body)
       : String(status_code);
     send({
       method: "item/completed",

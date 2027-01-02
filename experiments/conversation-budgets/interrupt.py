@@ -1,7 +1,7 @@
 """Stop disposable chat hosts at two store acknowledgements and count real sandbox starts.
 
-Usage: python3 -B interrupt.py CHECKOUT NEW_OUTPUT_DIRECTORY
-Requires the review patch, built rbel-log and TEAMWORKLOOP_TITLE_WASM.
+Run python3 -B experiments/conversation-budgets/interrupt.py CHECKOUT NEW_OUTPUT_DIRECTORY.
+Requires a built rbel-log and TEAMWORKLOOP_TITLE_WASM from the same checkout.
 The injection lives solely in a temporary copy. The original checkout stays untouched.
 """
 from concurrent.futures import ThreadPoolExecutor
@@ -70,7 +70,7 @@ def decode(value):
 
 
 def inspect(db):
-    charges, replies, pending = [], {}, {}
+    charges, usage, replies, pending = [], [], {}, {}
     with closing(sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)) as conn:
         for pos, entry in conn.execute("SELECT position,entry FROM log WHERE position>1 ORDER BY position"):
             row = decode(json.loads(entry))
@@ -81,12 +81,15 @@ def inspect(db):
                     if ref[1] == "title-charge":
                         assert pins and readers == ["randall"]
                         charges.append(dict(key=ref[2], position=pos, version=version, data=data))
+                    if ref[1] == "usage":
+                        assert pins and readers == ["randall"]
+                        usage.append(dict(key=ref[2], position=pos, version=version, data=data))
                     if ref[1] == "response":
                         pending[ref[2]] = data["state"]
                     if ref[1] == "message" and "fulfilled_invocation_ref" in data:
                         replies[ref[2]] = dict(source=data["reply_to_message_ref"][2],
                                                job=data["fulfilled_invocation_ref"][2], text=data["text"])
-    return dict(charges=charges, replies=list(replies.values()), state=list(pending.values()))
+    return dict(charges=charges, usage=usage, replies=list(replies.values()), state=list(pending.values()))
 
 
 def drive(app, home, stage, wait_for):
@@ -108,9 +111,9 @@ def drive(app, home, stage, wait_for):
          "--port", "0", "--assistant"], stdout=logs, stderr=logs, env=env) as host:
         try:
             if wait_for == "crash":
-                assert host.wait(timeout=125) == -signal.SIGKILL
+                assert host.wait(timeout=240) == -signal.SIGKILL
             else:
-                deadline = time.monotonic() + 155
+                deadline = time.monotonic() + 240
                 while host.poll() is None and time.monotonic() < deadline:
                     if wait_for in stdout.read_text():
                         break
@@ -134,14 +137,14 @@ def exercise(app, seed, name):
     limited = name == "exhausted"
     crash = name.startswith("title-")
     limit = 655 if limited else 10000
-    inputs = [{"request_id":"repeat", "max_steps":limit}] * 2
+    inputs = [["title", {"request_id":"repeat", "max_steps":limit}]] * 2 + [["read", {}]]
     with store_session(db, "coordinate-assistant") as call:
         room = call("create", "dan", "branch", "Design review", 1, 0)[1]
         sent = call("ask", "dan", "work", "@assistant budget " + json.dumps(inputs), room, 1)
         assert sent[1] == "queued"
         source_id = call("jobs")[1][4]
     settings = dict(issuer="randall", decision="test-1", valid_from=1, expires_at=4102444800000,
-                    program_scope=room, spend_scope=room, limits=[[1,100000],[room,20000]])
+                    program_scope=room)
     (home / "room/title-budget.json").write_text(json.dumps(settings))
     drive(app, home, name, "crash" if crash else "Completed ")
     first = inspect(db)
@@ -158,7 +161,7 @@ def exercise(app, seed, name):
     calls = [json.loads(x) for x in (home / "launches").read_text().splitlines()]
     assert calls == [dict(args=["Design review"], maximum=limit, grants=[])], calls
     record, = [json.loads(x) for x in (home / "budget-actions.jsonl").read_text().splitlines()]
-    reply, retry = record["results"]
+    reply, retry, usage = record["results"]
     assert reply == retry and reply["status_code"] == 200, record
     result = reply["body"]
     assert [v["data"]["state"] for v in final["charges"]] == (
@@ -166,15 +169,21 @@ def exercise(app, seed, name):
     assert len({v["key"] for v in final["charges"]}) == 1
     charge = final["charges"][-1]["data"]
     if drop:
-        assert result == dict(state="pending", spendable=10000, request_id="repeat")
+        assert result == dict(state="pending", request_id="repeat")
+        assert final["usage"] == []
     else:
         spent = 655 if limited else 656
         assert result["spent"] == spent == limit - charge["remaining"]
-        assert result["released"] == limit - spent and result["spendable"] == 20000 - spent
+        reading, = final["usage"]
+        measured = final["charges"][1]
+        assert (reading["position"], reading["version"]) == (measured["position"], measured["version"])
+        assert reading["data"] == dict(operation=measured["key"], action="@assistant--read--budgeted_title",
+                                       scope=room, unit="rbel_wasm_dispatch", amount=spent)
         assert result["state"] == ("exhausted" if limited else "settled")
+    assert usage == dict(status_code=200, body=dict(unit="rbel_wasm_dispatch", used=0 if drop else spent))
     expected = "pending" if drop else "exhausted" if limited else "Design review"
     assert final["replies"] == [dict(text=expected, job=charge["job"], source=source_id)]
-    report = dict(scenario=name, launches=calls, receipt=result, before_resume=first, final=final)
+    report = dict(scenario=name, launches=calls, receipt=result, budget=usage["body"], before_resume=first, final=final)
     (output / (name + ".json")).write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     print("PASS", name, result, flush=True)
 

@@ -13,6 +13,7 @@ drive the assistant session. The worker may restart between turns.
 (require "~@/pack.rbel.md")
 (require "~@/directory.rbel.md")
 (require "~@/intent.rbel.md")
+(require "~@/budget.rbel.md")
 (require "~@/title-budget.rbel.md")
 ```
 
@@ -192,7 +193,7 @@ creation, sending and invocation, gated by the scope checks below.
           pack (record/with base 'coworkers (append (map (record/get base 'coworkers) install--personal-actions)
                                (when enabled (list teamworkloop/scheduler)))
                  'capabilities (append (record/get base 'capabilities) '(observe--resource react--message add-reaction remove-reaction)
-                     (when title-profile '(define-entities))
+                     (when enabled '(define-entities))
                      (unless enabled '(execute--invocation complete--invocation))))
           access (append '(send-message read-resource) (when enabled '(respond_to--message)))
           setup (record/create 'ref 'launch 'runtime_ref 'local 'parameters nil
@@ -205,7 +206,7 @@ creation, sending and invocation, gated by the scope checks below.
                     (if (= room-members '(randall dan)) '(justin jose)
                         (= room-members '(randall dan justin)) '(jose)))
                   'grants (append
-                            (when title-profile (list (list 'title-setup (first room-members) '(define-entities))))
+                            (when enabled (list (list 'budget-setup (first room-members) '(define-entities))))
                             (map members (function (a) (list (personal-route a) a
                               '(observe--resource react--message add-reaction remove-reaction execute--invocation complete--invocation))))
                             (list (list 'host (first room-members) (prepend access 'create--conversation))
@@ -722,7 +723,7 @@ read the room and that the assistant can answer there.
   (safe (cwr/authorize--operation assistant-reader 'reply_to--message
           (cwr/get--session-grants assistant-reader))))
 
-(define-function can-schedule? (name target)
+(define-function can-request-reply? (name target)
   (safe
     (with (member (member-session name member-sessions)
            grants (cwr/get--session-grants member)
@@ -807,7 +808,7 @@ A lookup leaves the timer alone.
                    (if (and (= op "cancel-schedule") (cancellable? old))
                        (room-store/save--schedule draft-graph ref (record/with old 'status "cancelled"))
                        old))
-                 (and create (> due now) (can-schedule? name target))
+                 (and create (> due now) (can-request-reply? name target))
                  (create--schedule ref name target due text))))))
     (when (and data (not (= op "get-schedule"))) (index--schedule ref))
     (list key data)))
@@ -847,7 +848,7 @@ based on the scheduled time.
     (when (and (= "pending" (record/get data 'status))
                (<= (record/get data 'due) now))
       (with (name (record/get data 'name) target (record/get data 'target))
-        (if (not (can-schedule? name target))
+        (if (not (can-request-reply? name target))
             (do (room-store/save--schedule draft-graph ref
                   (record/with data 'status "skipped" 'reason "destination or access unavailable")) nil)
             (let slot (if (record/get data 'interval)
@@ -1546,7 +1547,7 @@ reader to both rooms cannot publish an old instruction to a new audience.
              audience (turn-audience (cwr/read--adapter-resource assistant-reader origin))
              readers (turn-audience (cwr/read--adapter-resource assistant-reader branch)))
         (and (not (= room id)) (contains? path room)
-             (can-schedule? (record/get data 'name) origin)
+             (can-request-reply? (record/get data 'name) origin)
              (all? (list assistant-reader scheduler-session) (function (session)
                (all? '(send-message respond_to--message) (function (op)
                  (cwr/authorize--operation session op (cwr/get--session-grants session))))))
@@ -1564,7 +1565,7 @@ reader to both rooms cannot publish an old instruction to a new audience.
   (with (work (find pending-work (function (ref) (= key (to-text ref))))
          data (saved-data instance (schedule-origin work))
          allowed (if (record/get data 'branch) (watch-access? data rules)
-                     (can-schedule? (record/get data 'name) (record/get data 'target))))
+                     (can-request-reply? (record/get data 'name) (record/get data 'target))))
     (if allowed (do (edit (function () (mark--schedule work "running"))) '(t))
         (skip work))))
 
@@ -1636,7 +1637,9 @@ branch was already idle. Commit the receipt, post and invocation together.
 ### Bind each call to the active response
 
 Only Assistant has the optional observation and reaction routes. Every
-responder can discover its own conversation actions.
+responder can discover its own conversation actions. Only a room member’s
+active Assistant turn can create or inspect a budget in that conversation.
+Each request is checked against its original message version.
 
 Title reads use an explicit request ID. Reactions and observations also
 need a retry key. Preserve the decimal IDs used by existing receipts and
@@ -1675,9 +1678,10 @@ skip formatting when listing actions.
     (with (caller (record/get (saved-data instance parent) 'caller_ref)
            schedule (find schedule-actions (function (item) (= address (delivery-address (first item)))))
            notification (find notification-actions (function (item) (= address (delivery-address (first item)))))
+           budget? (budget/action? address)
            delivery? (and (identical? actor 'assistant) (contains? room-members caller)
-                          (or (identical? address 'offers) schedule notification)
-                          (can-schedule? (symbol-to-text caller) target))
+                          (or (identical? address 'offers) schedule notification budget?)
+                          (can-request-reply? (symbol-to-text caller) target))
            notifications? (and delivery? coordination-enabled (pair? rules))
            title? (and title-ready (or (identical? address 'offers) (= address title/address))
                        (title/authorized? draft-graph (room-directory) actor room now)))
@@ -1685,13 +1689,16 @@ skip formatting when listing actions.
           (list 'offers prefix source version
                 (when observation (list offered observation))
                 (when reaction (list reaction-address reaction)) delivery? notifications? title?)
-          (and title? (= address title/address))
-          (if (= version (second (cwr/read--application instance actor
-                           (cwr/create--ref instance 'message source)
-                           (first (cwr/get--graph-state instance)))))
+          (or (and budget? delivery?) (and title? (= address title/address)))
+          (if (not (= version (second (cwr/read--application instance actor
+                               (cwr/create--ref instance 'message source)
+                               (first (cwr/get--graph-state instance))))))
+              '(409 "stale")
+              budget?
+              (budget/invoke (first member-writers) (room-directory) room caller address
+                (call-fields '(amount) (read--list-field input)))
               (title/request draft-graph (room-directory) parent source version room
-                             (call-fields '(request_id max_steps) input))
-              '(409 "stale"))
+                             (call-fields '(request_id max_steps) input)))
           (and notification notifications?)
           (notification-action caller target source notification input rules)
           (and delivery? schedule)
@@ -2079,7 +2086,7 @@ the scheduling member’s access on every call, including permission discovery.
                             (= "running" (record/get data 'status))
                             (= work (record/get data 'response))
                             (= origin (record/get data 'target))
-                            (can-schedule? (record/get data 'name) origin))))
+                            (can-request-reply? (record/get data 'name) origin))))
                  (= (length members) (length audience))
                  (all? members (function (actor) (contains? audience actor)))
                  (contains? members 'assistant)
@@ -2396,13 +2403,13 @@ value selects the conversation and defaults to room 1.
         (do
           (edit (function ()
             (title/configure draft-graph (first member-writers) (room-directory) name)))
-          (edit (function () (title/recover draft-graph (room-directory))))
+          (edit (function () (title/recover draft-graph)))
           (set title-ready t)
           (list "ready"))
         (and title-ready (= op "title-reading"))
         (edit (function () (title/measure draft-graph name key text)))
         (and title-ready (= op "title-settle"))
-        (edit (function () (title/settle draft-graph (room-directory) name)))
+        (edit (function () (title/settle draft-graph name)))
         (and enabled coordination-enabled (= op "coordinate"))
         (safe (coordinate name n key text (second extra) (= (third extra) 1)))
         (= op "conversation-metadata")
@@ -2610,12 +2617,13 @@ in the store.
 (define-function worker-action-reply (result)
   (let (kind data . extra) result
     (if (identical? kind 'offers)
-        (let (source version observation reaction scheduler? notifications? title?) extra
+        (let (source version observation reaction member-turn? notifications? title?) extra
           (list 200 (append
             (when observation (list (offer-observation observation source version)))
             (when reaction (list (offer-reaction reaction source version)))
             (map participant-actions (function (item) (offer-details data item)))
-            (when scheduler? (map schedule-actions delivery-offer))
+            (when member-turn? (map schedule-actions delivery-offer))
+            (when member-turn? (budget/offers))
             (when notifications? (map notification-actions delivery-offer))
             (when title? (list (title/offer))))))
         (identical? kind 'watches)

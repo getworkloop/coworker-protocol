@@ -96,6 +96,10 @@ class Participant(unittest.TestCase):
         self.assertNotIn("set--conversation_intent", offers)
         self.assertNotIn('react--message', offers)
         self.assertNotIn("@scheduler--", offers)
+        self.assertNotIn("create--budget", offers)
+        self.assertNotIn("read--budget", offers)
+        self.assertIn("unavailable", invoke("@assistant--create--budget", amount=0))
+        self.assertIn("unavailable", invoke("@assistant--read--budget"))
         self.assertIn('unavailable', invoke('@assistant--set--conversation_summary', conversation=1))
         for action in (summary, intent):
             self.assertIn("denied", invoke(action, conversation=1))

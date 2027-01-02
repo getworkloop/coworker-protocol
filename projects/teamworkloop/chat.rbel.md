@@ -874,9 +874,9 @@ the worker before sharing a successful reaction with subscribers.
 
 ## Record a title reading before returning the receipt
 
-A completed child may still owe a charge after its turn was stopped.
-Settle it first. Only the same active turn may read its stored receipt.
-Without a reading, the claim stays open.
+Save actual usage even when the turn was stopped. Only the same
+active turn may read its stored receipt. Without a reading the
+operation stays pending and has no measured amount.
 
 ```rbel code
 (define-function finish--title (peer (request claim reading))

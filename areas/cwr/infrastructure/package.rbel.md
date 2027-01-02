@@ -109,7 +109,7 @@ If either script moves, update both the list here and the path in
     (documents-for manager '("pack" "organization"))
     (paths manager '("server" "views" "chat" "route" "organizations" "recovery" "import_launch" "import_launch_cli") ".ts")
     (documents-for app '("chat" "common" "coordination-input" "worker" "cwr"
-                     "pack" "assistant" "directory" "intent" "title-budget"))
+                     "pack" "assistant" "directory" "intent" "budget" "title-budget"))
     (paths "areas/rbel/integrations/typescript" '("mod" "sandbox" "sandbox_worker") ".ts")
     (paths app '("graph_manager" "io" "title_budget" "connection_metrics" "intent" "customer_setup" "wire" "existing_graph" "hosted_refs"
                  "uuid_refs" "projects" "graph_ref" "worker_transport" "action_refs" "codex_checkpoint"

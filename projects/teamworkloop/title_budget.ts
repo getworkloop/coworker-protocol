@@ -16,8 +16,6 @@ type TitlePolicy = {
   valid_from: number;
   expires_at: number;
   program_scope: number;
-  spend_scope: number;
-  limits: [number, number][];
 };
 
 function validate(policy: TitlePolicy) {
@@ -29,21 +27,14 @@ function validate(policy: TitlePolicy) {
     valid_from,
     expires_at,
     program_scope,
-    spend_scope,
-    limits,
   } = policy;
   if (
-    Object.keys(policy).length !== 7 ||
+    Object.keys(policy).length !== 5 ||
     typeof issuer !== "string" || !/^[a-z]{1,64}$/.test(issuer) ||
     typeof decision !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(decision) ||
     !Number.isSafeInteger(valid_from) || valid_from < 0 ||
     !positive(expires_at) || expires_at <= valid_from ||
-    !positive(program_scope) || !positive(spend_scope) ||
-    !Array.isArray(limits) || limits.length === 0 ||
-    !limits.every((pair) =>
-      Array.isArray(pair) && pair.length === 2 && positive(pair[0]) &&
-      positive(pair[1]) && pair[1] <= 1_000_000_000
-    ) || limits.length !== new Set(limits.map(([n]) => n)).size
+    !positive(program_scope)
   ) throw Error("Invalid title-budget.json");
   return [
     issuer,
@@ -51,8 +42,6 @@ function validate(policy: TitlePolicy) {
     valid_from,
     expires_at,
     program_scope,
-    spend_scope,
-    limits,
   ];
 }
 

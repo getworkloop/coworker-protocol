@@ -984,6 +984,19 @@ function validSchedule(address: string, input: Record<string, unknown>) {
 
 function actionRequest(room: number, row: unknown[], call: unknown) {
   const [, , address, input] = row;
+  if (
+    address === "@assistant--create--budget" ||
+    address === "@assistant--read--budget"
+  ) {
+    const create = address === "@assistant--create--budget";
+    const { amount } = input as Record<string, unknown>;
+    if (
+      Object.keys(input as object).length !== (create ? 1 : 0) ||
+      (create &&
+        (typeof amount !== "number" || !Number.isSafeInteger(amount) ||
+          amount < 0))
+    ) return Promise.resolve([400, "invalid-input"]);
+  }
   if (address === "@assistant--read--budgeted_title") {
     const { request_id, max_steps } = input as Record<string, unknown>;
     if (

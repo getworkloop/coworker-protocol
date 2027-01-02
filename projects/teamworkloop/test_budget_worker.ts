@@ -7,7 +7,8 @@ import { startTestRoom } from "./test_room.ts";
 type Pair = Awaited<ReturnType<typeof startTestRoom>>;
 type Chat = Pair["a"]["conversations"][number];
 type Call = { status_code: number; body: Record<string, unknown> };
-type Trace = { listed: boolean; advertisedRef: boolean; results: Call[] };
+type Trace = { titleListed: boolean; results: Call[] };
+type Step = ["read" | "create" | "title", object, number?];
 
 const wasm = Deno.env.get("TEAMWORKLOOP_TITLE_WASM");
 assert(wasm && wasm.startsWith("/") && Deno.statSync(wasm).isFile);
@@ -18,8 +19,18 @@ const root = Deno.makeTempDirSync(), folder = root + "/room";
 const records = root + "/budget-actions.jsonl";
 const provider = import.meta.dirname + "/test_budget_provider.ts";
 const quote = (s: string) => "'" + s.replaceAll("'", "'\\''") + "'";
-const ceiling = 20000, maximum = 10000;
+const unit = "rbel_wasm_dispatch", maximum = 10000;
 const request = { request_id: "read", max_steps: maximum };
+const read: Step = ["read", {}], title: Step = ["title", request];
+const blocked: Step = ["title", request, 403];
+const create = (
+  amount: number,
+  code = 200,
+): Step => ["create", { amount }, code];
+const totals = (used: number, amount?: number) =>
+  amount === undefined
+    ? { unit, used }
+    : { unit, used, amount, remaining: amount - used };
 
 async function withRoom<T>(test: (pair: Pair) => Promise<T>) {
   const pair = await startTestRoom(root);
@@ -42,7 +53,8 @@ const traces = (): Trace[] =>
     JSON.parse(s)
   );
 
-async function post(chat: Chat, key: string, inputs: object[]) {
+async function post(chat: Chat, key: string, steps: Step[]) {
+  const inputs = steps.map(([action, input]) => [action, input]);
   const text = "@assistant budget " + JSON.stringify(inputs);
   const sent = await chat.sendMessage(text, key);
   const reply = await sent.completion;
@@ -55,43 +67,42 @@ async function post(chat: Chat, key: string, inputs: object[]) {
 async function invoke(
   chat: Chat,
   key: string,
-  inputs: object[],
-  codes: number[],
+  steps: Step[],
 ) {
   const before = traces().length;
-  const outcome = await post(chat, key, inputs);
+  const outcome = await post(chat, key, steps);
   const log = traces();
   assert.equal(log.length, before + 1, "one provider turn per Desktop request");
-  const { listed, advertisedRef, results } = log[before];
-  assert.deepEqual(results.map((r) => r.status_code), codes);
-  assert.equal(listed, codes[0] !== 403);
-  assert.equal(advertisedRef, listed);
+  const { titleListed, results } = log[before];
+  assert.deepEqual(
+    results.map((r) => r.status_code),
+    steps.map((s) => s[2] ?? 200),
+    key,
+  );
+  assert.equal(titleListed, !steps.includes(blocked), key);
   for (const { status_code, body } of results) {
     if (status_code !== 200) assert.deepEqual(Object.keys(body), ["error"]);
   }
-  return { outcome, results };
+  return { outcome, bodies: results.map((r) => r.body) };
 }
 
-function settled(call: Call, title: string, available: number) {
-  const spent = Number(call.body.spent);
+function settled(body: Call["body"], title: string) {
+  const spent = Number(body.spent);
   assert(Number.isSafeInteger(spent) && spent > 0 && spent <= maximum);
   const receipt = {
     request_id: request.request_id,
     state: "settled",
     title,
     spent,
-    released: maximum - spent,
-    spendable: available - spent,
   };
-  assert.deepEqual(call.body, receipt);
+  assert.deepEqual(body, receipt);
   return receipt;
 }
 
 // Independently project committed versions from the graph, including batches.
-// Only inspect flat fields of the test's title records.
-function chargeVersions() {
+function graph() {
   const db = new DatabaseSync(folder + "/launch.sqlite", { readOnly: true });
-  const charges = [];
+  const charges = [], budgets = [], usage = [];
   try {
     for (
       const { entry } of db.prepare(
@@ -104,25 +115,42 @@ function chargeVersions() {
         assert.equal(commit[1][1], "commit");
         for (const row of commit[3]?.slice(1) ?? []) {
           const kind = row[1][2][1];
-          if (kind !== "title-charge") continue;
-          assert(row[5], "charge must have a definition pin");
+          if (!["title-charge", "budget", "usage"].includes(kind)) continue;
+          assert(
+            row[5],
+            "budget, usage and charge records require a definition pin",
+          );
           assert.deepEqual(row[3], ["list", ["symbol", "randall"]]);
           const data: Record<string, unknown> = {};
           for (const [, key, value] of row[4].slice(1)) {
             data[key[1]] = Array.isArray(value) ? Number(value[1]) : value;
           }
-          charges.push({ id: row[1][3][1], version: row[2][1], data });
+          const id = Number(row[1][3][1]);
+          if (kind === "budget") {
+            assert.deepEqual(data, {
+              scope: id,
+              amount: data.amount,
+              unit,
+              creator: "randall",
+            });
+            budgets.push([id, data.amount]);
+          } else if (kind === "usage") {
+            assert.equal(id, Number(row[2][1]));
+            usage.push({ version: row[2][1], data });
+          } else {
+            charges.push({ id, version: row[2][1], data });
+          }
         }
       }
     }
-    return charges;
+    return { charges, budgets, usage };
   } finally {
     db.close();
   }
 }
 
 function checkCharge(
-  rows: ReturnType<typeof chargeVersions>,
+  rows: ReturnType<typeof graph>["charges"],
   scope: number,
   source: number,
   receipt: ReturnType<typeof settled>,
@@ -142,12 +170,11 @@ function checkCharge(
     assert.equal(data.maximum, maximum);
     assert.equal(data.decision, "test-1");
     assert.equal(data.program_grant, 1);
-    assert.equal(data.spend_grant, 2);
+    assert(!("spend_grant" in data));
   }
-  assert.equal(rows[0].data.spendable, receipt.spendable - receipt.released);
-  assert.equal(rows[1].data.remaining, receipt.released);
-  assert.equal(rows[2].data.remaining, receipt.released);
-  assert.equal(rows[2].data.spendable, receipt.spendable);
+  assert.equal(rows[1].data.remaining, maximum - receipt.spent);
+  assert.equal(rows[2].data.remaining, rows[1].data.remaining);
+  return maximum - Number(rows[2].data.remaining);
 }
 
 async function run(wasm: string) {
@@ -157,15 +184,30 @@ async function run(wasm: string) {
     const left = (await a.createConversation("Design review", parent)).ref[2];
     const right = (await a.createConversation("Launch notes", parent)).ref[2];
     const other = await a.createChannel!("#outside", "other");
-    const off = await invoke(other, "disabled", [request], [403]);
+
+    // With neither a Wasm file nor a title policy, budgets already work.
+    const off = await invoke(other, "disabled", [
+      blocked,
+      read,
+      create(-1, 400),
+      ["create", { amount: 0, scope: left }, 400],
+      ["read", { scope: left }, 400],
+      create(0),
+      create(0),
+      create(1, 409),
+      read,
+    ]);
     assert.equal(off.outcome.text, "403");
+    assert.deepEqual(off.bodies[1], totals(0));
+    for (const i of [5, 6, 8]) assert.deepEqual(off.bodies[i], totals(0, 0));
     return { parent, left, right, outside: other.ref[2] };
   });
-  assert.deepEqual(chargeVersions(), []);
+  assert.deepEqual(graph(), {
+    charges: [],
+    budgets: [[outside, 0]],
+    usage: [],
+  });
 
-  // The outsider has a ceiling of its own. Only the two nested branches
-  // descend from both grants. Their shared parent limits their total spend.
-  const limits = [parent, left, right, outside].map((id) => [id, ceiling]);
   Deno.writeTextFileSync(
     folder + "/title-budget.json",
     JSON.stringify({
@@ -174,96 +216,150 @@ async function run(wasm: string) {
       valid_from: 1,
       expires_at: 4102444800000,
       program_scope: parent,
-      spend_scope: parent,
-      limits: [[1, 100000], ...limits],
     }),
   );
   Deno.env.set("TEAMWORKLOOP_TITLE_WASM", wasm);
   const room = (peer: Pair["a"], id: number) =>
     peer.conversations.find((c) => c.ref[2] === id)!;
-  if (Deno.args.includes("--baseline")) {
-    // A checkout without the integration ignores the same configuration.
-    await withRoom(async ({ a }) => {
-      const off = await invoke(room(a, left), "first", [request], [403]);
-      assert.equal(off.outcome.text, "403");
-    });
-    assert.deepEqual(chargeVersions(), []);
-    console.log(JSON.stringify({ baseline: true, calls: traces() }));
-    return;
-  }
-  const inputs = [
-    request,
-    request,
-    { ...request, max_steps: maximum - 1 },
-    { ...request, scope: right },
+  const steps: Step[] = [
+    title,
+    title,
+    ["title", { ...request, max_steps: maximum - 1 }, 409],
+    ["title", { ...request, scope: right }, 400],
+    read,
+    create(0),
+    read,
   ];
-  const first = await withRoom(async ({ a }) => {
-    const chat = room(a, left);
-    const { outcome, results } = await invoke(chat, "first", inputs, [
-      200,
-      200,
-      409,
-      400,
-    ]);
-    assert.equal(outcome.text, chat.title);
-    const receipt = settled(results[0], chat.title, ceiling);
-    assert.deepEqual(results[1], results[0]);
-    const other = await invoke(room(a, outside), "outside", [request], [403]);
-    assert.equal(other.outcome.text, "403");
-    return { outcome, receipt };
-  });
-  const original = chargeVersions();
-  checkCharge(original, left, first.outcome.source, first.receipt);
 
-  const next = await withRoom(async ({ a, b }) => {
+  const runs = await withRoom(async ({ a, b }) => {
+    const other = await invoke(room(a, outside), "outside", [blocked, read]);
+    assert.equal(other.outcome.text, "403");
+    assert.deepEqual(other.bodies[1], totals(0, 0));
+
+    // The first read has no budget on its path. Both the leaf and parent
+    // must include it when the member subsequently creates their budgets.
+    const chat = room(a, left);
+    const first = await invoke(chat, "first", steps);
+    assert.equal(first.outcome.text, chat.title);
+    const receipt = settled(first.bodies[0], chat.title);
+    assert.deepEqual(first.bodies[1], receipt);
+    assert.deepEqual(first.bodies.slice(4), [
+      totals(receipt.spent),
+      totals(receipt.spent, 0),
+      totals(receipt.spent, 0),
+    ]);
+    const project = await invoke(room(a, parent), "project", [
+      read,
+      create(1),
+      create(1),
+      create(2, 409),
+      read,
+    ]);
+    assert.deepEqual(project.bodies[0], totals(receipt.spent));
+    for (const i of [1, 2, 4]) {
+      assert.deepEqual(project.bodies[i], totals(receipt.spent, 1));
+    }
+    assert(Number(project.bodies[4].remaining) < 0);
+
+    // Already over both budgets, the worker still measures a new response.
+    const again = await invoke(chat, "again", [title, read]);
+    const second = settled(again.bodies[0], chat.title);
+    assert.equal(again.outcome.text, chat.title);
+    assert.deepEqual(again.bodies[1], totals(receipt.spent + second.spent, 0));
+
+    // Another member can invoke the assistant in an unbudgeted sibling.
+    const sibling = room(b, right);
+    const next = await invoke(sibling, "sibling", [title, read]);
+    const third = settled(next.bodies[0], sibling.title);
+    assert.equal(next.outcome.text, sibling.title);
+    assert.notEqual(third.title, receipt.title);
+    assert.deepEqual(next.bodies[1], totals(third.spent));
+    return {
+      first: first.outcome,
+      again: again.outcome,
+      sibling: next.outcome,
+      receipt,
+      second,
+      third,
+    };
+  });
+
+  const original = graph();
+  const { charges, budgets } = original;
+  assert.deepEqual(budgets, [[outside, 0], [left, 0], [parent, 1]]);
+  assert.equal(charges.length, 9);
+  assert.equal(new Set(charges.map((r) => r.id)).size, 3);
+  assert.equal(new Set(charges.map((r) => r.data.job)).size, 3);
+  const first = checkCharge(
+    charges.slice(0, 3),
+    left,
+    runs.first.source,
+    runs.receipt,
+  );
+  const second = checkCharge(
+    charges.slice(3, 6),
+    left,
+    runs.again.source,
+    runs.second,
+  );
+  const third = checkCharge(
+    charges.slice(6),
+    right,
+    runs.sibling.source,
+    runs.third,
+  );
+  assert.deepEqual(
+    original.usage,
+    [first, second, third].map((amount, i) => {
+      const measurement = charges[3 * i + 1];
+      return {
+        version: measurement.version,
+        data: {
+          scope: measurement.data.scope,
+          amount,
+          unit,
+          action: "@assistant--read--budgeted_title",
+          operation: measurement.id,
+        },
+      };
+    }),
+  );
+  const expected = {
+    parent: totals(first + second + third, 1),
+    left: totals(first + second, 0),
+    sibling: totals(third),
+  };
+
+  await withRoom(async ({ a, b }) => {
     const chat = room(a, left);
     const before = traces();
-    assert.deepEqual(await post(chat, "first", inputs), first.outcome);
+    assert.deepEqual(await post(chat, "first", steps), runs.first);
     assert.deepEqual(traces(), before, "Desktop retry started another turn");
-    assert.deepEqual(chargeVersions(), original);
-    assert.equal((await chat.readMessages()).length, 2);
-
-    // The grants name the assistant. The other member may invoke it in the
-    // approved subtree. The same key names a new operation on a new response.
-    const sibling = room(b, right);
-    const { outcome, results } = await invoke(sibling, "second", [request], [
-      200,
-    ]);
-    assert.equal(outcome.text, sibling.title);
-    assert.notEqual(outcome.text, first.outcome.text);
-    const receipt = settled(results[0], sibling.title, first.receipt.spendable);
-    const denied = await invoke(sibling, "over", [
-      { ...request, max_steps: ceiling },
-    ], [200]);
-    assert.deepEqual(denied.results[0].body, {
-      request_id: request.request_id,
-      state: "denied",
-      spendable: receipt.spendable,
-    });
-    assert.equal(denied.outcome.text, "denied");
-    return { outcome, receipt, denied: denied.outcome };
+    assert.equal((await chat.readMessages()).length, 4);
+    // Compare live reads with the independently projected settled usage.
+    const after = async (chat: Chat, key: string) =>
+      (await invoke(chat, key, [read])).bodies[0];
+    assert.deepEqual(await after(chat, "leaf-restart"), expected.left);
+    assert.deepEqual(
+      await after(room(b, right), "sibling-restart"),
+      expected.sibling,
+    );
+    assert.deepEqual(
+      await after(room(a, parent), "parent-restart"),
+      expected.parent,
+    );
   });
-
-  const all = chargeVersions();
-  assert.deepEqual(all.slice(0, 3), original);
-  checkCharge(all.slice(3, 6), right, next.outcome.source, next.receipt);
-  assert.notEqual(all[0].id, all[3].id);
-  assert.notEqual(all[0].data.job, all[3].data.job);
-  assert.equal(all.length, 7);
-  assert.equal(all[6].data.state, "denied");
-  assert.equal(all[6].data.source, next.denied.source);
-  assert.equal(all[6].data.spendable, next.receipt.spendable);
-  assert.equal(traces().length, 5);
+  assert.deepEqual(graph(), original);
   console.log(JSON.stringify({
-    first: first.receipt,
-    sibling: next.receipt,
-    states: all.map((row) => row.data.state),
+    receipts: [runs.receipt, runs.second, runs.third],
+    budgetsAfterRestart: expected,
+    measuredUsage: original.usage.map((row) => row.data.amount),
+    states: charges.map((row) => row.data.state),
     calls: traces().map((t) => ({
-      listed: t.listed,
+      titleListed: t.titleListed,
       statuses: t.results.map((r) => r.status_code),
     })),
     replayedDesktopPost: true,
-    deniedSpendable: all[6].data.spendable,
   }));
 }
 

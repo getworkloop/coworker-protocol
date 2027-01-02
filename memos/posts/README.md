@@ -5,6 +5,8 @@ way we work. Each points to the evidence and to the guidance in use today.
 
 ## 2027
 
+- January 1 · [What did those 656 steps measure?](2027-01-01-measuring-before-setting-a-budget.md)
+  asks what a conversation budget can tell us when only one action reports usage.
 - January 1 · [Recovering a title charge](2027-01-01-recovering-a-title-charge.md)
   follows a metered worker action through a retry and restart.
 - January 1 · [When the first post in a room fails](2027-01-01-a-room-checkpoint-with-an-entity.md)
