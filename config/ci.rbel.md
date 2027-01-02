@@ -301,6 +301,11 @@ to GitHub as soon as all three required jobs finish.
 
 ### Publish tested revisions
 
+A push to `main` publishes a stable RBel release by default after the
+required jobs pass. To keep running checks without publishing, set the
+repository variable `RBEL_AUTO_RELEASE` to `false`. Remove the variable
+or set it to `true` to resume on the next successful push to `main`.
+
 The macOS publisher polls the latest stable GitHub release hourly. Serialize
 publication and skip revisions already covered by a newer release, including
 late retries. Only this job can write releases. It runs no repository code.
@@ -343,7 +348,7 @@ options. A missing timeout leaves the GitHub default in place.
     (list "reference-behavior" 20 (ci/reference ci/behavior)
       '("needs" ("configuration")))
     (list "release" 5 ci/release
-      '("if" "github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.RBEL_AUTO_RELEASE == 'true'")
+      '("if" "github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.RBEL_AUTO_RELEASE != 'false'")
       '("needs" ("native-tests" "terraform" "documents" "actions" "reference-behavior"))
       '("concurrency" "rbel-stable-release")
       '("permissions" (("contents" "write"))))))
@@ -817,10 +822,8 @@ Terraform reads the job label from [ci.json](../infra/github/ci.json).
 Only GitHub Actions (integration `15368`) can report this check. The
 check targets `main` but enforcement is paused. Every branch must keep a linear history.
 
-Enable RBel tests independently of Jev and publishing. Leave the repository
-variable `RBEL_AUTO_RELEASE` unset to run verification alone. Set it to
-`true` to publish after successful pushes to main. Before restoring the
-gate, verify the check reports on a fresh PR.
+RBel tests run independently of Jev. Before restoring the native merge
+requirement, verify the check reports on a fresh PR.
 
 ```rbel code=existing-rules
 (set ci/native-check

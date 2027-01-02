@@ -339,7 +339,7 @@
   "release":
     "name": "Publish tested RBel revision"
     "runs-on": "ubuntu-latest"
-    "if": "github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.RBEL_AUTO_RELEASE == 'true'"
+    "if": "github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.RBEL_AUTO_RELEASE != 'false'"
     "needs":
       - "native-tests"
       - "terraform"
