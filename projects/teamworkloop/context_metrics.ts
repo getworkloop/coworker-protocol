@@ -203,6 +203,10 @@ export class ContextMetrics {
         fields.last_input_tokens = count(last?.inputTokens);
         fields.last_cached_tokens = count(last?.cachedInputTokens);
         fields.last_output_tokens = count(last?.outputTokens);
+        fields.last_reasoning_tokens = count(last?.reasoningOutputTokens);
+        fields.last_total_tokens = count(last?.totalTokens);
+        fields.last_cache_write_tokens = count(last?.cacheWriteInputTokens);
+        fields.model_context_window = count(p.tokenUsage?.modelContextWindow);
       } else if (
         method === "item/completed" && p.item?.type === "contextCompaction"
       ) {

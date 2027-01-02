@@ -505,7 +505,10 @@ Request and replay sizes use UTF-8 bytes of compact JSON items. For
 Metadata sums the serialized invocation fields excluding the intent field.
 Intent includes the full serialized `intent_chain` field. These measurements
 overlap. They cannot establish token savings. Only matching provider notices
-supply the last model call's token counts or evidence of compaction.
+supply the last model call's input, cached input, cache write, output,
+reasoning and total tokens, the model context window or evidence of
+compaction. Omitted counters remain unknown. Never sum the cumulative
+thread totals across notifications.
 
 A process-local cache holds at most 4,096 thread positions and intent digests.
 A new or replacement thread starts at depth one. After a restart or eviction

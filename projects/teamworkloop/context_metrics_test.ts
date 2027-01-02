@@ -57,7 +57,15 @@ Deno.test("silent replay, repeated and revised intent, retries and replacement",
       threadId,
       turnId,
       tokenUsage: {
-        last: { inputTokens: 80, cachedInputTokens: 60, outputTokens: 2 },
+        modelContextWindow: 128000,
+        last: {
+          inputTokens: 80,
+          cachedInputTokens: 60,
+          outputTokens: 2,
+          reasoningOutputTokens: 1,
+          totalTokens: 82,
+          cacheWriteInputTokens: 0,
+        },
         total: { inputTokens: 500 },
       },
     });
@@ -94,6 +102,12 @@ Deno.test("silent replay, repeated and revised intent, retries and replacement",
   assert.equal(rows[1].metadata_bytes, bytes(printValue(metadata)));
   assert.equal(rows[1].last_input_tokens, 80);
   assert.equal(rows[1].last_cached_tokens, 60);
+  assert.equal(rows[1].last_output_tokens, 2);
+  assert.equal(rows[1].last_reasoning_tokens, 1);
+  assert.equal(rows[1].last_total_tokens, 82);
+  assert.equal(rows[1].last_cache_write_tokens, 0);
+  assert.equal(rows[1].model_context_window, 128000);
+  assert.equal(rows[0].last_cache_write_tokens, undefined);
   assert.equal(rows[1].compaction_observed, 1);
   assert.equal(rows[2].outcome, "failed");
   assert.equal(rows[3].thread_state, "replacement");
