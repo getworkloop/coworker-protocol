@@ -1542,7 +1542,7 @@ PRS_IMAGE_SOURCES = {
     'areas/cwp/entity-expressions.rbel.md': '3c286b8880c9858aec638cab8b7ed987eef0b19ce2f1149383301f9dc3691d1d',
     'areas/cwp/entity-policy.rbel.md': 'e3f13b654bfefa6447c3246c227c29097328358bc92e599f26f7056ec0adb5ec',
     'areas/cwr/entity-query.rbel.md': '5dfcdcdfcb81dbbc06228efcc86d4279dc5a1790fc3bfa9534cbb0d06f28635d',
-    'areas/cwr/entity-index.rbel.md': 'e11fe71596be38e291043ba1f2414601e27668d7028cb4ca1a842a50992e8139',
+    'areas/cwr/entity-index.rbel.md': 'c505cbdb3117457909ae952380fa086cf05e8cefd7d2512bb855fa74c94261f3',
     'areas/cwr/entity-policy.rbel.md': '6f29638e432967162e6f241ea3901a2519c60cf617d97c3ac30ebd50a2aba241',
     'areas/cwr/entity-count.rbel.md': '9d06496377c8946d48550cd2c147395f433d85e97515b2b59dd1a1cbf23d59f5',
     'areas/cwr/entity-expressions.rbel.md': 'e562e6ca31051464d1028c3e7183047668d70cf47bbe086282ad2e81df6d59cf',

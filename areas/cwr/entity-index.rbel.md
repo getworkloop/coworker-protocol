@@ -228,6 +228,8 @@ The dependency cell stays inside the trusted runtime.
                  (cwr/row-visible? actor (first entry)
                    (cwr/row-definition plan kind (first entry)) direction graph dependencies)) entry))))
 
+(export visible-entry)
+
 (define-function find--parent (graph actor ref entry link dependencies)
   (when (identical? (second ref) (record/get link 'target))
     (with (parent (record/get (third entry) (record/get link 'inverse-one))
@@ -325,6 +327,8 @@ and read grant before resolving a reference.
           (when (= 4 (length dependency))
             (let (tag kind path token) dependency
               (not (identical? token (first (cwr/find--posting state kind path))))))))))
+
+(export affected?)
 
 ; A subscription walks its previous reads in order. A different reference
 ; is a miss, even at the same position. This avoids quadratic searches and
@@ -460,6 +464,17 @@ receivers short and schedule subsequent writes outside commit delivery.
     (bel/xar listeners
       (filter (first listeners) (function (item) (not (identical? item slot)))))))
 
+; Demand groups depend on writer-local consumer state. Decline snapshot
+; dispatch for this batch and use the existing synchronous fallback.
+(define-function watch--writer (graph refresh)
+  (unless (third graph) (bel/xdr (rest graph) (list (list nil nil))))
+  (with (listeners (third graph)
+         slot (list (function (registry item records before) (refresh records before))
+                    (function (registry item) (error 'writer-only)) nil nil))
+    (bel/xar listeners (prepend (first listeners) slot))
+    (function () (forget--query listeners slot))))
+(export watch--writer)
+
 (define-function query-listener (session grants query bindings receive previous cell deltas)
   (function (listeners slot records before)
     (retire--read slot)
@@ -509,7 +524,7 @@ receivers short and schedule subsequent writes outside commit delivery.
            root (bt/bt-put nil "base"
                   (rbel/snapshot 'append (list (first graph) (list state))))
            index 0)
-      (each slot (first listeners)
+      (each slot (filter (first listeners) (function (item) (third (rest item))))
         (with (spec (third (rest slot)) key (to-text index))
           (bel/xar spec key)
           (set root (bt/bt-put root key (rbel/snapshot 'append (rest spec)))
