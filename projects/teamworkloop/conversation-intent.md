@@ -65,6 +65,15 @@ Private `conversation-intent` replies carry id, conversation, revision,
 editor and bullets. On `conversation-intent-error`, inspect the reason
 (`stale`, `unknown-bullet`, `unavailable` or `maintenance`).
 
+Rooms advertising `intent-stream-v1` accept `subscribe-intents` after
+Desktop connects. The subscription replays the latest positive revision of
+each readable source, then sends `intent_changed` with a single position
+`[conversation, revision, editor]` on saves, including clears. The editor is
+empty when hidden. No bullets travel in a notice. Replace by source on
+replay and discard positions from the previous session. Show the original
+position locally and in direct children only. Opening a notice uses the
+normal authorized intent read.
+
 Run these checks from the repository root after building the host.
 
 ```sh

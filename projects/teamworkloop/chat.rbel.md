@@ -24,7 +24,7 @@ asks the adapter to create the room directory.
      observation-peers nil observation-watches nil page-watches nil page-pool nil page-jobs nil opening-jobs nil page-id 0
      yield-output nil next-turn nil
      opening-replies nil delivery-budget 8
-     reaction-peers nil typing-peers nil typing-rooms nil
+     intent-peers nil reaction-peers nil typing-peers nil typing-rooms nil
      personal nil read-peers nil stop-peers nil schedule-peers nil)
 (define-function initialize ()
   (io "mkdir" folder)
@@ -553,11 +553,26 @@ Summary and intent each carry a revision to the store.
 During maintenance, reply with the error for the requested operation.
 
 ```rbel code
+; Project only the changed source. Desktop already has the viewer's
+; direct edges. A notice never writes a message or advances a watch.
+(define-function send-intents (socket person (optional n))
+  (send-rows socket (if n (store/query store "desktop-intent-positions" person n)
+                         (store/query store "desktop-intent-positions" person))
+    (function (position) (list "intent_changed" position))))
+
+(define-function share-intent (n)
+  (map intent-peers (function ((socket person)) (send-intents socket person n))))
+
 (define-function handle--conversation-details (peer name receipt n op request)
   (if (= admission "running")
       (let field (if (identical? op 'conversation-intent) 'intent 'summary)
-        (send-line peer (store/frame store (symbol-to-text op) name receipt (record/get request field) n
-                                     (record/get request 'revision))))
+        (with (change (record/get request field)
+               reply (store/frame store (symbol-to-text op) name receipt change n
+                                  (record/get request 'revision)))
+          (when (and (identical? field 'intent) (= "save" (first change))
+                     (= "conversation-intent" (first reply)))
+            (share-intent n))
+          (send-line peer reply)))
       (send-event peer (append (symbol-to-text op) "-error") receipt "maintenance")))
 ```
 
@@ -853,6 +868,10 @@ the usual request checks.
           (send-rows peer (store/query store "history-attention" name)
             (function (row) (list "history-attention" row))))
         (= line "subscribe-progress") (io "subscribe" peer)
+        (= line "subscribe-intents")
+        (unless (get peer intent-peers)
+          (set intent-peers (prepend intent-peers (list peer name)))
+          (send-intents peer name))
         (= line "subscribe-observations")
         (unless (contains? observation-peers peer)
           (set observation-peers (prepend observation-peers peer)))
@@ -912,6 +931,8 @@ the worker before sharing a successful reaction with subscribers.
       (if (= "@notifications--register--watch" (third line)) (worker/registered)
           (contains? '("@scheduler--create--schedule" "@scheduler--cancel--schedule") (third line))
           (schedules-changed)
+          (and (string? (third line)) (starts-with? (reverse (third line)) (reverse "--intent_bullet")))
+          (share-intent (record/get (first (drop line 3)) "conversation"))
           (= "@assistant--react--message" (third line)) (share-reactions peer (first line))
           (= "@assistant--observe--resource" (third line)) (share-observations peer (first line))))))
 ```
@@ -962,6 +983,7 @@ above.
            read-peers (filter read-peers (function (p) (not (= p peer))))
            observation-peers (filter observation-peers (function (p) (not (= p peer))))
            observation-watches (filter observation-watches (function (row) (not (= peer (first row)))))
+           intent-peers (filter intent-peers (function (row) (not (= peer (first row)))))
            reaction-peers (filter reaction-peers (function (row) (not (= peer (first row)))))
            schedule-peers (filter schedule-peers (function (row) (not (= peer (first row)))))
            stop-peers (filter stop-peers (function (p) (not (= p peer))))

@@ -321,3 +321,18 @@ def check_upgrade(root, has_observations):
 with tempfile.TemporaryDirectory() as root:
     check_upgrade(root, False)
     check_upgrade(root, True)
+
+# Desktop live updates and reconnects use the same viewer checks.
+with tempfile.TemporaryDirectory() as root:
+    db = Path(root) / "intent.sqlite"
+    saved, = run(["conversation-intent", "randall", "write",
+                  ["save", [0, "Purpose", "Not part of the notice"]], 1, 0])
+    snapshot = ["desktop-intent-positions", "jose"]
+    live = [*snapshot, 1]
+    expected = [[1, saved[3], "randall"]]
+    assert run(snapshot, live) == [expected, expected]
+    revise("conversation", lambda row: field(row, "participants")[2].remove(symbol("randall")), 1)
+    anonymous = [[1, saved[3], ""]]
+    assert run(snapshot, live) == [anonymous, anonymous]
+    revise("conversation", lambda row: row[3].remove(symbol("jose")), 1)
+    assert run(snapshot, live) == [[], []]
